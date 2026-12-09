@@ -77,7 +77,7 @@
 //!  when its start cannot be read,
 //!  or when the age of the worktree cannot be read,
 //!  and taken to be outside when it started before the worktree was made,
-//!  and the reason names the process when the answer is that it may be inside.
+//!  and the reason names every such process when the answer is that one of them may be inside.
 //!  A hidden process whose kernel-shown name is on this program's own short list is gone past instead of keeping the
 //!  worktree,
 //!  which is the one narrowing of that rule and what a locked screen needs
@@ -142,17 +142,22 @@
 
 use crate::worktree::worktree_process_inside_answers::WorkingFolder;
 use crate::worktree::worktree_process_inside_answers::WorkingProcess;
+use crate::worktree::worktree_process_inside_answers::WorkingProcesses;
 use crate::worktree::worktree_process_mount_namespace::stands_in_its_own_mount_namespace;
 use std::path::Path;
 use std::time::Duration;
 
 /// What:
-///  The first process id whose working folder is `root` or below it,
-///  or whose working folder this account cannot read and could lead into it.
+///  Every process whose working folder is `root` or below it,
+///  or which holds a file open in it,
+///  or whose working folder or open files this account cannot read and could lead into it,
+///  in the order the kernel's listing gives them.
 /// Why:
-///   The removal needs only one reason to keep a worktree,
-///  and the question is the same for every process,
-///  so the walk stops at the first answer.
+///   A person has to end every process that keeps a worktree before the folder may go,
+///  so the walk answers all of them and never the first alone:
+///  a line that named one made a person run the removal command once for each of them.
+///  One such process keeps the worktree,
+///  and what counts as one is the rule stated where the answer is built.
 ///  The caller's own process is read like every other one:
 ///  a command started in a worktree is a process working there,
 ///  and `-C` names the repository rather than that folder.
@@ -167,14 +172,14 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// processWorkingInside(root, procRoot, worktreeAge) // WorkingProcess | undefined
+/// processWorkingInside(root, procRoot, worktreeAge) // WorkingProcesses | undefined
 /// ```
 pub fn process_working_inside(
     root: &Path,
     git_dir: &Path,
     proc_root: &Path,
     worktree_age: Option<Duration>,
-) -> Option<WorkingProcess> {
+) -> Option<WorkingProcesses> {
     // The programs the read went past are words for a person, which this answer does not carry.
     return process_working_inside_and_the_programs_it_went_past(
         root,
@@ -186,8 +191,9 @@ pub fn process_working_inside(
 }
 
 /// What:
-///  The first process whose working folder is `root` or below it,
-///  or whose working folder this account cannot read and could lead into it,
+///  Every process whose working folder is `root` or below it,
+///  or which holds a file open in it,
+///  or whose working folder or open files this account cannot read and could lead into it,
 ///  and the name the kernel shows for each listed program the read went past on its way.
 /// Why:
 ///   The sweep that removes a landed worktree must tell a person it went on past a program whose hidden working
@@ -199,13 +205,14 @@ pub fn process_working_inside(
 ///  A name is the kernel's own,
 ///  cut to the fifteen characters it keeps,
 ///  so the line never carries an argument a person typed.
-///  Every other answer keeps the worktree here,
+///  Each answer that counts keeps the worktree here,
+///  and one of them is enough,
 ///  which is the rule of a sweep that keeps one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const past: string[] = [];
-/// processWorkingInsideAndTheProgramsItWentPast(root, procRoot, age, past); // WorkingProcess | undefined
+/// processWorkingInsideAndTheProgramsItWentPast(root, procRoot, age, past); // WorkingProcesses | undefined
 /// ```
 pub(crate) fn process_working_inside_and_the_programs_it_went_past(
     root: &Path,
@@ -213,8 +220,8 @@ pub(crate) fn process_working_inside_and_the_programs_it_went_past(
     proc_root: &Path,
     worktree_age: Option<Duration>,
     past: &mut Vec<String>,
-) -> Option<WorkingProcess> {
-    return the_first_process(
+) -> Option<WorkingProcesses> {
+    return every_process(
         root,
         git_dir,
         proc_root,
@@ -227,7 +234,7 @@ pub(crate) fn process_working_inside_and_the_programs_it_went_past(
 }
 
 /// What:
-///  The first process whose working folder is `root` or below it,
+///  Every process whose working folder is `root` or below it,
 ///  or which holds a file open inside it,
 ///  and nothing for the answers that are a guess.
 /// Why:
@@ -247,15 +254,15 @@ pub(crate) fn process_working_inside_and_the_programs_it_went_past(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// processSeenWorkingInside(root, procRoot, worktreeAge) // WorkingProcess | undefined
+/// processSeenWorkingInside(root, procRoot, worktreeAge) // WorkingProcesses | undefined
 /// ```
 pub(crate) fn process_seen_working_inside(
     root: &Path,
     git_dir: &Path,
     proc_root: &Path,
     worktree_age: Option<Duration>,
-) -> Option<WorkingProcess> {
-    return the_first_process(
+) -> Option<WorkingProcesses> {
+    return every_process(
         root,
         git_dir,
         proc_root,
@@ -412,32 +419,48 @@ fn name_of(entry: &Path) -> String {
 ///  so no read of it reaches the bound it sets.
 const PROCESS_NAME_FILE_LIMIT: u64 = 64;
 /// What:
-///  The first process the walk of `proc_root` answers about,
-///  among the answers `keeps` reads as one that keeps the worktree.
+///  Every process the walk of `proc_root` answers about,
+///  among the answers `keeps` reads as one that keeps the worktree,
+///  in the order the kernel's listing gives them.
 /// Why:
 ///   The walk is the same question for every caller,
-///  and only which answers end it differs:
+///  and only which answers count differs:
 ///  a sweep keeps a worktree for a guess,
 ///  and a removal a person typed keeps it for what the kernel showed.
+///  Every such process is answered because a person has to end all of them,
+///  and a caller that named one would make them run the command once for each.
+///  What that costs is paid only when the walk finds one:
+///  it read the listing to its end before as well when nothing kept the worktree,
+///  and now, on a walk that finds one, it reads the working folder of every process after that one,
+///  and the descriptor table of each of them whose folder is elsewhere.
+///  That is the whole walk the module doc measured at 95.5 to 137.7 ms with 1,567 processes on this host.
 ///  `past` collects the name the kernel shows for each program on this module's list that the walk went past,
 ///  which is the one answer a caller says out loud (issue 6321).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theFirstProcess(root, procRoot, age, (one) => one.folder === 'inside', past)
+/// everyProcess(root, procRoot, age, (one) => one.folder === 'inside', past)
 /// ```
-fn the_first_process(
+fn every_process(
     root: &Path,
     git_dir: &Path,
     proc_root: &Path,
     worktree_age: Option<Duration>,
     keeps: impl Fn(&WorkingProcess) -> bool,
     past: &mut Vec<String>,
-) -> Option<WorkingProcess> {
+) -> Option<WorkingProcesses> {
     let listing = std::fs::read_dir(proc_root).ok()?;
     let uptime: Option<Duration> = uptime_of(proc_root);
     // What the words of the two answers about a process this account could not see into rest on, read once.
     let made_time_known: bool = worktree_age.is_some();
+    // What: every process this walk has found that keeps the worktree.
+    // Why:  a person has to end all of them, so the walk goes on after the first and answers them together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processes: WorkingProcess[] = [];
+    // ```
+    let mut processes: Vec<WorkingProcess> = Vec::new();
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
         let Ok(pid) = name.parse::<u32>() else {
@@ -445,14 +468,10 @@ fn the_first_process(
         };
         match std::fs::read_link(entry.path().join("cwd")) {
             Ok(working) if working.starts_with(root) => {
-                let one: WorkingProcess = working_process(
-                    pid,
-                    WorkingFolder::Inside,
-                    made_time_known,
-                    name_of(entry.path().as_path()),
-                );
+                let one: WorkingProcess =
+                    working_process(pid, WorkingFolder::Inside, name_of(entry.path().as_path()));
                 if keeps(&one) {
-                    return Some(one);
+                    processes.push(one);
                 }
             }
             Ok(_elsewhere) => {
@@ -462,11 +481,10 @@ fn the_first_process(
                         let one: WorkingProcess = working_process(
                             pid,
                             WorkingFolder::OpenFile,
-                            made_time_known,
                             name_of(entry.path().as_path()),
                         );
                         if keeps(&one) {
-                            return Some(one);
+                            processes.push(one);
                         }
                     }
                     OpenFiles::Outside => {}
@@ -486,11 +504,10 @@ fn the_first_process(
                             let one: WorkingProcess = working_process(
                                 pid,
                                 WorkingFolder::OpenFilesUnreadable,
-                                made_time_known,
                                 name_of(entry.path().as_path()),
                             );
                             if keeps(&one) {
-                                return Some(one);
+                                processes.push(one);
                             }
                         }
                     }
@@ -529,21 +546,33 @@ fn the_first_process(
                         continue;
                     }
                     let one: WorkingProcess =
-                        working_process(pid, WorkingFolder::Unreadable, made_time_known, program);
+                        working_process(pid, WorkingFolder::Unreadable, program);
                     if keeps(&one) {
-                        return Some(one);
+                        processes.push(one);
                     }
                 }
             }
         }
     }
-    return None;
+    // What: the answer: every process found, or nothing when none keeps the worktree.
+    // Why:  an empty answer is the one a removal reads as nothing, and every process found is what a person must end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return processes.length === 0 ? undefined : { processes, madeTimeKnown };
+    // ```
+    return match processes.is_empty() {
+        true => None,
+        false => Some(WorkingProcesses {
+            processes,
+            made_time_known,
+        }),
+    };
 }
 
 /// What:
 ///  One process that keeps the worktree,
-///  with the name the kernel shows for the program it runs,
-///  and whether the records named when the worktree was made.
+///  with the name the kernel shows for the program it runs.
 /// Why:
 ///   The words a person reads name the program,
 ///  and the kernel's own name for it is one of the few things it still answers about a process that hides the rest
@@ -555,24 +584,19 @@ fn the_first_process(
 ///  so a folder a person's command line holds stays out of a line this program prints.
 ///  A process that ended between the read and this one shows nothing,
 ///  and its words say it has ended.
-///  The made time decides which fact the words report:
-///  a time the records name is the one the process's start is compared with,
-///  and a time nothing names is no comparison at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// workingProcess(4242, 'unreadable', true, 'kscreenlocker_g') // { pid, folder, made_time_known, name }
+/// workingProcess(4242, 'unreadable', 'kscreenlocker_g') // { pid, folder, name }
 /// ```
 fn working_process(
     pid: u32,
     folder: WorkingFolder,
-    made_time_known: bool,
     name: String,
 ) -> WorkingProcess {
     return WorkingProcess {
         pid,
         folder,
-        made_time_known,
         name,
     };
 }

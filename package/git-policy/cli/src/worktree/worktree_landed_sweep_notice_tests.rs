@@ -23,6 +23,13 @@ use crate::worktree::worktree_landed_removal_records::{
     RemovedWorktree,
     UnprovenWorktree,
 };
+/// What: the folder and the process records the reason of a kept line is built from.
+/// Why:  a control of the line writes the reason the walk would answer, and these are its two types.
+use crate::worktree::worktree_process_inside_answers::{
+    WorkingFolder,
+    WorkingProcess,
+    WorkingProcesses,
+};
 use std::path::PathBuf;
 
 /// A sweep that removed one worktree.
@@ -339,3 +346,166 @@ fn a_sweep_with_nothing_to_say_prints_nothing() {
     );
     assert!(!landed_sweep_lines(&a_sweep_that_removed()).is_empty());
 }
+
+/// What:
+///  The line a sweep prints for a worktree it kept names every process that keeps it,
+///  and still ends with the command that removes the worktree by hand.
+/// Why:
+///  A person reads that line on standard error and decides what to do,
+///  and a worktree kept for several processes has to name all of them:
+///  a line that named one made a person run the removal command once for each of them.
+///  The line is the whole of what a merge's output says about that worktree,
+///  so the command that removes it must still be read after the numbers,
+///  and the sentence every process shares is said once rather than once for each.
+///  The two lines below are the product's: the reason is the walk's own answer for a hidden process,
+///  and the frame around it is the sweep's.
+#[test]
+fn a_kept_line_names_every_process_that_keeps_the_worktree() {
+    // What: the reason the walk answers for two processes of this account that hide their working folders.
+    // Why:  the line under test carries it, so the control writes the reason the product would.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const two = theReasonForProcessesThatHideTheirFolders([[304653, 'sshd'], [304949, 'native_binary-4']]);
+    // ```
+    let two: String = the_reason_for_processes_that_hide_their_folders(&[
+        (304653, "sshd"),
+        (304949, "native_binary-4"),
+    ]);
+    // What: the one line the sweep prints for a worktree it kept for those two processes.
+    // Why:  this is the line a person reads, whole, and the command at its end is the way to remove the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = landedSweepLines(a_sweep_that_kept(two));
+    // ```
+    let lines: Vec<String> = landed_sweep_lines(&a_sweep_that_kept(two));
+    // What: one line, and it is the whole line the product writes for two processes.
+    // Why:  the reason's words, the path, the branch and the removal command are all asserted here together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(lines.length === 1 && lines[0] === TWO_PROCESS_LINE);
+    // ```
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0], TWO_PROCESS_LINE, "{}", lines[0]);
+    // What: the command that removes the worktree by hand is still the last thing on the line.
+    // Why:  a reason long enough to bury it would leave a person without the way to act on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(lines[0].endsWith('Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.'));
+    // ```
+    assert!(
+        lines[0].ends_with(
+            "Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours."
+        ),
+        "the command that removes the worktree is still found at the end: {}",
+        lines[0]
+    );
+
+    // What: the same line for five processes that hide their folders.
+    // Why:  five is the length a rented machine's table reaches, and the reason is unbounded by design.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const five = theReasonForProcessesThatHideTheirFolders([...five...]);
+    // ```
+    let five: String = the_reason_for_processes_that_hide_their_folders(&[
+        (304653, "sshd"),
+        (304700, "sshd"),
+        (304949, "native_binary-4"),
+        (304981, "kscreenlocker_g"),
+        (305002, "git_policy_cli-"),
+    ]);
+    // What: the one line the sweep prints for a worktree kept for those five processes.
+    // Why:  every number of the five stands on it, and the sentence they share is said once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fiveLines = landedSweepLines(a_sweep_that_kept(five));
+    // ```
+    let five_lines: Vec<String> = landed_sweep_lines(&a_sweep_that_kept(five));
+    // What: one line, and it is the whole line the product writes for five processes.
+    // Why:  the length of the reason is what the shape has to survive, and this asserts the whole of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(fiveLines.length === 1 && fiveLines[0] === FIVE_PROCESS_LINE);
+    // ```
+    assert_eq!(five_lines.len(), 1, "{five_lines:?}");
+    assert_eq!(five_lines[0], FIVE_PROCESS_LINE, "{}", five_lines[0]);
+}
+
+/// What:
+///  The reason the walk's answer gives for processes of this account that hide their working folders.
+/// Why:
+///  A control of the sweep's line writes the reason the walk would answer,
+///  so the line it reads is the product's own and not a sentence of the control's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theReasonForProcessesThatHideTheirFolders([[304653, 'sshd']]) // the reason's words
+/// ```
+fn the_reason_for_processes_that_hide_their_folders(given: &[(u32, &str)]) -> String {
+    // What: one process record for each number and name the control gives.
+    // Why:  the answer the reason is written from is a list of the records the walk makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processes: WorkingProcess[] = [];
+    // ```
+    let mut processes: Vec<WorkingProcess> = Vec::new();
+    for (pid, name) in given {
+        processes.push(WorkingProcess {
+            pid: *pid,
+            folder: WorkingFolder::Unreadable,
+            name: String::from(*name),
+        });
+    }
+    // What: the answer about those processes, read against a worktree whose making a record names.
+    // Why:  that is the usual state of a kept worktree, and it is the one the reason's clause names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { processes, madeTimeKnown: true }.why();
+    // ```
+    return WorkingProcesses {
+        processes,
+        made_time_known: true,
+    }
+    .why();
+}
+
+/// What:
+///  A sweep that kept one worktree for the reason it is given.
+/// Why:
+///  A control of the line needs the sweep's own producer and one kept worktree,
+///  and nothing else of a sweep takes part in the line it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// a_sweep_that_kept(why) // a LandedSweep whose kept list holds one worktree
+/// ```
+fn a_sweep_that_kept(why: String) -> LandedSweep {
+    return LandedSweep {
+        landed_branch: String::from("main"),
+        kept: vec![KeptWorktree {
+            worktree: PathBuf::from("/a-fixture/linked"),
+            branch: String::from("refs/heads/feature"),
+            why,
+        }],
+        ..LandedSweep::default()
+    };
+}
+
+/// The whole line the sweep prints for a worktree it kept for two processes that hide their working folders.
+/// Why:
+///  A control asserts the whole line, because the reason sits inside the sentence a person reads
+///  and the command that removes the worktree comes after it.
+const TWO_PROCESS_LINE: &str = "monochromatic-git-policy-cli: left the worktree /a-fixture/linked in place, though its branch refs/heads/feature is now on main: process 304653 (sshd) and process 304949 (native_binary-4) belong to this account, and hide their working folders, so the kernel refuses this account every answer that would say where they stand: their working folders, their roots, the programs they run, the files they hold open and their mount namespaces. Nothing the kernel still answers about them shows them outside this worktree, and nothing shows they started before this worktree was made, so they may be working in it. What the kernel does answer is what they run and when they started, and `ps --pid 304653 --format lstart=,args=` and `ps --pid 304949 --format lstart=,args=` show both to a person. End those programs and run the command again; unlocking the screen ends the screen locker. Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.";
+
+/// The whole line the sweep prints for a worktree it kept for five processes that hide their working folders.
+/// Why:
+///  The length of the reason is what the shape has to survive, and a whole line is the only place to see it.
+const FIVE_PROCESS_LINE: &str = "monochromatic-git-policy-cli: left the worktree /a-fixture/linked in place, though its branch refs/heads/feature is now on main: process 304653 (sshd), process 304700 (sshd), process 304949 (native_binary-4), process 304981 (kscreenlocker_g) and process 305002 (git_policy_cli-) belong to this account, and hide their working folders, so the kernel refuses this account every answer that would say where they stand: their working folders, their roots, the programs they run, the files they hold open and their mount namespaces. Nothing the kernel still answers about them shows them outside this worktree, and nothing shows they started before this worktree was made, so they may be working in it. What the kernel does answer is what they run and when they started, and `ps --pid 304653 --format lstart=,args=`, `ps --pid 304700 --format lstart=,args=`, `ps --pid 304949 --format lstart=,args=`, `ps --pid 304981 --format lstart=,args=` and `ps --pid 305002 --format lstart=,args=` show both to a person. End those programs and run the command again; unlocking the screen ends the screen locker. Remove it with `git worktree remove -- /a-fixture/linked` when nothing there is yours.";
