@@ -30,8 +30,6 @@ use crate::push::push_deadline_and_patience_settings::{
 };
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::command_of;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -377,9 +375,6 @@ const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
 /// const A_CONNECTED_WINDOW = 90_000;
 /// ```
 const A_CONNECTED_WINDOW: Duration = Duration::from_secs(90);
-
-/// How long the probe of the disk wait is suspended before it says so,
-/// so that the announcement comes from inside the hold and never from a process still on its way into it.
 
 /// What the vfork child of a disk wait is told:
 /// how long to sleep,
