@@ -3560,6 +3560,86 @@ mod tests {
     },),
 
     it({
+      name: 'writes the path its own rewrite answered into an index whose list the move rewrites too',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The one-target folder's index with its list in the wrong order and one `pub use` line that names the folder
+         whole: the move rewrites both, and the list's rewrite must not carry the text the rewrite already answered back
+         to the folder the index left.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture\'s one-target folder.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `second_module.rs`:',
+            '//!   the second module of the fixture.',
+            '//! - `first_module.rs`:',
+            '//!   the first module of the fixture.',
+            '',
+            'pub mod second_module;',
+            'pub mod first_module;',
+            '',
+            'pub use crate::source_folder::second_module::Second;',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s rewritten index moves whole',
+        },),);
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The `pub use` line the index's own rewrite answered, which a text read from disk leaves naming the folder the
+         index never left.
+         */
+        expect(index,).toContain('pub use crate::target_folder::second_module::Second;',);
+        expect(index,).not.toContain('crate::source_folder::second_module::Second',);
+      },
+    },),
+
+    it({
+      name: 'leaves the folder a quoted `include_str!` literal spells alone when a folder-form rewrite runs',
+      fn: async () => {
+        /**
+         One literal that names a file by the folder it stands in, which the move's own include rewrite answered from the
+         file's new folder: a folder-form rewrite of the folder's name must not reach into the quoted value.
+         */
+        expect(rewriteText({
+          text: 'const THE_LIST: &str = include_str!("../source_guard/items_nameable_from_outside_release.txt");\n',
+          folder: 'source_guard',
+          placements: [],
+          paths: [{
+            from: 'source_guard/',
+            to: 'checking_the_source_tree_against_the_rules/',
+          },],
+          bareFolder: true,
+        },),).toBe('const THE_LIST: &str = include_str!("../source_guard/items_nameable_from_outside_release.txt");\n',);
+      },
+    },),
+
+    it({
       name: 'splits the index of a folder whose own row names one target when a decided row sends one of its files elsewhere',
       fn: async () => {
         const fixture = await makeFixture();

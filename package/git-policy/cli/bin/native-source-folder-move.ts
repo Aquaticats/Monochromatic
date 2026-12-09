@@ -3505,17 +3505,73 @@ function replaceWholePath({ text, from, to }: {
    */
   const endsAtASeparator: boolean = /[:/."']$/u.test(from,);
   /**
+   Whether the old path is a module path that names no crate of its own, which a crate-rooted line writes in front of
+   `crate::` as well as bare.
+   */
+  const isAModulePath: boolean = from.endsWith('::',) && !from.startsWith('crate::',);
+  /**
+   Whether the old path is a folder's path with its slash, which stands inside a quoted filesystem path as well as in a
+   Rust path: an `include_str!` literal the move already rewrote from its own folder must keep the way it spells, and a
+   rewrite of the folder inside it would name a file the tree does not hold.
+   */
+  const isAFolderPath: boolean = from.endsWith('/',);
+  /**
    The old path, as a search that only meets it where it stands whole. No path is met where a name character stands before
    it: a folder named `markdown` stands at the end of a module named `policy_markdown`, and a rewrite of the folder that
-   met it there would rename the module's own name.
+   met it there would rename the module's own name. A module path that already carries the target's own segments stands
+   under them once, and the crate root's own `crate::` in front of it is written by the rule below instead.
    */
+  const guardBefore: string = isAModulePath ? '(?<![A-Za-z0-9_:])' : '(?<![A-Za-z0-9_])';
   const pattern: RegExp = new RegExp(
-    `(?<![A-Za-z0-9_])${escapeForRegExp({ text: from, },)}${endsAtASeparator ? '' : '(?![A-Za-z0-9_])'}`,
+    `${guardBefore}${escapeForRegExp({ text: from, },)}${endsAtASeparator ? '' : '(?![A-Za-z0-9_])'}`,
     'gu',
   );
-  return text.replace(pattern, function stand(): string {
+  /**
+   The text whose crate-rooted form of the old path is written first, which a bare form may not reach again.
+   */
+  const rooted: string = isAModulePath
+    ? text.replace(
+      new RegExp(`crate::${escapeForRegExp({ text: from, },)}`, 'gu',),
+      `crate::${to}`,
+    )
+    : text;
+  if (!isAFolderPath) {
+    return rooted.replace(pattern, function stand(): string {
+      return to;
+    },);
+  }
+  return rooted.replace(pattern, function stand(match: string, ...rest: unknown[]): string {
+    /**
+     The position the match stands at.
+     */
+    const at = rest.at(-2,);
+    if ((typeof at) === 'number' && insideAQuotedLiteral({ text: rooted, at, },)) return match;
     return to;
   },);
+}
+
+/**
+ Whether one position of a text stands inside a double-quoted literal, which a folder's own path in a quoted value does.
+
+ @param options - the text and the position
+
+ @returns whether an odd number of quotes stand before the position
+
+ @example
+ ```ts
+ insideAQuotedLiteral({ text: 'include_str!("../a/")', at: 16 }); // true
+ ```
+ */
+function insideAQuotedLiteral({ text, at }: {
+  readonly text: string;
+  readonly at: number;
+},): boolean {
+  /**
+   The quotes written before the position.
+   */
+  let quotes = 0;
+  for (let position = 0; position < at; position += 1) if (text[position] === '"') quotes += 1;
+  return quotes % 2 === 1;
 }
 
 /**
@@ -6254,14 +6310,19 @@ async function planIndexes({
       continue;
     }
     const writtenOrder: readonly string[] = dependencyOrder({ files, },);
-    const text: string = await readFile(
-      join(
-        crateRoot,
-        'src',
-        indexMoved.source,
-      ),
-      'utf8',
-    );
+    /**
+     The moved index's text as the move rewrote it: its own path rewrites stand there, and a text read from disk would
+     write the folder the index left in front of every path the rewrite already answered.
+     */
+    const text: string = newSourceText.get(`src/${indexMoved.source}`,)
+      ?? await readFile(
+        join(
+          crateRoot,
+          'src',
+          indexMoved.source,
+        ),
+        'utf8',
+      );
     const listed: readonly string[] = indexListOf({ text, },);
     const wrong: boolean = listed.length !== writtenOrder.length
       || writtenOrder.some(function outOfOrder(name, position): boolean {
