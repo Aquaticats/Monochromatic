@@ -1326,7 +1326,7 @@ Read-only commands,
    the service writes one line naming it and the time the round spent,
    and the round that follows (five seconds later) claims it again
    (`HOUSEKEEPING_OF_ONE_ROUND`,
-   `landing/housekeeping_of_one_round.rs`).
+   `src/landing/housekeeping_of_one_round.rs`).
    A trash the service cannot empty is reported by the service with its reason and its record settles as failed;
      every
    later command run in that worktree,
@@ -2164,9 +2164,9 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   331 of the 2,405 Rust sources under `src` that are not test files import `std::os::unix`
   (`rg --files-with-matches 'std::os::unix' src --glob '*.rs' --glob '!*_tests.rs' --glob '!tests.rs'`,
   counted 2026-11-27),
-  and `worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
+  and `src/worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
   (`#[cfg(target_os = "linux")]`),
-  while `worktree/worktree_remove_around.rs`,
+  while `src/worktree/worktree_remove_around.rs`,
   which carries no gate,
   imports `finish` from it,
   so a build for another target names an item the modules of that target do not provide.
@@ -2506,7 +2506,7 @@ The command stops only an instance whose Git directory is missing and whose repo
 the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries,
 while an empty one may be a drive that is not mounted yet and proves nothing
 (the proof is the one the pushes waiting for a new try are read by,
-`landing/unreachable_git_dir_proven_gone.rs`),
+`src/landing/unreachable_git_dir_proven_gone.rs`),
 says which worktree each stopped instance was,
 and names an instance that maps to nothing without touching it:
 one whose socket file or note still stands may have a service running,
@@ -2594,7 +2594,7 @@ before it removes the journal that service writes,
 because a stop answers when the job is queued:
 a service that is still going keeps its journal and the files that name the instance,
 and the next sweep finishes when it is gone.
-The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `service/wait_ceilings.rs`);
+The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `src/service/wait_ceilings.rs`);
 a service that outlasts it costs the removal no more than the kept journal.
 
 `git monochromatic-git-policy-cli doctor` takes no options.
@@ -3839,7 +3839,7 @@ and called from the forwarded command's lifecycle in
 after configuration and the shadow sweep,
 before the commit path and before the child Git starts.
 The use that call adds,
-this crate's folder of unanswered requests used by `invocation/`,
+this crate's folder of unanswered requests used by `src/invocation/`,
 is one `rust/folder-uses-links` finding no line of the layout allow list may
 record,
 and the record's amendment of 2026-11-28 lets such a wiring merge with its
@@ -5155,7 +5155,7 @@ noglob and literal forms)
  and names no file,
  because which file the line would replace cannot then be read.
 The advice in that message is checked by running it:
-`binary/binary_conflict_side_tests.rs` reads each command out of the refusal and runs it in a fixture
+`src/binary/binary_conflict_side_tests.rs` reads each command out of the refusal and runs it in a fixture
 (the backup,
 the opt-out and the restore;
 the three `git show` sides and `git diff`;
@@ -6923,7 +6923,7 @@ none is waited out or retried on the moved head yet:
   and a later interval's words are written when that read answers,
   before that interval's beat
   (`HEARTBEAT_EVERY`,
-   `service/service_protocol.rs`),
+   `src/service/service_protocol.rs`),
    and the removals of a trash leave one thread of the service's blocking pool free,
    which is where the work that answers you runs.
    One round of upkeep,
@@ -6944,7 +6944,7 @@ none is waited out or retried on the moved head yet:
   request),
   the greeting at the start wait the command was given,
   and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`
-  (`service/wait_ceilings.rs` has the measurement beside each).
+  (`src/service/wait_ceilings.rs` has the measurement beside each).
   A request is a JSON object and a framing newline,
   and the service takes it only when the whole line arrived:
   a line that ends with the connection instead of its newline is refused and never queued.
@@ -6985,7 +6985,7 @@ none is waited out or retried on the moved head yet:
    `BranchKeepsChanging`,
   and a commit built on a moved branch is built again for as long as the time since its first build is under
   `MOVED_BRANCH_REBUILD_CEILING` (20 minutes,
-  `service/wait_ceilings.rs`).
+  `src/service/wait_ceilings.rs`).
 - A commit that concludes a merge,
   an amend or a revert cannot replay onto a branch that moved (`concurrent-commit/head-moved`).
 - `index.lock` is held by a program that does not let go within `LANDING_LOCK_CEILING` (1 minute;
@@ -8111,7 +8111,7 @@ Each line names what the command waits for,
    and a line the writer could not take is said again as soon as it can be.
    A commit that opens the person's editor prints nothing and has no ceiling.
 - A commit whose answer takes longer than `WAITING_NOTICE_AFTER` (10 seconds,
-  `service/wait_ceilings.rs`;
+  `src/service/wait_ceilings.rs`;
   twice the owner's bound of 5 s on what a commit may add to native Git,
   and reached by 26 of the 909 answer waits in this host's commit timing log of 2026-11-09):
   one line says where the commit stands,
@@ -8167,7 +8167,7 @@ Each line names what the command waits for,
    or one with a template or clean-up mode) is built again on the new tip,
    and a captured change is merged onto it again,
    for as long as the time since the first build is under `MOVED_BRANCH_REBUILD_CEILING` (20 minutes,
-   `service/wait_ceilings.rs`);
+   `src/service/wait_ceilings.rs`);
    there is no count of builds,
    because a count ended a commit on 2026-11-08 that conflicted with nothing,
    with the change left uncommitted.
@@ -11360,7 +11360,8 @@ each with its sidecar test file.
   the executable's or either test target,
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
-  which is what `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` write for a build this platform does not compile;
+  which is what `src/conflict/discarded_store.rs`
+  and `src/worktree/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::command::command_options`.
@@ -11429,41 +11430,41 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
 
 #### Subsystems
 
-- `invocation/`:
+- `src/invocation/`:
   what one invocation does from arguments to Git:
   the decision,
   real Git resolution,
   forwarding,
   startup,
   management words and the wrapper's own Git version check.
-- `config/`:
+- `src/config/`:
   reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration a command is judged by.
-- `command/`:
+- `src/command/`:
   the option grammar of each Git command the wrapper understands and the rules that rewrite,
   refuse or hint.
-- `policy/`:
+- `src/policy/`:
   the policy engine:
   registry,
   triggers,
   events,
   passes over candidates and the direct fix.
-- `markdown/`,
-  `dependent_version/`,
-  `standards_review/`:
+- `src/markdown/`,
+  `src/dependent_version/`,
+  `src/standards_review/`:
   three policies large enough for a folder each.
-- `candidate/`:
+- `src/candidate/`:
   what a commit or push would add,
   read from the index or objects,
   and the scanner run over it.
   Its `candidate_consumer_tests.rs` is the `native_candidates` test root.
-- `commit/`,
-  `shadow/`,
-  `transaction/`:
+- `src/commit/`,
+  `src/shadow/`,
+  `src/transaction/`:
   the wrapper's commit path,
   the shadow repository it prepares on and replays
   onto,
   and the durable transaction records with their recovery.
-- `landing/` and `service/`:
+- `src/landing/` and `src/service/`:
   what the resident commit service does to land a commit,
   and the service mode's
   code around
@@ -11473,49 +11474,47 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   client,
   journal,
   and the start,
-  address and note of the service in `service/`.
-- `push/`,
-  `lfs/`,
-  `merge/`,
-  `conflict/`:
+  address and note of the service in `src/service/`.
+- `src/push/`,
+  `src/lfs/`,
+  `src/merge/`,
+  `src/conflict/`:
   pushes and their waits,
   Git LFS,
-  merges with the corpus in
-  `merge/word_merge_corpus/`,
+  merges with the corpus in `src/merge/word_merge_corpus/`,
   and conflict state around commits and checkouts.
   A push the remote refused as stale is reconciled by one awaited loop
-  (`push/auto_push_reconcile_awaiting.rs`),
+  (`src/push/auto_push_reconcile_awaiting.rs`),
   whose plan and words are read once
-  (`push/auto_push_reconcile_plan.rs`);
-  a command outside the runtime reaches that loop through
-  `push/auto_push_reconcile.rs`,
+  (`src/push/auto_push_reconcile_plan.rs`);
+  a command outside the runtime reaches that loop through `src/push/auto_push_reconcile.rs`,
   which carries the merge push of a person's explicit `git push` on a plain thread of its own.
-- `worktree/`,
-  `worktree_copying/`,
-  `subvolume/`,
-  `repair/`,
-  `health/`:
+- `src/worktree/`,
+  `src/worktree_copying/`,
+  `src/subvolume/`,
+  `src/repair/`,
+  `src/health/`:
   worktree commands,
   the ignored-state copy,
   btrfs subvolumes and the filesystem primitives under them,
   package-manager repair,
   and the `doctor` report.
-- `repo_read/`,
-  `index/`,
-  `lock/`,
-  `process/`,
-  `foundation/`:
+- `src/repo_read/`,
+  `src/index/`,
+  `src/lock/`,
+  `src/process/`,
+  `src/foundation/`:
   reads without a Git process,
   the index file,
   locks and claims,
   facts about processes,
   and shared building blocks that depend on no subsystem.
-- `testing/`:
+- `src/testing/`:
   test-only fixtures shared by many unit tests,
   never part of the release executable.
-- `source_guard/`:
+- `src/source_guard/`:
   the controls that read the crate's own source text.
-- `binary/`:
+- `src/binary/`:
   the consumer-level controls that start the built executable;
   `binary_tests.rs` is the `native_binary`
   test root.
@@ -11524,7 +11523,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `main.rs` (`monochromatic-git-policy-cli`,
   installed as `git`;
   with the words `monochromatic-git-policy-cli service run` first it is the commit service,
-  `service/service_main.rs`).
+  `src/service/service_main.rs`).
 
 #### Where new files go
 
@@ -11533,7 +11532,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   never in `lib.rs`.
 - Its sidecar test file `<module>_tests.rs` sits beside it and is declared in the module with `#[path]`.
   Test support used by one subsystem stays in that folder under `#[cfg(test)]`;
-  support used by many goes in `testing/`.
+  support used by many goes in `src/testing/`.
 - A data file that `include_str!` reads sits in a subfolder beside the module that reads it,
   and its path is added to the
   `include` list in `Cargo.toml` when the published crate needs it.
@@ -11545,7 +11544,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   singular where it reads naturally.
 - Do not put a module in `lib.rs` or beside it;
   the folders exist so the top level stays short.
-- The source scans (`source_guard/`) follow `mod` declarations from the `Cargo.toml` targets,
+- The source scans (`src/source_guard/`) follow `mod` declarations from the `Cargo.toml` targets,
   so a file that no
   declaration reaches fails them.
 - A change that adds,
@@ -12543,7 +12542,7 @@ An instance is a one-way 128-bit FNV-1a hash of the worktree's real Git director
 (note added 2026-12-08:
 the instance-name items of that file,
 which this round moved,
-now stand in `service/the_name_a_worktrees_service_instance_answers_to.rs`),
+now stand in `src/service/the_name_a_worktrees_service_instance_answers_to.rs`),
 and neither the unit file nor the running process names that directory,
 so nothing can map one of them back;
 the three answers open to the owner,
