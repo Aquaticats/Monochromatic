@@ -233,6 +233,32 @@ and the uses that would have to go before the shelves stand in one order,
 are measured in
 `package/git-policy/cli/doc/the-shelves-of-the-target-folders-and-the-uses-between-them-measured-2026-12-07.md`.
 
+## A row that changes after its folder moved
+
+A folder's move is keyed by the folder a file stood in,
+so it cannot carry a row that changes afterwards:
+the folder is gone,
+and a command naming it answers that it is not in this crate.
+A move keyed by the file reads the target folder from the file's own row in this data,
+never from a word typed at the command,
+so a move can disagree with no row.
+The task is `native:move:source-file`,
+and `bin/native-move-source-file.ts` is the tool behind it:
+`--file <path under src/>` names the files of one folder,
+and `--every-file` moves every file that does not stand in the folder its row names,
+which is what a person runs after rows merge.
+The move takes the file and the sidecars that follow it,
+takes that module's `mod` line,
+its `pub use` items and its list entry out of the index of the folder it leaves,
+gives the index of the folder it lands in those lines and the file's list entry in the order the top-doc rule reads,
+and makes a target folder this data names and the tree does not hold yet as a folder's first move makes one:
+its index,
+its `uses/` links and the declaration of the shelf or the crate root it stands under.
+A folder left with no file at all goes with its index,
+and a link no file of the folder uses any more goes with it.
+Every run makes one commit per folder,
+and a second run over the same rows moves nothing and says so.
+
 ## What reads these files
 
 The tool that moves the files reads the planning data,
