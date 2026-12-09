@@ -124,7 +124,7 @@
 
 /// One file call of a removal handed to the blocking pool,
 ///  so a disk that makes it wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The commit service's marker,
 /// whose locks belong to the landing's own reclaimer.
 use crate::landing::service_index_marker::marker_of_file;
