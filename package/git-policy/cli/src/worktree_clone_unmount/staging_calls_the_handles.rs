@@ -8,9 +8,10 @@
 //!  so every call reaches its folder through a descriptor
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The unmount call from staging").
-//!  The `unsafe` and the two `/proc` readings stand in one file,
-//!  so the trait's implementation is read for what it does rather than for how
-//!  the kernel's structures are laid out.
+//!  The kernel's own handle layout and the two `/proc` readings stand here,
+//!  apart from the calls that use them,
+//!  so an implementation of the trait is read for what it does rather than for
+//!  how the kernel's structures are laid out.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,15 +43,15 @@ pub const MOUNT_NAMESPACE_PATH: &str = "/proc/self/ns/mnt";
 /// const ours: FileHandle = { handleBytes: 128, handleType: 0, fHandle: new Uint8Array(128) };
 /// ```
 #[repr(C)]
-struct FileHandle {
+pub(super) struct FileHandle {
     /// The bytes the handle holds,
     /// and the buffer's size on entry.
-    handle_bytes: libc::c_uint,
+    pub(super) handle_bytes: libc::c_uint,
     /// The handle's type,
     /// which the kernel reports.
-    handle_type: libc::c_int,
+    pub(super) handle_type: libc::c_int,
     /// The handle's bytes.
-    f_handle: [libc::c_uchar;
+    pub(super) f_handle: [libc::c_uchar;
         crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES],
 }
 
