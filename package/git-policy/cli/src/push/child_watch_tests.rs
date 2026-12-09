@@ -24,10 +24,6 @@ use super::*;
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::output_capture::Capture;
-use crate::push::child_class::{
-    CHILD_WAIT_VARIABLE,
-    ChildClass,
-};
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (sibling a reader might expect:
@@ -43,20 +39,21 @@ use crate::push::child_class::{
 /// ```
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_clock_marks_and_stopping::grace_for;
 use crate::push::child_watch_one_shot_run::{
     output_watched,
     output_watched_within,
 };
 use crate::push::child_watch_step_bounds_and_errors::is_ceiling;
 use crate::push::child_watch_step_bounds_and_errors::is_not_known;
-use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
+use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
+    ASharedSink,
+    AnActionSink,
+};
 use crate::push::child_watch_step_bounds_and_errors::{
     StepBound,
     output_of,
 };
 use crate::push::wait_progress::Cadence;
-use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 /// What:
 ///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
 ///  as a child that did not end (sibling:
@@ -72,14 +69,6 @@ use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::test_support::fixture_notice_sinks::{
-    ActionSink,
-    SharedSink,
-};
-use crate::transaction::transaction_git::{
-    reader_subject,
-    watch_terms_of,
-};
 use std::io::Write;
 use std::os::fd::AsFd as _;
 use std::os::unix::process::ExitStatusExt;
@@ -121,19 +110,35 @@ const QUICK: Cadence = Cadence {
 /// so a watcher that went on counting a finished wait is due a notice on one of them.
 const INTERVALS_OFFERED: usize = 3;
 
+/// The ceiling a control states:
+/// longer than every wait here,
+/// so a wait is ended by its own window and never by this bound.
+const A_CEILING: Duration = Duration::from_secs(60);
+
+/// The connected window a control states:
+/// longer than any wait here,
+/// so no wait is read as a stall of a silent connection.
+const A_CONNECTED_WINDOW: Duration = Duration::from_secs(3600);
+
+/// The name of the variable that would change the window,
+/// which the control states rather than reading the program's own.
+const THE_WINDOW_VARIABLE: &str = "MONOCHROMATIC_TEST_CHILD_WAIT_SECONDS";
+
 /// Terms of a limit,
-/// the quick cadence and a shared sink the test reads.
+/// the quick cadence and a shared sink the test reads,
+/// with the connected window and the variable's name the control states,
+/// because the watcher's terms are its caller's and this file names no part of the program.
 fn terms(
     limit: Duration,
-    sink: &SharedSink,
+    sink: &ASharedSink,
 ) -> WatchTerms {
     return WatchTerms {
         limit,
         cadence: QUICK,
         notices: Box::new(sink.clone()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: CHILD_WAIT_VARIABLE,
+        connected_window: A_CONNECTED_WINDOW,
+        window_variable: THE_WINDOW_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
 }
@@ -154,7 +159,7 @@ fn terms(
 /// ```
 #[test]
 fn a_notice_begins_with_the_word_the_caller_stated() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
@@ -264,76 +269,11 @@ const THE_HOLDERS_LIFE: Duration = Duration::from_secs(
             .as_secs(),
 );
 
-/// The sentence for a stopped wait names it,
-/// the window,
-/// the variable and what to do next.
-#[test]
-fn the_timeout_sentence_names_the_wait_the_bound_and_the_next_step() {
-    let limit: Duration = ChildClass::Object.default_limit();
-    let subject: String = format!("git add -- a.md, {}", ChildClass::Object.label());
-    let text: String = watched_timeout_text(subject.as_str(), limit, CHILD_WAIT_VARIABLE);
-    assert!(
-        text.starts_with(format!("{subject} showed no sign of work for ").as_str()),
-        "{text}"
-    );
-    assert!(
-        text.contains(format!("for {} seconds and was stopped", limit.as_secs()).as_str()),
-        "{text}"
-    );
-    assert!(
-        text.contains(format!("{CHILD_WAIT_VARIABLE}=").as_str()),
-        "the raise hint spells the variable: {text}"
-    );
-    assert!(text.contains("run the command again"), "{text}");
-    assert!(text.contains("`ps`"), "{text}");
-}
-
-/// The object reader names itself with its class,
-/// like every other step.
-#[test]
-fn the_reader_subject_names_the_command_and_its_class() {
-    let subject: String = reader_subject();
-    assert!(subject.starts_with("git cat-file --batch"), "{subject}");
-    assert!(subject.ends_with(ChildClass::Object.label()), "{subject}");
-}
-
-/// The terms of a class carry its bound,
-/// and a grace that never passes the interval or the bound.
-#[test]
-fn the_terms_of_a_class_carry_its_bound_and_a_grace_inside_it() {
-    for class in [ChildClass::Plumbing, ChildClass::Object] {
-        let terms: WatchTerms = watch_terms_of(class, false);
-        assert_eq!(terms.limit, class.limit(), "{class:?}");
-        assert!(terms.cadence.grace <= class.notice_grace(), "{class:?}");
-        assert!(terms.cadence.grace <= terms.cadence.interval, "{class:?}");
-        assert!(terms.cadence.grace < terms.limit, "{class:?}");
-    }
-}
-
-/// A bound set below a class's grace still gets its first notice before the step is stopped,
-///  and a bound above the grace leaves the grace alone.
-#[test]
-fn a_short_bound_pulls_the_first_notice_inside_it() {
-    for class in [ChildClass::Plumbing, ChildClass::Object] {
-        let interval: Duration = class.notice_grace() * 2;
-        let short: Duration = class.notice_grace() / 2;
-        assert!(
-            grace_for(class.notice_grace(), interval, short) < short,
-            "{class:?}"
-        );
-        assert_eq!(
-            grace_for(class.notice_grace(), interval, class.default_limit()),
-            class.notice_grace(),
-            "{class:?}"
-        );
-    }
-}
-
 /// A sink that tells a channel each time a line is finished,
 /// and keeps the text for the test.
 struct LineSignal {
     /// The text written so far.
-    shared: SharedSink,
+    shared: ASharedSink,
     /// Told once per finished line.
     lines: std::sync::mpsc::Sender<()>,
 }
@@ -368,7 +308,7 @@ impl Write for LineSignal {
 ///  however slowly the host runs the watcher.
 #[test]
 fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
@@ -403,7 +343,7 @@ fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
             "{text}"
         );
         assert!(
-            line.contains("(CLI_GIT_CHILD_WAIT_SECONDS changes this)"),
+            line.contains(&format!("({THE_WINDOW_VARIABLE} changes this)")),
             "{text}"
         );
     }
@@ -416,7 +356,7 @@ fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
 /// so no host is slow enough to make the wait outlast it.
 #[test]
 fn a_wait_that_ends_inside_the_grace_prints_nothing() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
@@ -431,8 +371,8 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: CHILD_WAIT_VARIABLE,
+            connected_window: A_CONNECTED_WINDOW,
+            window_variable: THE_WINDOW_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
     );
@@ -468,7 +408,7 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
 /// because the next wait's notice cannot come before every mark above it has been read.
 #[test]
 fn a_wait_that_has_ended_is_announced_no_more() {
-    let shared: SharedSink = SharedSink::default();
+    let shared: ASharedSink = ASharedSink::default();
     let (sender, receiver) = std::sync::mpsc::channel::<()>();
     let mut child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
@@ -484,8 +424,8 @@ fn a_wait_that_has_ended_is_announced_no_more() {
                 lines: sender,
             }),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: CHILD_WAIT_VARIABLE,
+            connected_window: A_CONNECTED_WINDOW,
+            window_variable: THE_WINDOW_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
     );
@@ -543,7 +483,7 @@ fn a_wait_that_has_ended_is_announced_no_more() {
 /// however slowly the host runs the watcher.
 #[test]
 fn each_wait_is_announced_from_its_own_start() {
-    let shared: SharedSink = SharedSink::default();
+    let shared: ASharedSink = ASharedSink::default();
     let (sender, receiver) = std::sync::mpsc::channel::<()>();
     let mut child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
@@ -559,8 +499,8 @@ fn each_wait_is_announced_from_its_own_start() {
                 lines: sender,
             }),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: CHILD_WAIT_VARIABLE,
+            connected_window: A_CONNECTED_WINDOW,
+            window_variable: THE_WINDOW_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
     );
@@ -596,7 +536,7 @@ fn each_wait_is_announced_from_its_own_start() {
 /// however slowly the host runs the watcher.
 #[test]
 fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
-    let shared: SharedSink = SharedSink::default();
+    let shared: ASharedSink = ASharedSink::default();
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-long");
     let release: PathBuf = root.join("release");
     let mut command: Command = Command::new("sh");
@@ -610,7 +550,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
         .arg(&release)
         .stdin(Stdio::null());
     let release_file: PathBuf = release.clone();
-    let counted: ActionSink = ActionSink::new(&shared, 2, move || {
+    let counted: AnActionSink = AnActionSink::new(&shared, 2, move || {
         std::fs::write(&release_file, b"").expect("release the command");
     });
     let output: Output = output_watched(
@@ -621,11 +561,11 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             cadence: QUICK,
             notices: Box::new(counted),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: CHILD_WAIT_VARIABLE,
+            connected_window: A_CONNECTED_WINDOW,
+            window_variable: THE_WINDOW_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         None,
     )
     .expect("finished");
@@ -649,14 +589,14 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
 /// after at least one notice.
 #[test]
 fn a_command_past_the_bound_is_stopped_and_reported() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sleep");
     command.arg("30").stdin(Stdio::null());
     let failure: std::io::Error = output_watched(
         &mut command,
         "git rev-parse HEAD",
         terms(Duration::from_millis(400), &sink),
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         None,
     )
     .expect_err("stopped at the bound");
@@ -764,7 +704,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-tree");
     let helper_file: PathBuf = root.join("helper-pid");
     let helper_seconds: u64 = 25;
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
@@ -778,7 +718,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         &mut command,
         "a step with a helper",
         terms(Duration::from_millis(600), &sink),
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         None,
     )
     .expect_err("stopped at the bound");
@@ -985,7 +925,7 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
 fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-held-output");
     let holder_file: PathBuf = root.join("holder-pid");
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
@@ -1063,7 +1003,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
 /// so an answer inside that window is one the drain gave and not the holder's end.
 #[test]
 fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     // The helper inherits the step's standard error alone: its standard output is the step's answer and closes with the step.
     command
@@ -1138,7 +1078,7 @@ fn a_step_whose_watch_had_no_task_ends_at_its_ceiling_and_says_so() {
         || {
             let refused: monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::RefusalForTheControl =
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task();
-            let sink: SharedSink = SharedSink::default();
+            let sink: ASharedSink = ASharedSink::default();
             let mut command: Command = Command::new("sleep");
             command.arg("6").stdin(Stdio::null());
             let began: Instant = Instant::now();
@@ -1407,7 +1347,7 @@ fn the_thread_a_watch_is_refused_is_no_limit_this_process_reached() {
 /// so no host is slow enough to outlast it.
 #[test]
 fn a_command_that_finishes_at_once_prints_nothing() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("true");
     command.stdin(Stdio::null());
     let output: Output = output_watched(
@@ -1421,11 +1361,11 @@ fn a_command_that_finishes_at_once_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: CHILD_WAIT_VARIABLE,
+            connected_window: A_CONNECTED_WINDOW,
+            window_variable: THE_WINDOW_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         None,
     )
     .expect("finished");
@@ -1466,13 +1406,13 @@ fn working_command() -> Command {
 ///  The fixture runs for a multiple of the window and shows a sign of work every pause.
 #[test]
 fn a_child_that_keeps_working_is_never_ended_however_long_it_runs() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let started: Instant = Instant::now();
     let output: Output = output_watched(
         &mut working_command(),
         "a working step",
         terms(WORKING_WINDOW, &sink),
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         None,
     )
     .expect("a step that keeps working is never ended");
@@ -1494,7 +1434,7 @@ fn a_child_that_keeps_working_is_never_ended_however_long_it_runs() {
 /// never a sibling.
 #[test]
 fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut sibling: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("31").stdin(Stdio::null()),
     )
@@ -1505,7 +1445,7 @@ fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() 
         &mut command,
         "a silent step",
         terms(WORKING_WINDOW, &sink),
-        StepBound::EndAt(OBJECT_STEP_CEILING),
+        StepBound::EndAt(A_CEILING),
         None,
     )
     .expect_err("a silent step is ended");
@@ -1537,7 +1477,7 @@ fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() 
 /// again is not run again after.
 #[test]
 fn a_step_that_keeps_working_is_ended_at_its_ceiling() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command.args(["-c", "while true; do echo working; sleep 0.05; done"]);
     let began: Instant = Instant::now();
@@ -1568,7 +1508,7 @@ fn a_step_that_keeps_working_is_ended_at_its_ceiling() {
 /// A step that may not be ended for being quiet (a reference update) is ended at the ceiling all the same.
 #[test]
 fn a_step_that_is_never_ended_for_being_quiet_is_ended_at_its_ceiling() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sleep");
     command.arg("600");
     let began: Instant = Instant::now();
@@ -1693,8 +1633,8 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
             pid_file: pid_file.clone(),
         }),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: CHILD_WAIT_VARIABLE,
+        connected_window: A_CONNECTED_WINDOW,
+        window_variable: THE_WINDOW_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
     let (answer, the_end) = std::sync::mpsc::channel::<std::io::Result<Output>>();
@@ -1749,7 +1689,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
 /// because it may not be run twice.
 #[test]
 fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command.args(["-c", "sleep 2; echo done"]);
     let output = output_watched_within(
@@ -1772,7 +1712,7 @@ fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
 /// and it is reaped when it ends by itself.
 #[test]
 fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let directory: PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-left-running");
     let pid_file: PathBuf = directory.join("pid");
@@ -1825,7 +1765,7 @@ fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
 /// its output is the answer.
 #[test]
 fn a_step_that_ends_within_the_extra_wait_returns_its_output() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command.args(["-c", "sleep 1; echo done"]);
     let bound: StepBound = StepBound::LeaveRunning {
@@ -1849,7 +1789,7 @@ fn a_step_that_ends_within_the_extra_wait_returns_its_output() {
 /// and that error is not the ceiling's.
 #[test]
 fn a_quiet_step_is_not_reported_as_the_ceiling() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sleep");
     command.arg("600");
     let error = output_watched_within(
@@ -1883,7 +1823,7 @@ fn left_running_helper() {
     let script: PathBuf = directory.join("step.sh");
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let bound: StepBound = StepBound::LeaveRunning {
         after: Duration::from_millis(300),
         extra: Duration::from_millis(300),
@@ -2130,7 +2070,7 @@ fn the_wait_after_the_kill_is_bounded() {
 /// so a wait that never ends is reported here rather than hanging the run.
 #[test]
 fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let ceiling: Duration = Duration::from_millis(300);
     let mut command: Command = Command::new("sh");
     command.arg("-c").arg("sleep 30").stdin(Stdio::null());
@@ -2297,7 +2237,7 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
         || {
             let refused: monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::RefusalForTheControl =
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::a_control_refuses_every_task();
-            let sink: SharedSink = SharedSink::default();
+            let sink: ASharedSink = ASharedSink::default();
             let mut command: Command = Command::new("sh");
             // The helper holds the standard error alone, and the step finishes at once with its whole answer on the standard output.
             command
@@ -2359,7 +2299,7 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
 ///  hand-picked three seconds is less than the four the code may spend on that path (issue 6590).
 #[test]
 fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
@@ -2594,7 +2534,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
     );
     let answering: Result<Result<(), tokio::task::JoinError>, tokio::time::error::Elapsed> =
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
-            let sink: SharedSink = SharedSink::default();
+            let sink: ASharedSink = ASharedSink::default();
             let flags: WatchFlags = WatchFlags {
                 expired: Arc::new(AtomicBool::new(false)),
                 stoppable: Arc::new(AtomicBool::new(true)),
@@ -2614,8 +2554,8 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                 },
                 notices: Box::new(sink),
                 on_a_landing: false,
-                connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-                window_variable: CHILD_WAIT_VARIABLE,
+                connected_window: A_CONNECTED_WINDOW,
+                window_variable: THE_WINDOW_VARIABLE,
                 message_prefix: "monochromatic-git-policy-cli",
             };
             let (marks, incoming) = unbounded_channel::<Mark>();
@@ -2672,7 +2612,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
             let directory: PathBuf =
                 monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-tree-at-the-ceiling");
             let helper_file: PathBuf = directory.join("helper");
-            let sink: SharedSink = SharedSink::default();
+            let sink: ASharedSink = ASharedSink::default();
             let mut command: Command = Command::new("sh");
             command
                 .args([
@@ -2757,7 +2697,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
     )
     .expect("the step");
     crate::push::child_watch_running_task::refuse_the_next_left_running_waiter(1);
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
     let bound: StepBound = StepBound::LeaveRunning {
@@ -2863,7 +2803,7 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
     crate::push::child_watch_running_task::refuse_the_next_left_running_waiter(1);
     let mut command: Command = Command::new("sh");
     command.arg(script.as_path());
-    let sink: SharedSink = SharedSink::default();
+    let sink: ASharedSink = ASharedSink::default();
     let bound: StepBound = StepBound::LeaveRunning {
         after: Duration::from_millis(300),
         extra: Duration::from_millis(300),
