@@ -44,7 +44,8 @@ const PATIENCE: Duration = Duration::from_secs(20);
 /// ```ts
 /// // const WAVE_DEADLINE = RENDEZVOUS_PATIENCE;
 /// ```
-const WAVE_DEADLINE: Duration = crate::testing::parallel_test_support::PATIENCE;
+const WAVE_DEADLINE: Duration =
+    crate::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE;
 
 /// A runtime of this thread,
 /// which polls every future of a wave.
