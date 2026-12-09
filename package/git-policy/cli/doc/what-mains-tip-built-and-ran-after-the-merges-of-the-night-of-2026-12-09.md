@@ -5,24 +5,33 @@ this page states what one round ran,
 and what is open.
 Only the project's owner declares the work finished.
 
-## The commit of `main` these runs hold
+## The commits these runs hold
 
 The branch was made from `main`,
-and the runs on the rented machine stand on `78bee20aa5f85eb5ce6d0c65e747a533d1e38f3c`,
+and every run of its first arm stands on `78bee20aa5f85eb5ce6d0c65e747a533d1e38f3c`,
 which `git log --format=%cI` dates 2026-12-09T01:44:30-05:00,
 and which `git rev-parse HEAD` and `git rev-parse origin/main` both answered before the first run.
 That commit holds the re-export removal `df5839013d`,
 and the move of `ChildOutcome` `4102bb42d0`:
 `git merge-base --is-ancestor` answered 0 for each.
 
-`main` moved several times an hour while this round ran.
-Every log below names its own commit in its first line,
+`main` moved several times an hour while this round ran,
+so the round merged it once more,
+to `2ec045c32c6f322953e5b47c5f694b6ab7684f60`,
+and made every run again on the merge it wrote,
+`e141490b0ebd4eb8df31d654eca9453b08106b35`.
+That merge brought 53 files,
+among them Rust of the test-folders package,
+test files of the crate,
+and files under `bin/`,
+so both arms of both test targets and of the tools' unit task are kept.
+
+Every log names its own commit in its first line,
 and its exit status in its last,
 so a reader ties each run to the tree it measured.
-The two whole test targets stand on `78bee20aa5`.
 The check,
-the clippy and the format check were made again after this round's last merge of `main`,
-and the report names the commit those three hold.
+the clippy and the format check were made on the merge `e141490b0e` itself,
+which stands on `main` at `2ec045c32c`.
 
 ## What was run, once each, and what each run said
 
@@ -32,125 +41,198 @@ and its first line is the commit.
 
 ### Check for every target
 
-Log `the-tips-check-for-every-target-2026-12-09.log`,
+First arm,
+log `the-tips-check-for-every-target-2026-12-09.log`,
+last line `EXIT=0`.
+Second arm,
+log `the-tips-check-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
 
 The action ran `cargo check --locked --offline --all-targets` in the crate,
 and then the fuzz sidecar's own fetch and its own `cargo check --all-targets --locked --offline`.
-Its two closing lines are the machine's own:
-the crate's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 53s``,
+First arm:
+the crate's own closing line is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 53s``,
 and the sidecar's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 49.82s``.
-No `error[E...]` line and no `warning:` line of the crate's own is in the log:
-the warnings it holds are Git's and OpenSSH's own C compiler warnings from the machine's preparation.
+Second arm:
+the crate's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 19.76s``,
+and the sidecar's is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 0.13s``.
+No `error[E...]` line and no `warning:` line of the crate's own is in either log:
+the warnings the first log holds are Git's and OpenSSH's own C compiler warnings from the machine's preparation.
+The second arm's log names the sources the merge changed,
+which is what makes its compile the merge's own:
+`RENTED-MACHINE: sources changed since the last unpack:` and then the paths of the test-folders package and the crate.
 **The tip builds for every target and for the fuzz sidecar.**
 
 ### Clippy for every target, warnings denied
 
-Log `the-tips-clippy-for-every-target-2026-12-09.log`,
+First arm,
+log `the-tips-clippy-for-every-target-2026-12-09.log`,
+last line `EXIT=0`.
+Second arm,
+log `the-tips-clippy-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
 
-The action ran `cargo clippy --locked --offline --all-targets -- -D warnings`,
-and closed with ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 34s``.
-The log holds no `warning:` line and no `error` line,
-so the deny flag found nothing to deny.
+The action ran `cargo clippy --locked --offline --all-targets -- -D warnings`.
+First arm:
+the closing line is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 34s``,
+with no `warning:` line and no `error` line at all.
+Second arm:
+the closing line is ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 29.03s``,
+with no `warning:` line and no `error` line at all.
+So the deny flag found nothing to deny.
 
 ### The format check
 
-Logs `the-format-check-on-the-tip-at-the-first-read-2026-12-09.log`,
-and the last one this round made,
-which its report names,
-both last line `EXIT=0`.
+First arm,
+log `the-format-check-on-the-tip-at-the-first-read-2026-12-09.log`.
+Second arm,
+log `the-format-check-after-the-last-merge-2026-12-09.log`.
+Both last line `EXIT=0`.
 
-`mise run //package/git-policy/cli:format:rust -- --check` printed the task's own line and nothing else:
-no file was named for rewriting.
+`mise run //package/git-policy/cli:format:rust -- --check` printed the task's own line and nothing else,
+so no file was named for rewriting on either arm.
 
 ### The whole library target
 
-Log `the-tips-whole-library-target-2026-12-09.log`,
+First arm,
+log `the-tips-whole-library-target-2026-12-09.log`,
+last line `EXIT=0`.
+Second arm,
+log `the-tips-whole-library-target-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
 
 The task's words are `cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast`,
-so the run did not stop at a first failure.
-Its own lines are `Starting 12561 tests across 1 binary (57 tests skipped)`,
-and **`Summary [ 269.436s] 12561 tests run: 12561 passed (1 slow), 57 skipped`**.
-
-The log holds 12,561 `PASS` lines and no `FAIL` line at all.
+so neither run stopped at a first failure.
+First arm:
+`Starting 12561 tests across 1 binary (57 tests skipped)`,
+and **`Summary [ 269.436s] 12561 tests run: 12561 passed (1 slow), 57 skipped`**,
+with 12,561 `PASS` lines and no `FAIL` line.
+Second arm:
+`Starting 12561 tests across 1 binary (57 tests skipped)`,
+and **`Summary [ 271.598s] 12561 tests run: 12561 passed (1 slow), 57 skipped`**,
+with no `FAIL` line either.
 
 ### The whole `source_guard` module
 
-Log `the-tips-source-guard-module-2026-12-09.log`,
+First arm,
+log `the-tips-source-guard-module-2026-12-09.log`,
+last line `EXIT=0`.
+Second arm,
+log `the-tips-source-guard-module-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
 
-The call was the test task with `source_guard::` as its filter,
+Both calls gave the test task `source_guard::` as its filter,
 a module path and never a file's stem.
-Its own lines are `Starting 315 tests across 1 binary (12303 tests skipped)`,
+First arm:
+`Starting 315 tests across 1 binary (12303 tests skipped)`,
 and **`Summary [  24.915s] 315 tests run: 315 passed, 12303 skipped`**.
+Second arm:
+`Starting 315 tests across 1 binary (12303 tests skipped)`,
+and **`Summary [  25.455s] 315 tests run: 315 passed, 12303 skipped`**.
+Both logs hold 315 `PASS` lines and no `FAIL` line,
+and the second arm's run is the one that reads every source file the merge changed.
 
 ### The executable's whole test target
 
-Log `the-tips-whole-executable-target-2026-12-09.log`,
+First arm,
+log `the-tips-whole-executable-target-2026-12-09.log`,
+last line `EXIT=0`.
+Second arm,
+log `the-tips-whole-executable-target-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
 
-Its own lines are `Starting 1570 tests across 1 binary (4 tests skipped)`,
+First arm:
+`Starting 1570 tests across 1 binary (4 tests skipped)`,
 and **`Summary [ 328.955s] 1570 tests run: 1570 passed (5 slow), 4 skipped`**.
-
-The log holds no `FAIL` line,
+Second arm:
+`Starting 1570 tests across 1 binary (4 tests skipped)`,
+and **`Summary [ 328.313s] 1570 tests run: 1570 passed (5 slow), 4 skipped`**.
+Neither log holds a `FAIL` line,
 so there is no failing control to name.
 
 ### The test targets of the test-folders package
 
-Logs `the-test-folders-packages-whole-test-target-2026-12-09.log`,
-which is the first call,
+Logs for the first arm,
+in the order the round made them:
+`the-test-folders-packages-whole-test-target-2026-12-09.log`,
+which is cargo's refusal,
+`the-test-folders-packages-whole-test-target-with-the-registry-2026-12-09.log`,
+which is the first whole run,
 and `the-test-folders-packages-whole-test-target-with-the-correct-status-line-2026-12-09.log`,
-which is the run itself,
+which is the same run made once more,
+because the first one's trailing status line was written by a shell whose `$?` an intervening `echo` had reset.
+That second run's last line is `EXIT=0`,
+and it is the one whose status line is the call's own.
+Second arm,
+log `the-test-folders-packages-whole-test-target-after-the-last-merge-of-2026-12-09.log`,
 last line `EXIT=0`.
 
-The first call ran `cargo nextest run --locked --offline --no-fail-fast` in `package/disposable-test-folders/core-rust`,
-and ended in cargo's own refusal,
+The refusal is no defect of the code,
+and it says how the run is made:
+in `package/disposable-test-folders/core-rust`,
+`cargo nextest run --locked --offline --no-fail-fast` ended in cargo's own words,
 whose first line reads `error: failed to download` beside the crate's name `unicode-ident v1.0.27`,
 and whose cause reads `attempting to make an HTTP request, but --offline was specified`.
-That is no defect of the code:
+Three things are true of that call:
 this crate is a workspace of its own,
-so its lock names crates the subject's build never fetched,
-and the machine reaches the registry.
-The second call ran the same task without `--offline`,
+so its lock names crates the subject's build never fetched;
+the machine reaches the registry;
+and the crate's own `mise.toml` task runs `cargo nextest run` with no `--offline` at all.
+The run drops `--offline` and keeps `--locked`,
 through `run-the-test-folders-tests-on-the-machine-with-the-registry.sh`,
 pushed to the machine and started by its path.
-Its own lines are `Starting 37 tests across 1 binary (6 tests skipped)`,
+First arm:
+`Starting 37 tests across 1 binary (6 tests skipped)`,
 and **`Summary [   5.672s] 37 tests run: 37 passed, 6 skipped`**.
+Second arm:
+`Starting 37 tests across 1 binary (6 tests skipped)`,
+and **`Summary [   5.669s] 37 tests run: 37 passed, 6 skipped`**,
+after a compile the call named as changed since its last unpack.
 
 The six skipped tests are the inner halves of controls that start a child test in a process of its own,
 and each carries an `#[ignore]` sentence saying which outer half starts it.
 
 ### The whole unit task of the package's TypeScript tools
 
-Log `the-typescript-tools-whole-unit-task-2026-12-09.log`,
+First arm,
+log `the-typescript-tools-whole-unit-task-2026-12-09.log`,
+last line `EXIT=0`.
+Second arm,
+log `the-typescript-tools-whole-unit-task-after-the-last-merge-2026-12-09.log`,
 last line `EXIT=0`.
 
-`mise run //package/git-policy/cli:test:unit` ran once on this workstation,
-in its own capped scope.
-The log holds 381 `[PASS]` lines,
+`mise run //package/git-policy/cli:test:unit` ran on this workstation in its own capped scope.
+First arm:
+381 `[PASS]` lines,
 no `[FAIL]` line,
-and `EXIT=0`.
-The package holds 160 `*.unit.test.ts` files.
-**Every file passed.**
-There is no first failing case to name.
+and 160 `*.unit.test.ts` files in the package.
+Second arm:
+383 `[PASS]` lines,
+no `[FAIL]` line,
+and 162 files,
+which is the 160 and the two the merge brought.
+`git ls-tree -r --name-only` over each arm's tree counts them,
+and the two files the merge added are `bin/rust-source-file-of-module.unit.test.ts`,
+and `bin/the-layout-blocks-of-the-repository-configuration.unit.test.ts`.
+**No file failed on either arm,
+so there is no first failing case to name.**
 The one file known to need the repository linter on the `PATH`,
 `bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`,
-ran under the task:
+ran under the task on the first arm:
 its suite `the planted controls of the split's thirteen round predicates` is on a `[PASS]` line.
 
 ## No control failed, and what that says of `main`'s own reds
 
-Every log above holds no `FAIL` line,
+No log above holds a `FAIL` line,
 so this page names no failing control,
 and lays no red at a merge of `main`.
-The reds the merge owners' bounds file lists stand green in these runs,
-each on its own `PASS` line:
+The reds the merge owners' bounds file lists stand green on their own `PASS` lines,
+each of them in the first arm's logs,
+and each again in the second arm's:
 
 - `worktree::worktree_removal_leavings_a_command_queues_again::tests::eight_commands_at_once_with_one_attempt_left_queue_the_delete_once`,
   the red whose cause `37198d64e9` mended,
-  green at 0.024s in the library log;
+  green at 0.024s;
 - `subvolume::subvolume_index_files::parallel_tests::the_lines_of_a_run_are_the_ones_recorded_before_the_step`,
   green;
 - `service::service_server_start_spawns_a_detached_process::tests::the_started_process_leaves_the_commands_session_and_writes_to_its_file`,
@@ -171,7 +253,8 @@ each on its own `PASS` line:
 ## Nothing was mended
 
 This round changed no code,
-so check and clippy found no error to lay at a merge of `main`.
+so check and clippy found no error to lay at a merge of `main`,
+and no control's expectation was brought to a decided change.
 Its own tree holds one new page,
 this one.
 Rust lines added and removed outside test files:
@@ -179,10 +262,10 @@ Rust lines added and removed outside test files:
 
 ## What is open
 
-- The two whole test targets,
-  the `source_guard` module and the TypeScript tools stand on `78bee20aa5`.
-- The check,
-  clippy and format check stand on the tip this page's own commit stands on,
-  and the report names that commit.
+- The last check,
+  clippy and format check stand on the merge `e141490b0e`,
+  which holds `main` at `2ec045c32c`.
+- This page's own commit stands on that merge,
+  and its tree differs from it by this page alone.
 - A red that appears only under a later `main` is no state this page has seen.
 - This page is unapproved and non-final.
