@@ -950,7 +950,7 @@ function aPlaceClauseAt({
  */
 function isACutPlaceName(text: string,): boolean {
   if (text === '') return true;
-  if (text.charAt(text.length - 1,) !== '-') return false;
+  if (!text.endsWith('-',)) return false;
   /**
    The name's first character, which must be a letter.
    */
