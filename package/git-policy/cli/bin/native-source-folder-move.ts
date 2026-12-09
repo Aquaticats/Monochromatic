@@ -2442,22 +2442,34 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
    written here from the line the declaring file writes.
    */
   const declaredPairs: PathRewrite[] = [];
-  for (const placement of placements) {
-    if (!placement.source.endsWith('.rs',)) continue;
+  /**
+   Every file of this move that can declare a name: the files it places, and the indexes a split answered, whose own
+   files no placement carries.
+   */
+  const declaringFiles: readonly string[] = [...new Set([
+    ...placements.map(function placed(one): string {
+      return one.source;
+    },),
+    ...answer.splitIndexes.map(function split(one): string {
+      return one.source;
+    },),
+  ],),];
+  for (const declaringPath of declaringFiles) {
+    if (!declaringPath.endsWith('.rs',)) continue;
     /**
      The declaring file's own text, which holds the attribute and the name beside it.
      */
     const declaring: string | null = await textOrNothing({ path: join(
       crateRoot,
       'src',
-      placement.source,
+      declaringPath,
     ), });
     if (declaring === null) continue;
     /**
      The segments a user's path names the declaring file's own folder by.
      */
     const declaringFolder: string = modulePathOfFolder({
-      path: dirname(placement.source,),
+      path: dirname(declaringPath,),
       sourceRoot,
     },).split('/',).join('::',);
     for (const found of declaring.matchAll(
@@ -2473,7 +2485,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
        The placement of the file the attribute names, which stands in the declaring file's own folder.
        */
       const target: FilePlacement | undefined = placements.find(function isThatFile(one): boolean {
-        return `src/${dirname(placement.source,)}/${file}` === `src/${one.source}`;
+        return `src/${dirname(declaringPath,)}/${file}` === `src/${one.source}`;
       },);
       if (target === undefined || target.module === name) continue;
       declaredPairs.push({

@@ -3624,7 +3624,7 @@ mod tests {
     },),
 
     it({
-      name: 'rewrites a path that names a module by the name a #[path] line declares',
+      name: 'rewrites a path that names a module by the name a #[path] line declares in an index the move splits',
       fn: async () => {
         const fixture = await makeSmallMoveFixture({
           declarations: ['the_folder',],
@@ -3651,18 +3651,12 @@ mod tests {
               '//!   the helpers, declared under another name.',
               '//! - `the_reader.rs`:',
               '//!   the file that names the declared name.',
-              '//! - `the_declarer.rs`:',
-              '//!   the file that declares the helpers.',
               '',
-              'pub mod the_declarer;',
-              'pub mod the_reader;',
-              'pub mod the_other;',
-              '',
-            ].join('\n',),],
-            ['the_folder/the_declarer.rs', [
-              '//! The file that declares the helpers under a name their file does not carry.',
               '#[path = "the_helpers_tests.rs"]',
               'pub(crate) mod the_helpers;',
+              '',
+              'pub mod the_reader;',
+              'pub mod the_other;',
               '',
             ].join('\n',),],
             ['the_folder/the_helpers_tests.rs', '//! The helpers, declared under another name.\npub struct TheHelper;\n',],
@@ -3692,7 +3686,7 @@ mod tests {
           'utf8',
         );
         /**
-         The path names the declared name, which the folder's move rewrites with the file's own target folder.
+         The path names the declared name, which the split index's move rewrites with the file's own target folder.
          */
         expect(reader,).toContain('use crate::the_moved::the_helpers::TheHelper;',);
         expect(reader,).not.toContain('crate::the_folder::',);
