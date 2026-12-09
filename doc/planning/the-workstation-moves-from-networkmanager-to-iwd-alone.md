@@ -1,5 +1,96 @@
 # The workstation moves from NetworkManager to iwd alone: the rehearsal, the switch, and the way back
 
+Status at 2026-12-09T07:09:42-05:00:
+incomplete and non-final;
+the workstation is running on `iwd` alone with per-network MAC randomization enabled
+and `/etc/apparmor.d/iwd` enforced,
+while the second moment (removing NetworkManager's packages after the soak) remains open
+until the owner decides whether to run it now or wait a week.
+After the owner said "Do whatever we need." at 2026-12-09T07:07:45-05:00:
+
+- `/etc/iwd/main.conf` was replaced with `/root/iwd-alone/main.conf.by-network`
+  (`AddressRandomization=network`) and `iwd.service` restarted;
+  `wlan0` switched to a locally administered MAC and reconnected with IPv4 (`proto dhcp`,
+  metric 305),
+  IPv6 (`proto ra`,
+  metric 305),
+  and both IPv4 and IPv6 DNS servers,
+  logging 0 `profile="iwd"` audit events while still in complain mode.
+- `/etc/apparmor.d/iwd` had `flags=(complain)` removed (backup saved at
+  `/root/iwd-alone/iwd.apparmor.complain.bak`),
+  was reloaded via `apparmor_parser --replace /etc/apparmor.d/iwd` (cache written under
+  `/etc/apparmor/earlypolicy/`),
+  and `iwd.service` restarted cleanly under `iwd (enforce)` with 0 `profile="iwd"` denials,
+  IPv4 and IPv6 default routes (`metric 306`),
+  DNS resolution verified (`resolvectl query example.com` in 13.0 ms),
+  `ivpn-service.service` active,
+  and `ivpn-ipv6-rule-repair.timer` active.
+- OpenSnitch note:
+  `/var/log/opensnitchd.log` recorded an allow rule saved at `2026-12-09T07:05:02-05:00`
+  (`allow-always-simple-usr-lib-iwd-iwd.json` for `/usr/lib/iwd/iwd`),
+  correcting the earlier unverified prediction that no OpenSnitch rule would be needed for `iwd`.
+
+Status at 2026-12-09T07:06:15-05:00:
+incomplete and non-final;
+the first boot on `iwd` alone succeeded and held,
+while the per-network `main.conf` swap (one boot later),
+AppArmor `iwd` profile enforcement,
+and the second moment (removing NetworkManager's packages after a week) remain open
+until the owner runs or approves them.
+First-boot read-backs at 2026-12-09T07:05:37-05:00 through 07:06:15-05:00:
+`iwd.service` is `active (running)` since 07:04:36 (`enabled`),
+`NetworkManager.service` is `inactive` (`masked`),
+`wpa_supplicant.service` is `inactive`,
+`systemd-resolved.service` is `active`,
+`ivpn-service.service` is `active`,
+`iwd-wait-online.service` exited 0 at 07:04:36 (`network-online.target` active at 07:04:36),
+and `iwd-alone-way-back.service` exited 0 at 07:04:54 with no `/var/lib/iwd-alone/reverted` file.
+`/var/lib/iwd-alone/boots-judged` holds `1`,
+and `/var/lib/iwd-alone/first-boot` recorded
+`2026-12-09T07:04:54-05:00`,
+`device wlan0`,
+`ipv4-default-route-after-s 36`,
+`ipv4-default-route present`,
+`ipv6-default-route none` (at the 36 s mark),
+`iwd enabled`,
+`networkmanager masked`.
+By 07:05:37 (44 s `ConnectedTime`),
+`iwctl station wlan0 show` reported `State connected` on `WPA3-Personal` (`802.11ax`,
+channel 100) with both IPv4 (default route `proto dhcp metric 303`)
+and IPv6 (default route `proto ra metric 303`) addresses and routes up,
+and `resolvectl status wlan0` listed both IPv4 and IPv6 DNS servers with domain `lan` and `Default Route: yes`.
+Across `/var/log/audit/audit.log.1` (06:55:59 to 07:04:42,
+containing `SERVICE_START` for `iwd` and `iwd-wait-online` at 07:04:36)
+and `/var/log/audit/audit.log` (07:04:42 onward),
+`iwd` (confined under profile `iwd` in complain mode) logged 0 `apparmor="ALLOWED"` and 0 `apparmor="DENIED"` events.
+The unit journal lines for `iwd.service`,
+`iwd-wait-online.service`,
+and `iwd-alone-way-back.service` had already rotated out of the 4G journal by 07:05:37.
+
+Status at 2026-12-09T07:02:31-05:00:
+incomplete and non-final;
+the switch (list 1) is staged on this workstation for the next boot,
+and the reboot,
+the post-reboot read-backs,
+the per-network `main.conf` swap,
+and the second moment remain open until the owner runs or approves them.
+After the owner said "Do it." at 2026-12-09T07:01:14-05:00,
+the session extracted the page's files into `/root/iwd-alone` (mode `0700`)
+and ran `sh /root/iwd-alone/the-switch` as root,
+which exited 0 at 2026-12-09T07:02:31-05:00.
+Verified before and after the run:
+the `iwd` AppArmor profile is in complain mode,
+no rule under `/etc/opensnitchd/rules/` matches `iwd`,
+`NetworkManager.service`,
+`NetworkManager-wait-online.service`,
+and `NetworkManager-dispatcher.service` are masked,
+`iwd.service` is enabled for the next boot and runtime-masked for this boot,
+`iwd-wait-online.service` and `iwd-alone-way-back.timer` are enabled,
+`/etc/resolv.conf` links to `/run/systemd/resolve/stub-resolv.conf`,
+`/etc/iwd/main.conf` and the Wi-Fi network file (root,
+mode `0600`) are written,
+and `NetworkManager.service` stayed active carrying `wlan0`.
+
 Status at 2026-11-30T21:10:56-05:00:
 agent-written,
 unapproved and non-final;

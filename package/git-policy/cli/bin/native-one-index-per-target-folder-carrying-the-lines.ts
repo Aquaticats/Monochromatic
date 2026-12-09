@@ -17,6 +17,7 @@ import type {
   UnsplitReason,
 } from './native-one-index-per-target-folder-parts.ts';
 import { pathValueIn, } from './native-one-index-per-target-folder-reading-the-lines.ts';
+import { parseOldIndex, } from './native-one-index-per-target-folder-reading-an-old-index.ts';
 import { reexportedNamesOf, } from './native-one-index-per-target-folder-reading-the-reexports.ts';
 import {
   declarationRenamed,
@@ -24,6 +25,108 @@ import {
   pathRenamed,
   useRenamed,
 } from './native-one-index-per-target-folder-renaming-a-carried-line.ts';
+
+//region The names one old index re-exports
+
+/**
+ Every name an old index's `pub use` items re-export, each with the module its item names first.
+
+ A folder's index re-exports an item a user may name through the folder's own path, and a nested folder's index does the
+ same at its own path: `<outer>::<nested>::<item>`. The names answer which path a move must rewrite, and the module answers
+ the first segment the item's own line writes.
+
+ @param text - the old index's whole text
+
+ @returns each `use` item that re-exports at least one name, in the order the index writes it
+
+ @example
+ ```ts
+ reexportedItemsOf({ text: 'pub use check::Check;\n' }); // [{ module: 'check', names: ['Check'] }]
+ ```
+ */
+export function reexportedItemsOf({ text, }: {
+  readonly text: string;
+},): readonly { readonly module: string; readonly names: readonly string[]; }[] {
+  /**
+   The names each `use` item of the index makes available.
+   */
+  const items: { readonly module: string; readonly names: readonly string[]; }[] = [];
+  for (const item of parseOldIndex({ text, },).items) {
+    if (item.kind !== 'use') continue;
+    /**
+     The names this item re-exports, and nothing when it re-exports none.
+     */
+    const names = reexportedNamesOf({
+      lines: item.lines,
+      module: item.module,
+    },);
+    if (names.length === 0) continue;
+    items.push({
+      module: item.module,
+      names,
+    },);
+  }
+  return items;
+}
+
+//endregion
+
+/**
+ One line whose `crate::` path names the index's own folder, with the folder's segments given to the target folder the
+ line's first placed module lands in.
+
+ `crate::<folder>::<module>::<item>` names a folder that stands nowhere after the move. The first module after the
+ folder is the one whose placement says where the line's path goes, and the folder path that placement gives is written
+ in its place; a path that names no placed module is left as it stands, because nothing tells where it would go.
+
+ @param options - the line, the index's own folder path, and the placements
+
+ @returns the line with its folder's segments rewritten, and the line itself when it names no placed module there
+
+ @example
+ ```ts
+ absoluteUseRewritten({ line: 'pub use crate::outer::inner::item::Thing;', folderPath: 'outer::inner', placements }); // 'pub use crate::the_target::item::Thing;'
+ ```
+ */
+function absoluteUseRewritten({ line, folderPath, placements }: {
+  readonly line: string;
+  readonly folderPath: string;
+  readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+},): string {
+  if (folderPath === '') return line;
+  /**
+   The prefix a path that names the index's own folder writes, which no other path holds.
+   */
+  const prefix = `crate::${folderPath}::`;
+  /**
+   The position the prefix stands at, and -1 when the line names no such path.
+   */
+  const at = line.indexOf(prefix,);
+  if (at < 0) return line;
+  /**
+   Everything after the prefix: the module the line names first, and the rest of the path.
+   */
+  const rest: string = line.slice(at + prefix.length,);
+  /**
+   The module the rest names first, and everything it writes after that module's name.
+   */
+  const [module, ...after] = rest.split('::',);
+  if (module === undefined) return line;
+  /**
+   The placement of that module, and nothing when this move places no module of that name.
+   */
+  const placement: DeclaredModulePlacement | undefined = placements.get(module,);
+  if (placement === undefined) return line;
+  /**
+   The segments the module's target folder is named by, which a caller that hands no placement path leaves as the
+   folder's own name.
+   */
+  const target: string = placement.modulePath ?? placement.targetFolder;
+  return `${line.slice(
+    0,
+    at,
+  )}crate::${target}::${[module, ...after,].join('::',)}`;
+}
 
 //region The words one carried line is walked by
 
@@ -213,10 +316,12 @@ export function carriedItemsOf({
   parsed,
   placements,
   everyTargetFolder = [],
+  folderPath = '',
 }: {
   readonly parsed: ParsedOldIndex;
   readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
   readonly everyTargetFolder?: readonly string[];
+  readonly folderPath?: string;
 },): {
   readonly mods: readonly CarriedMod[];
   readonly uses: readonly CarriedUse[];
@@ -263,6 +368,13 @@ export function carriedItemsOf({
        */
       const path = pathOfBlock({ block: item.block, },);
       /**
+       The module name this line declares after the move: the placement's own name for a file the placement names by its
+       module, and the name this declaration gives for a file a `#[path]` mounts. A module a `#[path]` declares is named
+       by that line alone, so the file it reads may take another name while the module keeps this one; a user's
+       `crate::<folder>::<name>` path names the module, and renaming it would break every such path.
+       */
+      const targetModule: string = path === '' ? placement.targetModule : item.name;
+      /**
        The block above the declaration, with a `#[path]` value following the file's new name.
        */
       const blockLines = item.block;
@@ -284,7 +396,7 @@ export function carriedItemsOf({
           declarationRenamed({
             declaration: item.declaration,
             name: item.name,
-            targetModule: placement.targetModule,
+            targetModule,
           },),
         ],
       },);
@@ -313,13 +425,26 @@ export function carriedItemsOf({
        */
       const absoluteUse: boolean = itemText.trimStart().replace(/^(?:pub\s+)?use\s+/u, '',).startsWith('crate::',);
       if (absoluteUse && everyTargetFolder.length > 0) {
+        /**
+         The item's lines with a path that names the index's own folder rewritten to the folder its first placed module
+         lands in. A nested folder's index re-exports an item at `crate::<outer>::<nested>::<module>::<item>`, and the old
+         folder stands nowhere after the move: the line keeps its absolute shape, which stands in every target folder's
+         index alike, and names the module's own target folder.
+         */
+        const absolute: readonly string[] = item.lines.map(function named(line): string {
+          return absoluteUseRewritten({
+            line,
+            folderPath,
+            placements,
+          },);
+        },);
         for (const every of everyTargetFolder) {
           uses.push({
             targetFolder: every,
             order: at,
             lines: [
               ...item.block,
-              ...item.lines,
+              ...absolute,
             ],
             reexportedNames: [],
           },);
@@ -338,7 +463,13 @@ export function carriedItemsOf({
      The item's own lines, its first module renamed.
      */
     const renamed = useRenamed({
-      lines: itemLines,
+      lines: itemLines.map(function namedWhole(line): string {
+        return absoluteUseRewritten({
+          line,
+          folderPath,
+          placements,
+        },);
+      },),
       module: named,
       targetModule: placement.targetModule,
     },);

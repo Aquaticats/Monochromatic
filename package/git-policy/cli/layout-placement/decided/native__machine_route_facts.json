@@ -53,12 +53,6 @@
     "file": "the_datasets_read",
     "why": "The checkout, its clone container and every clone below it, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
   },
-  "native/machine_route_facts/the_delegation_read.rs": {
-    "crate": "cli",
-    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
-    "file": "the_delegation_read",
-    "why": "The account the route serves, its groups and every grant the kernel answers over the two datasets, which the doctor report of the ZFS route checks, so it joins the folder that reads those facts."
-  },
   "native/machine_route_facts/the_device_the_gate_and_the_pool.rs": {
     "crate": "cli",
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
@@ -83,12 +77,6 @@
     "file": "the_machines_pool_answers",
     "why": "Every question a gather asks the kernel and the pool, behind the one seam a control scripts, so it joins the folder that reads this machine's facts for the ZFS route's report."
   },
-  "native/machine_route_facts/the_machines_route_facts.rs": {
-    "crate": "cli",
-    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
-    "file": "the_machines_route_facts",
-    "why": "One value of every machine fact the ZFS route's doctor checks read, gathered once from the live system, so it joins the folder that reads this machine's facts for the ZFS route's report."
-  },
   "native/machine_route_facts/the_mount_table_read.rs": {
     "crate": "cli",
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
@@ -112,12 +100,6 @@
     "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
     "file": "the_route_places",
     "why": "Every path a machine fact is read from, named once so no gathering code resolves one of its own, so it joins the folder that reads this machine's facts for the ZFS route's report."
-  },
-  "native/machine_route_facts/the_route_section.rs": {
-    "crate": "cli",
-    "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
-    "file": "the_route_section",
-    "why": "The section doctor prints for the ZFS route, one line per check answered from one gather, so it joins the folder that reads this machine's facts for the ZFS route's report."
   },
   "native/machine_route_facts/the_staging_folders_read.rs": {
     "crate": "cli",

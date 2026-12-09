@@ -439,12 +439,67 @@ await describe({
          */
         const [index] = answer.indexes;
         if (index === undefined) throw new Error('the fixture owes one index',);
+        /**
+         The declaration keeps the name the old index gave it and its `#[path]` follows the file: the module a `#[path]`
+         declares is named by that line alone, so a user path naming it keeps naming it.
+         */
         expect(index.text,).toContain([
           '/// The fixture\'s own words about the module.',
           '#[cfg(test)]',
           '#[path = "the_new_name.rs"]',
-          'pub(crate) mod the_new_name;',
+          'pub(crate) mod the_old_name;',
         ].join('\n',),);
+      },
+    },),
+
+    it({
+      name: 'rewrites a whole path that names the index\'s own folder to the folder its first placed module lands in',
+      fn: async () => {
+        /**
+         One nested folder's index whose `pub use` writes its path whole: the folder stands nowhere after the move, and
+         the item is re-exported from the folder its first module lands in.
+         */
+        await using scratch = await makeScratch({ name: 'absolute-use', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'absolute-use',
+          index: [
+            '//! What:',
+            '//!  The fixture folder whose nested folder re-exports an item by its whole path.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `the_module.rs`:',
+            '//!   the module the item stands in.',
+            '',
+            'pub mod the_module;',
+            '',
+            'pub use crate::the_outer::the_nested::the_module::TheItem;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the module gives.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'the_outer/the_nested',
+          placements: new Map([
+            ['the_module', {
+              targetFolder: 'the_target',
+              targetModule: 'the_module',
+              modulePath: 'a_shelf::the_target',
+            },],
+          ],),
+          preambles: new Map([
+            ['the_target', [sentenceFor({ targetFolder: 'the_target', },),],],
+          ],),
+        },);
+        const [index] = answer.indexes;
+        if (index === undefined) throw new Error('the fixture owes one index',);
+        expect(index.text,).toContain('pub use crate::a_shelf::the_target::the_module::TheItem;',);
+        expect(index.text,).not.toContain('crate::the_outer::the_nested::',);
       },
     },),
 

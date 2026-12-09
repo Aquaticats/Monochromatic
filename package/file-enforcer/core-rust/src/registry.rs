@@ -35,6 +35,8 @@ use crate::kind_mise_path_list::MisePathListRule;
 use crate::kind_mode_only::ModeOnlyRule;
 /// Imports `PackageLicensesRule` from `crate::kind_package_licenses`.
 use crate::kind_package_licenses::PackageLicensesRule;
+/// Imports `SplitLinesRule` from `crate::kind_split_lines`.
+use crate::kind_split_lines::SplitLinesRule;
 /// Imports `TomlKeysRule` from `crate::kind_toml_keys`.
 use crate::kind_toml_keys::TomlKeysRule;
 /// Imports `Rule`,
@@ -174,6 +176,27 @@ impl RuleBuilder for BuiltinBuilder {
                     id: id.clone(),
                     output: output.clone(),
                     directories: directories.clone(),
+                    header: header.clone(),
+                }));
+            }
+            RuleConfig::SplitLines {
+                id,
+                source,
+                directory,
+                prefix,
+                suffix,
+                skip_bytes,
+                max_bytes,
+                header,
+            } => {
+                return Ok(Box::new(SplitLinesRule {
+                    id: id.clone(),
+                    source: source.clone(),
+                    directory: directory.clone(),
+                    prefix: prefix.clone(),
+                    suffix: suffix.clone(),
+                    skip_bytes: *skip_bytes,
+                    max_bytes: *max_bytes,
                     header: header.clone(),
                 }));
             }
@@ -344,6 +367,7 @@ impl RuleRegistry {
             "toml-keys",
             "json-keys",
             "mise-path-list",
+            "split-lines",
         ] {
             registry.register(kind, Box::new(BuiltinBuilder));
         }

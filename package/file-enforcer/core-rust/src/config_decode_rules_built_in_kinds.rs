@@ -1,12 +1,13 @@
 //! What:
-//!  Decode the seven rule kinds this crate implements itself:
+//!  Decode the eight rule kinds this crate implements itself:
 //! `concat`,
 //! `mode-only`,
 //! `package-licenses`,
 //! `mirror`,
 //! `toml-keys`,
-//! `json-keys` and
-//! `mise-path-list`.
+//! `json-keys`,
+//! `mise-path-list`,
+//! and `split-lines`.
 //! Why:
 //!  The accepted keys of a kind belong next to the fields that read them,
 //! the same names the derived schema lists;
@@ -280,6 +281,72 @@ pub(crate) fn decode_mise_path_list(
         id,
         output,
         directories,
+        header,
+    };
+}
+
+/// Checks whether `part` is safe inside a single filename component (no path separators or null bytes).
+fn is_filename_fragment(part: &str) -> bool {
+    return !part.contains('/') && !part.contains('\\') && !part.contains('\0');
+}
+
+/// Decodes the fields of a `split-lines` rule into a `RuleConfig`,
+/// recording every problem in the reader.
+pub(crate) fn decode_split_lines(
+    reader: &mut Reader,
+    object: &Map<String, Value>,
+    pointer: &str,
+    id: String,
+) -> RuleConfig {
+    reader.reject_unknown(
+        object,
+        pointer,
+        &[
+            "kind",
+            "id",
+            "source",
+            "directory",
+            "prefix",
+            "suffix",
+            "skipBytes",
+            "maxBytes",
+            "header",
+        ],
+    );
+    let source = repo_path(reader, object, "source", pointer);
+    let directory = repo_path(reader, object, "directory", pointer);
+    let prefix = reader.text(object, "prefix", pointer);
+    if prefix.is_empty()
+        || prefix == "."
+        || prefix == ".."
+        || !is_filename_fragment(&prefix)
+    {
+        reader.error(
+            &format!("{pointer}/prefix"),
+            "must be a non-empty filename prefix without path separators, . or ..",
+        );
+    }
+    let suffix = reader.text(object, "suffix", pointer);
+    if !is_filename_fragment(&suffix) {
+        reader.error(
+            &format!("{pointer}/suffix"),
+            "must not contain path separators or null bytes",
+        );
+    }
+    let skip_bytes = reader.optional_non_negative_integer(object, "skipBytes", pointer);
+    let max_bytes = reader.positive_integer(object, "maxBytes", pointer);
+    let header = match object.get("header") {
+        None | Some(Value::Null) => None,
+        Some(raw) => Some(reader.value_expr(raw, &format!("{pointer}/header"))),
+    };
+    return RuleConfig::SplitLines {
+        id,
+        source,
+        directory,
+        prefix,
+        suffix,
+        skip_bytes,
+        max_bytes,
         header,
     };
 }

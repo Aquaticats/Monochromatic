@@ -134,3 +134,37 @@ fn check_fails_on_a_manifest_carrying_the_pre_transfer_url_and_write_converges()
         "no homepage lands beside a repository the rule cannot manage"
     );
 }
+
+#[test]
+fn split_lines_generates_overflow_rules_and_prunes_stale_parts_through_the_binary() {
+    let harness = Harness::new();
+    let config = r#"{"rules": [{"kind": "split-lines", "id": "agents-overflow", "source": "AGENTS.md",
+        "directory": ".agents/rules", "prefix": "agents-overflow-", "suffix": ".md",
+        "skipBytes": 20, "maxBytes": 70,
+        "header": {"concat": ["---\ntrigger: always_on\n---\n# Part ", {"var": "part"}, "/", {"var": "total"}, "\n"]}}]}"#;
+    harness.write("file-enforcer.config.jsonc", config);
+    harness.write(
+        "AGENTS.md",
+        "R1:\n first rule.\n\nR2:\n second rule.\n\nR3:\n third rule.\n",
+    );
+    harness.write(".agents/rules/agents-overflow-09.md", "stale\n");
+    harness.write(".agents/rules/hand-authored.md", "keep\n");
+    let (check_code, check) = harness.run(&["check"]);
+    assert_eq!(check_code, 1, "{check:?}");
+    let (write_code, write) = harness.run(&["write"]);
+    assert_eq!(write_code, 0, "{write:?}");
+    let part1 = harness.read(".agents/rules/agents-overflow-01.md");
+    assert!(part1.len() <= 70, "{part1:?}");
+    assert!(part1.contains("R2:\n second rule."), "{part1:?}");
+    assert!(
+        !harness
+            .repo
+            .path()
+            .join(".agents/rules/agents-overflow-09.md")
+            .exists(),
+        "stale chunk is pruned"
+    );
+    assert_eq!(harness.read(".agents/rules/hand-authored.md"), "keep\n");
+    let (clean_code, clean) = harness.run(&["check"]);
+    assert_eq!(clean_code, 0, "{clean:?}");
+}

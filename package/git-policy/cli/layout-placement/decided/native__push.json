@@ -1,10 +1,4 @@
 {
-  "native/push/one_push_attempt_and_its_failure.rs": {
-    "crate": "cli",
-    "folder": "running_git_push_until_it_ends_or_stalls",
-    "file": "one_push_attempt_and_its_failure",
-    "why": "It is what one push this invocation ran left behind and the failure that stopped it, which is this folder's own record of a push."
-  },
   "native/push/push_address_that_cannot_be_a_remote.rs": {
     "crate": "cli",
     "folder": "pushing_what_the_commit_service_saved",
@@ -13,13 +7,13 @@
   },
   "native/push/push_patience_tests.rs": {
     "crate": "cli",
-    "folder": "running_git_push_until_it_ends_or_stalls",
+    "folder": "starting_our_own_push_and_clearing_the_locks_before_it",
     "file": "push_patience_tests",
     "why": "The test file controls stopping a push on no progress, with real Git pushing to a local bare remote whose hook sleeps or prints; that is the deadline and the stop on no sign of work this folder runs a push with."
   },
   "native/push/push_slow_server_tests.rs": {
     "crate": "cli",
-    "folder": "running_git_push_until_it_ends_or_stalls",
+    "folder": "starting_our_own_push_and_clearing_the_locks_before_it",
     "file": "push_slow_server_tests",
     "why": "The test file controls a push whose server says nothing for longer than the stall window and is still not stuck, which is the stop on no sign of work this folder runs a push under."
   },
@@ -37,7 +31,7 @@
   },
   "native/push/the_stacking_of_a_failed_push.rs": {
     "crate": "cli",
-    "folder": "what_happens_when_you_type_a_command",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
     "file": "the_stacking_of_a_failed_push",
     "why": "It is the steps of the stacking a typed push starts, which the entry folder's own first stop starts after the push the person typed ends."
   }

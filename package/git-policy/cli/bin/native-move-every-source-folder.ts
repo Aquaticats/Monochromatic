@@ -268,12 +268,19 @@ async function main(): Promise<void> {
       ),
     },);
     /**
-     Every folder a move may put a file in: each target the data names, each shelf, and each library's own folder.
+     The rows under `layout-placement/decided/`, which place a file the data's rows and rules leave unplaced, and whose
+     target folders stand after the move like any other.
+     */
+    const decided: ReadonlyMap<string, PlacementRow> = await readEveryDecidedRow({ path: options.values.decided, },);
+    /**
+     Every folder a move may put a file in: each target the data names, each shelf, each library's own folder, and each
+     target a decided row names.
      */
     const named: readonly string[] = namedFolders({
       data,
       group,
       sourceRoot: layout.sourceFolder,
+      decided,
     },);
     if (group === undefined) {
       console.error(`native-move-every-source-folder: no group file stands at '${options.values['group'] ?? join(
@@ -301,10 +308,6 @@ async function main(): Promise<void> {
       keys: [...data.folderPlacement.keys(),],
       standing,
     },);
-    /**
-     The rows under `layout-placement/decided/`, which place a file the data's rows and rules leave unplaced.
-     */
-    const decided: ReadonlyMap<string, PlacementRow> = await readEveryDecidedRow({ path: options.values.decided, },);
     /**
      The folders those rows place a file of, each as the folder it names stands in this tree: a folder whose files only a
      decided row places is placed as surely as one the data's own table names, so the order visits it too. A folder that
@@ -761,22 +764,24 @@ async function groupRecordOrNothing({ path, }: {
  Every folder a move may put a file in, as the whole path each stands at after the move.
 
  A target the data names stands under the shelf the group file gives it, a shelf is a folder of its own, and a lifted
- library's folders stand under the library's spelled folder. All of them are named, so a sweep that finds one standing is
- not hiding a folder nothing visits.
+ library's folders stand under the library's spelled folder. The rows a round decided name their target folders too, and a
+ folder only one of them names stands after the move with no planning row to name it. All of them are named, so a sweep
+ that finds one standing is not hiding a folder nothing visits.
 
- @param options - the data, the group file and the source root
+ @param options - the data, the rows a round decided, the group file and the source root
 
  @returns each folder's path under `src/`, in code unit order
 
  @example
  ```ts
- namedFolders({ data, group, sourceRoot: 'native' });
+ namedFolders({ data, group, sourceRoot: 'native', decided });
  ```
  */
-export function namedFolders({ data, group, sourceRoot, }: {
+export function namedFolders({ data, group, sourceRoot, decided, }: {
   readonly data: { readonly placements: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>; readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>; };
   readonly group: TheGroupOfEachTargetFolder | undefined;
   readonly sourceRoot: string;
+  readonly decided?: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>;
 },): readonly string[] {
   /**
    The record, or an empty one when the tree holds no group file: a walk with none names each target as a folder of the
@@ -792,6 +797,9 @@ export function namedFolders({ data, group, sourceRoot, }: {
   }
   for (const list of data.folderPlacement.values())
     for (const target of list) targets.add(target.target,);
+  for (const row of decided?.values() ?? []) {
+    if (row.folder !== '') targets.add(`${row.crate}/${row.folder}`,);
+  }
   /**
    The paths those targets stand at, plus each shelf's own folder and each lifted library's own folder.
    */
