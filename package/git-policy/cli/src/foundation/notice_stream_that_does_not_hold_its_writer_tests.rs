@@ -63,8 +63,8 @@ fn the_submission_file_text() -> String {
     // ```ts
     // const found = releaseSourcesNamed([THE_SUBMISSION_MODULE]);
     // ```
-    let found: Vec<(String, String)> = release_sources_named(&[THE_SUBMISSION_MODULE])
-        .expect("the crate's release sources");
+    let found: Vec<(String, String)> =
+        release_sources_named(&[THE_SUBMISSION_MODULE]).expect("the crate's release sources");
     assert_eq!(
         found.len(),
         1,
@@ -106,8 +106,8 @@ fn the_submission_file_text() -> String {
 /// const theCommitPathSources = () => releaseSourcesHolding([THE_CALL_THAT_WRITES, THE_HAND_OVER]).filter(([file]) => moduleNameOf(file) !== THE_CLIENT_MODULE);
 /// ```
 fn the_commit_path_sources() -> Vec<(String, String)> {
-    let lane: Vec<(String, String)> = release_sources_holding(THE_COMMIT_PATH)
-        .expect("the crate's release sources");
+    let lane: Vec<(String, String)> =
+        release_sources_holding(THE_COMMIT_PATH).expect("the crate's release sources");
     let unread: Vec<String> = modules_the_scope_no_longer_reads(lane.as_slice(), THE_TREE_MODULES);
     assert!(
         unread.is_empty(),
@@ -125,7 +125,6 @@ fn the_commit_path_sources() -> Vec<(String, String)> {
     );
     return kept;
 }
-
 
 /// What:
 ///  A sink that keeps what it is given,

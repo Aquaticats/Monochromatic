@@ -403,7 +403,8 @@ fn commit_path_sources() -> Vec<(String, String)> {
         })
         .map(|(relative, text)| return (relative.clone(), text.clone()))
         .collect();
-    let unread: Vec<String> = modules_the_scope_no_longer_reads(chosen.as_slice(), THE_TREE_MODULES);
+    let unread: Vec<String> =
+        modules_the_scope_no_longer_reads(chosen.as_slice(), THE_TREE_MODULES);
     assert!(
         unread.is_empty(),
         "these modules of the commit path answer to no release file, so the ban reaches less than it says:\n{}",
@@ -512,7 +513,8 @@ fn every_entry_of_the_list_still_excuses_a_line() {
 #[test]
 fn the_scope_still_reads_the_commit_path_it_is_about() {
     let sources: Vec<(String, String)> = commit_path_sources();
-    let unread: Vec<String> = modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
+    let unread: Vec<String> =
+        modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
     assert!(
         unread.is_empty(),
         "these modules of the commit path answer to no release file, so the ban reaches less than it says:\n{}",
@@ -536,8 +538,7 @@ fn the_scope_still_reads_the_commit_path_it_is_about() {
 fn the_scan_flags_every_forbidden_token_in_code_and_none_in_comments() {
     for token in FORBIDDEN_IN_COMMIT_PATH {
         let planted_code: String = format!("fn planted() {{\n    let _ = {token};\n}}\n");
-        let sources: Vec<(String, String)> =
-            vec![(String::from("planted.rs"), planted_code)];
+        let sources: Vec<(String, String)> = vec![(String::from("planted.rs"), planted_code)];
         let holding = lines_holding_one_of(sources.as_slice(), FORBIDDEN_IN_COMMIT_PATH);
         assert!(
             lines_no_entry_excuses(holding.as_slice(), MAY_HOLD)
@@ -546,8 +547,7 @@ fn the_scan_flags_every_forbidden_token_in_code_and_none_in_comments() {
             "{token} in code"
         );
         let planted_comment: String = format!("// {token} is explained here\nfn fine() {{}}\n");
-        let commented: Vec<(String, String)> =
-            vec![(String::from("planted.rs"), planted_comment)];
+        let commented: Vec<(String, String)> = vec![(String::from("planted.rs"), planted_comment)];
         assert!(
             lines_holding_one_of(commented.as_slice(), FORBIDDEN_IN_COMMIT_PATH).is_empty(),
             "{token} in a comment"

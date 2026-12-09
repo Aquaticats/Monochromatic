@@ -902,9 +902,18 @@ fn a_second_line_like_an_excused_one_needs_its_own_entry() {
 ///  so the control states the folder of each file and shows that the answer does not read it.
 const FILES_A_MOVE_CARRIES: &[(&str, &str)] = &[
     ("one_place/private_storage.rs", "the publish itself"),
-    ("another_place/private_storage_publish.rs", "a receiver a split made"),
-    ("one_place/a_record_of_a_write.rs", "another module of the same folder"),
-    ("another_place/private_storagex.rs", "a longer name that begins the module's"),
+    (
+        "another_place/private_storage_publish.rs",
+        "a receiver a split made",
+    ),
+    (
+        "one_place/a_record_of_a_write.rs",
+        "another module of the same folder",
+    ),
+    (
+        "another_place/private_storagex.rs",
+        "a longer name that begins the module's",
+    ),
 ];
 
 /// A module name selects its file and the files a split made from it,
@@ -924,7 +933,10 @@ fn a_module_name_selects_the_files_a_split_made() {
         .collect();
     assert_eq!(
         chosen,
-        vec!["one_place/private_storage.rs", "another_place/private_storage_publish.rs"],
+        vec![
+            "one_place/private_storage.rs",
+            "another_place/private_storage_publish.rs"
+        ],
         "the module's own file and the receiver the split made, and no longer name"
     );
     assert_eq!(

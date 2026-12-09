@@ -229,11 +229,7 @@ fn a_filesystem_without_directory_sync_counts_as_synced() {
 /// ```ts
 /// const THE_MODULE = ['private_storage', 'a_record', 'entries_of_one_open_folder'];
 /// ```
-const THE_MODULE: &[&str] = &[
-    "private_storage",
-    "a_record",
-    "entries_of_one_open_folder",
-];
+const THE_MODULE: &[&str] = &["private_storage", "a_record", "entries_of_one_open_folder"];
 
 /// What:
 ///  `THE_TREE_MODULES` is every module file of that family the tree must still hold,
@@ -353,7 +349,8 @@ fn lines_the_module_may_not_hold(sources: &[(String, String)]) -> Vec<HoldingLin
 fn the_exclusive_publish_is_the_tempfile_crates_and_the_module_links_nothing() {
     let sources: Vec<(String, String)> =
         release_sources_named(THE_MODULE).expect("the crate's release sources");
-    let unread: Vec<String> = modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
+    let unread: Vec<String> =
+        modules_the_scope_no_longer_reads(sources.as_slice(), THE_TREE_MODULES);
     assert!(
         unread.is_empty(),
         "these modules of the private-record family answer to no release file, so the ban reaches less than it says:\n{}",
