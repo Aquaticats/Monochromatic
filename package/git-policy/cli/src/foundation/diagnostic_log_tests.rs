@@ -489,7 +489,7 @@ fn what_the_child_run_says(
 ///  and a routed line there must still reach the person rather than vanish:
 ///  the control reads the child's standard error for the line the builder builds for that very event.
 ///  It runs in a child of its own because the stated function and the layer are stated once for a process,
-///  and another control of this suite states the function (`repair/package_repair_toolchain_copy_removal_tests.rs`).
+///  and another control of this suite states the function (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain_copy_removal_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

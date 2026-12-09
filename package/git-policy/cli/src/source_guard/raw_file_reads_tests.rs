@@ -153,18 +153,6 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "person-path",
     ),
-    ("repair/package_repair_cargo_lock.rs", 2, "person-path"),
-    (
-        "repair/package_repair_cargo_lock_never_replacing.rs",
-        3,
-        "person-path",
-    ),
-    (
-        "repair/package_repair_prewarm_job_staged_state.rs",
-        1,
-        "git-directory",
-    ),
-    ("repair/package_repair_start.rs", 1, "test-stand-in"),
     ("repo_read/repo_read_odb.rs", 1, "git-directory"),
     ("repo_read/sequencer_marker.rs", 1, "git-directory"),
     (

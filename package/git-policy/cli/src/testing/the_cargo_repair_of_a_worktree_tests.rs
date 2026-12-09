@@ -4,21 +4,21 @@
 //! the plan for each layout,
 //! and the clean arguments.
 
-use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
-use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
-use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;
-use crate::repair::package_repair_cargo_clean_arguments::clean_arguments;
-use crate::repair::package_repair_cargo_one_workspace::CargoTool;
-use crate::repair::package_repair_cargo_one_workspace::Done;
-use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
-use crate::repair::package_repair_cargo_workspaces::Workspace;
-use crate::repair::package_repair_cargo_workspaces::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_state_plan::BuildStatePlan;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_state_plan::StateFacts;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_state_plan::plan_build_state;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_clean_arguments::clean_arguments;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::CargoTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::Done;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::repair_workspace_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_workspaces::Workspace;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_workspaces::{
     distinct_workspaces,
     parse_metadata,
     read_workspace,
 };
-use crate::repair::package_repair_command_answers::ToolLimits;
-use crate::repair::package_repair_step_times::StepTimesMeasured;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
 use std::path::{
     Path,
     PathBuf,

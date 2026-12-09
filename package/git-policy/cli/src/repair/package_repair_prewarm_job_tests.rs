@@ -15,22 +15,22 @@ use super::*;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::repair::package_repair_cargo_clean_arguments::manual_command;
-use crate::repair::package_repair_command_answers::ToolLimits;
-use crate::repair::package_repair_prewarm_job_filling::Fill;
-use crate::repair::package_repair_prewarm_job_filling::Filled;
-use crate::repair::package_repair_prewarm_job_names::TheNames;
-use crate::repair::package_repair_prewarm_job_names::staging_of;
-use crate::repair::package_repair_prewarm_job_names::target_of;
-use crate::repair::package_repair_prewarm_job_names::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_clean_arguments::manual_command;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::Fill;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::Filled;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::TheNames;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::staging_of;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::target_of;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::{
     BUILD_DIRECTORY_VARIABLE,
     STAGING_SUFFIX,
     TARGET_DIRECTORY_VARIABLE,
 };
-use crate::repair::package_repair_prewarm_job_staged_state::Staged;
-use crate::repair::package_repair_request::REPAIR_TOOL_CEILING;
-use crate::repair::package_repair_request::RepairEnvironment;
-use crate::repair::package_repair_request::TOOL_QUIET_WINDOW;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::Staged;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::REPAIR_TOOL_CEILING;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::TOOL_QUIET_WINDOW;
 use crate::service::wait_ceilings::{
     REPAIR_NOTICE_WRITE_CEILING,
     REPAIR_TOOL_NOTICE_AFTER,
@@ -184,7 +184,7 @@ const NO_CARGO: &str = "/nonexistent/monochromatic-prewarm-control/cargo";
 /// synced write,
 /// which every fill here is handed as the program hands it,
 /// so a control's clean writes the lock's copies the way a run of the service does.
-fn the_programs_write() -> crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite
+fn the_programs_write() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite
 {
     return crate::foundation::private_storage::write_exclusive_synced;
 }
@@ -192,8 +192,14 @@ fn the_programs_write() -> crate::repair::package_repair_cargo_lock_keeping_the_
 /// This program's own encoder of a path into the name a directory is made from,
 /// which every fill here is handed as the program hands it,
 /// so a control's clean names the lock's copies directory the way a run of the service does.
-fn the_programs_encoder() -> crate::repair::package_repair_cargo_lock_names::EncodedNameOfAPath {
+fn the_programs_encoder() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::EncodedNameOfAPath {
     return crate::foundation::path_bytes_in_records::hex_of_path;
+}
+
+/// The copy of one file the program hands a filling,
+/// which is the program's own exclusive copy and the one a real filling runs.
+fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively {
+    return crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
 }
 
 fn fill_of_nowhere() -> Fill {
@@ -211,6 +217,7 @@ fn fill_of_nowhere() -> Fill {
         kept_in: None,
         write: the_programs_write(),
         encode: the_programs_encoder(),
+        copy: the_programs_copy(),
     };
 }
 
@@ -375,8 +382,8 @@ fn a_failed_clean_leaves_no_staging_directory_and_no_destination() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     std::fs::create_dir_all(staged.join("left-by-a-killed-run"))
         .expect("a staging directory an earlier run left");
-    crate::repair::package_repair_prewarm_job_names::write_marker(
-        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::write_marker(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
         the_programs_write(),
     )
     .expect("the marker an earlier run left");
@@ -390,7 +397,7 @@ fn a_failed_clean_leaves_no_staging_directory_and_no_destination() {
         "the staging directory this job's marker claims is removed"
     );
     assert!(
-        !crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).exists(),
+        !monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path()).exists(),
         "and the marker goes with it"
     );
     assert!(
@@ -425,8 +432,8 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     std::fs::create_dir_all(staged.as_path())
         .expect("the staging directory the publish left empty");
-    crate::repair::package_repair_prewarm_job_names::write_marker(
-        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::write_marker(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
         the_programs_write(),
     )
     .expect("the marker the killed filling wrote first");
@@ -447,7 +454,7 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
         staged.display()
     );
     assert!(
-        !crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).exists(),
+        !monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path()).exists(),
         "and the marker that claimed it goes with it"
     );
     remove(root.as_path());
@@ -480,7 +487,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         .expect("a file of the copy");
     let git_directory: PathBuf = root.join("git-directory");
     let staged: Staged =
-        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
             the_programs_write(),
@@ -523,6 +530,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         kept_in: None,
         write: the_programs_write(),
         encode: the_programs_encoder(),
+        copy: the_programs_copy(),
     };
     let filled: Filled =
         fill_one_in_a_control(&fill, &working).expect("the staged state is cleaned and published");
@@ -533,7 +541,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
     );
     assert!(!staged_in.exists(), "and the staging name is given back");
     assert!(
-        !crate::repair::package_repair_prewarm_job_names::marker_of(staged_in.as_path()).exists(),
+        !monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged_in.as_path()).exists(),
         "with the marker that claimed it"
     );
     remove(root.as_path());
@@ -559,7 +567,7 @@ fn a_build_that_got_there_first_keeps_its_own_and_the_staged_state_is_given_back
     std::fs::create_dir_all(entry.to.join("debug")).expect("the copied build state");
     let git_directory: PathBuf = root.join("git-directory");
     let Staged::Staged(staged_in) =
-        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
             the_programs_write(),
@@ -611,7 +619,7 @@ fn a_staging_name_another_writer_holds_is_never_renamed_over() {
     std::fs::create_dir_all(staging.as_path())
         .expect("somebody else\'s directory at the staging name");
     let refused: Result<Staged, String> =
-        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
             the_programs_write(),
@@ -644,7 +652,7 @@ fn a_worktree_with_no_build_state_has_nothing_to_move_aside() {
     let entry: PrewarmEntry = entry_of(root.as_path());
     let git_directory: PathBuf = root.join("git-directory");
     let staged: Staged =
-        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
             the_programs_write(),
@@ -695,11 +703,11 @@ fn the_exclude_file_keeps_its_own_lines_and_names_the_staging_once() {
         b"# a person's own line\nhand-written/\n",
     )
     .expect("the person's exclude file");
-    crate::repair::package_repair_prewarm_job_staged_state::exclude_the_staging_names(
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::exclude_the_staging_names(
         git_dir.as_path(),
     )
     .expect("the patterns are named");
-    crate::repair::package_repair_prewarm_job_staged_state::exclude_the_staging_names(
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::exclude_the_staging_names(
         git_dir.as_path(),
     )
     .expect("naming them again is nothing");
@@ -712,7 +720,7 @@ fn the_exclude_file_keeps_its_own_lines_and_names_the_staging_once() {
     assert_eq!(
         named
             .matches(
-                crate::repair::package_repair_prewarm_job_staged_state::EXCLUDED_STAGING_PATTERNS
+                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_staged_state::EXCLUDED_STAGING_PATTERNS
                     [0]
             )
             .count(),
@@ -773,7 +781,7 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     std::fs::create_dir_all(staged.as_path()).expect("the staging copy");
     std::fs::write(staged.join("a-dependency-build"), b"dependency").expect("the file");
     assert_eq!(
-        crate::repair::package_repair_prewarm_job_filling::publish(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::publish(
             staged.as_path(),
             destination.as_path()
         ),
@@ -786,7 +794,7 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     );
     std::fs::create_dir_all(staged.as_path()).expect("a second staging copy");
     assert_eq!(
-        crate::repair::package_repair_prewarm_job_filling::publish(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::publish(
             staged.as_path(),
             destination.as_path()
         ),
@@ -1383,6 +1391,7 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
             kept_in: Some(root.join("git-dir")),
             write: the_programs_write(),
             encode: the_programs_encoder(),
+            copy: the_programs_copy(),
         };
         let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
         assert_eq!(
@@ -1473,6 +1482,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         kept_in: Some(root.join("git-dir")),
         write: the_programs_write(),
         encode: the_programs_encoder(),
+        copy: the_programs_copy(),
     };
     let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
     assert_eq!(
@@ -1547,7 +1557,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             .expect("a directory this filling did not make");
         std::fs::write(staged.join("keep-me/a-file"), b"someone's work").expect("the file");
         let marker: PathBuf =
-            crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path());
         if stranger == "marker" {
             // A file at the marker name that does not hold this job's text claims nothing.
             std::fs::write(marker.as_path(), b"a person's own note")
@@ -1567,6 +1577,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             kept_in: None,
             write: the_programs_write(),
             encode: the_programs_encoder(),
+            copy: the_programs_copy(),
         };
         let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
         assert_eq!(
@@ -1641,6 +1652,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
         kept_in: None,
         write: the_programs_write(),
         encode: the_programs_encoder(),
+        copy: the_programs_copy(),
     };
     let filled: Filled =
         fill_one_in_a_control(&fill, &entry).expect("the copy is cleaned and published");
@@ -1651,9 +1663,9 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
     );
     let staged: PathBuf = staging_of(entry.to.as_path());
     assert!(
-        !crate::repair::package_repair_prewarm_job_names::target_of(staged.as_path()).exists(),
+        !monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::target_of(staged.as_path()).exists(),
         "the clean's target directory {} is left behind",
-        crate::repair::package_repair_prewarm_job_names::target_of(staged.as_path()).display()
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::target_of(staged.as_path()).display()
     );
     assert!(
         entry.to.exists(),
@@ -1727,6 +1739,7 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
         kept_in: None,
         write: the_programs_write(),
         encode: the_programs_encoder(),
+        copy: the_programs_copy(),
     };
     let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
     assert_eq!(
@@ -1784,7 +1797,7 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
 /// whatever workspace the record's first entry names.
 /// Why:
 ///   The link sits at the worktree's root,
-///   which the toolchain repair names `OWN_LINK` (`repair/package_repair_toolchain.rs`),
+///   which the toolchain repair names `OWN_LINK` (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain.rs`),
 /// and a record's workspaces can be nested anywhere below it,
 /// so a lookup at the first workspace's root finds no link and fails the whole filling.
 #[test]
@@ -1901,7 +1914,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     let entry: PrewarmEntry = an_entry_with_a_source_build(root.as_path());
     let staged: PathBuf = staging_of(entry.to.as_path());
     let marker: PathBuf =
-        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path());
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
@@ -1922,6 +1935,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                     kept_in: None,
                     write: the_programs_write(),
                     encode: the_programs_encoder(),
+                    copy: the_programs_copy(),
                 };
                 return fill_one_in_a_control(&fill, &entry);
             },
@@ -1961,7 +1975,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let entry: PrewarmEntry = an_entry_with_a_source_build(root.as_path());
     let staged: PathBuf = staging_of(entry.to.as_path());
     let marker: PathBuf =
-        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
@@ -1984,6 +1998,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         kept_in: None,
         write: the_programs_write(),
         encode: the_programs_encoder(),
+        copy: the_programs_copy(),
     };
     let filled: Result<Filled, String> = fill_one_in_a_control(&fill, &entry);
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
@@ -2020,7 +2035,7 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
         "error: cannot update the lock file {}/{LOCK_FILE} because --locked was passed to prevent this",
         entry.root.display()
     );
-    let remedy: String = crate::repair::package_repair_prewarm_job_filling::what_to_do_next(
+    let remedy: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::what_to_do_next(
         &entry,
         cargo_refusal.as_str(),
     );
@@ -2037,7 +2052,7 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
         remedy.contains(own_clean.as_str()),
         "the remedy names the clean the add would have run ({own_clean}): {remedy}"
     );
-    let elsewhere: String = crate::repair::package_repair_prewarm_job_filling::what_to_do_next(
+    let elsewhere: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::what_to_do_next(
         &entry,
         "a program that is not there",
     );
@@ -2319,20 +2334,20 @@ static THE_CALLERS_WRITE_WAS_ASKED: std::sync::atomic::AtomicBool =
 fn a_marker_is_written_by_the_write_its_caller_hands_in() {
     let root: PathBuf = fixture("prewarm-marker-third-way");
     let destination: PathBuf = root.join("worktree-build");
-    let names: TheNames = crate::repair::package_repair_prewarm_job_names::names_for(
+    let names: TheNames = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::names_for(
         destination.as_path(),
         a_write_that_publishes_by_a_checked_rename,
     )
     .expect("the marker is written by the write the caller handed in");
     let marker: PathBuf =
-        crate::repair::package_repair_prewarm_job_names::marker_of(names.staging.as_path());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(names.staging.as_path());
     assert_eq!(
         std::fs::read(marker.as_path()).expect("the marker the caller's write published"),
-        crate::repair::package_repair_prewarm_job_names::MARKER_TEXT,
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::MARKER_TEXT,
         "the marker holds the text this job writes"
     );
     assert!(
-        crate::repair::package_repair_prewarm_job_names::marker_claims(marker.as_path()),
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_claims(marker.as_path()),
         "the marker a third-way write published is this job's own"
     );
     assert!(

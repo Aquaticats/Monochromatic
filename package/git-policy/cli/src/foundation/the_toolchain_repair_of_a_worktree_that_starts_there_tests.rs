@@ -26,16 +26,16 @@
 /// // import { CHILD_TEST_DEADLINE } from 'monochromatic-disposable-test-folders';
 /// ```
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
-use crate::repair::package_repair_request::RepairEnvironment;
-use crate::repair::package_repair_toolchain::install::repair_toolchain;
-use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
-use crate::repair::package_repair_toolchain::launcher_records::stale_launch_records;
-use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::launcher_records::stale_launch_records;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -49,13 +49,13 @@ use std::path::{
 use std::time::Duration;
 
 /// Import the lock file's name and the record byte bound the controls write at.
-use crate::repair::package_repair_toolchain::names_and_bounds::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     LOCK_FILE,
     LONGEST_RECORD,
 };
 /// Import the one bounded read both readers of the launcher directory take,
 /// and the same read refused when its bytes are not text.
-use crate::repair::package_repair_toolchain::object_identity::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::object_identity::{
     read_at_most,
     read_text_at_most,
 };
@@ -547,7 +547,7 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
             PATIENCE,
             move || {
-                crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_RECORD_IS_OPENED.with(
+                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::WHEN_THE_RECORD_IS_OPENED.with(
                 |cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
                     *cell.borrow_mut() = Some(Box::new(move || {
                         std::fs::rename(replacing.as_path(), record_path.as_path())
@@ -1030,7 +1030,7 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
     let installer_launchers: PathBuf = launchers.clone();
     // The concurrent update and install: the lock now declares the name, and the record and launcher for it name this
     //  worktree. `ensure_launcher` writes the record first and then the launcher, so the window holds both.
-    crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
         *cell.borrow_mut() = Some(Box::new(move || {
             let tools: String = format!(
                 "{{\"schemaVersion\":1,\"tools\":{{\"cargo:own\":{{\"bins\":[\"own\"]}},\"cargo:renamed\":{{\"bins\":[\"renamed\"]}}}}}}",
@@ -1124,7 +1124,7 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     //  name this worktree, as `mpm-shadow` writes them (the record first).
     let installer_lock: PathBuf = own_lock.clone();
     let installer_launchers: PathBuf = launchers.clone();
-    crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
         *cell.borrow_mut() = Some(Box::new(move || {
             let tools: String = String::from("{\"schemaVersion\":1,\"tools\":{\"cargo:own\":{\"bins\":[\"own\"]},\"cargo:zzz\":{\"bins\":[\"zzz\"]}}}");
             std::fs::write(installer_lock.as_path(), tools).expect("the installer's lock");
@@ -1133,11 +1133,11 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
             std::fs::write(installer_launchers.join("zzz"), b"#!/bin/sh\n# the installer's launcher\nexit 0\n").expect("the installer's launcher");
         }));
     });
-    crate::repair::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(true));
     let _killed_pass: Option<Finding> =
         repair_toolchain(destination.as_path(), &environment, &the_program());
-    crate::repair::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(false));
     // The pass that took a record aside is gone: what it left carries the name of a dead process, which is how the next
     //  pass tells a finished pass from one still running.
@@ -1341,26 +1341,26 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
 #[derive(Default)]
 struct AStandInForTheProgramsPart;
 
-impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
+impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
     for AStandInForTheProgramsPart
 {
     /// Hand nothing of the relink,
     /// which no control of this file asks for.
     fn carry_the_relink_record<'a>(
         &'a self,
-        _request: &'a crate::repair::package_repair_request::RepairRequest<'_>,
+        _request: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest<'_>,
         _tools: &'a [&'a str],
-        _steps: &'a crate::repair::package_repair_step_times::StepTimesMeasured,
+        _steps: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured,
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
+                    Output = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
                 > + Send
                 + 'a,
         >,
     >{
         return Box::pin(async move {
-            return crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
+            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
                 reason: String::from("a stand-in takes no record"),
                 queued: None,
             };
@@ -1379,7 +1379,7 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
         //  that worktree shows them once.
         let directory: std::path::PathBuf = worktree
             .join(".git")
-            .join(crate::repair::package_repair_relink_words::NOTICE_DIRECTORY);
+            .join(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_words::NOTICE_DIRECTORY);
         std::fs::create_dir_all(directory.as_path()).map_err(|error| {
             return format!("{} could not be made ({error})", directory.display());
         })?;
@@ -1393,21 +1393,21 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
     /// which no control of this file asks for.
     fn hand_the_cargo_filling_over<'a>(
         &'a self,
-        _request: &'a crate::repair::package_repair_request::RepairRequest<'_>,
-        _entries: &'a [crate::repair::package_repair_prewarm_entry::PrewarmEntry],
+        _request: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest<'_>,
+        _entries: &'a [monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry],
         _common_dir: Option<&'a std::path::Path>,
-        _steps: &'a crate::repair::package_repair_step_times::StepTimesMeasured,
+        _steps: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured,
     ) -> std::pin::Pin<
         Box<
-            dyn std::future::Future<Output = crate::repair::package_repair_report::Finding>
+            dyn std::future::Future<Output = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding>
                 + Send
                 + 'a,
         >,
     > {
         return Box::pin(async move {
-            return crate::repair::package_repair_report::Finding {
-                tool: crate::repair::package_repair_report::Tool::Cargo,
-                outcome: crate::repair::package_repair_report::Outcome::Repaired {
+            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding {
+                tool: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Tool::Cargo,
+                outcome: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome::Repaired {
                     detail: String::from("a stand-in hands no filling to the service"),
                     millis: 0,
                 },
@@ -1427,7 +1427,7 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
 /// const theProgram = () => new AStandInForTheProgramsPart();
 /// ```
 fn the_program() -> std::sync::Arc<
-    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 > {
     return std::sync::Arc::new(AStandInForTheProgramsPart);
 }

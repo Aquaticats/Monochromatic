@@ -58,7 +58,7 @@ pub fn finish_and_remove(destination: &Path) -> (String, String) {
     // The path is read by the person's shell, so it is quoted the way a shell reads a word back, not the way JSON
     // spells a string: `$bucket` and a backquote inside double quotes would be expanded by the shell that runs `rm`.
     let shown: String =
-        crate::worktree::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(destination.as_os_str().as_bytes());
     // `--no-recurse-submodules` is the ladder's own checkout step (`worktree_ladder_finish.rs`): with `submodule.recurse`
     // set, Git's reset of a worktree whose checkout never ran dies in "could not reset submodule index" and leaves staged
     // deletions behind, which is the failure of the remedy this command is.
@@ -72,7 +72,7 @@ pub fn finish_and_remove(destination: &Path) -> (String, String) {
     // ```ts
     // const operand = operandAfterTheEndOfOptions(destination);
     // ```
-    let operand: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     let remove: String = format!("git worktree remove --force {operand}");

@@ -73,7 +73,7 @@ const REAL_GIT_BOUND: std::time::Duration = FIXTURE_GIT_BOUND;
 ///  (measured 2026-12-08,
 ///  worst 5 ms),
 ///  so twenty seconds is four thousand times the measured worst and only a hang reaches it;
-///  it is also the ceiling `worktree/shell_quote_tests.rs` gives its own shell that answers in milliseconds.
+///  it is also the ceiling `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command_tests.rs` gives its own shell that answers in milliseconds.
 const SSH_KEYGEN_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Everything one preparation fixture produced.

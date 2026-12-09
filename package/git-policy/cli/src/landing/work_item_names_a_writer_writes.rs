@@ -37,7 +37,7 @@ use crate::landing::work_item_record::WorkItem;
 // import { WorkKind } from './work_item_kinds_and_their_names';
 // ```
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-// What:     `use crate::repair::package_repair_prewarm_entry::{PrewarmEntry, decode};` imports the repair's own entry
+// What:     `use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::{PrewarmEntry, decode};` imports the repair's own entry
 //           and the reading of a filling's payload, which the library the split gives the repair owns.
 // Why:      The record's grammar is the repair's, so a reader of a filling's payload takes the repair's own reader
 //           and the types it answers with, and this program file names the library file for them.
@@ -46,7 +46,7 @@ use crate::landing::work_item_kinds_and_their_names::WorkKind;
 // ```ts
 // import { type PrewarmEntry, decode } from '../repair/package_repair_prewarm_entry';
 // ```
-use crate::repair::package_repair_prewarm_entry::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::{
     PrewarmEntry,
     decode,
 };

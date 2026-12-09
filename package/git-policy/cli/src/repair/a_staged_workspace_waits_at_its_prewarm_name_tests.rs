@@ -8,15 +8,15 @@
 //! section "Tests that name a higher crate").
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::repair::package_repair_cargo_one_workspace::CargoTool;
-use crate::repair::package_repair_cargo_one_workspace::Done;
-use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
-use crate::repair::package_repair_cargo_workspaces::Workspace;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::CargoTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::Done;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::repair_workspace_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_workspaces::Workspace;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::metadata_of;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::recording_cargo;
-use crate::repair::package_repair_command_answers::ToolLimits;
-use crate::repair::package_repair_prewarm_job_names::staging_of;
-use crate::repair::package_repair_step_times::StepTimesMeasured;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::staging_of;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::A_NOTICE_WRITE_NO_CONTROL_REACHES;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::A_START_NO_CONTROL_REACHES;
 use crate::testing::test_support::the_cargo_repair_of_a_worktree_tests::NO_NOTICE_INSIDE_A_CONTROL;

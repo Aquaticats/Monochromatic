@@ -631,7 +631,7 @@ fn the_notice_names_both_worktrees_and_how_to_copy_later() {
     // const quotedTopic = operandAfterTheEndOfOptions(Buffer.from('/repo/topic'));
     // ```
     let quoted_topic: String =
-        crate::worktree::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
@@ -658,7 +658,7 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
     // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
     // ```
     let quoted_topic: String =
-        crate::worktree::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),

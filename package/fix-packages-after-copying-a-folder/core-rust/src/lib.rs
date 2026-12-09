@@ -9,3 +9,9 @@
 //! ```ts
 //! // src/index.ts
 //! ```
+
+/// Repairs the packages and tools installed in a copied folder,
+/// without a network,
+/// so they work at its new place,
+/// and prints each command it runs.
+pub mod repairing_installed_packages;

@@ -55,25 +55,25 @@ use crate::landing::work_item_kinds_and_their_names::Verdict;
 /// Import the one item a record of the service holds.
 use crate::landing::work_item_record::WorkItem;
 /// Import the lookup of the program a filling runs.
-use crate::repair::package_repair_command_finding_the_program::find_program;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_finding_the_program::find_program;
 /// Import the record's entries and the reading of them,
 /// which the library the split gives the repair owns.
-use crate::repair::package_repair_prewarm_entry::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::{
     PrewarmEntry,
     decode,
 };
 /// Import the filling work one entry is handed and the one workspace it fills.
-use crate::repair::package_repair_prewarm_job_filling::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
     fill_one,
 };
 /// Import the tag every line of the filling's own log carries.
-use crate::repair::package_repair_prewarm_job_names::TAG;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::repair::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
-use crate::repair::package_repair_request::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
     PATH_VARIABLE,
     REPAIR_TOOL_CEILING,
     RepairEnvironment,
@@ -267,6 +267,10 @@ pub(crate) async fn prewarm_awaiting_with(
         write: crate::foundation::private_storage::write_exclusive_synced,
         // The program's own encoder names each entry's copies directory, so the library builds no hexadecimal text of a path.
         encode: crate::foundation::path_bytes_in_records::hex_of_path,
+        // The program's own exclusive copy of one file, which the clone of a source build directory makes for every file
+        //  it places: it creates the destination exclusively and shares the disk's data where the file system allows a
+        //  clone, and it refuses a source that is no regular file without waiting for a writer.
+        copy: crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive,
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;

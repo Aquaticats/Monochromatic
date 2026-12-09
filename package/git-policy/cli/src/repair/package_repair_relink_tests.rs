@@ -30,7 +30,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::repair::package_repair_relink_hand_over::handed_over;
-use crate::repair::package_repair_relink_here::RelinkTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
@@ -42,7 +42,7 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
     Tool,

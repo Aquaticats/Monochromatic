@@ -390,7 +390,7 @@ fn a_leaving_whose_attempts_ran_out_names_the_directory_and_the_commands_that_en
         words.contains(
             format!(
                 "`btrfs subvolume delete -- {}`",
-                crate::worktree::shell_quote::shell_quote(
+                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
                     killed.hidden.as_os_str().as_encoded_bytes()
                 )
             )

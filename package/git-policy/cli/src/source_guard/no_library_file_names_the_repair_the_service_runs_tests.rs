@@ -592,7 +592,7 @@ fn a_planted_use_is_a_finding_only_where_its_path_reaches_the_program() {
                          // a comment naming `crate::repair::package_repair_prewarm_job` is no use\n\
                          let entry = 1;\n\
                          let start_directory = 2;\n\
-                         use crate::repair::package_repair_prewarm_entry::encode;\n";
+                         use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::encode;\n";
     let found: Vec<String> = findings_in("repair/package_repair.rs", planted, &tree, &plan);
     assert_eq!(
         found,

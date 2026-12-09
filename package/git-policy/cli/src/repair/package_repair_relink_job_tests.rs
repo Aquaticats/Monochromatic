@@ -6,13 +6,13 @@
 use super::relink_with;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::repair::package_repair_relink_here::RelinkTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
 };
 use crate::repair::package_repair_relink_work_item::item_of;
-use crate::repair::package_repair_request::RepairEnvironment;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -691,9 +691,9 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         search_path: None,
         ..scene.environment.clone()
     };
-    let needed: crate::repair::package_repair_toolchain::install::ToolchainNeed =
+    let needed: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::ToolchainNeed =
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-            crate::repair::package_repair_toolchain::install::need_within_the_budget(
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::need_within_the_budget(
                 scene.worktree.as_path(),
                 &add_environment,
                 &the_program(),
@@ -704,7 +704,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
     assert!(
         matches!(
             needed,
-            crate::repair::package_repair_toolchain::install::ToolchainNeed::Needed
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::ToolchainNeed::Needed
         ),
         "the worktree's own link is the program the add resolved"
     );
@@ -823,7 +823,7 @@ fn a_refusal_names_the_worktree_the_record_carries() {
 /// const theProgram = () => theRepairServedByThisProgram();
 /// ```
 fn the_program() -> std::sync::Arc<
-    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+    dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 > {
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
