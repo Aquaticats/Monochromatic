@@ -1,7 +1,9 @@
 # The split of the Git wrapper, handed to another model for three days
 
-Written by the coordinating Claude Code session in the commit `c4ac798cef` (2026-12-09T03:17:17-05:00),
-when the owner's Claude quota was nearly spent and the owner chose to try another model for three days.
+Written by the coordinating Claude Code session,
+when the owner's Claude quota was nearly spent and the owner chose to try another model for three days;
+`git log --format='%h %cI %s' -- doc/handover/the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md`
+lists the commits that wrote it.
 The owner named Gemini 4 Neon the coordinator until the work comes back.
 Unapproved and non-final:
 only the owner declares the split finished.
@@ -15,6 +17,19 @@ and how to return to the state of this page if the trial goes badly.
 The project's rules are in `AGENTS.md`,
 and they bind any coordinator.
 
+The records the split rests on:
+
+- the plan,
+  `doc/planning/cli-git-source-layout-target-tree.md`;
+- how the package's code and tests are written and run,
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`;
+- how rounds are started through Pi,
+  `.claude/skills/pi-as-subagent/SKILL.md` and `package/pi-shared/subagent-driver/README.md`;
+- how many agents may run at once,
+  `doc/handover/agents-at-once-on-this-machine.md`;
+- the session's decisions and the questions held for the owner,
+  `doc/handover/questions-for-the-owner.md`.
+
 ## Where the split stands
 
 Split,
@@ -25,58 +40,193 @@ exit status 1.
 The command is `mise run //package/git-policy/cli:split:left`,
 run in the main checkout after `git merge --ff-only origin/main`,
 alone in a capped scope.
-It exits 0 only when every round reads done,
-and only the owner declares the split finished then.
+It exits 0 only when every round reads done.
+Run it again after each merge of a split round,
+and give its first line in every report to the owner.
 
-The counts of the open rounds on that commit:
+What each open round needs,
+in the order the work can go:
 
-- round 2 reads 14 files over the budget of 300 code lines;
-- round 5 reads 41 paths from the libraries into the program;
-- round 7 waits for the one real move of the source files;
-- round 9 reads 940 tolerated findings of the folder rule;
-- round 11 reads 3 of 5 libraries not lifted;
-- round 13 waits for the five lifts.
+- Round 11 reads 3 of 5 libraries not lifted.
+  The lift of `parallel-work-within-a-budget` merges first;
+  the lift of `starting-and-watching-programs` stands on its branch and merges after it;
+  the third lift,
+  `git-policy-cli-split-lift-fix-packages-after-copying-a-folder`,
+  is a held brief that waits for both.
+- Round 13 leaves the program crate as the lifts left it,
+  and waits for the lifts.
+- Round 7 waits for the one real move of the source files.
+  The mover's own TypeScript rounds land first,
+  then the build round makes the moved tree build,
+  then one real sweep moves the files.
+- Round 9 reads 940 tolerated findings of the folder rule;
+  its open rounds are the data round,
+  the allow-list round and the pair rounds.
+- Round 2 reads 14 files over the budget of 300 code lines.
+  The round on the forced-removal index takes one of them;
+  most of the rest wait for the move,
+  because the owner's rule of 2026-11-25 lets the folder rule's allow list only shrink,
+  and the owner's answer of 2026-11-26 holds a split that would add an allow-list line
+  until the loop break that frees it.
+- Round 5 reads 41 paths from the libraries into the program;
+  its open rounds are the repair test files,
+  the lock-copy names and the two remaining controls.
 
-## What ended and waits for a reader
+## The owner's standing rules for the split
 
-At 2026-12-09T06:11:48-05:00 no round ran,
+- The owner's words,
+  recorded in `doc/handover/questions-for-the-owner.md`:
+  "Make decisions yourself until after the split."
+  The session took each choice of the split's path itself,
+  recorded it with its reasons in that file's list of decisions open to the owner's veto,
+  and held every question off the split's path in that file until the split's command exits 0.
+- The split comes before every other work of the wrapper:
+  a round of a new wrapper feature waits until the command exits 0 or the owner says otherwise,
+  and a red control on `main` is a defect whose round runs.
+- No new crate name is published to crates.io without the owner's word,
+  so a lifted crate keeps `publish = false` until the owner gives it.
+- Only the owner declares the split finished:
+  when the command first exits 0,
+  its output goes to the owner as a question.
+
+## The rounds that ended and wait for a reader
+
+At 2026-12-09T06:31:03-05:00 no round ran,
 none waited to start,
 and no rented machine stood.
-Each round named here ended its last run normally,
-and none of those runs is read yet.
-`python3 -I ~/temp/agent/briefs-script-of-2026-11-29/list-each-ended-round-nobody-has-read-merged-or-resumed.py 30`
-lists them.
+Every round named here ended its newest run normally,
+and none of those runs is read.
+
+`python3 -I ~/temp/agent/briefs-script-of-2026-11-29/list-every-unmerged-wrapper-round-with-its-state-and-whether-it-changes-rust.py`
+lists them from the branches.
+Do not use `list-each-ended-round-nobody-has-read-merged-or-resumed.py` for this:
+it reads only the watcher's records and hides a resumed run.
+A unit of the session,
+since stopped,
+touched every file under `~/temp/agent/pi-runs` and the rounds' `keep/` folders at 03:19 and at 06:14,
+so a file's time there no longer says when a run ended.
 
 Each round runs as a Pi run started by the driver package `package/pi-shared/subagent-driver`.
 Its brief is `~/temp/agent/pi-runs/<round>-prompt.md`,
+its run folders are `~/temp/agent/pi-runs/<round>-<run>/`,
 and its report and logs stand in `~/temp/agent/<round>-scratch/keep/`.
+The counts of Rust files are of each branch's diff against `main`.
 
-- The first library lift (`git-policy-cli-split-lift-parallel-work-within-a-budget`) ran a sixth time:
-  it was to merge `main` and settle two files that conflicted.
-- The second library lift (`git-policy-cli-split-lift-starting-and-watching-programs`) ran a second time,
+### Round 11
+
+- `refactor/git-policy-cli-split-lift-parallel-work-within-a-budget`,
+  run 6,
+  421 Rust files and 2 allow lists:
+  merges first of the lifts.
+  Run 6 was to merge `main` and settle two files that conflicted.
+- `refactor/git-policy-cli-split-lift-starting-and-watching-programs`,
+  run 2,
+  900 Rust files and 5 allow lists:
+  stands on the first lift's branch,
   with twelve fixes a reader listed.
-- Round 7's build round (`git-policy-cli-the-tree-the-sweep-has-moved-so-far-passes-the-check-for-every-target-by-mends-of-the-mover-alone`)
-  ran a third time;
-  before it the moved tree built with 8 compiler errors in five kinds,
-  and its first commit was to reword one code example the branch scan reads as an address.
-- Round 9's data round (`git-policy-cli-the-placements-new-folders-are-written-into-the-data-under-their-names-and-one-real-sweep-places-every-file`)
-  ran once more for the whole `source_guard` module,
+
+### Round 7
+
+- `fix/git-policy-cli-the-tree-the-sweep-has-moved-so-far-passes-the-check-for-every-target-by-mends-of-the-mover-alone`,
+  run 3,
+  TypeScript:
+  the build round.
+  Before run 3 the moved tree built with 8 compiler errors in five kinds,
+  and run 3's first commit was to reword one code example the branch scan reads as an address.
+- `fix/git-policy-cli-the-mover-moves-every-file-whose-row-changed-wherever-it-moves-one-and-five-of-its-cases-are-shown-to-fail`,
+  run 1,
+  TypeScript:
+  stands on the build round and merges after it.
+- `fix/git-policy-cli-the-move-re-keys-the-placement-data-to-the-paths-the-moved-tree-stands-at`,
+  run 1,
+  TypeScript:
+  merges before the next round.
+- `fix/git-policy-cli-a-files-rewrites-agree-with-each-other-or-the-move-refuses-the-file`,
+  run 1,
+  TypeScript:
+  stands on the re-keys round.
+- `fix/git-policy-cli-the-placement-splits-an-index-placed-whole-when-one-of-its-files-lands-in-another-target-folder`,
+  run 1,
+  TypeScript:
+  the rule the build round wrote and reverted,
+  as a round of its own.
+
+### Round 9
+
+- `refactor/git-policy-cli-the-placements-new-folders-are-written-into-the-data-under-their-names-and-one-real-sweep-places-every-file`,
+  run 2,
+  data:
+  run 2 ran the whole `source_guard` module,
   which reads the placement data.
-- The round on the repair library's test files (`git-policy-cli-the-repair-test-files-name-no-program-file`)
-  ran a sixth time:
-  one file conflicted with `main`.
-- The mover's chain ran on:
-  the round that re-keys the placement data,
-  the round on a file's rewrites agreeing,
-  the round on every file whose row changed,
-  and a round that splits an index placed whole.
-- Smaller rounds ran beside them:
-  the build of `main`'s tip for every target,
-  the lock-copy names,
-  the four looks at folders of records,
-  the scratch sweep,
-  the two wait settings,
-  and two controls named red on `main`.
+- `fix/git-policy-cli-the-folder-rule-allow-list-rewrites-every-kind-of-line-a-split-folder-touches-with-a-proof`,
+  run 1,
+  2958 Rust files and 1 allow list:
+  read its report before anything else of it,
+  since its diff is the largest of all.
+- `refactor/git-policy-cli-two-wait-settings-join-the-file-that-measures-waits-and-two-pairs-end`,
+  run 3,
+  14 Rust files:
+  merges before the scratch sweep.
+- `refactor/git-policy-cli-the-scratch-sweep-items-join-the-sweep-and-the-four-file-loop-and-one-pair-end`,
+  run 2,
+  34 Rust files:
+  its base dropped one half of a wait setting that the round on the two wait settings keeps.
+- `refactor/git-policy-cli-four-items-move-into-the-two-service-files-after-the-push-retry-round-and-two-pairs-end`,
+  run 1,
+  4 Rust files.
+
+### Round 5
+
+- `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`,
+  run 6,
+  43 Rust files:
+  run 6 was to merge `main` and settle one file that conflicted.
+- `refactor/git-policy-cli-the-lock-copy-names-come-from-the-caller-so-the-repair-names-no-hexadecimal-path-helper`,
+  run 1,
+  17 Rust files.
+- `refactor/git-policy-cli-the-two-remaining-controls-of-the-test-half-stop-naming-a-test-helper-of-the-program`,
+  run 1,
+  6 Rust files.
+- `fix/git-policy-cli-no-look-at-a-folder-of-records-removes-or-claims-the-file-another-command-is-still-writing`,
+  run 1,
+  12 Rust files:
+  a brief of the split's own list,
+  started on the branch of the repair's own work,
+  which has merged.
+
+### Round 2
+
+- `refactor/git-policy-cli-let-the-re-export-block-leave-the-forced-removal-index`,
+  run 1,
+  9 Rust files.
+
+### Controls named red on main
+
+- `fix/git-policy-cli-mains-tip-builds-for-every-target-and-its-test-targets-run-whole-after-the-merges-of-the-night-of-2026-12-09`,
+  run 1,
+  1 Rust file.
+- `fix/git-policy-cli-one-reading-of-the-record-folder-opens-a-record-once-more-in-some-whole-runs-and-its-cause-is-found`,
+  run 1,
+  1 Rust file.
+- `fix/git-policy-cli-the-line-of-a-kept-worktree-names-every-process-that-keeps-it-so-its-control-passes-beside-a-login-session`,
+  run 1,
+  7 Rust files.
+
+### Held or not to merge
+
+- `test/git-policy-cli-the-six-native-git-failure-controls-demand-only-what-the-harness-promises-of-a-reap`,
+  run 1:
+  held for withdrawal,
+  because its reds ran on a tree before a mend `main` holds;
+  the readers' rules file says why,
+  in its paragraph "A RED OF A TREE THAT main HAS SINCE MENDED IS NO STATE OF main".
+- `refactor/git-policy-cli-one-shelf-of-the-placement-is-named-and-written-end-to-end-on-a-branch-that-is-not-merged-uploading-large-files`,
+  run 2:
+  a trial on a branch that is not to merge,
+  as its name says.
+- `test/git-policy-cli-a-rented-calls-sigterm-is-traced-to-the-process-that-sent-it`,
+  run 2:
+  off the split's path.
 
 ## What a coordinator does when a round ends
 
@@ -86,44 +236,164 @@ Its last paragraphs decide how large a read is:
 a moved `main` alone earns no new run,
 four things send a round back,
 and a small round gets a short read.
+Holds a reader named for one round stand in
+`~/temp/agent/merge-owner-digest-2026-11-29/extra-holds-for-the-reader-of-<round>.txt`.
 
-- A small round of TypeScript,
-  pages or data lands with
-  `~/temp/agent/merge-owner-digest-2026-11-29/land-one-small-round-with-the-merge-owners-own-scripts-2026-12-09.py`,
-  first `check` and then `merge`,
-  each with a log number from 80008 up.
-  It merges with plain `git merge --no-ff` through the readers' own script,
-  and it refuses a branch scan that does not exit 0.
-- A round of release Rust,
-  a lift or the real move gets a reader's whole read first.
+### Who reads
+
+Until the handover,
+a whole read of a round of release Rust,
+a lift or the real move was made by a Claude Sonnet subagent given that rules file and the round's paths,
+and a small round got a short read by one.
+`AGENTS.md` sends short reviews of a change to Pi on DeepSeek,
+and gate reviews of a release or of a design put to the owner to Claude Sonnet.
+The rounds' writers run on DeepSeek,
+so a reader of another vendor counts as independent.
+The owner has not named the trial's reader.
+
+### How a merge is made
+
+A round lands through
+`~/temp/agent/merge-owner-digest-2026-11-29/land-one-small-round-with-the-merge-owners-own-scripts-2026-12-09.py`,
+which runs the readers' own scripts in `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten-lane-b/`
+(`premerge-short.sh`,
+`do-merge.sh`,
+`after-merge.sh`,
+`mark-read.sh`,
+`per-commit-privacy-scan.py` and `which-standing-machine-is-named-in-files.py`):
+
+```sh
+# from the main checkout; log numbers go from 80008 up, one per landing
+python3 -I ~/temp/agent/merge-owner-digest-2026-11-29/land-one-small-round-with-the-merge-owners-own-scripts-2026-12-09.py \
+  check <log number> <round>-<run> <branch without origin/>
+python3 -I ~/temp/agent/merge-owner-digest-2026-11-29/land-one-small-round-with-the-merge-owners-own-scripts-2026-12-09.py \
+  merge <log number> <round>-<run> <branch without origin/> <clause file>
+```
+
+- `check` must end `CHECKS CLEAN for tip <tip>`.
+  It refuses a dry merge that is not clean,
+  a branch scan that does not exit 0,
+  a rented machine that stands and is named,
+  a commit that holds an address or a key,
+  and Rust outside test files.
+- A round of release Rust lands by it only when the reader's whole read stands as a file,
+  named by the variable `A_MERGE_OWNERS_WHOLE_READ_OF_THIS_ROUND=<path of the read>`.
+- The clause file holds the merge message alone:
+  one paragraph saying what the round changed and what its checks showed,
+  a block beginning `FOR EVERY ROUND THAT MERGES main AFTER THIS:` that names what later rounds must carry,
+  and the words unapproved and non-final.
+  It refuses a clause that begins like a draft note.
+- `merge` makes the merge with plain `git merge --no-ff` in the main checkout,
+  and prints its signature and whether it reached `origin`.
 - A merge is never a commit written by hand:
-  one such merge landed unsigned (`4102bb42d0`),
-  and the rule against it is in the bounds file.
+  one such merge landed unsigned (`4102bb42d0`).
 - A merge that retires a path is added to
   `~/temp/agent/merge-owner-digest-2026-11-29/patterns-of-paths-that-merges-of-main-retired.txt`.
 
-A round that ended is sent back with a note by
-`~/temp/agent/briefs-script-of-2026-11-29/resume-one-ended-round-with-a-note-from-the-session.py`,
-which prints a batch name for the starter's waiting folder.
+## How a round is started or sent back
 
-## The machines of this workstation that run on their own, and their bounds
+The starter takes batch files from one folder,
+`~/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting/`,
+and moves each it starts to `started/` beside it.
+A batch file holds its batch name and a newline.
+It is written first under a name that begins with a dot,
+then renamed to its real name,
+so the starter never reads half of it.
 
-- The starter of held batches,
-  the user unit `start-held-batches-at-the-writers-pace.service`,
-  ends at 2026-12-09T07:36,
-  a day after its start,
-  or at a reboot,
-  since it is a transient unit.
-  Queued rounds start until then and no new one after.
-  The way to start it again is in the coordinating session's task 900 and in the unit's own start line
-  (`systemctl --user --no-ask-password show --property=ExecStart start-held-batches-at-the-writers-pace.service`).
-- The resume loop,
-  `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service`,
-  ends before 2026-12-10T04:26 or at a reboot,
-  since it is a transient unit too.
-- The scanner that queues a held brief when the merge it waits for lands,
-  `queue-each-held-brief-whose-waits-merged-each-time-main-moves.service`,
-  has a unit file of its own.
+- A round that ended is sent back with a note:
+  `python3 -I ~/temp/agent/briefs-script-of-2026-11-29/resume-one-ended-round-with-a-note-from-the-session.py <round> <note file> <slug>`
+  prints `BATCH <batch name>`.
+  Its file is named `<order>-first-<batch name>`,
+  with an order below 600;
+  the next free is 49,
+  going down.
+- A new round is a brief in a JSON list,
+  each with the fields `kind`,
+  `name`,
+  `branch_type`,
+  `title`,
+  `body`,
+  `report`,
+  `files`,
+  `waits_for` and `sized_as`;
+  `~/temp/agent/kept-survey-tables-2026-12-02/the-placement-splits-an-index-placed-whole-2026-12-09.json` is one.
+  `python3 -I ~/temp/agent/briefs-script-of-2026-11-29/queue-the-briefs-a-brief-writing-round-wrote.py <json> <order>`
+  queues it with a plain order from 600 up;
+  the next free is 812.
+  A round of the split's own joins `~/temp/agent/briefs-script-of-2026-11-29/names-of-the-wrapper-splits-own-briefs.txt`.
+- `python3 -I ~/temp/agent/briefs-script-of-2026-11-29/queue-each-held-brief-whose-waits-all-merged-split-first.py 999 --list`
+  lists each held brief and the merges it still waits for.
+- Two files in `waiting/` end `.failed-starts`:
+  both are rounds of wrapper features,
+  which the hold on feature rounds keeps out.
+
+## The units that run on their own
+
+None of these units has a unit file:
+each is transient,
+so systemd forgets it when it ends or at a reboot,
+and each is started again with the line given here,
+from the main checkout.
+
+The starter ends at 2026-12-09T07:36,
+a day after its start,
+by its own bound,
+`RUN_DEADLINE_SECONDS` in `package/pi-shared/subagent-driver/src/start-held-batches-at-the-writers-pace.ts`:
+
+```sh
+systemd-run --user --unit=start-held-batches-at-the-writers-pace --collect \
+  --slice=agent-work.slice --expand-environment=no --working-directory="$HOME/Monochromatic" \
+  --property=CPUQuota=200% --property=MemoryMax=2G --property=MemorySwapMax=2G \
+  --property=TasksMax=512 --property=IOWeight=1 \
+  mise run //package/pi-shared/subagent-driver:start-held-batches-at-the-writers-pace -- \
+  --waiting-folder="$HOME/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting" \
+  --started-folder="$HOME/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started" \
+  --runs-folder="$HOME/temp/agent/pi-runs" --checkout-folder="$HOME/Monochromatic" \
+  --gate="$HOME/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs" \
+  --launcher="$HOME/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs" \
+  --resume-log="$HOME/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log" \
+  --resume-unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service \
+  --ceiling-rounds=40 --pass-seconds=30
+```
+
+The resume loop ends at 2026-12-10T04:26.
+Every five minutes it resumes each round a provider error ended,
+and each round that ended normally with a branch that conflicts with `main`.
+The daily cleaner removed its log while it ran,
+and a start writes a new one:
+
+```sh
+systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01 --collect \
+  --slice=agent-work.slice --expand-environment=no --working-directory="$HOME/Monochromatic" \
+  --property=CPUQuota=200% --property=MemoryMax=2G --property=MemorySwapMax=2G \
+  --property=TasksMax=512 --property=IOWeight=1 --property=RuntimeMaxSec=3d \
+  --property=StandardOutput=append:"$HOME/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log" \
+  --property=StandardError=append:"$HOME/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log" \
+  /usr/bin/bash "$HOME/temp/agent/briefs-script-of-2026-11-29/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.sh.txt"
+```
+
+The scanner fetches `origin/main` every 45 seconds,
+and when the tip moved it queues each held brief whose waits all merged.
+It ended by its own bound of 20 hours at about 04:52,
+and until it is started again nothing queues a held brief:
+
+```sh
+systemd-run --user --unit=queue-each-held-brief-whose-waits-merged-each-time-main-moves --collect \
+  --slice=agent-work.slice --expand-environment=no --working-directory="$HOME/Monochromatic" \
+  --property=CPUQuota=50% --property=MemoryMax=512M --property=MemorySwapMax=512M \
+  --property=TasksMax=64 --property=IOWeight=1 \
+  /usr/bin/python3 -I "$HOME/temp/agent/briefs-script-of-2026-11-29/run-the-scanner-of-held-briefs-each-time-main-moves.py" 20
+```
+
+## Rented machines and the branch scan
+
+- `python3 -I ~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
+  counts the rented machines by a two-letter prefix against the running rounds,
+  and prints no machine's name.
+- A machine no running round names is deleted by `mise exec -- mvm --backend ovh destroy <name>`,
+  after `systemctl --user --no-ask-password is-active pi-<round>.service` shows its round ended.
+- `mise exec -- node package/mvm/cli/src/scan-a-branch.ts --base origin/main --head origin/<branch> --backend ovh`
+  is the branch scan the landing runs.
 
 ## The session's scratch expires, and two archives stand in its place
 
@@ -131,10 +401,9 @@ The cleaner `systemd-tmpfiles-clean.timer` runs daily at 05:24,
 and removes what under `~/temp` nobody touched for a day.
 The session's tools,
 briefs,
-notes and records under `~/temp/agent` expire by that rule while nobody uses them,
-and nothing keeps them alive.
+notes and records under `~/temp/agent` expire by that rule while nobody uses them.
 Two archives,
-each copied once at the handover,
+each copied once,
 stand in the main checkout's ignored `.cache/` folder,
 which the cleaner does not read:
 
@@ -146,7 +415,9 @@ which the cleaner does not read:
   the kept evidence,
   the split's readings,
   the starter's folders,
-  and every brief and batch file of `pi-runs`;
+  the scanner's log,
+  and every run folder of `pi-runs` but its temporary build files,
+  so a round whose run folder expired can still be sent back;
 - `.cache/the-rounds-kept-reports-and-the-readers-folders-at-the-handover-2026-12-09.tar.zst`:
   the `keep/` folder of every round's scratch,
   the readers' folders,
@@ -156,6 +427,16 @@ Unpack either from `~/temp/agent` with `tar --extract --zstd --file=<archive>`,
 since each holds paths relative to that folder.
 The lasting fix moves the round tools into the driver package (issue 6893),
 and the kept evidence into the repository's records.
+
+## What else stands in the main checkout
+
+- Three untracked files at the root,
+  `final-message-ledger.md`,
+  `green` and `triage-run-15.out`,
+  belong to other sessions:
+  leave them.
+- The folders under `.claude/worktrees/` are worktrees of rounds and of other sessions;
+  the wrapper removes a landed one.
 
 ## How the work comes back
 
