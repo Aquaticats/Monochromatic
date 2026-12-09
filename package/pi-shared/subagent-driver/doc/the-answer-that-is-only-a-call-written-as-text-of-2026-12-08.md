@@ -162,9 +162,12 @@ the `cd` of the `bash` call and the `path` parameter of each `edit` call,
 which is the folder the model worked in.
 The fixture and this page hold `someone` where that home folder's name stood,
 in all four texts,
-because no committed file of this repository holds a path under a real home folder.
-It is the only change of a text, and a script showed it:
-undoing it on each fixture text gives the text the task printed (and the first two, the run's own `summary.json` text),
+because the scan a merge owner runs refuses a branch that adds a path under a real home folder.
+It is the only change of a text,
+and a script showed it:
+undoing it on each fixture text gives the text the task printed
+(and, for the first two,
+the run's own `summary.json` text),
 and the third's own `summary.json` text equals one newline and the printed text.
 
 ## What the runs' feeds record of them
