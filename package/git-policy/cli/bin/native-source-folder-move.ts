@@ -5133,11 +5133,16 @@ function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceF
      */
     const movedNames: readonly { readonly name: string; readonly stoodAt: string; }[] = [
       ...movedModules.map(function modulePath(placement): { readonly name: string; readonly stoodAt: string; } {
+        /**
+         The folder chain the file stands behind, which a `mod.rs` is its folder's own module for and every other file
+         adds its own segment to.
+         */
+        const chain: string = modulePathOfFolder({
+          path: dirname(placement.source,),
+          sourceRoot,
+        },).split('/',).join('::',);
         return {
-          name: `${modulePathOfFolder({
-            path: dirname(placement.source,),
-            sourceRoot,
-          },).split('/',).join('::',)}::${placement.module}`,
+          name: placement.module === 'mod' ? chain : `${chain}::${placement.module}`,
           stoodAt: `src/${placement.source}`,
         };
       },),
