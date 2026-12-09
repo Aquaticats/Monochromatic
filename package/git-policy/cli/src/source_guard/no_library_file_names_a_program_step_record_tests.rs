@@ -183,10 +183,7 @@ const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
 /// ```ts
 /// const THE_TWO_FILES_A_LATER_ROUND_ADDED: readonly string[] = ['process/signal_relay_child_published_to_the_handler.rs', 'process/waiting_for_a_step_the_kernel_holds.rs'];
 /// ```
-const THE_TWO_FILES_A_LATER_ROUND_ADDED: &[&str] = &[
-    "process/signal_relay_child_published_to_the_handler.rs",
-    "process/waiting_for_a_step_the_kernel_holds.rs",
-];
+const THE_TWO_FILES_A_LATER_ROUND_ADDED: &[&str] = &[];
 
 /// What:
 ///  `THE_PROGRAM_STEP_RECORDS` is the last segment of each program file the watcher's step records live in:
