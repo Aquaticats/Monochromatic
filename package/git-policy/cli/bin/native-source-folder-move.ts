@@ -450,6 +450,14 @@ interface PathRewrite {
   readonly from: string;
   /** The new path it stands for. */
   readonly to: string;
+  /**
+   Whether the old path is a folder's own path, which stands only where the path ends.
+
+   A longer path beneath the folder names another folder, which this move may carry nowhere: a line naming
+   `src/merge/word_merge_corpus/` names a folder that stays when `merge/`'s own files leave, so rewriting it there
+   writes a path nothing stands at.
+   */
+  readonly aWholePath?: boolean | undefined;
 }
 
 /**
@@ -3454,7 +3462,19 @@ export function rewriteText({ text, folder, sourceFolder = folder, placements, p
     return pairs;
   }
   if (!theFolderGoes) next = pairsOf(next,);
-  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
+  for (const path of [...bracedUses, ...pathAttributes, ...superRewrites, ...reexports, ...paths,]) {
+    next = path.aWholePath === true
+      ? next.replace(
+        new RegExp(
+          `(?<![A-Za-z0-9_-])${escapeForRegExp({ text: path.from, },)}(?![A-Za-z0-9_*-])`,
+          'gu',
+        ),
+        function standsFor(): string {
+          return path.to;
+        },
+      )
+      : next.split(path.from,).join(path.to,);
+  }
   if (theFolderGoes) next = pairsOf(next,);
   const first: FilePlacement | undefined = placements[0];
   if (theFolderGoes && first !== undefined && placements.every(function oneFolder(placement): boolean {
@@ -3959,8 +3979,9 @@ function escapeForRegExp({ text, }: {
 
  A line may name a file with the package's `src/` in front of it, with the source root's `native/` in front of it, or
  with neither, as a ledger under `source_guard/` writes it, so each placement's old path is written with both prefixes.
- The folder's own path is rewritten whole when its files go to one target folder, and the source root's own level is
- rewritten whole when this move takes it.
+ Each source folder's own path is rewritten to the target folders its files land in, one path when they share one and one
+ path each when they do not, and only where the path ends, so no longer path beneath a folder the move does not carry is
+ rewritten. The source root's own level is rewritten whole when this move takes it.
 
  @param options - the placements, the old folder's name, the folder's path under `src/`, the source root and whether
  this move takes the level
@@ -4003,30 +4024,56 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
     }
   }
   /**
-   The one directory the placements' files land in, when they share it.
+   The target folders each source folder's own files land in, keyed by the folder's path under `src/`.
+
+   A folder is where its files stand, so a line that names the folder names the folders its files stand in: one path when
+   they share one target folder, and one path for each of them when they do not, because no single path then says where
+   every file of it went. A group folder's move carries every file under it, so each folder beneath it is read here too.
    */
-  const directories: readonly string[] = [...new Set(placements.map(function directoryOf(placement): string {
-    return dirname(placement.target,);
-  },),),];
-  const only: string | undefined = directories[0];
-  if (theFolderGoes && directories.length === 1 && only !== undefined && only !== '.') {
+  const homes: Map<string, string[]> = new Map();
+  for (const placement of placements) {
     /**
-     The folder as a line names it without the crate's `src/` and without the source root's own level: a note that says
-     `<folder>/` names the folder, not the path a file of it stands at.
+     The folder the file stands in before the move and the one it lands in.
      */
-    const bare: string = sourceRoot !== '' && only.startsWith(`${sourceRoot}/`,)
-      ? only.slice(sourceRoot.length + 1,)
-      : only;
-    paths.push(
-      {
-        from: `src/${sourceFolder}/`,
-        to: `src/${only}/`,
-      },
-      {
+    const from: string = dirname(placement.source,);
+    const to: string = dirname(placement.target,);
+    /**
+     The target folders this folder's files land in, which a second file of the folder adds nothing to.
+     */
+    const targets: string[] | undefined = homes.get(from,);
+    if (targets === undefined) homes.set(from, [to,],);
+    else if (!targets.includes(to,)) targets.push(to,);
+  }
+  if (theFolderGoes) {
+    for (const [folder, targets,] of homes) {
+      if (targets.includes('.',)) continue;
+      paths.push({
+        from: `src/${folder}/`,
+        to: targets.toSorted().map(function underSource(target): string {
+          return `src/${target}/`;
+        },).join(', ',),
+        aWholePath: true,
+      },);
+    }
+    /**
+     The moved folder's own files' one target folder, which a note that names the folder rather than the path a file of
+     it stands at is rewritten to.
+     */
+    const own: readonly string[] | undefined = homes.get(sourceFolder,);
+    const only: string | undefined = own?.length === 1 && !own.includes('.',) ? own[0] : undefined;
+    if (only !== undefined) {
+      /**
+       The folder as a note names it without the crate's `src/` and without the source root's own level.
+       */
+      const bare: string = sourceRoot !== '' && only.startsWith(`${sourceRoot}/`,)
+        ? only.slice(sourceRoot.length + 1,)
+        : only;
+      paths.push({
         from: `${oldFolder}/`,
         to: `${bare}/`,
-      },
-    );
+        aWholePath: true,
+      },);
+    }
   }
   if (levelTake) {
     /**
