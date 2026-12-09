@@ -3576,6 +3576,153 @@ mod tests {
     },),
 
     it({
+      name: 'rewrites a `#[path]` value that spells a path from the old folder into the sibling\'s path from the new one',
+      fn: async () => {
+        /**
+         Two files of one crate whose `#[path]` spells the way from the old folder: the declaring file and the sibling
+         land in one target folder, so the value becomes the sibling's bare name there.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'transaction/transaction_owner.rs',
+            module: 'transaction_owner',
+            target: 'waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/owner_record_of_a_folder.rs',
+            targetModule: 'owner_record_of_a_folder',
+            targetFolder: 'who_owns_a_transaction_folder',
+            modulePath: 'waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder',
+            shelf: 'waits_logs_names_and_checksums_used_everywhere',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+          {
+            source: 'landing/held_push_holder_and_verdict_tests.rs',
+            module: 'held_push_holder_and_verdict_tests',
+            target: 'waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/held_push_holder_and_verdict_tests.rs',
+            targetModule: 'held_push_holder_and_verdict_tests',
+            targetFolder: 'who_owns_a_transaction_folder',
+            modulePath: 'waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder',
+            shelf: 'waits_logs_names_and_checksums_used_everywhere',
+            crate: 'cli',
+            rule: 'the sidecar rule, which follows transaction_owner',
+          },
+        ];
+        expect(pathAttributeRewritesOf({
+          source: 'src/transaction/transaction_owner.rs',
+          placements,
+        },),).toContainEqual({
+          from: '#[path = "../landing/held_push_holder_and_verdict_tests.rs"]',
+          to: '#[path = "held_push_holder_and_verdict_tests.rs"]',
+        },);
+        /**
+         The same value written into one file's text, which is how a move writes it.
+         */
+        expect(rewriteText({
+          text: '#[path = "../landing/held_push_holder_and_verdict_tests.rs"]\nmod held_record_tests;\n',
+          folder: 'transaction',
+          placements,
+          paths: [],
+          pathAttributes: pathAttributeRewritesOf({
+            source: 'src/transaction/transaction_owner.rs',
+            placements,
+          },),
+          bareFolder: true,
+        },),).toBe('#[path = "held_push_holder_and_verdict_tests.rs"]\nmod held_record_tests;\n',);
+      },
+    },),
+
+    it({
+      name: 'leaves the crate root naming no folder a move takes out of it, whatever visibility its declaration had',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The crate root as this crate writes one of its folders' declarations: `pub(crate)`, with a doc and a gate above
+         it, which the move removes with the declaration rather than leaving them above another item.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          [
+            '//! The fixture\'s crate root.',
+            '/// What one folder of the fixture does.',
+            'pub mod grouped_source;',
+            '',
+            '/// The wrapper\'s own two commands.',
+            '/// It is Linux only.',
+            '#[cfg(target_os = "linux")]',
+            'pub(crate) mod source_folder;',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s pub(crate) folder moves out of the root',
+        },),);
+        const root: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          'utf8',
+        );
+        expect(root,).not.toContain('mod source_folder;',);
+        expect(root,).not.toContain('target_os = "linux"',);
+        expect(root,).toContain('pub mod grouped_source;',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `super::` path whose sibling stays in the folder under another module name',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A file of the split folder naming the sibling that lands beside it under another name: `super::` reaches the
+         name the declaration takes, not the one the file writes now.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'beta.rs',
+          ),
+          [
+            '//! The beta module, which goes to the second target.',
+            '/// The beta value.',
+            'pub struct Beta;',
+            '/// Names the item the sibling lands beside it with.',
+            'pub fn beta_reads_the_renamed_sibling() { let _ = super::gamma::Gamma; }',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        const beta: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'beta.rs',
+          ),
+          'utf8',
+        );
+        expect(beta,).toContain('super::the_gamma::Gamma',);
+        expect(beta,).not.toContain('super::gamma::Gamma',);
+      },
+    },),
+
+    it({
       name: 'writes the `#[path]` of a sibling that lands in another folder as that sibling\'s path from the attribute\'s own folder',
       fn: async () => {
         /**

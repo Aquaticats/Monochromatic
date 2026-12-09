@@ -3472,15 +3472,38 @@ export function pathAttributeRewritesOf({ source, placements, }: {
    The folder the attribute's file lands in.
    */
   const ownFolder: string = dirname(own.target,);
+  /**
+   The folder the attribute's file stands in before the move, which a value that spells a path names the sibling from.
+   */
+  const stoodIn: string = dirname(own.source,);
   return placements
     .filter(function anotherFile(sibling): boolean {
       return !sibling.source.endsWith('/mod.rs',);
     },)
-    .map(function rewrite(sibling): PathRewrite {
-      return {
-        from: `#[path = "${lastSegment({ path: sibling.source, },)}"]`,
-        to: `#[path = "${relative(ownFolder, sibling.target,)}"]`,
-      };
+    .flatMap(function rewrite(sibling): readonly PathRewrite[] {
+      /**
+       The value the line becomes: the sibling's path from the folder the attribute's file lands in.
+       */
+      const value: string = relative(ownFolder, sibling.target,);
+      /**
+       The sibling's bare name, which an attribute beside the sibling writes.
+       */
+      const bare: string = lastSegment({ path: sibling.source, },);
+      /**
+       The sibling's path from the folder the attribute's file stands in before the move, which an attribute that spells
+       a path writes, and which the bare form already stands for when the two are one.
+       */
+      const spelled: string = relative(stoodIn, sibling.source,);
+      return [
+        {
+          from: `#[path = "${bare}"]`,
+          to: `#[path = "${value}"]`,
+        },
+        ...spelled === bare ? [] : [{
+          from: `#[path = "${spelled}"]`,
+          to: `#[path = "${value}"]`,
+        },],
+      ];
     },)
     .filter(function namesAnotherFolder(rewrite): boolean {
       return rewrite.from !== rewrite.to;
@@ -3517,7 +3540,10 @@ function superRewritesOf({ source, placements, }: {
     return `src/${placement.source}` === source;
   },);
   if (own === undefined || own.source.endsWith('/mod.rs',)) return [];
-  return placements
+  /**
+   The siblings that land in another target folder, whose path from this file becomes the sibling's own crate path.
+   */
+  const elsewhere: readonly PathRewrite[] = placements
     .filter(function anotherFolder(sibling): boolean {
       return sibling.module !== own.module
         && !sibling.source.endsWith('/mod.rs',)
@@ -3528,7 +3554,26 @@ function superRewritesOf({ source, placements, }: {
         from: `super::${sibling.module}`,
         to: `crate::${folderPathOfPlacement({ placement: sibling, },)}::${sibling.targetModule}`,
       };
+    },);
+  /**
+   The siblings that land beside this file under another module name, which `super::` still reaches: the name the
+   declaration takes is the name a path uses, and a path left as it was names a module the file no longer declares.
+   */
+  const renamedBeside: readonly PathRewrite[] = placements
+    .filter(function renamedHere(sibling): boolean {
+      return sibling.module !== own.module
+        && sibling.module !== sibling.targetModule
+        && !sibling.source.endsWith('/mod.rs',)
+        && sibling.targetFolder === own.targetFolder
+        && sibling.shelf === own.shelf;
     },)
+    .map(function rewrite(sibling): PathRewrite {
+      return {
+        from: `super::${sibling.module}`,
+        to: `super::${sibling.targetModule}`,
+      };
+    },);
+  return [...elsewhere, ...renamedBeside,]
     .toSorted(function longestFirst(left, right): number {
       return right.from.length - left.from.length;
     },);
@@ -6462,17 +6507,27 @@ function crateRootText({ text, oldFolder, placements, group, }: {
 },): string {
   const lines: readonly string[] = text.split('\n',);
   /**
-   The line that declares the moved folder, or nothing when the root declares none of that name.
+   The line that declares the moved folder, whatever visibility it takes: the root declares most of its folders `pub`,
+   and one folder of its own commands `pub(crate)`, whose declaration a search for `pub mod` alone never finds.
    */
+  const declaration: RegExp = new RegExp(
+    `^(?:pub(?:\\([^)]*\\))?\\s+)?mod ${escapeForRegExp({ text: oldFolder, },)};$`,
+    'u',
+  );
   const at: number = lines.findIndex(function isDeclaration(line): boolean {
-    return line.trim() === `pub mod ${oldFolder};`;
+    return declaration.test(line.trim(),);
   },);
   if (at < 0) return text;
   /**
-   The first line of the doc comment that stands above the declaration, which goes with it.
+   The first line of the doc comment, and of the attributes, that stand above the declaration and go with it: an
+   attribute left above another item gates that item instead.
    */
   let start: number = at;
-  while (start > 0 && (lines[start - 1] ?? '').trimStart().startsWith('///',)) start -= 1;
+  while (start > 0) {
+    const above: string = (lines[start - 1] ?? '').trimStart();
+    if (!above.startsWith('///',) && !above.startsWith('#[',)) break;
+    start -= 1;
+  }
   /**
    Each level the root declares in the folder's place: a shelf, or the folder itself when it lands in the source root.
    */
