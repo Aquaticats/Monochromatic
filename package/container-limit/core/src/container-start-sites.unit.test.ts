@@ -14,6 +14,7 @@
 import { execFileSync, } from 'node:child_process';
 import { existsSync, readFileSync, } from 'node:fs';
 import {
+  basename,
   dirname,
   join,
   normalize,
@@ -111,6 +112,82 @@ const UNBOUNDED_SITE_DECISIONS: readonly { readonly path: string; readonly reaso
       + ' needs a size the inventory lists as unmeasured',
   },
 ];
+
+/**
+ Absolute path of the repository root, four folders above this file.
+ */
+const repositoryRoot = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ The folder of the wrapper's crate, whose every source file a move of a source folder moves.
+ */
+const WRAPPER_CRATE = 'package/git-policy/cli';
+
+/**
+ Every file Git tracks in this repository, read once.
+
+ The scan reads this list to find the files that name a container program, and the wrapper's three test files below are
+ found in it the same way.
+ */
+const trackedFiles: readonly string[] = execFileSync(
+  'git',
+  ['ls-files', '-z',],
+  {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  },
+)
+  .split('\0',)
+  .filter((path,) => path !== '',);
+
+/**
+ The tracked file the wrapper's crate carries a module in, found by the module's own name rather than by the folder the
+ file stands in.
+
+ A Rust module is one `.rs` file, and the compiler names the module after that file unless a `#[path]` attribute renames
+ it. The crate's split moves every source folder, and a move keeps a file's own name: the folder is what changes, so this
+ reader names a file by its name and never by its folder. A name that matches no tracked file of the crate, or more than
+ one, is refused rather than guessed, because either answer would read nothing or read another file's text.
+
+ @param module - the file's own name without `.rs`, inside the wrapper's crate
+
+ @returns the file's path from the repository root
+
+ @throws When the crate holds no tracked source file of that name, or holds several
+
+ @example
+ ```ts
+ const path = sourceFileOfModule('process_start');
+ ```
+ */
+function sourceFileOfModule(module: string,): string {
+  /**
+   The crate's tracked source files whose own name is the module's.
+   */
+  const matches = trackedFiles.filter(function isTheModule(path,) {
+    return path.startsWith(`${WRAPPER_CRATE}/src/`,)
+      && path.endsWith('.rs',)
+      && (basename(
+        path,
+        '.rs',
+      )
+        === module);
+  },);
+  /**
+   The one file, when the name is the crate's own.
+   */
+  const [only, ...others] = matches;
+  if ((only === undefined) || (others.length > 0))
+    throw new Error(`The wrapper's crate holds ${String(matches.length,)} tracked source files named ${module}.rs, so the container start sites ledger cannot tell which file of ${WRAPPER_CRATE}/src names the module ${module}: ${matches.join(', ')}`);
+  return only;
+}
 
 /**
  Every file the scan can find, with its role.
@@ -317,10 +394,14 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
     'package/cargo-shadow/cli/src/lean_run_steps.rs',
     'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
-    'package/git-policy/cli/src/landing/earlier_service_process_look_tests.rs',
-    'package/git-policy/cli/src/worktree_clone_forced_removal/the_never_end_set_tests.rs',
-    'package/git-policy/cli/src/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads_tests.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
+  // The wrapper crate's three test files, each named by the module its own file carries: the crate's split moves the
+  // folder of every source file, and a file keeps its name through that move.
+  ...[
+    'earlier_service_process_look_tests',
+    'the_never_end_set_tests',
+    'the_unit_a_two_force_removal_reads_tests',
+  ].map((module,) => ({ path: sourceFileOfModule(module,), role: 'reads' as const, }),),
 ];
 
 /**
@@ -366,17 +447,6 @@ const IMAGE_STAGED_LINT_CONFIG_SITES: readonly {
     marker: 'COPY clippy.toml /work/clippy.toml',
   },
 ];
-
-/**
- Absolute path of the repository root, four folders above this file.
- */
-const repositoryRoot = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-);
 
 /**
  Folders the scan skips: documents, paused packages, and this package's own fixtures for the readers it tests.
@@ -575,17 +645,7 @@ function textOf(path: string,): string {
  ```
  */
 function filesNamingAContainerProgram(): readonly string[] {
-  return execFileSync(
-    'git',
-    ['ls-files', '-z',],
-    {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      maxBuffer: 1 << 28,
-    },
-  )
-    .split('\0',)
-    .filter((path,) => path !== '',)
+  return trackedFiles
     .filter((path,) => !isSkipped(path,),)
     .filter((path,) => namesProgram(textOf(path,),),);
 }
