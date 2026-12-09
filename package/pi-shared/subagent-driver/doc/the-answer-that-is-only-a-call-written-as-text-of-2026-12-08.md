@@ -1,16 +1,22 @@
 # The answer that is only a call written as text, 2026-12-08
 
 Recorded 2026-12-08T12:03:22-05:00,
-and extended 2026-12-08T12:09:12-05:00 with the second run that met the same state.
-This record holds two runs' last assistant messages whole,
+extended 2026-12-08T12:09:12-05:00 with the second run that met the same state,
+and extended 2026-12-08T20:58:51-05:00 with the third and fourth.
+This record holds the first two runs' last assistant messages whole,
+and names the third and fourth with what is known of them,
 so a fixture can copy the shapes after the run folders expire:
-`src/a-call-written-as-text-fixture.ts` is that copy,
-and a script compared each of its two texts with the run's own `summary.json` and with the text this page keeps,
+`src/a-call-written-as-text-fixture.ts` is that copy of all four,
+and a script compared each of its first two texts with the run's own `summary.json` and with the text this page keeps,
 and found each equal.
+The page's two blocks are the whole text of the first two only,
+because the other two are each the length of the second and the fixture holds them.
 
 ## What the state is
 
-A run whose last assistant message is nothing but a tool call written out as text has made no call:
+A run whose last assistant message ends in a tool call written out as text,
+with a sentence of prose before it or with none,
+has made no call:
 the model wrote the element that names a call and the elements that name its parameters as characters,
 so nothing ran,
 Pi settled,
@@ -106,6 +112,52 @@ copied here with the message because this record keeps the text whole,
 which shows that a parameter's value may hold anything at all,
 call markup of its own included.
 
+## The third and fourth runs that met it
+
+Both runs are runs 2 and 3 of the round this record was written in,
+started on the same `rate-limit-fallback` provider with the same `writer` model,
+and both worked on this package.
+Each last message was read with the package's own task
+(`mise run //package/pi-shared/subagent-driver:print-the-whole-final-message-of-a-run -- --run-folder=<the run folder>`),
+and the fixture holds what the task printed with its heading line and the newline it ends with taken out.
+
+Run `pi-shared-subagent-driver-a-last-answer-that-is-only-call-markup-is-continued-instead-of-ending-the-run-2`:
+its `summary.json` was written 2026-12-08T19:53:52-05:00 and reads `endReason` `idle`,
+`totalMilliseconds` 27962077,
+38 turns,
+and 117 tool calls.
+Its last message is 3672 characters,
+and prose stands before the markup:
+one sentence,
+"Now I'll add the imports, the prose constant, the answering connection, and the two controls.",
+and then an `edit` call written out as characters to the last character of the message.
+The driver took it for a finished run after 38 turns,
+and the reading as first built here,
+which took a message for a call that was not made only when its whole text was markup,
+did not take it for one.
+Its `summary.json` keeps the same 3672 characters,
+with no newline in front,
+which fits a first text part that holds the sentence.
+
+Run `pi-shared-subagent-driver-a-last-answer-that-is-only-call-markup-is-continued-instead-of-ending-the-run-3`:
+its `summary.json` was written 2026-12-08T20:06:38-05:00 and reads `endReason` `idle`,
+`totalMilliseconds` 73456,
+8 turns,
+and 125 tool calls.
+Its last message is 3575 characters,
+an `edit` call written out as characters and nothing in front of it,
+and its `summary.json` keeps 3576,
+one newline in front of the text,
+for the reason the first run's section gives.
+
+Each message holds one path under a home folder,
+in the `path` parameter of its `edit` call,
+which is the folder the model worked in.
+The first two messages of this record hold such paths too,
+so the paths stay in the fixture as they were printed.
+By script each fixture text equals what the task printed,
+and the third's own `summary.json` text equals one newline and the fixture text.
+
 ## What the runs' feeds record of them
 
 Each feed holds one `assistant` line per turn:
@@ -123,19 +175,24 @@ and both texts are longer than a thousand characters
 ## What the driver does with it
 
 The driver reads each assistant message for this shape,
-and a run whose last message is only a call written as text is sent one line that says no call was made and asks for it again as a call,
+and a run whose last message ends in a call written as text is sent one line that says no call was made and asks for it again as a call,
 instead of ending `idle`.
 The package's README says it in its section "How a run ends",
 and `src/an-answer-that-is-only-a-call-written-as-text.ts` holds the reading,
-which is true for both texts above and false for a report that quotes the same markup inside its own words.
+which is true for all four texts above,
+and for the same texts with words in front of them,
+and false for a report that quotes the same markup and goes on with words after it.
+The session decided on 2026-12-08 that a last answer which ends in a call written as text is a call that was not made,
+whatever prose stands before it,
+because the second run of this round ended on exactly such an answer;
+its price is that a true report which ends by quoting a call is sent the line once and ends `idle` one turn later.
 This record is what that reading's definition was taken from:
 it covers the marker `｜DSML｜`,
 the element names `invoke`,
 `parameter` and `calls`,
-and a message that holds nothing else.
-It does not cover a message of one sentence and then a call written as text,
-and it does not cover another model's way of writing a call as text,
-because no run has shown either.
+and a message whose text ends in a call made of them.
+It does not cover another model's way of writing a call as text,
+because no run has shown one.
 
 ## The searches that found no issue
 

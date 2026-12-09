@@ -5984,13 +5984,15 @@ whose Pi starts its turn and then ends itself by `SIGKILL`,
 and `drive-pi-subagent.unit.test.ts` reads the summary it leaves.
 
 `empty-answer` is that same turn with a last assistant message that held no words,
-or held only a tool call written out as text:
+or that ends in a tool call written out as text:
 a model that answers with no text,
 as a turn cut by the provider leaves it,
 has said nothing about its task,
 so the run is no run that came back,
 and a coordinator that acts on the summary is told so rather than told `idle`.
-A message that is only a call written out as text has said nothing about the task either:
+A message that ends in a call written out as text,
+with a sentence of prose before the call or with none,
+has done nothing about the task either:
 no call was made,
 so nothing ran,
 and Pi settled.
@@ -5999,39 +6001,48 @@ Some models,
 now and then,
 write the call they mean to make as the characters of their own call markup:
 an `invoke` element that names the call and holds one `parameter` element for each argument,
-a marker (`｜DSML｜` in both runs the package has kept) before each element's name,
+a marker (`｜DSML｜` in all the messages the package has kept) before each element's name,
 and a closing `calls` element that no opening one stands in front of.
 Pi sees a message with words and no call,
 so the turn ends,
 and before 2026-12-08 the driver ended such a run as `idle`:
-two runs lost the rest of their work to it,
+four runs lost the rest of their work to it,
 and each cost one resume by hand
-(`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` keeps both messages whole,
-and `src/a-call-written-as-text-fixture.ts` copies them for the tests).
+(`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` names the four runs,
+and `src/a-call-written-as-text-fixture.ts` copies their four messages for the tests;
+the second of the four runs of the round that mended this ended after one sentence of prose and then the call).
 The driver now reads every assistant message for this,
-with `isOnlyACallWrittenAsText` in `src/an-answer-that-is-only-a-call-written-as-text.ts`,
+with `endsInACallWrittenAsText` in `src/an-answer-that-is-only-a-call-written-as-text.ts`,
 and keeps the reading of the last message beside `lastAnswerWasEmpty`.
-The reading is true only when the message holds no tool call of its own
-and its text is call markup from its first character to its last:
+The reading is true when the message holds no tool call of its own
+and its text,
+from some position to its last character,
+is call markup:
 the elements,
 their attributes,
 the gaps between them,
 and what a `parameter` element holds,
 which is the argument and may be anything,
 call markup of its own included
-(the second kept message is an `edit` call whose argument holds such markup).
-It is one pass over the text that never goes back:
-each character is read a bounded number of times,
-so the time is linear in the text's length whatever the text holds.
-A message with words of its own before the markup,
-after it or between two calls says something,
-so a report that quotes a call inside its prose ends as it always did,
-and so does a message of one sentence and then a call written as text:
-this reading does not take a lead-in sentence for a call that was not made.
-What it reads is the markup of the two kept messages,
+(one kept message is an `edit` call whose argument holds such markup).
+What stands before that position does not matter.
+A last answer that ends in a call written as text is a call that was not made,
+whatever prose stands before it.
+Words after the last call are the message's own:
+a report that quotes a call and goes on with words ends as it always did.
+The price is one sentence long:
+a true report that ends by quoting a call is sent the one line once,
+answers it with words,
+and ends `idle` one turn later.
+The reading is one pass over the text that never goes back and never looks for where the call begins:
+it keeps at most one call standing between tags and one inside an argument,
+and any tag that opens a call starts a call there,
+so each character is read a bounded number of times and the time is linear in the text's length whatever the text holds.
+What it reads is the markup of the four kept messages,
 a marker made of two full-width bars around a word and the element names `invoke`,
 `parameter` and `calls` (or `function_calls`);
-another model's way of writing a call as text is not read.
+another model's way of writing a call as text is not read,
+and neither is a call whose argument holds the closing tag of its own parameter with the marker.
 
 At the look where such a settled run would end,
 the driver sends one line instead:
@@ -6049,7 +6060,7 @@ the settle count the line went at is what `mayEndIdle` waits to pass,
 so no look sends the line twice and no look ends the run before the agent answers.
 A real answer to the line ends the run `idle` as any answer does,
 so the line cannot hold a run to its wall clock,
-and a second answer of only call markup ends it `empty-answer`.
+and a second answer that ends in a call written as text ends it `empty-answer`.
 A line Pi handled without starting a turn is never answered by one,
 so nothing is owed and the next look ends the run `empty-answer`;
 a line Pi refused ends it `prompt-rejected`,
