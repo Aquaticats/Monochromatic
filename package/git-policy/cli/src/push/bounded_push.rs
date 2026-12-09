@@ -13,6 +13,8 @@
 //! that the remote may or may not have
 //!  taken it,
 //! and whether a retry is planned.
+//! The file also holds the note of the child a watched run starts,
+//!  which the run writes into this program's record of the children it started.
 //! Nothing here asks the remote what it holds:
 //! the wrapper cannot know
 //!  which object Git really sent,
@@ -50,6 +52,7 @@ use crate::foundation::scratch_location::scratch_file;
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::lock::lock_holder_records::note_child_started;
 use crate::lock::stopped_git_locks::LockLedger;
 use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
@@ -110,6 +113,41 @@ use crate::push::stop_cause_and_words::{
     PushStopWords,
     stalled_reason,
 };
+
+/// What:
+///  The program's record of the children this process started,
+///  as the value a watched run writes its note through.
+/// Why:
+///   A lock file a Git that was killed left behind is explained by that record,
+///  and the run alone knows the number of the child it started;
+///  a value the caller hands in writes the note without the run naming the record,
+///  so the watcher library still stands alone
+///  and the note keeps its place before the child's number can reach a client that ends it.
+///  It stands in the file that runs a program the wrapper started until it ends,
+///  beside the lock ledger that file already names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheNoteOfAStartedChild implements NoteTheChildStarted { noteTheChildStarted(pid: number) { noteChildStarted(pid); } }
+/// ```
+pub(crate) struct TheNoteOfAStartedChild;
+
+/// What:
+///  The note a watched run writes for the child it started.
+/// Why:
+///   The record explains a lock a killed Git left behind,
+///  and the run alone knows the number that record names.
+impl crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted
+    for TheNoteOfAStartedChild
+{
+    /// Add the line for `pid` to the remembered repository's record of what this process started.
+    fn note_the_child_started(
+        &self,
+        pid: u32,
+    ) {
+        note_child_started(pid);
+    }
+}
 
 /// The output a run keeps,
 /// read back through whole lines,
