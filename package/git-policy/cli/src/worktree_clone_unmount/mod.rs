@@ -47,13 +47,16 @@
 //!   the call names a receipt carries and one refusal's words.
 //! - `staging_calls_contract.rs`:
 //!   the trait every staging call and its control keeps.
+//! - `staging_calls_the_handles.rs`:
+//!   the kernel handles a folder is named by,
+//!   the descriptor path a bind takes,
+//!   and the two kernel files the calls read.
 //! - `staging_calls.rs`:
 //!   the kernel calls:
 //!   the bind,
 //!   propagation change,
 //!   move,
-//!   unmount and handle reads,
-//!   with the two kernel files they read.
+//!   unmount and handle reads.
 //! - `slot_walk_calls.rs`:
 //!   the checkout's root,
 //!   the two final hops and the fresh lookup.
@@ -61,7 +64,19 @@
 //!   the boot-id test before the handle,
 //!   the `ESTALE` pair and the identity compare.
 //! - `staging_claim.rs`:
-//!   the staging claim one repository keeps.
+//!   the staging claim one repository keeps:
+//!   its folder,
+//!   its version,
+//!   its kind,
+//!   the longest claim the route reads,
+//!   the claim's own fields,
+//!   its text and its path,
+//!   with the refusals it is kept and reported by.
+//! - `staging_claim_text.rs`:
+//!   one claim's text read field by field,
+//!   with each field refused by its own name.
+//! - `staging_claim_file.rs`:
+//!   the claim file written atomically and read back within its bound.
 //! - `unmount_checks.rs`:
 //!   the identity comparisons before any move.
 //! - `reattach.rs`:
@@ -142,6 +157,10 @@ pub mod user_cache_pin_home_and_cache;
 /// The `user-cache` pin's check against the cache's mount.
 pub mod user_cache_pin;
 
+/// The kernel handles a folder is named by,
+/// and the two kernel files the calls read.
+pub mod staging_calls_the_handles;
+
 /// The kernel calls the unmount route makes,
 /// behind one trait.
 pub mod staging_calls;
@@ -212,8 +231,15 @@ pub mod staged_unmount_recovery_outcome;
 #[cfg(target_os = "linux")]
 pub mod staged_unmount_recovery_reads;
 
-/// The staging claim one repository keeps.
+/// The staging claim one repository keeps,
+/// its own facts and the refusals it is judged by.
 pub mod staging_claim;
+
+/// One claim's text read field by field.
+pub mod staging_claim_text;
+
+/// The claim file written atomically and read back within its bound.
+pub mod staging_claim_file;
 
 /// The wrapper's rmdir-only cleanup and the folder's creation.
 pub mod staging_cleanup;

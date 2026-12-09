@@ -15,6 +15,8 @@
 //! // finishForwarded(run): number; runAnnounced(git, args, overlay, text): number; writeStream(stream, text): void
 //! ```
 
+/// A settled or plain run of the forwarded command.
+use crate::foundation::a_finished_command::ForwardedRun;
 /// The status a usage,
 /// configuration or wrapper failure ends with.
 use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
@@ -29,8 +31,6 @@ use crate::invocation::forwarding::{
 /// Who a real-Git start runs for:
 /// the announced query is the command the person typed.
 use crate::invocation::hooks_off::StartOwner;
-/// A settled or plain run of the forwarded command.
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// `OsString` is owned operating-system text of raw OS bytes;
 ///  the announced query's arguments and overlay are passed through unchanged.
 use std::ffi::OsString;
