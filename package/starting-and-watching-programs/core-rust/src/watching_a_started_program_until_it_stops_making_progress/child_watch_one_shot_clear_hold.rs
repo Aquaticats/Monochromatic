@@ -124,7 +124,7 @@ pub fn a_control_holds_the_clear() -> TheHeldClearForTheControl {
 /// The hold of `a_control_holds_the_clear`,
 /// released when it is dropped.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub(crate) struct TheHeldClearForTheControl;
+pub struct TheHeldClearForTheControl;
 
 /// Lets the held runner go.
 #[cfg(any(test, feature = "test-only-switches"))]

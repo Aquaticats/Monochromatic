@@ -586,9 +586,9 @@ use std::cell::RefCell;
 #[cfg(any(test, feature = "test-only-switches"))]
 pub struct LimitHeldForAnOrdering {
     /// Whether the ordering the control needs has happened.
-    pub(crate) reached: fn() -> bool,
+    pub reached: fn() -> bool,
     /// How long the limit is held back at most.
-    pub(crate) ceiling: Duration,
+    pub ceiling: Duration,
 }
 
 #[cfg(any(test, feature = "test-only-switches"))]

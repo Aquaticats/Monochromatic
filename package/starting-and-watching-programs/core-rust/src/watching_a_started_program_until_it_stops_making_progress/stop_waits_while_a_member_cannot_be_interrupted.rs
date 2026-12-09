@@ -54,9 +54,9 @@ pub const STOP_CEILING: Duration =
 #[cfg(any(test, feature = "test-only-switches"))]
 pub struct ControlRules {
     /// Whether a member counts as uninterruptible.
-    pub(crate) blocked: fn(&TreeMember) -> bool,
+    pub blocked: fn(&TreeMember) -> bool,
     /// The ceiling a stop on this thread uses.
-    pub(crate) ceiling: Duration,
+    pub ceiling: Duration,
 }
 
 #[cfg(any(test, feature = "test-only-switches"))]
