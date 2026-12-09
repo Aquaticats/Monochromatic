@@ -414,6 +414,10 @@
 //! - `the_program_link_a_service_unit_runs.rs`:
 //!   the one per-user link a commit service unit's `ExecStart=` names,
 //!   pointed at the program of the release that is running.
+//! - `service_server_start_by_the_wrapper_the_marker.rs`:
+//!   the right of one command to start a worktree's service,
+//!   published whole and once,
+//!   and the takeover of a marker whose owner is gone.
 //! - `service_server_start_by_the_wrapper.rs`:
 //!   the one command that starts a worktree's service,
 //!   the marker the others wait behind,
@@ -789,6 +793,11 @@ pub mod service_server_earlier_release_units;
 /// The one per-user link a commit service unit's `ExecStart=` names,
 /// pointed at the program of the release that is running.
 pub mod the_program_link_a_service_unit_runs;
+
+/// The right of one command to start a worktree's service,
+/// published whole and once,
+/// and the takeover of a marker whose owner is gone.
+pub mod service_server_start_by_the_wrapper_the_marker;
 
 /// The one command that starts a worktree's service,
 /// the marker the others wait behind,
