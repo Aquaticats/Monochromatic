@@ -151,13 +151,15 @@ A word that names an editor where no program runs stays allowed:
 and a here-document whose body spells `vim x`.
 A name lookup is one of those:
 `command -v vim`,
-`command -V view` and
-`command -pv vi` ask where a name is found and start nothing,
+`command -V view` and `command -pv vi` ask where a name is found and start nothing,
 so they pass,
 while `command vim x` and `command -p vim x` start the editor and are refused.
 A program run by a relative path is a project's own program of that name,
-so `./view`, `bin/edit` and `tools/vi` pass;
-an absolute path to an editor, such as `/usr/bin/vim x`, is the system's editor and is refused.
+so `./view`,
+`bin/edit` and `tools/vi` pass;
+an absolute path to an editor,
+such as `/usr/bin/vim x`,
+is the system's editor and is refused.
 A relative path that happens to be the real editor is therefore not caught,
 and a project that keeps its own `vim` on a relative path is why.
 
@@ -219,9 +221,14 @@ A bundled language starts the tutor and waits (`vimtutor es`),
 and so does the ordinary form with no word at all,
 which is why the name is refused.
 A listing of every name on this machine's `PATH` that is the same file as one of the refused programs
-(`readlink --canonicalize` of each name in the `PATH` folders against theirs)
-reads ten names:
-`edit`, `ex`, `rview`, `rvim`, `vedit`, `view`, `vim` and `vimdiff` are links to `/usr/bin/vim`,
+(`readlink --canonicalize` of each name in the `PATH` folders against theirs) reads ten names:
+`edit`,
+`ex`,
+`rview`,
+`rvim`,
+`vedit`,
+`view`,
+`vim` and `vimdiff` are links to `/usr/bin/vim`,
 `vi` is the script that starts it,
 and `nvim` is a link to the Neovim binary.
 Every one of them has a row above.
@@ -288,7 +295,8 @@ not shapes it chases:
   `code`,
   `sudoedit` or `sudo -e`,
 - a script a program runs from its own configuration rather than from the command line,
-- an alias that names an editor, which passes and is read nowhere else,
+- an alias that names an editor,
+  which passes and is read nowhere else,
   while a function whose body starts an editor is refused even where nothing calls it.
 
 Like the absolute real-Git guard,

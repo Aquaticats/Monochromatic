@@ -357,8 +357,7 @@ so `bash -c 'bun test'` and `env sh -c 'cd x && bun test'` are refused too.
 A name lookup runs nothing,
 so the wrapper table answers with no program at all for one:
 `command -v bun test`,
-`command -V bun` and
-`command -pv bun test` are names to look up rather than a test run,
+`command -V bun` and `command -pv bun test` are names to look up rather than a test run,
 where `command bun test` and `command -p bun test` still are one.
 Every guard that reads the wrapper table gets that answer,
 because where a name is found is a fact about the shell rather than about the program a guard watches.
