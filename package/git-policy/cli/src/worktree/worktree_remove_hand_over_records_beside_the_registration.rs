@@ -237,17 +237,62 @@ fn write_beside_the_registration(
     name: &str,
     bytes: &[u8],
 ) -> Result<(), String> {
+    // What:     the file one record is published at, beside the registration.
+    // Why:      the registration is the worktree's own directory, and the removal takes both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = path.join(registration, name);
+    // ```
     let record: PathBuf = registration.join(name);
-    if let Ok(standing) =
-        read_record_here(record.as_path(), "a record of what the service compares")
-        && standing == bytes
-    {
-        return Ok(());
+    // What:     the reading the file already holds, when it holds one.
+    // Why:      a record that stands decides what the proof is compared with, and this command may not
+    //           replace it with its own checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standing = readRecordHere(record); // undefined when nothing stands there
+    // ```
+    match read_record_here(record.as_path(), "a record of what the service compares") {
+        // What:     the standing reading, which is this worktree's own: the first one stands.
+        // Why:      the same bytes are no write, and another command's reading is the proof that removal
+        //           was handed over with.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok(standing) => { if (standing !== bytes) log(`the first reading of ${record} stands`); return; }
+        // ```
+        Ok(standing) => {
+            if standing != bytes {
+                crate::foundation::diagnostic_log::debug(
+                    "worktreeRemovalRecords",
+                    format!(
+                        "the record {} already holds the reading another command of this repository wrote, and that one stands",
+                        record.display()
+                    )
+                    .as_str(),
+                );
+            }
+            return Ok(());
+        }
+        // What:     nothing stands there, so this command publishes the first reading, or keeps the one a
+        //           command that raced it published in the window between the read and the write.
+        // Why:      a publish is exclusive, and `File exists` is the second command of a pair,
+        //           whose reading stands exactly as a standing record's does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err => { try { publishExclusive(record, bytes); } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+        // ```
+        Err(_nothing_stands_there) => {
+            return match write_private_file_unsynced(record.as_path(), bytes) {
+                Ok(()) => Ok(()),
+                // The other command of the pair published between this one's read and its write, and its reading stands.
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+                Err(error) => Err(format!("{} cannot be written ({error})", record.display())),
+            };
+        }
     }
-    return match write_private_file_unsynced(record.as_path(), bytes) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("{} cannot be written ({error})", record.display())),
-    };
 }
 
 /// What:
