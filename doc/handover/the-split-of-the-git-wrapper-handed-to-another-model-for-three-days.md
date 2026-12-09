@@ -607,6 +607,12 @@ Changes since `c45ea5d3d7`:
 - `a3378f55b7`:
   post-merge mechanical mend dropping the 520 duplicated program-side lines left in `worktree/shell_quote_tests.rs` by `05b8004e44`'s merge conflict resolution (both tests already stand in `worktree/a_real_git_removes_the_worktree_the_mark_names_tests.rs` and `foundation/every_real_shell_reads_every_kind_of_word_to_the_same_bytes_tests.rs`),
   restoring Round 5 to `done`.
+- `113980b30e`:
+  `refactor/git-policy-cli-the-four-remaining-folder-prefix-source-guard-tests-find-files-by-module-name`
+  (order 814,
+  run 1,
+  log `80028`;
+  all four remaining folder-prefix source-guard tests now match by module name with non-empty assertions and pass all checks).
 
 ### Rounds sent back and currently running or queued
 
@@ -640,7 +646,7 @@ Changes since `c45ea5d3d7`:
 - `refactor/git-policy-cli-split-lift-fix-packages-after-copying-a-folder`
   (lift #5 of 5,
   order 815,
-  **starting**):
+  **running**):
   added to `names-of-the-wrapper-splits-own-briefs.txt` and queued via `queue-each-held-brief-whose-waits-all-merged-split-first.py` once `05b8004e44` landed.
 - `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
   (new Round 7 brief,
@@ -653,16 +659,8 @@ Changes since `c45ea5d3d7`:
   child source folders under a parent source folder,
   and `filesToRewrite` rewriting the mover itself) and aligns bare `<folder>/` spellings in `README.md` and `SPEC.md`.
 - `refactor/git-policy-cli-the-four-remaining-folder-prefix-source-guard-tests-find-files-by-module-name`
-  (new Round 7 brief,
-  order 814,
-  prefix `lj`,
-  `wrapper-rented`,
-  `kept-survey-tables-2026-12-02/round-seven-unblock-two-spelling-and-four-guards-2026-12-09.json`,
-  **running**):
-  converts `private_storage_publish_tests.rs`,
-  `hook_self_invocation_tests.rs`,
-  `notice_stream_that_does_not_hold_its_writer_tests.rs` and `add_zfs_tests.rs` to find source files by module name
-  so the real Round 7 sweep completes with zero two-spelling refusals.
+  (order 814):
+  completed and merged as `113980b30e`.
 
 ### Decisions taken and departures from this page
 
