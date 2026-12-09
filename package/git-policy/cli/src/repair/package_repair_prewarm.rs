@@ -38,8 +38,12 @@ use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 /// Import the entry one workspace's filling is asked for,
+/// and the text a record carries its entries in,
 /// which the library the split gives the repair owns.
-use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
+use crate::repair::package_repair_prewarm_entry::{
+    PrewarmEntry,
+    encode,
+};
 use crate::service::service_client_wake::wake;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use crate::worktree::worktree_trash_hand_over::Reach;

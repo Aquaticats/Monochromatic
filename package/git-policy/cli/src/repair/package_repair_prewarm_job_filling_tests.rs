@@ -5,10 +5,13 @@
 
 use super::*;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_prewarm_job::cargo_for;
 use crate::repair::package_repair_prewarm_job::fill_one_in_a_control;
 use crate::repair::package_repair_prewarm_job::prewarm_awaiting_with;
 use crate::repair::package_repair_prewarm_job::the_environment_of_this_process;
+use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_prewarm_job_names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job_names::target_of;

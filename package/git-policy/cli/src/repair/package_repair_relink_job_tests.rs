@@ -696,6 +696,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
             crate::repair::package_repair_toolchain::install::need_within_the_budget(
                 scene.worktree.as_path(),
                 &add_environment,
+                &the_program(),
             ),
         )
         .expect("the need is decided")
@@ -807,4 +808,21 @@ fn a_refusal_names_the_worktree_the_record_carries() {
         "the words name no descriptor the person cannot look for: {words}"
     );
     remove(scene.root.as_path());
+}
+
+/// What:
+///  The program's own part of a repair,
+///  as the toolchain need takes it,
+///  so a control calls the same call the repair makes.
+/// Why:
+///  The value is what the library cannot do itself,
+///  and a control that built one of its own would test a program nobody runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theProgram = () => theRepairServedByThisProgram();
+/// ```
+fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
+{
+    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }

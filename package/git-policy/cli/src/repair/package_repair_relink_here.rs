@@ -297,6 +297,7 @@ pub(super) async fn hand_the_links_over(
     match crate::repair::package_repair_toolchain::install::need_within_the_budget(
         request.destination,
         request.environment,
+        the_program,
     )
     .await
     {

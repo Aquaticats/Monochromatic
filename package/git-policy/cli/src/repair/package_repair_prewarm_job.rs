@@ -119,7 +119,7 @@ const OWN_CARGO_LINK: &str = ".cache/toolchain-bin/cargo";
 /// ```ts
 /// const cargoFor = (worktreeRoot, environment) => findProgram('cargo', environment.path()) ?? (exists(join(worktreeRoot, OWN_CARGO_LINK)) ? join(worktreeRoot, OWN_CARGO_LINK) : undefined);
 /// ```
-fn cargo_for(
+pub(crate) fn cargo_for(
     root: &Path,
     environment: &RepairEnvironment,
 ) -> Option<PathBuf> {

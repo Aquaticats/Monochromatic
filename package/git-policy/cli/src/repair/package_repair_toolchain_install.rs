@@ -390,8 +390,9 @@ fn need_of_prepared(prepared: ToolchainRepair) -> ToolchainNeed {
 pub(crate) async fn need_within_the_budget(
     destination: &Path,
     environment: &RepairEnvironment,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Result<ToolchainNeed, BlockingJobError> {
-    return match prepare_install_within_the_budget(destination, environment).await {
+    return match prepare_install_within_the_budget(destination, environment, the_program).await {
         Ok(prepared) => Ok(need_of_prepared(prepared)),
         Err(refusal) => Err(refusal),
     };

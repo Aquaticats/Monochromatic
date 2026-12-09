@@ -35,10 +35,7 @@
 /// ```ts
 /// import type { Path, PathBuf } from './paths';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  One workspace whose build state the service fills or cleans:

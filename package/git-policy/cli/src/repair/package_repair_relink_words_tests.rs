@@ -20,10 +20,7 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  The words name the worktree,

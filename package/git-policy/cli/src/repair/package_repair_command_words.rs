@@ -68,7 +68,18 @@ impl std::io::Write for ThePersonsStandardError {
         &mut self,
         bytes: &[u8],
     ) -> std::io::Result<usize> {
-        return match rustix::io::write(rustix::stdio::stderr(), bytes) {
+        // What: this process's standard error descriptor, borrowed for this one write.
+        // Why:  the descriptor number is the process's own and no handle of the standard library's is taken, so the
+        //       write holds no lock another writer of the process waits for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // fs.writeSync(2, bytes)
+        // ```
+        // SAFETY: descriptor 2 is this process's own standard error, which the standard library never closes.
+        let standard_error: std::os::fd::BorrowedFd<'static> =
+            unsafe { std::os::fd::BorrowedFd::borrow_raw(2) };
+        return match rustix::io::write(standard_error, bytes) {
             Ok(written) => Ok(written),
             Err(rustix::io::Errno::INTR) => Err(std::io::Error::from(
                 std::io::ErrorKind::Interrupted,
