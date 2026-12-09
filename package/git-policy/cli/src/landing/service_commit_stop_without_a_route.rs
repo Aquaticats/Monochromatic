@@ -20,7 +20,7 @@ use crate::commit::commit_transaction::TransactionStop;
 use crate::landing::service_route::NoRoute;
 /// Import the cause the route names,
 /// and the one reader of a Git directory that cannot be resolved.
-use crate::service::service_instance::try_instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 /// Import the borrowed path a Git directory and a program are named with.
 use std::path::Path;
 

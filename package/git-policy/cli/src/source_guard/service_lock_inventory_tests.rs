@@ -126,11 +126,15 @@ const USE_PREFIXES: &[&str] = &["use ", "pub use ", "pub(crate) use ", "pub(supe
 /// and in `SPEC.md`.
 const INVENTORY: &[&str] = &[
     "service/journald_native_the_sink.rs",
-    // The directories this service is collecting, and the trees the requests it holds named:
-    //  both are a set that a landing, a connection and a collection read and change together,
-    //  so neither can be one atomic.
+    // The directories this service is collecting:
+    //  a set that a landing, a connection and a collection read and change together,
+    //  so it cannot be one atomic.
     "service/service_repository_scratch_sweep.rs",
-    "service/service_scratch_trees_of_queued_requests.rs",
+    // The trees the requests the service holds named, in memory only, and the collection that spares them:
+    //  a connection notes one and a landing releases one while the collection asks of every entry of a scratch place
+    //  whether a request still lands on it, so under the lock one entry is added, counted or removed and nothing of it
+    //  touches a disk.
+    "landing/service_scratch_abandonment.rs",
     // The drawn shadows this service holds ready, in memory only:
     //  the draw's own thread records one and every connection's answer takes one,
     //  so two threads reach the list, and under it the list is changed and nothing else.

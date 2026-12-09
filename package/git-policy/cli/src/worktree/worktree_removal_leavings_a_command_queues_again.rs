@@ -37,9 +37,9 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::plain_file::read_plain_file;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::work_item_queued_ids::queued_ids;
+use crate::landing::work_item_record::work_directory;
 use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,

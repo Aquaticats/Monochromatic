@@ -1,7 +1,6 @@
 //! What:
 //!  Which records of the work directory are acceptable work,
 //!  and what becomes of the claims this instance holds:
-//!  the work directory of a repository,
 //!  the fields an item must carry before anything runs it,
 //!  settling every claim to a state,
 //!  and keeping only the claims a renewal still holds.
@@ -19,22 +18,12 @@
 //! const mine = stillHeld(held, workDir, claimed);
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
 use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::work_item_record::{
     Claimed,
-    WORK_DIRECTORY,
     WorkItem,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
-
-/// The work directory of a repository.
-pub fn work_directory(git_dir: &Path) -> PathBuf {
-    return path_for_reading(git_dir, WORK_DIRECTORY);
-}
+use std::path::Path;
 
 /// What:
 ///  Whether an item is one this service should act on for this repository.

@@ -31,7 +31,7 @@ use crate::foundation::wrapper_names_old_and_new::{
 use crate::landing::earlier_service_process_look_answers::Hold;
 /// The instance a Git directory belongs to,
 /// which the commands the waiting line names carry.
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// The Git directory the lines are about.
 use std::path::Path;
 /// The switches that say each line once in a process.
