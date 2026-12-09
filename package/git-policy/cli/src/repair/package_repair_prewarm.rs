@@ -35,9 +35,15 @@ use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailu
 use crate::landing::service_route::route_from_environment;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_record::work_directory;
+/// Import the entry one workspace's filling is asked for,
+/// and the text a record carries its entries in,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::{
+    PrewarmEntry,
+    encode,
+};
 use crate::service::service_client_wake::wake;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use crate::worktree::worktree_trash_hand_over::Reach;
@@ -56,73 +62,6 @@ const TAG: &str = "packageRepairPrewarm";
 /// the record is about a directory,
 /// and a Git reference is only what the queue's record format asks every kind for.
 pub const PREWARM_REFERENCE: &str = "refs/monochromatic/cargo-prewarm";
-
-/// The environment variable that points a `cargo clean` at a build directory other than the one the
-///  workspace's configuration resolves.
-/// `doc/decision/cargo-build-dir-host-cache.md` records that a literal path given this way is used
-///  verbatim.
-pub const BUILD_DIRECTORY_VARIABLE: &str = "CARGO_BUILD_BUILD_DIR";
-
-/// The suffix the service clones into beside a workspace's build directory.
-pub const STAGING_SUFFIX: &str = ".monochromatic-prewarm";
-
-/// The environment variable that names the target directory a `cargo clean` deletes from,
-/// so the filling deletes nothing from the worktree's own.
-pub const TARGET_DIRECTORY_VARIABLE: &str = "CARGO_TARGET_DIR";
-
-/// What:
-///  The entries as the one text a record can carry.
-/// Why:
-///   The queue's record holds one text field,
-/// so the entries travel as one JSON array,
-/// and every path is refused rather than written lossily.
-///
-/// # Errors
-///
-/// A path that is not UTF-8,
-/// which no record could name back.
-pub fn encode(entries: &[PrewarmEntry]) -> Result<String, String> {
-    let mut written: Vec<serde_json::Value> = Vec::with_capacity(entries.len());
-    for entry in entries {
-        let (Some(root), Some(to)) = (entry.root.to_str(), entry.to.to_str()) else {
-            return Err(String::from(
-                "a path of the prewarm is not valid UTF-8, so no record can name it",
-            ));
-        };
-        let from: Option<&str> = match entry.from.as_ref() {
-            None => None,
-            Some(path) => match path.to_str() {
-                Some(text) => Some(text),
-                None => {
-                    return Err(String::from(
-                        "a path of the prewarm is not valid UTF-8, so no record can name it",
-                    ));
-                }
-            },
-        };
-        let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
-        for (name, value) in [("root", root), ("to", to)] {
-            fields.insert(String::from(name), serde_json::Value::from(value));
-        }
-        if let Some(text) = from {
-            fields.insert(String::from("from"), serde_json::Value::from(text));
-        }
-        fields.insert(
-            String::from("members"),
-            serde_json::Value::from(entry.members.clone()),
-        );
-        if let Some(staging) = entry.staged_in.as_ref() {
-            let Some(text) = staging.to_str() else {
-                return Err(String::from(
-                    "a path of the prewarm is not valid UTF-8, so no record can name it",
-                ));
-            };
-            fields.insert(String::from("stagedIn"), serde_json::Value::from(text));
-        }
-        written.push(serde_json::Value::Object(fields));
-    }
-    return Ok(serde_json::Value::Array(written).to_string());
-}
 
 /// What:
 ///  The record's object name for one hand-over:
