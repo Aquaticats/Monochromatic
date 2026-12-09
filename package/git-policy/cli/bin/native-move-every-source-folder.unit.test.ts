@@ -1157,10 +1157,15 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
   child.stderr.on('data', function stderr(chunk: Buffer): void {
     output += chunk.toString();
   },);
-  const [status,] = await once(
-    child,
-    'exit',
-  ) as [number,];
+  /**
+   The child's status, read at its `close`: `exit` fires before its streams have delivered the last lines a refusal writes, so a
+   run that refused early could be read as having printed nothing (`AGENTS.md`, rule `QIV`).
+   */
+  const [status,] = await new Promise<[number]>(function done(resolve): void {
+    child.on('close', function closed(code): void {
+      resolve([code ?? 1,],);
+    },);
+  },);
   return {
     output,
     status,
