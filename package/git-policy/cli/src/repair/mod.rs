@@ -12,10 +12,6 @@
 //! - `package_repair_cargo_hand_over.rs`:
 //!   the hand-over of the filling of a new worktree's build directories to the commit service,
 //!   and the one line the add answers for it.
-//! - `package_repair_prewarm_job.rs`:
-//!   the service's drain of one filling record:
-//!   the workspaces it names,
-//!   and whether the worktree is still one this repository registers.
 //! - `package_repair_relink_record.rs`:
 //!   the record one worktree's relink is queued as,
 //!   and the tools it may ask for.
@@ -32,6 +28,10 @@
 //! - `package_repair_relink_job_worktree_proof.rs`:
 //!   what a delayed relink proves about the worktree its record names,
 //!   before that record's first tool and before every tool after it.
+//! - `package_repair_prewarm_job.rs`:
+//!   the service's drain of one filling record:
+//!   the workspaces it names,
+//!   and whether the worktree is still one this repository registers.
 //! - `package_repair_relink_notice.rs`:
 //!   where the notice a relink given up on leaves waits,
 //!   how it is written,
