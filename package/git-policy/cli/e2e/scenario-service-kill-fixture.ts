@@ -71,8 +71,9 @@ const KILLED_SERVICE_AGENTS = 6;
 
 /**
  How long a claim of a killed service stays out of reach of every other instance, in milliseconds:
- the service's `CLAIM_LEASE` (`src/landing/service_work.rs`),
- which `service-kill-lease.unit.test.ts` reads from that file so a change of the lease fails there with its reason.
+ the service's `CLAIM_LEASE`, declared in the crate's Rust sources,
+ which `service-kill-lease.unit.test.ts` reads from the crate's `src` tree wherever the declaration stands,
+ so a change of the lease fails there with its reason.
  A restarted service leaves a claim alone until its lease runs out,
  because a service that is still running renews it and the claim's holder is never told apart by process ID.
  */
