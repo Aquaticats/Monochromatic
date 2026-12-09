@@ -564,7 +564,7 @@ async function thePlansLiftedLibraries(): Promise<readonly string[]> {
 }
 
 await describe({
-  name: '',
+  name: 'the planted controls of round 5\'s reading of where a library\'s files stand',
   concurrency: 1,
   timeout: CASE_TIMEOUT_MS,
   children: [

@@ -104,3 +104,7 @@ and this round ran no loop of it.
 - Nothing here says how often another command of a real repository meets a staging file:
 the state is the same,
 and only the count of commands alive at once changes it.
+
+The deterministic control that shows this reading,
+and the mend it holds,
+are on `git-policy-cli-the-leavings-look-skips-a-staging-file-a-writer-fills-2026-12-08.md`.
