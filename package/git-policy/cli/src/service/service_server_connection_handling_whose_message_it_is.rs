@@ -17,13 +17,13 @@
 //! ```
 
 use crate::foundation::blocking_job::run_blocking_job;
-use crate::service::service_instance::instance_of;
 use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     ServiceMessage,
 };
 use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 use crate::service::service_server_queue_types_and_send::send;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::PathBuf;
 use tokio::net::unix::OwnedWriteHalf;
 /// What:
