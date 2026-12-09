@@ -1,6 +1,6 @@
 # The split of the Git wrapper, handed to another model for three days
 
-Written 2026-12-09T03:20-05:00 by the coordinating Claude Code session,
+Written by the coordinating Claude Code session in the commit `c4ac798cef` (2026-12-09T03:17:17-05:00),
 when the owner's Claude quota was nearly spent and the owner chose to try another model for three days.
 Unapproved and non-final:
 only the owner declares the split finished.
