@@ -473,8 +473,8 @@ fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
 }
 
 /// What:
-///  A look at the leavings folder while another command fills a record's staging file
-///  lists the one record,
+///  A look at the leavings folder while another command fills a record's staging file,
+///  which lists the one record,
 ///  leaves the staging file exactly where it stands,
 ///  answers nothing about it,
 ///  and the writer's publication over the record then lands the count it wrote.
@@ -484,9 +484,11 @@ fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
 ///  said so,
 ///  and removed the file the name spells,
 ///  which is the staging file the writer had yet to publish:
-///  the count of that attempt then went uncounted, and a record's first write was lost whole.
+///  the count of that attempt then went uncounted,
+///  and a record's first write was lost whole.
 ///  The staging file is made by the writer's own function and held here exactly as the writer holds it
-///  between making it and writing the record's bytes, so no name of this shape is typed into the control.
+///  between making it and writing the record's bytes,
+///  so no name of this shape is typed into the control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -562,7 +564,8 @@ fn the_look_leaves_the_staging_file_of_a_record_where_it_stands() {
 }
 
 /// What:
-///  A record that truly cannot be read, a published file that is no JSON,
+///  A record that truly cannot be read,
+///  a published file that is no JSON,
 ///  still gets the answer this program gives it and is still forgotten.
 /// Why:
 ///  The mend passes over a name that is a staging file and no other,

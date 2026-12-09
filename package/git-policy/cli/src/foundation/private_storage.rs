@@ -209,7 +209,9 @@ fn staging_prefix(name: &std::ffi::OsStr) -> OsString {
 ///   A staging file is not a record:
 ///  a look that lists a folder while another command fills one must leave it where it stands,
 ///  and a remover must not take it from the command that publishes it.
-///  The dot, the record's own name, the separator and the suffix are the parts `staging_beside` builds from,
+///  The dot,
+///  the record's own name,
+///  the separator and the suffix are the parts `staging_beside` builds from,
 ///  so this test and the maker cannot drift apart;
 ///  only the random text between the separator and the suffix is `tempfile`'s,
 ///  so this asks that it is not empty rather than typing its width or its alphabet.

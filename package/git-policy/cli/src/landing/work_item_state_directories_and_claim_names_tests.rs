@@ -13,8 +13,8 @@ use crate::testing::disposable_test_folders::{
 };
 
 /// What:
-///  A state directory that holds one record and one staging file of it
-///  is listed as the one record.
+///  A state directory that holds one record and one staging file of it,
+///  listed as the one record.
 /// Why:
 ///   Every reader of a state directory takes each listed name for the id of a record of that state:
 ///  a claim renames the name it was given,
@@ -24,7 +24,8 @@ use crate::testing::disposable_test_folders::{
 ///  so a listing that runs while another command writes one meets that staging file.
 ///  Taken for a record it would be renamed away or read as the record it is not,
 ///  which leaves the writer publishing nothing and the state holding a record nothing wrote.
-///  The staging file is made by the writer's own function, so no name of that shape is typed here.
+///  The staging file is made by the writer's own function,
+///  so no name of that shape is typed here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

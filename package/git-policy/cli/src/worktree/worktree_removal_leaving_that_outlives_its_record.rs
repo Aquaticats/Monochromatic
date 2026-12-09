@@ -473,8 +473,10 @@ pub fn queue_the_delete_again(
 ///  (`worktree_removal_leavings_a_command_queues_again.rs`).
 ///   A count that cannot be written costs one more attempt and nothing else,
 ///  which is why the queueing stands whether this write does.
-///   A failed write of a record is said where a run keeps it, at the warning channel,
-///  as the crate says every other record it could not write: at the debug channel nothing a person
+///   A failed write of a record is said where a run keeps it,
+///  at the warning channel,
+///  as the crate says every other record it could not write:
+///  at the debug channel nothing a person
 ///  or a later run keeps would name the attempt that went uncounted.
 ///  Only the command that created the queue record counts its queueing,
 ///  so two commands at once no longer spend one attempt twice over (issue 6428's finding 15).
