@@ -110,19 +110,30 @@ use crate::source_guard::source_scan_tests::{
     source_root,
 };
 /// What:
-///  `fixture` makes the folder a planted fault is written in, and `remove` takes it away again.
+///  `fixture` makes the folder a planted fault is written in,
+///  through the program's own hub,
+///  which hands the run's statements to the test-folders library before it makes one.
 /// Why:
 ///  A plant of this guard is a tree the reading can walk,
 ///  and a fixture is how every control of this crate makes one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fixture, remove } from '../testing/test_support';
+/// import { fixture } from '../testing/test_support';
 /// ```
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::test_support::fixture;
+/// What:
+///  `remove` takes the planted folder away again.
+/// Why:
+///  It names no part of a program,
+///  so it stands in the test-folders library's own file,
+///  as it does for every control that removes a fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remove } from 'monochromatic_disposable_test_folders/folders_child_processes_and_sinks_a_test_throws_away/disposable_test_folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// What:
 ///  `Path` is a borrowed file-system path and `PathBuf` its owned sibling.
 /// Why:
