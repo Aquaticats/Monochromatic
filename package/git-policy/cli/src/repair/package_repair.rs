@@ -191,15 +191,16 @@ impl<'a> OwnedRequest<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairCargoOne(request: RepairRequest, steps: StepTimesMeasured): Promise<Finding[]>;
+/// async function repairCargoOne(request: RepairRequest, steps: StepTimesMeasured, theProgram: TheProgramsOwnPartOfARepair): Promise<Finding[]>;
 /// ```
 async fn repair_cargo_one(
     request: RepairRequest<'_>,
     steps: &StepTimesMeasured,
+    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
     let began: Instant = Instant::now();
     let repaired: Result<Vec<Finding>, String> =
-        call_catching_panics_awaiting(repair_cargo_awaiting(&request, steps)).await;
+        call_catching_panics_awaiting(repair_cargo_awaiting(&request, steps, the_program)).await;
     steps.note("repairCargo", began.elapsed());
     return match repaired {
         Ok(findings) => findings,
@@ -301,7 +302,7 @@ pub(crate) async fn repair_copied_folder_awaiting(
     let cargo_request: RepairRequest<'_> = owned.lent();
     let (links, cargo): (LinksHandedOver, Vec<Finding>) = tokio::join!(
         hand_the_links_over(&links_request, &steps, the_program),
-        repair_cargo_one(cargo_request, &steps)
+        repair_cargo_one(cargo_request, &steps, the_program)
     );
     // The report's order has always been pnpm's findings, then Cargo's, then the toolchain's.
     let findings: Vec<Finding> = links
@@ -347,7 +348,7 @@ fn repair_without_the_runtime(
     let pnpm: Option<Finding> = repair_pnpm(request.destination, request.environment);
     let toolchain: Option<Finding> =
         repair_toolchain(request.destination, request.environment, the_program);
-    let cargo: Vec<Finding> = repair_cargo(request, &steps);
+    let cargo: Vec<Finding> = repair_cargo(request, &steps, the_program);
     let findings: Vec<Finding> = pnpm.into_iter().chain(cargo).chain(toolchain).collect();
     let reported: Vec<Finding> = report(
         request.destination,
