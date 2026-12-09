@@ -38,6 +38,7 @@ import type {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import { EDITOR_PROGRAM_NAMES, } from './editor-that-waits-in-command.ts';
 import {
   CLOSING_TEXT,
   registerScriptedToolCallProvider,
@@ -108,6 +109,19 @@ const PROCESS_FILESYSTEM_ROOT = '/proc';
  File of a process folder that holds the words the process was started with.
  */
 const COMMAND_LINE_FILE_NAME = 'cmdline';
+
+/**
+ Byte that separates the words of a process command line in the process filesystem.
+ */
+const COMMAND_LINE_WORD_SEPARATOR = '\u0000';
+
+/**
+ Path separators a program word is read by, so a program spelled by path is still read by its name.
+ */
+const PATH_SEPARATORS: readonly string[] = [
+  '/',
+  '\\',
+];
 
 /**
  Character range a process number is read from.
@@ -219,14 +233,17 @@ function textOfContent(content: readonly ForeignBorrowed<TextContent | ImageCont
 //region Editor processes
 
 /**
- Lists every command line on this host that names one file.
+ Lists every editor command line on this host that names one file.
 
  An editor the refused call started would carry that file in its own command line,
- and no other process of this host holds a name this verification made up.
+ with the editor's own name as the program word.
+ A process that only mentions the file, such as a reader of this verification's own log,
+ is not an editor and is not counted:
+ this check first failed on exactly such a process, its own reader's shell.
 
  @param fileName - file the refused command named
 
- @returns the command lines of the processes that name it
+ @returns the command lines of the editor processes that name it
 
  @throws {@link PiEditorRefusalVerificationError} when the process listing itself fails
 
@@ -235,7 +252,7 @@ function textOfContent(content: readonly ForeignBorrowed<TextContent | ImageCont
  commandLinesNaming('a-file.txt');
  ```
  */
-async function commandLinesNaming(fileName: string,): Promise<readonly string[]> {
+async function editorCommandLinesNaming(fileName: string,): Promise<readonly string[]> {
   try {
     /**
      Every entry of the process filesystem, one per process.
@@ -260,11 +277,44 @@ async function commandLinesNaming(fileName: string,): Promise<readonly string[]>
       },)
       .filter(function namesTheFile(commandLine,): boolean {
         return commandLine.includes(fileName,);
+      },)
+      .filter(function startsAnEditor(commandLine,): boolean {
+        return EDITOR_PROGRAM_NAMES.has(programNameOf(commandLine,),);
       },);
   }
   catch (error) {
     throw mismatch(`the process listing failed: ${caughtValueText(error,)}`,);
   }
+}
+
+/**
+ Reads the program name of one process command line.
+
+ @param commandLine - words of the command line, separated by the process filesystem's own byte
+
+ @returns the last path segment of the first word, which is the program the process runs
+
+ @example
+ ```typescript
+ programNameOf('/usr/bin/vim\u0000a-file.txt\u0000'); // 'vim'
+ ```
+ */
+function programNameOf(commandLine: string,): string {
+  /**
+   First word of the command line, which is the program the process runs.
+   */
+  const [firstWord = '',] = commandLine.split(COMMAND_LINE_WORD_SEPARATOR,);
+  /**
+   Offset of the last path separator in that word, or -1 when it carries none.
+   */
+  const separatorIndex = Math.max(
+    ...PATH_SEPARATORS.map(function separatorOffset(separator,): number {
+      return firstWord.lastIndexOf(separator,);
+    },),
+  );
+  return separatorIndex === (-1)
+    ? firstWord
+    : firstWord.slice(separatorIndex + 1,);
 }
 
 /**
@@ -585,7 +635,7 @@ async function verifyEditorRefusalAtPiBoundary(request: EditorSessionRequest,): 
   /**
    Every process naming the file the refused call asked the editor to open.
    */
-  const editorsStanding = await commandLinesNaming(REFUSED_CALL_FILE_NAME,);
+  const editorsStanding = await editorCommandLinesNaming(REFUSED_CALL_FILE_NAME,);
   if (editorsStanding.length > 0) {
     throw mismatch(
       `an editor process stands after the refused call: ${JSON.stringify(editorsStanding,)}`,
