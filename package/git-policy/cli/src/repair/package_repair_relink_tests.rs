@@ -30,10 +30,10 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::repair::package_repair_relink_hand_over::handed_over;
+use crate::repair::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
-    RelinkTool,
     SearchPathOfTheAdd,
     decode,
     encode,

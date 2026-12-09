@@ -1,20 +1,132 @@
-//! Controls of the service's filling:
+//! Controls of the service's drain of one filling record,
+//! of the environment the program builds for every repair it starts,
+//! and of the filling those records are drained into:
 //! where it stages,
 //! what it refuses,
 //! and what it never replaces.
+//! The filling's own controls stand here rather than beside their subject,
+//! because they need the program:
+//! its exclusive synced write is the one every fill is handed,
+//! and the drain is what drives them.
+//! The plan's rule for that case is the same:
+//! a test whose subject moves into a lifted library and whose tests need the program does not follow it.
 
 use super::*;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::repair::package_repair_prewarm_job::names::staging_of;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::names::target_of;
-use crate::repair::package_repair_prewarm_job::staged_state::Staged;
+use crate::repair::package_repair_cargo_clean_arguments::manual_command;
+use crate::repair::package_repair_command_answers::ToolLimits;
+use crate::repair::package_repair_prewarm_job_filling::Fill;
+use crate::repair::package_repair_prewarm_job_filling::Filled;
+use crate::repair::package_repair_prewarm_job_names::TheNames;
+use crate::repair::package_repair_prewarm_job_names::staging_of;
+use crate::repair::package_repair_prewarm_job_names::target_of;
+use crate::repair::package_repair_prewarm_job_names::{
+    BUILD_DIRECTORY_VARIABLE,
+    STAGING_SUFFIX,
+    TARGET_DIRECTORY_VARIABLE,
+};
+use crate::repair::package_repair_prewarm_job_staged_state::Staged;
+use crate::repair::package_repair_request::REPAIR_TOOL_CEILING;
+use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_request::TOOL_QUIET_WINDOW;
+use crate::service::wait_ceilings::{
+    REPAIR_NOTICE_WRITE_CEILING,
+    REPAIR_TOOL_NOTICE_AFTER,
+    REPAIR_TOOL_START_CEILING,
+};
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use std::path::PathBuf;
 use std::time::Duration;
+
+/// What:
+///  The program hands every repair the four values it owns,
+///  each as the constant that owns it,
+///  and the ceiling it hands is past the quiet window,
+///  or that window would never end a tool.
+/// Why:
+///  The four values are read from the process's own values where a caller builds a request,
+///  so a figure that drifted there would leave a tool that silence can never end,
+///  or a notice that waits for a bound nobody reads:
+///  this control names the one owner of each,
+///  and the window under the ceiling it must stay below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = theEnvironmentOfThisProcess();
+/// expect(environment).toMatchObject({ quietWindow: TOOL_QUIET_WINDOW, ceiling: REPAIR_TOOL_CEILING, noticeAfter: REPAIR_TOOL_NOTICE_AFTER, startCeiling: REPAIR_TOOL_START_CEILING, noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING });
+/// expect(environment.ceiling > environment.quietWindow).toBe(true);
+/// ```
+#[test]
+fn the_environment_this_process_hands_a_repair_carries_the_four_values_the_program_owns() {
+    let environment: RepairEnvironment = the_environment_of_this_process();
+    assert_eq!(environment.quiet_window, TOOL_QUIET_WINDOW);
+    assert_eq!(environment.ceiling, REPAIR_TOOL_CEILING);
+    assert_eq!(environment.notice_after, REPAIR_TOOL_NOTICE_AFTER);
+    assert_eq!(environment.start_ceiling, REPAIR_TOOL_START_CEILING);
+    assert_eq!(
+        environment.notice_write_ceiling,
+        REPAIR_NOTICE_WRITE_CEILING
+    );
+    assert!(
+        environment.ceiling > environment.quiet_window,
+        "the ceiling {:?} is not past the quiet window {:?}, so silence would never end a tool",
+        environment.ceiling,
+        environment.quiet_window
+    );
+}
+
+/// What:
+///  Every field of a repair environment reaches the tool's bounds through `limits()`,
+///  in the field that carries the same job,
+///  so one value cannot stand in another's place.
+/// Why:
+///  A tool's run reads one `ToolLimits`,
+///  and a mapping that put the quiet window where the ceiling belongs would end every tool at silence
+///  while every value in the request still read correctly:
+///  each field here holds a value no other holds,
+///  so a swap is a failure by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = { quietWindow: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, startCeiling: 4s, noticeWriteCeiling: 5s };
+/// expect(environment.limits()).toEqual({ window: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, start: 4s, noticeWriteCeiling: 5s });
+/// ```
+#[test]
+fn every_field_of_a_repair_environment_reaches_its_own_bound() {
+    // One value per bound, each different from every other, so a swapped pair cannot pass.
+    let environment: RepairEnvironment = RepairEnvironment {
+        search_path: None,
+        quiet_window: std::time::Duration::from_secs(11),
+        connected_window: std::time::Duration::from_secs(66),
+        ceiling: std::time::Duration::from_secs(22),
+        notice_after: std::time::Duration::from_secs(33),
+        start_ceiling: std::time::Duration::from_secs(44),
+        notice_write_ceiling: std::time::Duration::from_secs(55),
+        workers: 1,
+        start_directory: Ok(PathBuf::from("/")),
+    };
+    let limits: ToolLimits = environment.limits();
+    assert_eq!(limits.window, environment.quiet_window, "the quiet window");
+    assert_eq!(
+        limits.connected_window, environment.connected_window,
+        "the window a silent open connection is stopped at"
+    );
+    assert_eq!(limits.ceiling, environment.ceiling, "the ceiling");
+    assert_eq!(
+        limits.notice_after, environment.notice_after,
+        "the notice bound"
+    );
+    assert_eq!(limits.start, environment.start_ceiling, "the start bound");
+    assert_eq!(
+        limits.notice_write_ceiling, environment.notice_write_ceiling,
+        "the notice's write bound"
+    );
+}
 
 /// How long one real Cargo run of a fixture workspace here is given.
 /// Why 240 s:
@@ -28,18 +140,6 @@ use std::time::Duration;
 /// so this is more than 170 times the longest of them,
 ///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
 const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);
-
-use crate::repair::package_repair_cargo_clean_arguments::manual_command;
-
-/// Import the program a filling runs and its bounds.
-/// Import the command a person runs instead of a clean Cargo refuses.
-use crate::repair::package_repair_command_answers::ToolLimits;
-/// Import the two variables a clean is given and the staging suffix the add and this job share.
-use crate::repair::package_repair_prewarm::{
-    BUILD_DIRECTORY_VARIABLE,
-    STAGING_SUFFIX,
-    TARGET_DIRECTORY_VARIABLE,
-};
 
 /// What:
 ///  The bound after which a tool of these controls would be announced,
@@ -221,8 +321,8 @@ fn a_build_directory_that_exists_is_never_replaced() {
     let entry: PrewarmEntry = entry_of(root.as_path());
     std::fs::create_dir_all(entry.to.as_path()).expect("the build directory a build made");
     std::fs::write(entry.to.join("kept"), b"a build's own artifact").expect("the file");
-    let filled: Filled = super::fill_one_in_a_control(&fill_of_nowhere(), &entry)
-        .expect("a filled destination is kept");
+    let filled: Filled =
+        fill_one_in_a_control(&fill_of_nowhere(), &entry).expect("a filled destination is kept");
     assert_eq!(filled, Filled::Kept, "the worktree keeps what it made");
     assert_eq!(
         std::fs::read(entry.to.join("kept")).expect("the file"),
@@ -267,11 +367,12 @@ fn a_failed_clean_leaves_no_staging_directory_and_no_destination() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     std::fs::create_dir_all(staged.join("left-by-a-killed-run"))
         .expect("a staging directory an earlier run left");
-    crate::repair::package_repair_prewarm_job::names::write_marker(
-        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).as_path(),
+    crate::repair::package_repair_prewarm_job_names::write_marker(
+        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
+        the_programs_write(),
     )
     .expect("the marker an earlier run left");
-    let failed: Result<Filled, String> = super::fill_one_in_a_control(&fill_of_nowhere(), &entry);
+    let failed: Result<Filled, String> = fill_one_in_a_control(&fill_of_nowhere(), &entry);
     assert!(
         failed.is_err(),
         "a clean that could not run is reported: {failed:?}"
@@ -281,7 +382,7 @@ fn a_failed_clean_leaves_no_staging_directory_and_no_destination() {
         "the staging directory this job's marker claims is removed"
     );
     assert!(
-        !crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).exists(),
+        !crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).exists(),
         "and the marker goes with it"
     );
     assert!(
@@ -316,12 +417,13 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     std::fs::create_dir_all(staged.as_path())
         .expect("the staging directory the publish left empty");
-    crate::repair::package_repair_prewarm_job::names::write_marker(
-        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).as_path(),
+    crate::repair::package_repair_prewarm_job_names::write_marker(
+        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
+        the_programs_write(),
     )
     .expect("the marker the killed filling wrote first");
-    let filled: Filled = super::fill_one_in_a_control(&fill_of_nowhere(), &entry)
-        .expect("a filled destination is kept");
+    let filled: Filled =
+        fill_one_in_a_control(&fill_of_nowhere(), &entry).expect("a filled destination is kept");
     assert_eq!(
         filled,
         Filled::Kept,
@@ -337,7 +439,7 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
         staged.display()
     );
     assert!(
-        !crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).exists(),
+        !crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).exists(),
         "and the marker that claimed it goes with it"
     );
     remove(root.as_path());
@@ -370,9 +472,10 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         .expect("a file of the copy");
     let git_directory: PathBuf = root.join("git-directory");
     let staged: Staged =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         )
         .expect("the state is moved aside");
     let Staged::Staged(staged_in) = staged else {
@@ -412,8 +515,8 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         kept_in: None,
         write: the_programs_write(),
     };
-    let filled: Filled = super::fill_one_in_a_control(&fill, &working)
-        .expect("the staged state is cleaned and published");
+    let filled: Filled =
+        fill_one_in_a_control(&fill, &working).expect("the staged state is cleaned and published");
     assert_eq!(filled, Filled::Published);
     assert!(
         entry.to.join("debug/copied").is_file(),
@@ -421,7 +524,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
     );
     assert!(!staged_in.exists(), "and the staging name is given back");
     assert!(
-        !crate::repair::package_repair_prewarm_job::names::marker_of(staged_in.as_path()).exists(),
+        !crate::repair::package_repair_prewarm_job_names::marker_of(staged_in.as_path()).exists(),
         "with the marker that claimed it"
     );
     remove(root.as_path());
@@ -447,9 +550,10 @@ fn a_build_that_got_there_first_keeps_its_own_and_the_staged_state_is_given_back
     std::fs::create_dir_all(entry.to.join("debug")).expect("the copied build state");
     let git_directory: PathBuf = root.join("git-directory");
     let Staged::Staged(staged_in) =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         )
         .expect("the state is moved aside")
     else {
@@ -465,7 +569,7 @@ fn a_build_that_got_there_first_keeps_its_own_and_the_staged_state_is_given_back
         from: None,
         ..entry.clone()
     };
-    let filled: Filled = super::fill_one_in_a_control(&fill_of_nowhere(), &working)
+    let filled: Filled = fill_one_in_a_control(&fill_of_nowhere(), &working)
         .expect("a directory a build made is kept");
     assert_eq!(filled, Filled::Kept);
     assert!(
@@ -498,9 +602,10 @@ fn a_staging_name_another_writer_holds_is_never_renamed_over() {
     std::fs::create_dir_all(staging.as_path())
         .expect("somebody else\'s directory at the staging name");
     let refused: Result<Staged, String> =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         );
     assert!(
         refused.is_err(),
@@ -530,9 +635,10 @@ fn a_worktree_with_no_build_state_has_nothing_to_move_aside() {
     let entry: PrewarmEntry = entry_of(root.as_path());
     let git_directory: PathBuf = root.join("git-directory");
     let staged: Staged =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+        crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         )
         .expect("nothing is nothing");
     assert_eq!(staged, Staged::Nothing);
@@ -580,11 +686,11 @@ fn the_exclude_file_keeps_its_own_lines_and_names_the_staging_once() {
         b"# a person's own line\nhand-written/\n",
     )
     .expect("the person's exclude file");
-    crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names(
+    crate::repair::package_repair_prewarm_job_staged_state::exclude_the_staging_names(
         git_dir.as_path(),
     )
     .expect("the patterns are named");
-    crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names(
+    crate::repair::package_repair_prewarm_job_staged_state::exclude_the_staging_names(
         git_dir.as_path(),
     )
     .expect("naming them again is nothing");
@@ -597,7 +703,7 @@ fn the_exclude_file_keeps_its_own_lines_and_names_the_staging_once() {
     assert_eq!(
         named
             .matches(
-                crate::repair::package_repair_prewarm_job::staged_state::EXCLUDED_STAGING_PATTERNS
+                crate::repair::package_repair_prewarm_job_staged_state::EXCLUDED_STAGING_PATTERNS
                     [0]
             )
             .count(),
@@ -631,7 +737,7 @@ fn a_build_directory_beside_a_folder_that_is_not_there_yet_is_still_filled() {
         b"a dependency build",
     )
     .expect("the dependency");
-    let filled: Result<Filled, String> = super::fill_one_in_a_control(&fill_of_nowhere(), &entry);
+    let filled: Result<Filled, String> = fill_one_in_a_control(&fill_of_nowhere(), &entry);
     let Err(reason) = filled else {
         panic!("a clean that cannot run is reported: {filled:?}")
     };
@@ -658,7 +764,7 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     std::fs::create_dir_all(staged.as_path()).expect("the staging copy");
     std::fs::write(staged.join("a-dependency-build"), b"dependency").expect("the file");
     assert_eq!(
-        crate::repair::package_repair_prewarm_job::filling::publish(
+        crate::repair::package_repair_prewarm_job_filling::publish(
             staged.as_path(),
             destination.as_path()
         ),
@@ -671,7 +777,7 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     );
     std::fs::create_dir_all(staged.as_path()).expect("a second staging copy");
     assert_eq!(
-        crate::repair::package_repair_prewarm_job::filling::publish(
+        crate::repair::package_repair_prewarm_job_filling::publish(
             staged.as_path(),
             destination.as_path()
         ),
@@ -685,96 +791,11 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     remove(root.as_path());
 }
 
-/// What:
-///  The program hands every repair the four values it owns,
-///  each as the constant that owns it,
-///  and the ceiling it hands is past the quiet window,
-///  or that window would never end a tool.
-/// Why:
-///  The four values are read from the process's own values where a caller builds a request,
-///  so a figure that drifted there would leave a tool that silence can never end,
-///  or a notice that waits for a bound nobody reads:
-///  this control names the one owner of each,
-///  and the window under the ceiling it must stay below.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const environment = theEnvironmentOfThisProcess();
-/// expect(environment).toMatchObject({ quietWindow: TOOL_QUIET_WINDOW, ceiling: REPAIR_TOOL_CEILING, noticeAfter: REPAIR_TOOL_NOTICE_AFTER, startCeiling: REPAIR_TOOL_START_CEILING, noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING });
-/// expect(environment.ceiling > environment.quietWindow).toBe(true);
-/// ```
-#[test]
-fn the_environment_this_process_hands_a_repair_carries_the_four_values_the_program_owns() {
-    let environment: RepairEnvironment = super::the_environment_of_this_process();
-    assert_eq!(environment.quiet_window, TOOL_QUIET_WINDOW);
-    assert_eq!(environment.ceiling, REPAIR_TOOL_CEILING);
-    assert_eq!(environment.notice_after, REPAIR_TOOL_NOTICE_AFTER);
-    assert_eq!(environment.start_ceiling, REPAIR_TOOL_START_CEILING);
-    assert_eq!(
-        environment.notice_write_ceiling,
-        REPAIR_NOTICE_WRITE_CEILING
-    );
-    assert!(
-        environment.ceiling > environment.quiet_window,
-        "the ceiling {:?} is not past the quiet window {:?}, so silence would never end a tool",
-        environment.ceiling,
-        environment.quiet_window
-    );
-}
-
-/// What:
-///  Every field of a repair environment reaches the tool's bounds through `limits()`,
-///  in the field that carries the same job,
-///  so one value cannot stand in another's place.
-/// Why:
-///  A tool's run reads one `ToolLimits`,
-///  and a mapping that put the quiet window where the ceiling belongs would end every tool at silence
-///  while every value in the request still read correctly:
-///  each field here holds a value no other holds,
-///  so a swap is a failure by name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const environment = { quietWindow: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, startCeiling: 4s, noticeWriteCeiling: 5s };
-/// expect(environment.limits()).toEqual({ window: 1s, connectedWindow: 6s, ceiling: 2s, noticeAfter: 3s, start: 4s, noticeWriteCeiling: 5s });
-/// ```
-#[test]
-fn every_field_of_a_repair_environment_reaches_its_own_bound() {
-    // One value per bound, each different from every other, so a swapped pair cannot pass.
-    let environment: RepairEnvironment = RepairEnvironment {
-        search_path: None,
-        quiet_window: std::time::Duration::from_secs(11),
-        connected_window: std::time::Duration::from_secs(66),
-        ceiling: std::time::Duration::from_secs(22),
-        notice_after: std::time::Duration::from_secs(33),
-        start_ceiling: std::time::Duration::from_secs(44),
-        notice_write_ceiling: std::time::Duration::from_secs(55),
-        workers: 1,
-        start_directory: Ok(PathBuf::from("/")),
-    };
-    let limits: ToolLimits = environment.limits();
-    assert_eq!(limits.window, environment.quiet_window, "the quiet window");
-    assert_eq!(
-        limits.connected_window, environment.connected_window,
-        "the window a silent open connection is stopped at"
-    );
-    assert_eq!(limits.ceiling, environment.ceiling, "the ceiling");
-    assert_eq!(
-        limits.notice_after, environment.notice_after,
-        "the notice bound"
-    );
-    assert_eq!(limits.start, environment.start_ceiling, "the start bound");
-    assert_eq!(
-        limits.notice_write_ceiling, environment.notice_write_ceiling,
-        "the notice's write bound"
-    );
-}
-
 /// The Cargo this control builds its fixture with,
 /// which the gate image provides.
 fn cargo_on_the_search_path() -> PathBuf {
-    let environment: RepairEnvironment = super::the_environment_of_this_process();
-    return super::cargo_for(Path::new("/nonexistent"), &environment)
+    let environment: RepairEnvironment = the_environment_of_this_process();
+    return cargo_for(Path::new("/nonexistent"), &environment)
         .expect("this control needs cargo on the search path");
 }
 
@@ -1040,7 +1061,7 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         )
         .expect("the record");
         let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+            prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
         assert_eq!(
@@ -1215,7 +1236,7 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
         let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+            prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
         assert_eq!(
@@ -1353,8 +1374,7 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
             kept_in: Some(root.join("git-dir")),
             write: the_programs_write(),
         };
-        let filled: Filled =
-            super::fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
+        let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
         assert_eq!(
             filled,
             Filled::Published,
@@ -1443,7 +1463,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         kept_in: Some(root.join("git-dir")),
         write: the_programs_write(),
     };
-    let filled: Filled = super::fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
+    let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
     assert_eq!(
         filled,
         Filled::Published,
@@ -1516,7 +1536,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             .expect("a directory this filling did not make");
         std::fs::write(staged.join("keep-me/a-file"), b"someone's work").expect("the file");
         let marker: PathBuf =
-            crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
+            crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
         if stranger == "marker" {
             // A file at the marker name that does not hold this job's text claims nothing.
             std::fs::write(marker.as_path(), b"a person's own note")
@@ -1536,8 +1556,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             kept_in: None,
             write: the_programs_write(),
         };
-        let filled: Filled =
-            super::fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
+        let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
         assert_eq!(
             filled,
             Filled::Published,
@@ -1611,7 +1630,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
         write: the_programs_write(),
     };
     let filled: Filled =
-        super::fill_one_in_a_control(&fill, &entry).expect("the copy is cleaned and published");
+        fill_one_in_a_control(&fill, &entry).expect("the copy is cleaned and published");
     assert_eq!(
         filled,
         Filled::Published,
@@ -1619,9 +1638,9 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
     );
     let staged: PathBuf = staging_of(entry.to.as_path());
     assert!(
-        !crate::repair::package_repair_prewarm_job::names::target_of(staged.as_path()).exists(),
+        !crate::repair::package_repair_prewarm_job_names::target_of(staged.as_path()).exists(),
         "the clean's target directory {} is left behind",
-        crate::repair::package_repair_prewarm_job::names::target_of(staged.as_path()).display()
+        crate::repair::package_repair_prewarm_job_names::target_of(staged.as_path()).display()
     );
     assert!(
         entry.to.exists(),
@@ -1695,8 +1714,7 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
         kept_in: None,
         write: the_programs_write(),
     };
-    let filled: Filled =
-        super::fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
+    let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
     assert_eq!(
         filled,
         Filled::Published,
@@ -1726,7 +1744,7 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
 /// const anEnvironmentOfThisProcess = () => theEnvironmentOfThisProcess();
 /// ```
 fn an_environment_of_this_process() -> RepairEnvironment {
-    return super::the_environment_of_this_process();
+    return the_environment_of_this_process();
 }
 
 /// An environment with nothing on its search path,
@@ -1781,9 +1799,10 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     // The record names a worktree this repository registers, as the add's own record does.
     register_the_worktree(root.as_path(), worktree.as_path(), "nested");
     let item: WorkItem = item_for(root.as_path(), worktree.as_path(), &entry);
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-        super::prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
-    )
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
+        &item,
+        &an_environment_with_no_programs(),
+    ))
     .expect("the filling runs");
     assert_eq!(
         verdict,
@@ -1869,7 +1888,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     let entry: PrewarmEntry = an_entry_with_a_source_build(root.as_path());
     let staged: PathBuf = staging_of(entry.to.as_path());
     let marker: PathBuf =
-        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
+        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
@@ -1890,7 +1909,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                     kept_in: None,
                     write: the_programs_write(),
                 };
-                return super::fill_one_in_a_control(&fill, &entry);
+                return fill_one_in_a_control(&fill, &entry);
             },
         );
     let filled: Result<Filled, String> =
@@ -1928,7 +1947,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let entry: PrewarmEntry = an_entry_with_a_source_build(root.as_path());
     let staged: PathBuf = staging_of(entry.to.as_path());
     let marker: PathBuf =
-        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
+        crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
@@ -1951,7 +1970,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         kept_in: None,
         write: the_programs_write(),
     };
-    let filled: Result<Filled, String> = super::fill_one_in_a_control(&fill, &entry);
+    let filled: Result<Filled, String> = fill_one_in_a_control(&fill, &entry);
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
@@ -1986,7 +2005,7 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
         "error: cannot update the lock file {}/{LOCK_FILE} because --locked was passed to prevent this",
         entry.root.display()
     );
-    let remedy: String = crate::repair::package_repair_prewarm_job::filling::what_to_do_next(
+    let remedy: String = crate::repair::package_repair_prewarm_job_filling::what_to_do_next(
         &entry,
         cargo_refusal.as_str(),
     );
@@ -2003,7 +2022,7 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
         remedy.contains(own_clean.as_str()),
         "the remedy names the clean the add would have run ({own_clean}): {remedy}"
     );
-    let elsewhere: String = crate::repair::package_repair_prewarm_job::filling::what_to_do_next(
+    let elsewhere: String = crate::repair::package_repair_prewarm_job_filling::what_to_do_next(
         &entry,
         "a program that is not there",
     );
@@ -2167,9 +2186,10 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
         !scene.worktree.exists(),
         "the removal took the worktree and its build directory"
     );
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-        super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
-    )
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
+        &scene.item,
+        &the_services_environment(scene.root.as_path()),
+    ))
     .expect("the job answers");
     assert!(
         !scene.entry.to.exists(),
@@ -2204,9 +2224,10 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
 #[test]
 fn a_prewarm_whose_worktree_still_stands_fills_it() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-standing");
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-        super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
-    )
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
+        &scene.item,
+        &the_services_environment(scene.root.as_path()),
+    ))
     .expect("the job answers");
     assert_eq!(
         verdict,
@@ -2219,4 +2240,91 @@ fn a_prewarm_whose_worktree_still_stands_fills_it() {
         "the copy of the source's build directory stands under the worktree's name"
     );
     remove(scene.root.as_path());
+}
+
+/// What:
+///  The one exclusive write this control hands the marker's claim,
+///  using the program's own third way to publish:
+///  the file is staged under a name of this run's own and moved there with a rename that refuses a name already taken.
+///  A stand-in for the program's `publish_by_checked_rename`, which a file system that answers neither a rename that
+///  refuses to replace nor a hard link takes instead.
+/// Why:
+///  A file system can refuse both of the program's first two ways,
+///  and the project decided to keep the third (`doc/planning/cli-git-full-tokio.md`, "Keep the fallback (Recommended)").
+///  The marker's claim takes the write a caller hands in,
+///  so this control proves the library asks that write and is answered by it,
+///  rather than carrying two ways of its own that can drift from the program's three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writer = (path, bytes) => { const staged = `${path}.staged`; writeFileSync(staged, bytes, { flag: 'wx', mode: 0o600 }); if (existsSync(path)) { unlinkSync(staged); throw EEXIST; } renameSync(staged, path); };
+/// ```
+fn a_write_that_publishes_by_a_checked_rename(
+    path: &Path,
+    bytes: &[u8],
+) -> std::io::Result<()> {
+    THE_CALLERS_WRITE_WAS_ASKED.store(true, std::sync::atomic::Ordering::SeqCst);
+    use std::io::Write as _;
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let staged: PathBuf = PathBuf::from(format!("{}.staged", path.display()));
+    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
+    options.write(true).create_new(true).mode(0o600);
+    let mut file: std::fs::File = options.open(staged.as_path())?;
+    file.write_all(bytes)?;
+    drop(file);
+    if path.exists() {
+        let _removed = std::fs::remove_file(staged.as_path());
+        return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists));
+    }
+    let published: std::io::Result<()> = std::fs::rename(staged.as_path(), path);
+    let _removed = std::fs::remove_file(staged.as_path());
+    return published;
+}
+
+/// Whether the write this control hands in was the one the marker was published with.
+/// Why:
+///  A marker written by a copy of the library's own would leave this false,
+///  and the control's subject is that the library asks its caller's write.
+static THE_CALLERS_WRITE_WAS_ASKED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// What:
+///  A file system that refuses both of the program's first two ways of publishing is answered by the third,
+///  because the marker's claim asks the write its caller hands in.
+/// Why:
+///  The library kept two of the program's three ways, and on a disk that answers neither of them the marker was never
+///  written and the filling reported a failure where it filled before.
+///  The write a caller hands in is the program's own,
+///  which holds the name and publishes by a checked rename when the file system answers neither the rename that refuses
+///  to replace nor a hard link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = namesFor(destination, aWriteThatPublishesByACheckedRename); assert(markerClaims(markerOf(names.staging)))
+/// ```
+#[test]
+fn a_marker_is_written_by_the_write_its_caller_hands_in() {
+    let root: PathBuf = fixture("prewarm-marker-third-way");
+    let destination: PathBuf = root.join("worktree-build");
+    let names: TheNames = crate::repair::package_repair_prewarm_job_names::names_for(
+        destination.as_path(),
+        a_write_that_publishes_by_a_checked_rename,
+    )
+    .expect("the marker is written by the write the caller handed in");
+    let marker: PathBuf =
+        crate::repair::package_repair_prewarm_job_names::marker_of(names.staging.as_path());
+    assert_eq!(
+        std::fs::read(marker.as_path()).expect("the marker the caller's write published"),
+        crate::repair::package_repair_prewarm_job_names::MARKER_TEXT,
+        "the marker holds the text this job writes"
+    );
+    assert!(
+        crate::repair::package_repair_prewarm_job_names::marker_claims(marker.as_path()),
+        "the marker a third-way write published is this job's own"
+    );
+    assert!(
+        THE_CALLERS_WRITE_WAS_ASKED.load(std::sync::atomic::Ordering::SeqCst),
+        "the marker is published by the write this control handed in, not by a copy of the library's own"
+    );
+    remove(root.as_path());
 }
