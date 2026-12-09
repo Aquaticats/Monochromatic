@@ -37,7 +37,6 @@ use git_policy_cli::service::service_address_of_a_worktree::{
     the_address_is_there,
 };
 use git_policy_cli::service::service_instance::{
-    instance_of,
     longest_runtime_directory,
     socket_path,
 };
@@ -45,6 +44,7 @@ use git_policy_cli::service::service_server_socket_binding::{
     Bind,
     address_text,
 };
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -130,7 +130,7 @@ fn runtime_directory_of_length(
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
         let mut digest: String =
-            git_policy_cli::service::service_instance::digest_of_bytes(tag.as_bytes());
+            git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(tag.as_bytes());
         digest.truncate(room);
         digest
     };

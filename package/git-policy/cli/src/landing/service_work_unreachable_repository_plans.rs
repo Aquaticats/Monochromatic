@@ -31,7 +31,7 @@ use super::service_work_planned_retry::{
 };
 use crate::landing::unreachable_git_dir_proven_gone::Gone;
 use crate::push::push_retry_waiting_branches::Retrying;
-use crate::service::service_instance::GitDirUnreachable;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable;
 use std::path::Path;
 
 /// What:

@@ -12,8 +12,6 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::NOTE
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use crate::service::service_instance::{
-    digest_of_bytes,
-    instance_of,
     socket_path,
     socket_unit_instance,
 };
@@ -37,6 +35,10 @@ use crate::service::service_unit_manager_recorder_test_support::Recorder;
 use crate::service::the_earlier_releases_unit_files_and_their_markers::{
     LOADED_TEXTS_ENDING,
     runtime_unit_dir,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    digest_of_bytes,
+    instance_of,
 };
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
