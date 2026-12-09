@@ -399,7 +399,6 @@ names-group src/landing src/invocation
 names-group src/lfs src/invocation
 names-group src/lock src/invocation
 names-group src/merge src/invocation
-names-group src/process src/invocation
 names-group src/push src/invocation
 names-group src/repo_read src/health
 names-group src/repo_read src/invocation
@@ -658,7 +657,6 @@ uses src/mount_namespace_scan -> src/foundation
 uses src/mount_namespace_scan -> src/subvolume
 uses src/mount_namespace_scan -> src/worktree_clone_mount
 uses src/process -> src/foundation
-uses src/process -> src/invocation
 uses src/process -> src/lock
 uses src/process -> src/push
 uses src/process -> src/service
