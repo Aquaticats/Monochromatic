@@ -62,13 +62,13 @@ use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-/// Import the silence a heartbeat may leave,
-/// and the route to the service.
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// Import the one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 /// Import the bound the hand-over's greeting is waited under.
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+/// Import the silence a heartbeat may leave,
+/// and the route to the service.
+use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
 /// Import the environment and path types the controls write their own calls in.
 #[cfg(test)]
 use std::ffi::OsString;

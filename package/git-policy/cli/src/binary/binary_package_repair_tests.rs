@@ -790,7 +790,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             root: one.clone(),
             search_path:
                 git_policy_cli::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![git_policy_cli::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            tools: vec![git_policy_cli::repair::package_repair_relink_here::RelinkTool::Pnpm],
         };
     let item: git_policy_cli::landing::work_item_record::WorkItem =
         git_policy_cli::repair::package_repair_relink_work_item::item_of(

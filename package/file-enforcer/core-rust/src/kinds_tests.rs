@@ -556,6 +556,128 @@ fn mise_path_list_lists_sorted_non_empty_directories_only() {
 }
 
 #[test]
+fn split_lines_splits_overflow_on_paragraph_boundaries_and_prunes_stale_chunks() {
+    let dir = scratch_dir();
+    let source = concat!(
+        "AAA:\n first rule line.\n\n",
+        "BBB:\n second rule line one,\n second rule line two.\n\n",
+        "CCC:\n third rule line.\n\n",
+        "DDD:\n fourth rule line.\n",
+    );
+    write_files(
+        dir.path(),
+        &[
+            ("AGENTS.md", source),
+            (".agents/rules/agents-overflow-99.md", "stale chunk\n"),
+            (".agents/rules/custom-handwritten.md", "keep me\n"),
+        ],
+    );
+    // skipBytes = 42 lands inside BBB (after "second rule line one,\n"), so overflow backs up to BBB:.
+    let config = r#"{"rules": [{"kind": "split-lines", "id": "overflow", "source": "AGENTS.md",
+        "directory": ".agents/rules", "prefix": "agents-overflow-", "suffix": ".md",
+        "skipBytes": 42, "maxBytes": 90,
+        "header": {"concat": ["part ", {"var": "part"}, "/", {"var": "total"}, "\n"]}}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, check());
+    assert_eq!(code1, 1, "{events1:?}");
+    let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    let part1 = read_text(dir.path(), ".agents/rules/agents-overflow-01.md");
+    let part2 = read_text(dir.path(), ".agents/rules/agents-overflow-02.md");
+    assert!(part1.len() <= 90, "part1 len {}", part1.len());
+    assert!(part2.len() <= 90, "part2 len {}", part2.len());
+    assert!(
+        part1.starts_with("part 1/2\nBBB:\n"),
+        "overflow backs up to BBB paragraph: {part1:?}"
+    );
+    assert!(
+        part1.contains("CCC:\n third rule line.\n"),
+        "part1 includes CCC: {part1:?}"
+    );
+    assert!(
+        part2.starts_with("part 2/2\nDDD:\n"),
+        "part2 starts cleanly at DDD: {part2:?}"
+    );
+    assert!(
+        !dir.path()
+            .join(".agents/rules/agents-overflow-99.md")
+            .exists(),
+        "stale owned chunk is pruned"
+    );
+    assert_eq!(
+        read_text(dir.path(), ".agents/rules/custom-handwritten.md"),
+        "keep me\n",
+        "unowned sibling rule survives"
+    );
+    let (code3, events3) = run_config(dir.path(), config, check());
+    assert_eq!(code3, 0, "{events3:?}");
+
+    // When source shrinks below skipBytes, all owned overflow chunks are pruned while siblings survive.
+    write_files(dir.path(), &[("AGENTS.md", "short\n")]);
+    let (code4, events4) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code4, 0, "{events4:?}");
+    assert!(!dir.path().join(".agents/rules/agents-overflow-01.md").exists());
+    assert!(!dir.path().join(".agents/rules/agents-overflow-02.md").exists());
+    assert_eq!(
+        read_text(dir.path(), ".agents/rules/custom-handwritten.md"),
+        "keep me\n"
+    );
+}
+
+#[test]
+fn split_lines_preserves_fenced_code_blocks_and_handles_no_blank_lines() {
+    let dir = scratch_dir();
+    let fenced = concat!(
+        "intro\n\n",
+        "```txt\nline1\n\nline2\n```\n\n",
+        "after\n",
+    );
+    write_files(dir.path(), &[("DOC.md", fenced)]);
+    let config = r#"{"rules": [{"kind": "split-lines", "id": "doc", "source": "DOC.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 25}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let p1 = read_text(dir.path(), "out/p-01.md");
+    let p2 = read_text(dir.path(), "out/p-02.md");
+    let p3 = read_text(dir.path(), "out/p-03.md");
+    assert_eq!(p1, "intro\n");
+    assert_eq!(p2, "```txt\nline1\n\nline2\n```\n");
+    assert_eq!(p3, "after\n");
+
+    // No blank lines before skipBytes falls back to exact line boundary rather than re-emitting byte 0.
+    let dense = "line-a\nline-b\nline-c\nline-d\n";
+    write_files(dir.path(), &[("DENSE.md", dense)]);
+    let dense_config = r#"{"rules": [{"kind": "split-lines", "id": "dense", "source": "DENSE.md",
+        "directory": "dense-out", "prefix": "d-", "suffix": ".md", "skipBytes": 14, "maxBytes": 50}]}"#;
+    let (code2, events2) = run_config(dir.path(), dense_config, RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    assert_eq!(read_text(dir.path(), "dense-out/d-01.md"), "line-c\nline-d\n");
+}
+
+#[test]
+fn split_lines_refuses_missing_source_and_oversized_header_or_line() {
+    let dir = scratch_dir();
+    let missing_config = r#"{"rules": [{"kind": "split-lines", "id": "m", "source": "NONE.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 100}]}"#;
+    let (code1, events1) = run_config(dir.path(), missing_config, check());
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "input-missing"), 1, "{events1:?}");
+
+    write_files(dir.path(), &[("BIG.md", "0123456789abcdef\n")]);
+    let tiny_line_config = r#"{"rules": [{"kind": "split-lines", "id": "l", "source": "BIG.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 10}]}"#;
+    let (code2, events2) = run_config(dir.path(), tiny_line_config, check());
+    assert_eq!(code2, 1, "{events2:?}");
+    assert_eq!(count_code(&events2, "chunk-too-large"), 1, "{events2:?}");
+
+    let tiny_header_config = r#"{"rules": [{"kind": "split-lines", "id": "h", "source": "BIG.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 10,
+        "header": "header longer than ten bytes\n"}]}"#;
+    let (code3, events3) = run_config(dir.path(), tiny_header_config, check());
+    assert_eq!(code3, 1, "{events3:?}");
+    assert_eq!(count_code(&events3, "chunk-too-large"), 1, "{events3:?}");
+}
+
+#[test]
 fn a_kind_whose_library_is_not_linked_warns_and_is_not_drift() {
     let dir = scratch_dir();
     let config = r#"{"rules": [{"kind": "browserslist", "id": "bl", "source": ".browserslistrc", "output": "out.json", "lock": "lock.json"}]}"#;

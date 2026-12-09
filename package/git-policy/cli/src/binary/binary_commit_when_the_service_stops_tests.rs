@@ -61,11 +61,11 @@ use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT
 use git_policy_cli::service::service_instance::socket_for;
 use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
-    HEARTBEAT_SILENCE,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
 };
+use git_policy_cli::service::wait_ceilings::HEARTBEAT_SILENCE;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,

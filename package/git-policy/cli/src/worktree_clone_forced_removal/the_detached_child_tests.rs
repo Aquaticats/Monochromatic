@@ -47,7 +47,6 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     a_guid,
     plant,
 };
-use crate::worktree_clone_forced_removal::ProgressFile;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
@@ -62,6 +61,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     parse_process_record,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
 use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
     THE_OUTSIDE_DIRECTORY,
     TheHandedRequest,

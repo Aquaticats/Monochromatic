@@ -32,6 +32,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::worktree::worktree_process_inside_answers::{
     WorkingFolder,
     WorkingProcess,
+    WorkingProcesses,
 };
 use std::path::{
     Path,
@@ -101,33 +102,72 @@ const A_COPY_OF_THE_TABLE_OF_THIS_NAMESPACE: &str = "\
 const A_FIXTURE_PROGRAMS_NAME: &str = "a-fixture-program";
 
 /// What:
-///  One entry of the read's answer a control writes itself.
+///  One process record a control writes itself,
+///  with the name the kernel shows for the program it runs.
 /// Why:
-///  Three controls read the words rather than the answer,
-///  and building an answer by hand is what says what each word is about.
-impl WorkingProcess {
+///  The answer's own field for that name is private,
+///  so a control inside this module's own folder writes it here once instead of at every assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// aProcess(4242, 'inside', 'sleep')
+/// ```
+fn a_process(
+    pid: u32,
+    folder: WorkingFolder,
+    name: &str,
+) -> WorkingProcess {
+    return WorkingProcess {
+        pid,
+        folder,
+        name: String::from(name),
+    };
+}
+
+/// What:
+///  An answer a control writes itself:
+///  the processes it expects the read to have found,
+///  and whether the records name when the worktree was made.
+/// Why:
+///  Several controls compare the whole answer with what they expect,
+///  and building it by hand is what says what each word is about.
+impl WorkingProcesses {
     /// What:
-    ///  A process this account's read answered about,
-    ///  with the name the kernel shows for its program.
+    ///  The answer for one process this account's read found.
     /// Why:
-    ///  The answer's own field for that name is private,
-    ///  so a control inside this module's own folder writes it here once instead of at every assertion.
+    ///  Most controls write a table with one entry,
+    ///  and their answer holds that one process.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// WorkingProcess.named(4242, 'inside', 'sleep')
+    /// WorkingProcesses.named(4242, 'inside', true, 'sleep')
     /// ```
     fn named(
         pid: u32,
         folder: WorkingFolder,
         made_time_known: bool,
         name: &str,
-    ) -> WorkingProcess {
-        return WorkingProcess {
-            pid,
-            folder,
+    ) -> WorkingProcesses {
+        return WorkingProcesses::named_each(vec![a_process(pid, folder, name)], made_time_known);
+    }
+
+    /// What:
+    ///  The answer for the processes a control names itself.
+    /// Why:
+    ///  A control of the walk that gathers every process writes several,
+    ///  and the answer keeps their order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// WorkingProcesses.namedEach([aProcess(1, 'unreadable', 'a'), aProcess(2, 'unreadable', 'b')], true)
+    /// ```
+    fn named_each(
+        processes: Vec<WorkingProcess>,
+        made_time_known: bool,
+    ) -> WorkingProcesses {
+        return WorkingProcesses {
+            processes,
             made_time_known,
-            name: String::from(name),
         };
     }
 }
@@ -271,7 +311,7 @@ fn a_process_working_in_the_folder_is_named_by_its_id() {
             table.as_path(),
             None
         ),
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             4242,
             WorkingFolder::Inside,
             false,
@@ -294,7 +334,7 @@ fn a_process_in_a_folder_below_the_worktree_counts() {
             table.as_path(),
             None
         ),
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             4343,
             WorkingFolder::Inside,
             false,
@@ -352,7 +392,7 @@ fn this_command_working_in_the_folder_keeps_it() {
     std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
     let own: u32 = std::process::id();
     let table: PathBuf = a_table_with_one_process_in(worktree.as_path(), own);
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -360,7 +400,7 @@ fn this_command_working_in_the_folder_keeps_it() {
     );
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             own,
             WorkingFolder::Inside,
             false,
@@ -442,7 +482,7 @@ fn a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry() {
     .expect("a helper working in the folder");
     let table: PathBuf =
         a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), child.id());
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
         table.as_path(),
@@ -469,7 +509,7 @@ fn a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry() {
     let _waited = wait_within(child, CHILD_TEST_DEADLINE);
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             helper_pid,
             WorkingFolder::Inside,
             true,
@@ -539,13 +579,13 @@ fn a_process_whose_descriptor_table_cannot_be_read_keeps_the_worktree_only_befor
     // Up for a thousand seconds and started at the 99 900th tick, so the process is a second old: younger than a
     // folder made ten seconds ago, and older than one made half a second ago.
     let table: PathBuf = saying_it_started(described, pid, 1_000, 99_900);
-    let younger: Option<WorkingProcess> = process_working_inside(
+    let younger: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
         Some(Duration::from_secs(10)),
     );
-    let older: Option<WorkingProcess> = process_working_inside(
+    let older: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -561,7 +601,7 @@ fn a_process_whose_descriptor_table_cannot_be_read_keeps_the_worktree_only_befor
     .expect("the descriptor directory is readable again");
     assert_eq!(
         younger,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             pid,
             WorkingFolder::OpenFilesUnreadable,
             true,
@@ -622,7 +662,7 @@ fn a_process_of_this_account_whose_folder_cannot_be_read_keeps_the_folder() {
     let worktree: PathBuf = root.join("worktree");
     std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
     let table: PathBuf = a_table_with_a_process_whose_folder_cannot_be_read(4545);
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -630,7 +670,7 @@ fn a_process_of_this_account_whose_folder_cannot_be_read_keeps_the_folder() {
     );
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             4545,
             WorkingFolder::Unreadable,
             false,
@@ -732,7 +772,7 @@ fn a_worktree_whose_made_time_no_record_names_is_kept_and_the_reason_says_the_ti
         1_000,
         100,
     );
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -740,7 +780,7 @@ fn a_worktree_whose_made_time_no_record_names_is_kept_and_the_reason_says_the_ti
     );
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             pid,
             WorkingFolder::Unreadable,
             false,
@@ -787,7 +827,7 @@ fn the_words_about_a_refused_folder_name_the_program_what_was_refused_and_the_wa
     let worktree: PathBuf = root.join("worktree");
     std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
     let table: PathBuf = a_table_with_a_process_whose_folder_cannot_be_read(4545);
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -883,7 +923,7 @@ fn a_hidden_process_in_a_copy_of_these_mounts_keeps_the_worktree() {
         ),
         pid,
     );
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -891,7 +931,7 @@ fn a_hidden_process_in_a_copy_of_these_mounts_keeps_the_worktree() {
     );
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             pid,
             WorkingFolder::Unreadable,
             true,
@@ -931,7 +971,7 @@ fn a_process_without_its_descriptors_in_another_file_system_still_keeps_the_work
         saying_it_started(described, pid, 1_000, 99_900),
         pid,
     );
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -947,7 +987,7 @@ fn a_process_without_its_descriptors_in_another_file_system_still_keeps_the_work
     .expect("the descriptor directory is readable again");
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             pid,
             WorkingFolder::OpenFilesUnreadable,
             true,
@@ -980,8 +1020,8 @@ fn a_process_that_ended_while_it_was_read_does_not_count() {
 
 #[test]
 fn a_process_whose_folder_was_read_elsewhere_says_so_in_its_own_words() {
-    let inside: WorkingProcess =
-        WorkingProcess::named(4747, WorkingFolder::Inside, false, A_FIXTURE_PROGRAMS_NAME);
+    let inside: WorkingProcesses =
+        WorkingProcesses::named(4747, WorkingFolder::Inside, false, A_FIXTURE_PROGRAMS_NAME);
     assert_eq!(inside.why(), "process 4747 is working in it");
 }
 
@@ -1063,7 +1103,7 @@ fn a_hidden_process_younger_than_the_worktree_keeps_it() {
             table.as_path(),
             Some(Duration::from_secs(10))
         ),
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             4949,
             WorkingFolder::Unreadable,
             true,
@@ -1104,7 +1144,7 @@ fn a_hidden_process_that_started_after_the_tables_uptime_may_be_inside() {
             table.as_path(),
             Some(Duration::ZERO)
         ),
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             4747,
             WorkingFolder::Unreadable,
             true,
@@ -1181,7 +1221,7 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
         .expect("the file the process holds open");
     let table: PathBuf =
         a_table_with_one_process_holding(elsewhere.as_path(), held.as_path(), 5151);
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         worktree.as_path(),
         &worktree.join(".git"),
         table.as_path(),
@@ -1189,7 +1229,7 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
     );
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             5151,
             WorkingFolder::OpenFile,
             false,
@@ -1256,7 +1296,7 @@ fn a_descriptor_whose_file_is_already_unlinked_counts() {
             table.as_path(),
             None
         ),
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             5252,
             WorkingFolder::OpenFile,
             false,
@@ -1341,7 +1381,7 @@ fn a_real_process_holding_a_file_open_is_found_through_the_hosts_own_entry() {
     // The folder was made a moment ago, so every process that hides its working folder started before it.
     let table: PathBuf =
         a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), helper.id());
-    let found: Option<WorkingProcess> = process_working_inside(
+    let found: Option<WorkingProcesses> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
         table.as_path(),
@@ -1368,7 +1408,7 @@ fn a_real_process_holding_a_file_open_is_found_through_the_hosts_own_entry() {
     let _waited = wait_within(helper, CHILD_TEST_DEADLINE);
     assert_eq!(
         found,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             helper_pid,
             WorkingFolder::OpenFile,
             true,
@@ -1408,7 +1448,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     );
     let table: PathBuf =
         a_table_whose_one_entry_is_the_hosts_own_answer_about(root.as_path(), helper.id());
-    let before: Option<WorkingProcess> = process_working_inside(
+    let before: Option<WorkingProcesses> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
         table.as_path(),
@@ -1416,7 +1456,10 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     );
     assert!(
         !before.as_ref().is_some_and(|working| {
-            return working.pid == helper.id();
+            return working
+                .processes
+                .iter()
+                .any(|one| return one.pid == helper.id());
         }),
         "the file is not open yet, so nothing the table says names the helper: {before:?}"
     );
@@ -1434,7 +1477,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
         }),
         "the helper says it holds the file"
     );
-    let after: Option<WorkingProcess> = process_working_inside(
+    let after: Option<WorkingProcesses> = process_working_inside(
         root.as_path(),
         &root.join(".git"),
         table.as_path(),
@@ -1461,7 +1504,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
     let _waited = wait_within(helper, CHILD_TEST_DEADLINE);
     assert_eq!(
         after,
-        Some(WorkingProcess::named(
+        Some(WorkingProcesses::named(
             helper_pid,
             WorkingFolder::OpenFile,
             true,
@@ -1567,7 +1610,7 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
         "nothing proves such a process is outside the worktree, so it keeps it"
     );
     let why: String =
-        WorkingProcess::named(child_pid, WorkingFolder::Unreadable, true, name.as_str()).why();
+        WorkingProcesses::named(child_pid, WorkingFolder::Unreadable, true, name.as_str()).why();
     assert!(
         why.contains(&format!("process {} ({name})", child_pid)),
         "the words name the program: {why}"
@@ -1686,5 +1729,309 @@ fn the_name_read_bound_is_named_for_the_file_this_program_reads() {
     assert!(
         doc.contains("this program's own bound"),
         "the words say whose bound the number is: {doc}"
+    );
+}
+
+/// What:
+///  A stand-in process table with two processes of this account whose working folder is `working`,
+///  each numbered and named as a control gives them.
+/// Why:
+///  The walk answers every process that keeps the worktree now,
+///  and a table with one entry cannot show that it answers more than one,
+///  nor that its answer keeps the order the kernel's listing gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const table = aTableWithTwoProcesses(worktree, [4242, 'a-fixture-program'], [4343, 'another-fixture-program']);
+/// ```
+fn a_table_with_two_processes(
+    working: &Path,
+    first: (u32, &str),
+    second: (u32, &str),
+) -> PathBuf {
+    let root: PathBuf = fixture(&format!("process-table-{}-{}", first.0, second.0));
+    let table: PathBuf = root.join("proc");
+    std::fs::create_dir_all(table.as_path()).expect("a process table");
+    std::fs::create_dir_all(table.join("self").as_path()).expect("this command's own entry");
+    std::fs::write(
+        table.join("self").join("mountinfo").as_path(),
+        THE_TABLE_OF_THIS_NAMESPACE,
+    )
+    .expect("this command's own mount table");
+    for (pid, name) in [first, second] {
+        let entry: PathBuf = table.join(pid.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("a process entry");
+        std::os::unix::fs::symlink(working, entry.join("cwd"))
+            .expect("the working folder of the process");
+        std::fs::write(entry.join("comm").as_path(), format!("{name}\n"))
+            .expect("the name the kernel shows");
+    }
+    return table;
+}
+
+/// What:
+///  The numbers the kernel's listing of `table` gives,
+///  in its own order.
+/// Why:
+///  A control compares the walk's answer with the order the listing gave,
+///  and never with the order its own fixture calls made the entries in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listed = theNumbersTheListingGives(table); // [4242, 4343]
+/// ```
+fn the_numbers_the_listing_gives(table: &Path) -> Vec<u32> {
+    return std::fs::read_dir(table)
+        .expect("the table")
+        .flatten()
+        .filter_map(|entry| {
+            return entry.file_name().to_string_lossy().parse::<u32>().ok();
+        })
+        .collect();
+}
+
+/// What:
+///  A table holding two processes that keep the worktree is answered with both of them,
+///  in the order the kernel's listing gives them.
+/// Why:
+///  The rule is that every process which keeps a worktree is named,
+///  because a person has to end all of them,
+///  and a walk that answered one would leave the other unspoken for.
+///  The order is the listing's and not the fixture's:
+///  a person reads the numbers in the order the walk met them,
+///  and a control that asserted its own creation order would assert the filesystem's.
+#[test]
+fn a_table_with_two_processes_is_answered_with_both_in_the_listings_order() {
+    let root: PathBuf = fixture("process-two-inside");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder two processes work in");
+    let table: PathBuf = a_table_with_two_processes(
+        worktree.as_path(),
+        (4242, A_FIXTURE_PROGRAMS_NAME),
+        (4343, "another-fixture-program"),
+    );
+    // What: the numbers the kernel's listing gives, in its own order.
+    // Why:  the answer is compared with this list, and with nothing the fixture assumed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = theNumbersTheListingGives(table);
+    // ```
+    let listed: Vec<u32> = the_numbers_the_listing_gives(table.as_path());
+    // What: the walk's answer for that table.
+    // Why:  both processes work inside the worktree, so both are answers that keep it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = processWorkingInside(worktree, join(worktree, '.git'), table, undefined);
+    // ```
+    let found: Option<WorkingProcesses> = process_working_inside(
+        worktree.as_path(),
+        &worktree.join(".git"),
+        table.as_path(),
+        None,
+    );
+    // What: the numbers of the processes the walk answered about, in the answer's order.
+    // Why:  the answer's processes are the fact, and their numbers are what a person acts on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = found.processes.map((one) => one.pid);
+    // ```
+    let answered: Vec<u32> = found
+        .expect("both processes work inside the worktree")
+        .processes
+        .iter()
+        .map(|one| return one.pid)
+        .collect();
+    // What: the answer names both processes, in the listing's own order.
+    // Why:  a walk that stopped at the first would answer one, and a walk that sorted would answer another order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(answered.length === 2 && answered.join(',') === listed.join(','));
+    // ```
+    assert_eq!(
+        answered, listed,
+        "the walk answers every process that keeps the worktree, in the order the kernel's listing gives them"
+    );
+}
+
+/// What:
+///  A reason for two processes of this account that hide their working folders
+///  names both and says the sentence they share once.
+/// Why:
+///  A person has to end both,
+///  and a reason that said the shared sentence twice would bury the command the notice adds after it;
+///  a reason that named one would leave the other to be found by hand.
+#[test]
+fn a_reason_names_both_processes_that_hide_their_folders() {
+    let two: WorkingProcesses = WorkingProcesses::named_each(
+        vec![
+            a_process(304653, WorkingFolder::Unreadable, "sshd"),
+            a_process(304949, WorkingFolder::Unreadable, "native_binary-4"),
+        ],
+        true,
+    );
+    // What: the words a person reads for those two processes.
+    // Why:  this is the reason the merge's line, the record and the service's journal carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = two.why();
+    // ```
+    let why: String = two.why();
+    // What: the reason opens with both processes, each by its number and the program the kernel shows.
+    // Why:  a person reads which programs to end before they read anything else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(why.startsWith('process 304653 (sshd) and process 304949 (native_binary-4) belong to this account, ...'));
+    // ```
+    assert!(
+        why.starts_with(
+            "process 304653 (sshd) and process 304949 (native_binary-4) belong to this account, and hide their working folders,"
+        ),
+        "the reason names both, in the listing's order, and says what they share: {why}"
+    );
+    // What: the sentence the two processes share is said once, and so is the way on.
+    // Why:  a reason that repeated them would read as two sentences about one process each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(why.match(/so the kernel refuses this account every answer/g).length === 1);
+    // ```
+    assert_eq!(
+        why.matches("so the kernel refuses this account every answer")
+            .count(),
+        1,
+        "the shared sentence is said once: {why}"
+    );
+    assert_eq!(
+        why.matches("unlocking the screen ends the screen locker")
+            .count(),
+        1,
+        "the way on is said once: {why}"
+    );
+    // What: each process is named once and given one command that shows its start.
+    // Why:  a number repeated or a command missing leaves a person unable to act on that process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [pid, name] of [[304653, 'sshd'], [304949, 'native_binary-4']]) { ... }
+    // ```
+    for (pid, name) in [(304653, "sshd"), (304949, "native_binary-4")] {
+        assert_eq!(
+            why.matches(format!("process {pid} ({name})").as_str())
+                .count(),
+            1,
+            "the reason names process {pid} once: {why}"
+        );
+        assert_eq!(
+            why.matches(format!("`ps --pid {pid} --format lstart=,args=`").as_str())
+                .count(),
+            1,
+            "the reason gives one command for process {pid}: {why}"
+        );
+    }
+}
+
+/// What:
+///  A reason for five processes hides nothing behind a count:
+///  every one of them is named,
+///  and the sentence they share is still said once.
+/// Why:
+///  The reason has no bound on its length,
+///  and the state a rented machine meets is more than two hidden processes;
+///  a shape that folded five into a count would leave four numbers for a person to find with `ps`.
+#[test]
+fn a_reason_names_all_five_processes_that_hide_their_folders() {
+    // What: the five process records the reason is written for, in the listing's order.
+    // Why:  each number and name is what the reason has to carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const given = [[304653, 'sshd'], [304700, 'sshd'], [304949, 'native_binary-4'], [304981, 'kscreenlocker_g'], [305002, 'git_policy_cli-']];
+    // ```
+    let given: [(u32, &str); 5] = [
+        (304653, "sshd"),
+        (304700, "sshd"),
+        (304949, "native_binary-4"),
+        (304981, "kscreenlocker_g"),
+        (305002, "git_policy_cli-"),
+    ];
+    // What: the answer those five processes are named in.
+    // Why:  it is the answer the walk would give for a machine with five processes that hide their folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const five = WorkingProcesses.namedEach(given.map(([pid, name]) => aProcess(pid, 'unreadable', name)), true);
+    // ```
+    let five: WorkingProcesses = WorkingProcesses::named_each(
+        given
+            .iter()
+            .map(|(pid, name)| return a_process(*pid, WorkingFolder::Unreadable, *name))
+            .collect(),
+        true,
+    );
+    // What: the words a person reads for those five processes.
+    // Why:  this is the reason the merge's line, the record and the service's journal carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = five.why();
+    // ```
+    let why: String = five.why();
+    // What: the shared sentence and the way on are each said once, however many processes there are.
+    // Why:  the reason's length grows with the numbers a person must act on, and with nothing repeated.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(why.match(/so the kernel refuses this account every answer/g).length === 1);
+    // ```
+    assert_eq!(
+        why.matches("so the kernel refuses this account every answer")
+            .count(),
+        1,
+        "the shared sentence is said once: {why}"
+    );
+    assert_eq!(
+        why.matches("unlocking the screen ends the screen locker")
+            .count(),
+        1,
+        "the way on is said once: {why}"
+    );
+    // What: every one of the five is named, in the listing's order, and given one command.
+    // Why:  a count would leave four of them for a person to find, and the reason is the only place they are named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [pid, name] of given) { assert(why.includes(`process ${pid} (${name})`)); }
+    // ```
+    for (pid, name) in given {
+        assert_eq!(
+            why.matches(format!("process {pid} ({name})").as_str())
+                .count(),
+            1,
+            "the reason names process {pid} once: {why}"
+        );
+        assert_eq!(
+            why.matches(format!("`ps --pid {pid} --format lstart=,args=`").as_str())
+                .count(),
+            1,
+            "the reason gives one command for process {pid}: {why}"
+        );
+    }
+    // What: the reason names five processes and no sixth.
+    // Why:  a reason that named a process twice, or one nobody read, would pass the two checks above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(why.match(/process /g).length === given.length);
+    // ```
+    assert_eq!(
+        why.matches("process ").count(),
+        given.len(),
+        "the reason names every one of the five and no process twice: {why}"
     );
 }

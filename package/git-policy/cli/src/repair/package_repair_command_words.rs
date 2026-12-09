@@ -20,9 +20,6 @@
 //! const toolStep = (program: string, command: ToolCommand) => string;
 //! ```
 
-/// Import the process's own standard error,
-/// written without Rust's shared standard-error lock.
-use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
 /// Import the write that gives up at a ceiling,
 /// because a stream whose reader stopped draining waits in the kernel until it resumes.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
@@ -37,6 +34,69 @@ use crate::repair::package_repair_command_answers::{
 use std::ffi::OsString;
 /// Import the borrowed filesystem path a program is named by.
 use std::path::Path;
+/// What:
+///  This process's standard error as a stream whose every write is one system call to descriptor 2,
+///  holding no lock that another writer of this process waits for.
+///  A unit value,
+///  because the descriptor is the process's own and nothing is shared between threads.
+/// Why:
+///  `std::io::stderr()` is one handle behind one lock for the whole process,
+///  and this notice is written on a thread of its own and given up at a ceiling,
+///  so an abandoned write must own nothing the commit's next line would wait for.
+///  The program's own descriptor is `foundation/standard_error_descriptor.rs`,
+///  which the plan folds into the program,
+///  so a library file may not name it and this value of the same shape stands here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stream = { write: (bytes) => fs.writeSync(2, bytes) };
+/// ```
+pub(super) struct ThePersonsStandardError;
+
+impl std::io::Write for ThePersonsStandardError {
+    /// What:
+    ///  Write the bytes to descriptor 2 and answer how many the system took.
+    /// Why:
+    ///  One call is one system call,
+    ///  so a write that waits in the kernel holds nothing but its own thread.
+    ///  An interrupted write answers `Interrupted`,
+    ///  which `.write_all` retries.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const written = fs.writeSync(2, bytes);
+    /// ```
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
+        // What: this process's standard error descriptor, borrowed for this one write.
+        // Why:  the descriptor number is the process's own and no handle of the standard library's is taken, so the
+        //       write holds no lock another writer of the process waits for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // fs.writeSync(2, bytes)
+        // ```
+        // SAFETY: descriptor 2 is this process's own standard error, which the standard library never closes.
+        let standard_error: std::os::fd::BorrowedFd<'static> =
+            unsafe { std::os::fd::BorrowedFd::borrow_raw(2) };
+        return match rustix::io::write(standard_error, bytes) {
+            Ok(written) => Ok(written),
+            Err(rustix::io::Errno::INTR) => {
+                Err(std::io::Error::from(std::io::ErrorKind::Interrupted))
+            }
+            Err(error) => Err(std::io::Error::from(error)),
+        };
+    }
+
+    /// Nothing is buffered here,
+    /// so there is nothing to flush.
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
 /// The most bytes of a program's output kept for its failure text.
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
@@ -206,7 +266,7 @@ pub(super) fn say_what_it_waits_for(
     //  The descriptor is written directly, so a write this run abandons holds no lock the run's next line would wait for.
     let _written: Option<std::io::Result<()>> = write_within(
         limits.notice_write_ceiling,
-        StandardErrorDescriptor,
+        ThePersonsStandardError,
         format!("{words}\n"),
     );
 }

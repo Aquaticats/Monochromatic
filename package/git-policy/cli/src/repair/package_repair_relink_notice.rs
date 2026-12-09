@@ -24,105 +24,24 @@
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
+/// Import the one test of the staging name the notice's writer fills beside it.
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::repair::package_repair_pnpm::manual_command;
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
-    RelinkTool,
     decode,
 };
-use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+/// Import the directory a notice waits in,
+/// and the words of one notice,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_relink_words::{
+    NOTICE_DIRECTORY,
+    words_for,
+};
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// Directory under the worktree's own Git directory that holds one notice per relink given up on.
-pub const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/relink-notices";
-
-/// What:
-///  The commands that finish the relinking of `worktree` by hand,
-///  one per tool the record asked for.
-/// Why:
-///   The two tools are run in the worktree and each rewrites its own links,
-///   so a person who runs one and not the other is left with half the work;
-///   the pnpm command names the worktree itself and works from any directory,
-///   while the toolchain command is the repository's own task and is run in it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const commands = (worktree, tools) => tools.map((tool) => tool === 'pnpm' ? manualCommand(worktree) : 'mise run toolchain:install');
-/// ```
-fn commands_for(
-    worktree: &Path,
-    tools: &[RelinkTool],
-) -> Vec<String> {
-    let mut commands: Vec<String> = Vec::with_capacity(tools.len());
-    for tool in tools {
-        commands.push(match tool {
-            RelinkTool::Pnpm => manual_command(worktree),
-            RelinkTool::Toolchain => format!(
-                "cd -- {} && {MANUAL_COMMAND}",
-                crate::worktree::shell_quote::shell_quote(worktree.as_os_str().as_encoded_bytes())
-            ),
-        });
-    }
-    return commands;
-}
-
-/// What:
-///  The one line a person reads about a relink that was given up on:
-///  what the worktree holds now,
-///  whether a tool answered and with what,
-///  and the command the record's tool finishes the job with.
-/// Why:
-///   It names the worktree,
-///   and it says what failed rather than only how often the service tried,
-///   because a count names nothing a person can change.
-///   The command is offered as the step that follows that change,
-///   never as the fix on its own:
-///   the wrapper ran it,
-///   and it cannot run anything else for the tools the record asked for.
-///   `tries_the_record_allows` is the record's bound and never the count it reached:
-///   the count rises when a pass killed after the words is recovered again,
-///   and the words a second telling writes over the first must say what the first said.
-///   A record with no kept answer does not claim the service stopped or that no tool ran,
-///   because either may have happened:
-///   it says what is true,
-///  that no answer was kept,
-///  and where the rest is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const words = (worktree, commands, triesAllowed, lastFailure) => `monochromatic-git-policy-cli: the package state of ${worktree} was not relinked, so its links still name the checkout it was copied from. ${lastFailure === undefined ? `No tool's answer was kept for this record, so what stopped it is only in the commit service's journal.` : `The wrapper tried ${triesAllowed} times and gave up. The last try failed with: ${lastFailure.replace(/[. \\n]+$/, '')}.`} Running the same command again would fail the same way, so something only you can change has to come first; after that, ${commands.map((c) => `\`${c}\``).join(' or ')} finishes the job.`;
-/// ```
-pub fn words_for(
-    worktree: &Path,
-    entry: &RelinkEntry,
-    tries_the_record_allows: u32,
-    last_failure: Option<&str>,
-) -> String {
-    let commands: Vec<String> = commands_for(worktree, &entry.tools);
-    let opening: String = format!(
-        "monochromatic-git-policy-cli: the package state of {} was not relinked, so its links still name the checkout it was copied from.",
-        worktree.display()
-    );
-    // The tool's own words are quoted as they came, minus the stop that would double the sentence's own period.
-    let what_happened: String = match last_failure
-        .map(|reason| return reason.trim_end_matches(['.', ' ', '\n']))
-    {
-        Some(reason) => format!(
-            "The wrapper tried {tries_the_record_allows} times and gave up. The last try failed with: {reason}."
-        ),
-        None => String::from(
-            "No tool's answer was kept for this record, so what stopped it is only in the commit service's journal.",
-        ),
-    };
-    return format!(
-        "{opening} {what_happened} Running the same command again would fail the same way, so something only you can change has to come first; after that, `{}` finishes the job.",
-        commands.join("` or `")
-    );
-}
 
 /// What:
 ///  The Git directory of `worktree`:
@@ -297,15 +216,22 @@ pub fn record_notice(
 /// What:
 ///  The notices this worktree's Git directory holds,
 ///  each removed after it was read,
-///  so the person is told once.
+///  so the person is told once,
+///  and never a staging file a writer is still filling beside one.
 /// Why:
 ///   A notice is worded already,
 ///   so showing it is one read of each file;
 ///   a file that cannot be read is left for the next command rather than lost.
+///  `record_notice` stages a notice's bytes in a file beside it,
+/// through `replace_private_file_unsynced`,
+/// so a name the maker's own test accepts is a file another command has not published yet:
+/// reading it would show half a notice,
+/// and removing it would lose the notice whole.
+/// A file of any other shape is read and removed exactly as before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const take = (gitDir) => readdir(join(gitDir, NOTICE_DIRECTORY)).flatMap((name) => { const text = readFile(...); unlink(...); return [text] });
+/// const take = (gitDir) => readdir(join(gitDir, NOTICE_DIRECTORY)).filter((name) => !isStagingName(name)).flatMap((name) => { const text = readFile(...); unlink(...); return [text] });
 /// ```
 pub fn take_notices(git_dir: &Path) -> Vec<String> {
     let directory: PathBuf = git_dir.join(NOTICE_DIRECTORY);
@@ -314,6 +240,15 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
     };
     let mut lines: Vec<String> = Vec::new();
     for name in names.flatten() {
+        // A name that is not text is no staging name this crate makes,
+        // and a staging name is another command's file.
+        let is_staging: bool = name
+            .file_name()
+            .to_str()
+            .is_some_and(|text| return is_a_staging_name(text));
+        if is_staging {
+            continue;
+        }
         let path: PathBuf = name.path();
         // A notice that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
         let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
@@ -357,7 +292,7 @@ pub fn notice_for_given_up(
     );
     return Some(words_for(
         item.repository.as_path(),
-        &entry,
+        entry.tools.as_slice(),
         tries_the_record_allows,
         last_failure.as_deref(),
     ));

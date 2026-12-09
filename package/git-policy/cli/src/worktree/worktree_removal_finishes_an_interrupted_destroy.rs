@@ -49,6 +49,7 @@ use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
+use crate::subvolume::subvolume_file_write_steps::is_a_rename_staging_name;
 use crate::subvolume::subvolume_remove_walk::{
     empty_directory,
     verify_below,
@@ -284,10 +285,15 @@ fn step_reason<T>(
 /// The records are one `read_dir` and absent when no removal was interrupted,
 /// so an ordinary command pays
 ///  one failed open.
+///  The folder is the one `worktree_removal_interrupted_destroy.rs` stages a record into
+/// through `write_beside_then_rename`,
+/// whose sibling name is the shape `is_a_rename_staging_name` reads.
+/// A name of that shape is a file another command is still writing,
+/// so this look neither reads nor removes one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const problems: string[] = await finishInterruptedDestroys(commonDir);
+/// const problems: string[] = await finishInterruptedDestroys(commonDir); // skips every renameStagingName beside a record
 /// ```
 pub fn finish_interrupted_destroys(common_dir: &Path) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
@@ -296,8 +302,16 @@ pub fn finish_interrupted_destroys(common_dir: &Path) -> Vec<String> {
         return problems;
     };
     for entry in listing.flatten() {
-        let record: PathBuf = entry.path();
         let id: OsString = entry.file_name();
+        // A name that is not text is no staging name this crate makes,
+        // and a staging name is another command's file.
+        let is_staging: bool = id
+            .to_str()
+            .is_some_and(|text| return is_a_rename_staging_name(text));
+        if is_staging {
+            continue;
+        }
+        let record: PathBuf = entry.path();
         finish_one(common_dir, record.as_path(), id.as_os_str(), &mut problems);
     }
     return problems;

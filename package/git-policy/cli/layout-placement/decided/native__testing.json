@@ -97,7 +97,7 @@
   },
   "native/testing/fixture_content_decision.rs": {
     "crate": "cli",
-    "folder": "is_the_worktree_clean",
+    "folder": "reading_attribute_files_and_proving_removal_cleanliness",
     "file": "fixture_content_decision",
     "why": "Names the configuration and attribute locations a content decision's `ConversionEnvironment` and `ScopeEnvironment` read, so it goes beside the content decision it serves."
   },
@@ -195,7 +195,7 @@
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
     "file": "fixture_root_taking_any_name_of_unit_tests",
-    "why": "The unit-test half of the fixture root that takes any name, which this program's own test targets mount and the library's root reader serves, so it stays with the program beside that reader's fixture."
+    "why": "The unit-test half of the fixture root that takes any name, which this program's own targets mount and the library's root reader serves."
   },
   "native/testing/fixture_support_shared_by_both_test_targets.rs": {
     "crate": "disposable-test-folders",
@@ -307,7 +307,7 @@
   },
   "native/testing/runtime_directory_folders.rs": {
     "crate": "cli",
-    "folder": "naming_the_service_of_one_worktree",
+    "folder": "reaching_the_service_of_a_worktree",
     "file": "runtime_directory_folders",
     "why": "Builds the runtime directory a service of one worktree names through `service_instance`, so it goes beside the naming of that service."
   },
@@ -397,7 +397,7 @@
   },
   "native/testing/the_unit_files_an_earlier_release_left.rs": {
     "crate": "cli",
-    "folder": "finishing_what_an_earlier_commit_service_left_open",
+    "folder": "the_unit_files_an_earlier_release_left",
     "file": "the_unit_files_an_earlier_release_left",
     "why": "Holds an earlier release's own `cli-git.service` and `cli-git.socket` names and the folder it wrote them in, which the finish pass of that folder's job removes, so it goes beside that pass."
   },
@@ -418,12 +418,6 @@
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
     "file": "copying_a_fixture_repository_tests",
     "why": "The controls of the one way a control copies a fixture's Git repository, which stayed with this program because they build their repository through this program's own Git fixture."
-  },
-  "native/testing/fixture_root_taking_any_name_of_unit_tests.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
-    "file": "fixture_root_taking_any_name_of_unit_tests",
-    "why": "The unit-test half of the fixture root that takes any name, which this program's own targets mount and the library's root reader serves."
   },
   "native/testing/the_copies_the_test_folders_library_keeps_tests.rs": {
     "crate": "cli",

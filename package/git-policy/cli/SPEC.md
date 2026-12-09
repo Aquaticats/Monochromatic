@@ -4347,6 +4347,8 @@ A worktree whose branch a merge landed is removed by those same routes,
  on standard error,
  with the path,
  the branch and the reason,
+ and that reason names every process that keeps the worktree,
+ each by its number and the name of its program,
  and a record whose words could not be written stays for the next command,
  exactly as a failed push's record does:
  the words count as written only when the thread that writes standard error answers that every byte of the line is in

@@ -18,6 +18,7 @@
 use super::*;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::repair::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,
@@ -26,6 +27,11 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+/// Import the maker of the staging file the notice's writer fills beside it.
+use crate::foundation::private_storage::staging_beside;
+/// Import the write step the control uses to fill the staging file the writer made.
+use std::io::Write as _;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -55,92 +61,6 @@ fn record_of(
         &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
-}
-
-/// What:
-///  The words name the worktree,
-///  say a tool answered and with what,
-///  and name both commands the record asked for.
-/// Why:
-///  A person who reads only this line must be able to tell what failed and what finishes the job,
-///  without a journal or a record,
-///  and a count of tries alone names nothing they can change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// assert(words.includes(worktree) && words.includes('pnpm: exit status 1') && words.includes('pnpm --dir '));
-/// ```
-#[test]
-fn the_words_name_the_worktree_what_failed_and_every_command() {
-    let root: PathBuf = fixture("relink-notice-words");
-    let worktree: PathBuf = root.join("the worktree");
-    let words: String = words_for(
-        worktree.as_path(),
-        &entry_rooted_at(worktree.as_path()),
-        3,
-        Some("pnpm: exit status 1: ERR_PNPM_META_FETCH_FAIL"),
-    );
-    assert!(
-        words.contains(worktree.to_string_lossy().as_ref()),
-        "the words do not name the worktree: {words}"
-    );
-    assert!(
-        words.contains("The last try failed with: pnpm: exit status 1: ERR_PNPM_META_FETCH_FAIL."),
-        "the words do not say what failed: {words}"
-    );
-    assert!(
-        words.contains("ERR_PNPM_META_FETCH_FAIL. Running the same command again"),
-        "the tool's own words run into the next sentence: {words}"
-    );
-    assert!(
-        words.contains("3 times"),
-        "the words do not say how many times the service tried: {words}"
-    );
-    assert!(
-        words.contains("pnpm --dir "),
-        "the words do not name the pnpm command: {words}"
-    );
-    assert!(
-        words.contains(MANUAL_COMMAND),
-        "the words do not name the toolchain command: {words}"
-    );
-    remove(root.as_path());
-}
-
-/// What:
-///  A record with no kept answer says so and points at the service's journal,
-///  and claims neither that a tool failed nor that no tool ever ran.
-/// Why:
-///   A record killed on every try holds no answer of any tool,
-///  and so does one whose reason could not be written;
-///  the two cannot be told apart from the files,
-/// so the words may only say what is true of both,
-///  and the journal is where the rest is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const words = wordsFor(worktree, entry, 3, undefined); assert(words.includes("No tool's answer was kept"));
-/// ```
-#[test]
-fn the_words_of_a_record_with_no_kept_answer_point_at_the_journal() {
-    let root: PathBuf = fixture("relink-notice-no-answer");
-    let worktree: PathBuf = root.join("the worktree");
-    let words: String = words_for(
-        worktree.as_path(),
-        &entry_rooted_at(worktree.as_path()),
-        3,
-        None,
-    );
-    assert!(words.contains("No tool's answer was kept for this record, so what stopped it is only in the commit service's journal."), "the words do not say what is known: {words}");
-    assert!(
-        !words.contains("The last try failed with"),
-        "the words name a failure no tool gave: {words}"
-    );
-    assert!(
-        !words.contains("no tool's answer was ever recorded"),
-        "the words claim something no file can show: {words}"
-    );
-    remove(root.as_path());
 }
 
 /// What:
@@ -590,5 +510,69 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
         panic!("a notice that is a named pipe held the command")
     };
     assert_eq!(count, 0, "a pipe is no notice");
+    remove(root.as_path());
+}
+
+/// What:
+///  A look at the notice folder while another command fills a notice's staging file shows the one notice,
+///  and leaves the staging file exactly where it stands.
+///  The writer's publication over that notice then lands.
+/// Why:
+///  `record_notice` stages a notice's bytes in a file beside it,
+///  which `replace_private_file_unsynced` does.
+/// This look reads and removes every name of the folder:
+///  a staging file read as a notice showed half a sentence,
+///  and its removal lost the notice whole,
+///  which is the one word the person gets about a worktree whose links still name the checkout it was copied from.
+///  The staging file is made by the writer's own function,
+///  and held here exactly as the writer holds it between making it and publishing it,
+///  so no name of this shape is typed into the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staged = stagingBeside(notice);                  // empty, as the writer leaves it between its two steps
+/// expect(takeNotices(gitDir)).toEqual(['the words']);    // the notice is shown once
+/// expect(read(staged.path)).toEqual(before);
+/// await write(staged, bytesOfTheNotice); await publish(staged, notice);
+/// expect(read(notice)).toEqual(bytes);
+/// ```
+#[test]
+fn taking_the_notices_leaves_the_staging_file_of_a_record_where_it_stands() {
+    let root: PathBuf = fixture("relink-notice-staging-file");
+    let git_dir: PathBuf = root.join(".git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
+    record_notice(git_dir.as_path(), "relink-1", "the words").expect("recorded");
+    let notice: PathBuf = git_dir.join(NOTICE_DIRECTORY).join("relink-1");
+    let bytes: Vec<u8> = std::fs::read(notice.as_path()).expect("the notice's bytes");
+    let mut staged: tempfile::NamedTempFile =
+        staging_beside(notice.as_path()).expect("the writer's staging file beside the notice");
+    let staged_name: PathBuf = staged.path().to_path_buf();
+    assert_ne!(
+        staged_name, notice,
+        "the writer stages beside the notice's own name, never at it"
+    );
+    let before: Vec<u8> = std::fs::read(staged_name.as_path()).expect("the staging file's bytes");
+    assert_eq!(
+        take_notices(git_dir.as_path()),
+        vec![String::from("the words")],
+        "the one notice this look finds is still shown, and nothing else is"
+    );
+    assert_eq!(
+        std::fs::read(staged_name.as_path()).ok(),
+        Some(before),
+        "the staging file another command is filling stands where it stood, byte for byte"
+    );
+    staged
+        .as_file_mut()
+        .write_all(bytes.as_slice())
+        .expect("the writer writes the notice's bytes into its staging file");
+    staged
+        .persist(notice.as_path())
+        .expect("the writer publishes its staging file over the notice");
+    assert_eq!(
+        std::fs::read(notice.as_path()).expect("the notice's bytes after the publication"),
+        bytes,
+        "the publication landed, so the notice is the one the writer wrote"
+    );
     remove(root.as_path());
 }

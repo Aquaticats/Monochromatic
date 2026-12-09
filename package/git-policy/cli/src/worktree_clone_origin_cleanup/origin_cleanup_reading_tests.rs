@@ -14,6 +14,7 @@
 //! expect(isARecordName('git-worktree-clone-origin-00')).toBe(false);
 //! ```
 
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
     OWN,
@@ -23,7 +24,6 @@ use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFol
 use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
     an_existing_cleanup_record,
     is_a_record_name,
-    is_a_staging_name,
     list_the_origin_cleanups,
     origin_cleanups_folder,
     read_the_cleanup_record,

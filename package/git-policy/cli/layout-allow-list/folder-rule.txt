@@ -251,7 +251,6 @@ missing-link src/repair -> src/landing
 missing-link src/repair -> src/service
 missing-link src/repair -> src/subvolume
 missing-link src/repair -> src/worktree
-missing-link src/repair -> src/worktree_copying
 missing-link src/repo_read -> src/candidate
 missing-link src/repo_read -> src/command
 missing-link src/repo_read -> src/commit
@@ -653,7 +652,6 @@ uses src/repair -> src/landing
 uses src/repair -> src/service
 uses src/repair -> src/subvolume
 uses src/repair -> src/worktree
-uses src/repair -> src/worktree_copying
 uses src/repo_read -> src/candidate
 uses src/repo_read -> src/command
 uses src/repo_read -> src/commit

@@ -1694,6 +1694,15 @@ MGN:
  or the relation under test,
  so a legitimate change breaks nothing.
 
+MGH:
+ Hex and base64 strings (commit hashes,
+ ids,
+ digests) are magic numbers too:
+ living docs name what finds one (a ref,
+ a command),
+ never the string;
+ records of a past moment may quote one.
+
 LQM:
  Shipped resource limits (unit caps,
  timeouts,

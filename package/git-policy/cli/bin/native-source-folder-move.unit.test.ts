@@ -42,6 +42,7 @@ import {
   type MoveReport,
   SourceFolderMoveRefusal,
   dependencyOrder,
+  includeRewritesOf,
   moveSourceFolder,
   pathAttributeRewritesOf,
   readPlacement,
@@ -173,7 +174,7 @@ const SPLIT_FOLDER_INDEX = [
   'pub mod beta;',
   'pub mod gamma;',
   '',
-  '/// The arm the fixture\'s index declares by a path of its own, which the move renames with it.',
+  '/// The arm the fixture\'s index declares by a path of its own, which keeps the name its declaration gives.',
   '#[cfg(test)]',
   '#[path = "alpha_arm.rs"]',
   'pub(crate) mod extra_alpha;',
@@ -1135,6 +1136,431 @@ function moveOptions({ fixture, sourceFolder, dryRun = false, message, checkComm
     gitEnvironment: fixture.gitEnvironment,
   };
 }
+
+/**
+ A small fixture crate, written from the parts a control's move needs: its source files, the rows that place them, the one
+ target a folder's own row names, and the target folders with the sentence each holds.
+
+ The crate's root declares every folder the control names, `git` is the fixture's own stand-in (it answers `rev-parse` with
+ a made-up hash and records the words it was given), and the page of the replaced top docs stands so a move that replaces
+ an index may keep its `What:`/`Why:` paragraph.
+ */
+async function makeSmallMoveFixture({
+  declarations,
+  files,
+  placements,
+  folderPlacement,
+  targetFolders,
+}: {
+  readonly declarations: readonly string[];
+  readonly files: ReadonlyMap<string, string>;
+  readonly placements: Readonly<Record<string, readonly [string, string, string]>>;
+  readonly folderPlacement: Readonly<Record<string, readonly { readonly target: string; readonly files: number; }[]>>;
+  readonly targetFolders: Readonly<Record<string, string>>;
+},): Promise<{
+  readonly root: string;
+  readonly dataPath: string;
+  readonly decidedPath: string;
+  readonly liftsPath: string;
+  readonly groupPath: string;
+  readonly targetTreePath: string;
+  readonly gitLog: string;
+  readonly gitEnvironment: NodeJS.ProcessEnv;
+}> {
+  const folder = await mkdtempDisposable(join(
+    homedir(),
+    'temp',
+    'agent',
+    'native-source-folder-move-small-',
+  ),);
+  const root: string = folder.path;
+  const dataPath: string = join(
+    root,
+    'data.json',
+  );
+  await writeFile(
+    dataPath,
+    `${JSON.stringify({
+      after_the_reformat: {
+        placements,
+        folder_placement: folderPlacement,
+        new_target_folders: {},
+        rows_whose_file_is_gone: [],
+      },
+    }, null, 2,)}\n`,
+  );
+  const targetTreePath: string = join(
+    root,
+    'target-tree.md',
+  );
+  await writeFile(
+    targetTreePath,
+    '# The small fixture\'s target tree\n',
+  );
+  const decidedPath: string = join(
+    root,
+    'decided',
+  );
+  await mkdir(decidedPath,);
+  await writeFile(
+    join(
+      decidedPath,
+      'native.json',
+    ),
+    `${JSON.stringify({
+      'native/lib.rs': { crate: 'cli', folder: '', file: 'lib', why: 'The fixture keeps the crate root module at the top of src/.', },
+    }, null, 2,)}\n`,
+  );
+  await writeFile(
+    join(
+      root,
+      'Cargo.toml',
+    ),
+    `[package]
+name = "fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/native/lib.rs"
+`,
+  );
+  const liftsPath: string = join(
+    root,
+    'lifts.json',
+  );
+  await writeFile(
+    liftsPath,
+    `${JSON.stringify({ 'lifted, in the order of the lifts': [], 'folded into the program': [], }, null, 2,)}\n`,
+  );
+  const groupPath: string = join(
+    root,
+    'the-group-of-each-target-folder.json',
+  );
+  await writeFile(
+    groupPath,
+    `${JSON.stringify({
+      shelves: Object.fromEntries(Object.keys(targetFolders,).map(function shelf(name): [string, object] {
+        return [name, {
+          kind: 'entry',
+          purpose: `The fixture\'s ${name} folder.`,
+          children: [name,],
+        },];
+      },)),
+      target_folders: Object.fromEntries(Object.entries(targetFolders,).map(function row([name, sentence,]): [string, object] {
+        return [`cli/${name}`, {
+          crate: 'cli',
+          folder: name,
+          stands_under: name,
+          why: 'The fixture keeps this folder as an entry of one folder.',
+          what_it_holds: sentence,
+        },];
+      },)),
+      libraries: {},
+    }, null, 2,)}\n`,
+  );
+  for (const [path, text,] of files) {
+    const file: string = join(
+      root,
+      'src',
+      'native',
+      path,
+    );
+    await mkdir(
+      dirname(file,),
+      { recursive: true, },
+    );
+    await writeFile(
+      file,
+      text,
+    );
+  }
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'lib.rs',
+    ),
+    `${['//! The small fixture\'s crate root.', ...declarations.map(function declared(name): string {
+      return `pub mod ${name};`;
+    },),].join('\n',)}\n`,
+  );
+  await mkdir(
+    join(
+      root,
+      'src',
+      'native',
+      'source_guard',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'src',
+      'native',
+      'source_guard',
+      'items_nameable_from_outside_release.txt',
+    ),
+    '# The small fixture\'s published names.\n',
+  );
+  await mkdir(
+    join(
+      root,
+      'layout-allow-list',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'layout-allow-list',
+      'folder-rule.txt',
+    ),
+    '# The small fixture\'s allow list.\n',
+  );
+  await mkdir(
+    join(
+      root,
+      'doc',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'doc',
+      'the-top-docs-of-the-folder-indexes-the-move-replaced.md',
+    ),
+    '# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n',
+  );
+  const gitLog: string = join(
+    root,
+    'git.jsonl',
+  );
+  const standInFolder: string = join(
+    root,
+    'stand-in',
+  );
+  await mkdir(standInFolder,);
+  const standIn: string = join(
+    standInFolder,
+    'git',
+  );
+  await writeFile(
+    standIn,
+    [
+      '#!/usr/bin/env node',
+      'const fs = require(\'node:fs\');',
+      'const log = process.env.FIXTURE_GIT_LOG;',
+      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
+      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      'if (process.argv[2] === \'status\') { if (process.env.FIXTURE_GIT_STATUS) process.stdout.write(process.env.FIXTURE_GIT_STATUS); }',
+      'if (process.argv[2] === \'ls-tree\') process.stdout.write(process.env.FIXTURE_GIT_LS_TREE ?? \'\');',
+      'process.exit(0);',
+      '',
+    ].join('\n',),
+  );
+  await chmod(
+    standIn,
+    0o755,
+  );
+  return {
+    root,
+    dataPath,
+    decidedPath,
+    liftsPath,
+    groupPath,
+    targetTreePath,
+    gitLog,
+    gitEnvironment: {
+      PATH: `${standInFolder}:/usr/bin:/bin`,
+      FIXTURE_GIT_LOG: gitLog,
+    },
+  };
+}
+
+/**
+ The small fixture whose nested folder re-exports an item, and whose outer folder's own index re-exports two names.
+
+ A user's path into the nested folder is `crate::health::doctor_zfs_route::Check`, and the name `Check` is re-exported by
+ the nested folder's own index rather than by the folder the move was handed: a rewrite keyed by the outer folder's name
+ alone reaches no such path. The outer folder's own index re-exports two names the doctor report's file names in one brace
+ group, which writes the folder's path and no module of it.
+ */
+const NESTED_REEXPORT_FIXTURE = {
+  declarations: ['health',],
+  placements: {
+    health_summary: ['cli', 'the_doctor_report', 'health_summary',],
+    the_doctor_report_lines: ['cli', 'the_doctor_report', 'the_doctor_report_lines',],
+    check: ['cli', 'the_zfs_route', 'check',],
+  },
+  folderPlacement: {
+    'native/health': [{ target: 'cli/the_doctor_report', files: 3, },],
+    'native/health/doctor_zfs_route': [{ target: 'cli/the_zfs_route', files: 2, },],
+  },
+  targetFolders: {
+    the_doctor_report: 'The small fixture\'s folder the moved folder\'s own files land in.',
+    the_zfs_route: 'The small fixture\'s folder the moved folder\'s nested folder lands in.',
+  },
+  files: new Map([
+    ['health/mod.rs', [
+      '//! The small fixture\'s folder whose nested folder re-exports an item.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `health_summary.rs`:',
+      '//!   the summary the doctor report prints.',
+      '//! - `the_doctor_report_lines.rs`:',
+      '//!   the lines the report prints.',
+      '',
+      'pub mod health_summary;',
+      'pub mod the_doctor_report_lines;',
+      'pub mod doctor_zfs_route;',
+      '',
+      'pub use health_summary::Sentences;',
+      '',
+      'pub use the_doctor_report_lines::Lines;',
+      '',
+    ].join('\n',),],
+    ['health/health_summary.rs', [
+      '//! The summary, which names the item the nested folder re-exports.',
+      'use crate::health::doctor_zfs_route::Check;',
+      '/// The summary line one check prints.',
+      'pub fn summary() -> Option<Check> { None }',
+      '/// The type the outer folder\'s own index re-exports.',
+      'pub struct Sentences;',
+      '',
+    ].join('\n',),],
+    ['health/the_doctor_report_lines.rs', [
+      '//! The report\'s lines, which name the names the nested folder\'s index re-exports in one brace group.',
+      'use crate::health::doctor_zfs_route::{Check, Sentences};',
+      '/// Counts the lines, naming both names the index re-exports.',
+      'pub fn count() { let _ = (Check, Sentences); }',
+      '/// The type the outer folder\'s own index re-exports, which its file declares.',
+      'pub struct Sentences;',
+      '',
+    ].join('\n',),],
+    ['health/doctor_zfs_route/mod.rs', [
+      '//! The small fixture\'s nested folder, whose index re-exports the item a user names.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `check.rs`:',
+      '//!   the check the route runs.',
+      '',
+      'pub mod check;',
+      '',
+      'pub use check::Check;',
+      '',
+    ].join('\n',),],
+    ['health/doctor_zfs_route/check.rs', '//! The check the route runs.\npub struct Check;\n',],
+  ],),
+} as const;
+
+/**
+ The small fixture whose moved file declares a sibling by a spelled `#[path]`, and takes another name where it lands.
+
+ The value spells the way from the folder the declaring file stood in before the move, and the sibling it names stands in
+ another folder of the crate, which an earlier move placed.
+ */
+const SPELLED_PATH_FIXTURE = {
+  declarations: ['directory_a', 'the_owner',],
+  placements: {
+    the_record: ['cli', 'the_owner', 'the_record',],
+    the_owner_index: ['cli', 'the_owner', 'mod',],
+  },
+  folderPlacement: {
+    'native/directory_a': [{ target: 'cli/the_owner', files: 1, },],
+  },
+  targetFolders: {
+    the_owner: 'The small fixture\'s folder the spelled `#[path]` lands in.',
+  },
+  files: new Map([
+    ['directory_a/mod.rs', [
+      '//! The small fixture\'s folder whose file declares a sibling by a spelled `#[path]`.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `the_record.rs`:',
+      '//!   the record, whose controls stand in the folder the earlier move wrote.',
+      '',
+      'pub mod the_record;',
+      '',
+    ].join('\n',),],
+    ['directory_a/the_record.rs', [
+      '//! The record, whose controls a spelled `#[path]` mounts.',
+      '/// The held record\'s controls, which stand in the folder an earlier move wrote.',
+      '#[cfg(test)]',
+      '#[path = "../directory_b/held_record_tests.rs"]',
+      'mod held_record_tests;',
+      '/// The record\'s one value.',
+      'pub struct Record;',
+      '',
+    ].join('\n',),],
+    ['the_owner/mod.rs', [
+      '//! The folder an earlier move wrote, which holds the sibling the spelled `#[path]` names.',
+      'pub mod held_record_tests;',
+      '',
+    ].join('\n',),],
+    ['the_owner/held_record_tests.rs', '//! The held record\'s controls.\n',],
+  ],),
+} as const;
+
+/**
+ The small fixture whose moved module takes another name where it lands beside a sibling whose name begins its own.
+
+ `alpha` becomes `the_alpha`, and `alpha_extra` keeps its name in the same target folder: a rewrite of `super::alpha` that
+ ignores the end of a name reaches `super::alpha_extra` and leaves a path no module answers.
+ */
+const ALPHA_AND_ALPHA_EXTRA_FIXTURE = {
+  declarations: ['alpha_folder',],
+  placements: {
+    alpha: ['cli', 'the_alpha', 'the_alpha',],
+    alpha_extra: ['cli', 'the_alpha', 'alpha_extra',],
+    reader: ['cli', 'the_alpha', 'reader',],
+  },
+  folderPlacement: {
+    'native/alpha_folder': [{ target: 'cli/the_alpha', files: 3, },],
+  },
+  targetFolders: {
+    the_alpha: 'The small fixture\'s folder the renamed module lands in.',
+  },
+  files: new Map([
+    ['alpha_folder/mod.rs', [
+      '//! The small fixture\'s folder whose module takes another name where it lands.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `alpha.rs`:',
+      '//!   the module that takes another name.',
+      '//! - `alpha_extra.rs`:',
+      '//!   the sibling whose name begins the first one\'s.',
+      '//! - `reader.rs`:',
+      '//!   the file that names both siblings.',
+      '',
+      'pub mod alpha;',
+      'pub mod alpha_extra;',
+      'pub mod reader;',
+      '',
+    ].join('\n',),],
+    ['alpha_folder/alpha.rs', '//! The module that takes another name.\npub struct Alpha;\n',],
+    ['alpha_folder/alpha_extra.rs', '//! The sibling whose name begins the first one\'s.\npub struct Extra;\n',],
+    ['alpha_folder/reader.rs', [
+      '//! The file that names both siblings.',
+      'use super::alpha::Alpha;',
+      'use super::alpha_extra::Extra;',
+      '/// Names both siblings.',
+      'pub fn read() { let _ = (Alpha, Extra); }',
+      '',
+    ].join('\n',),],
+  ],),
+} as const;
 
 /**
  One source file of the fixture with one `use` statement inserted after its top doc.
@@ -2290,6 +2716,121 @@ await describe({
 
     //endregion A real run of one target folder
 
+    //region One path the file writes two ways
+
+    it({
+      name: 'refuses a file that writes one moved path as a literal and as a run of folder segments, naming both',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The fixture file that writes one moved path twice: once as the path a line holds, and once as the folders a reader
+         builds it from. Both name the same file, so a move that rewrites one and not the other leaves the file naming two
+         places.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'two_spellings_of_one_path.ts',
+          ),
+          [
+            '//! The fixture file that writes one moved path two ways.',
+            'export const ONE_LITERAL = \'src/native/source_folder/first_module.rs\';',
+            'export const ONE_RUN = join(root, \'src\', \'native\', \'source_folder\', \'first_module.rs\');',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The refusal, which names the file and both spellings of the path.
+         */
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/source_folder',
+            message: 'refactor(cli): a file that writes one path two ways refuses the move',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toContain('\'bin/two_spellings_of_one_path.ts\'',);
+        expect((refused as Error).message,).toContain('a run\'s \'source_folder\'',);
+        expect((refused as Error).message,).toContain('src/native/target_folder/',);
+        /**
+         The tree as it stood: the folder is where it was, and no commit was made.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'source_folder',
+          'first_module.rs',
+        ),),).toBe(true,);
+        expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'refuses a file that writes one moved path in a `source:` field and again in a longer text, naming both',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The fixture file that writes one moved path twice as a literal: once as a row's `source:`, which the move
+         rewrites, and once inside a longer sentence, which writes the same file without the source root's level.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'one_path_in_a_row_and_a_sentence.ts',
+          ),
+          [
+            '//! The fixture file that writes one moved path in a row and in a sentence.',
+            'export const ROWS = [',
+            '  {',
+            '    source: \'src/native/source_folder/first_module.rs\',',
+            '    why: \'the same file, written without the source root, stands at src/source_folder/first_module.rs\',',
+            '  },',
+            '];',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The refusal, which names the file and both spellings of the path.
+         */
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/source_folder',
+            message: 'refactor(cli): a row and a sentence that name one path two ways refuse the move',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toContain('\'bin/one_path_in_a_row_and_a_sentence.ts\'',);
+        expect((refused as Error).message,).toContain('\'src/native/source_folder/first_module.rs\'',);
+        expect((refused as Error).message,).toContain('\'src/source_folder/first_module.rs\'',);
+        /**
+         The tree as it stood: the folder is where it was, and no commit was made.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'source_folder',
+          'first_module.rs',
+        ),),).toBe(true,);
+        expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
+      },
+    },),
+
+    //endregion One path the file writes two ways
+
     //region Whole or undone
 
     it({
@@ -3250,7 +3791,7 @@ mod tests {
     },),
 
     it({
-      name: 'carries a `mod` line with its visibility, its `#[cfg(test)]`, its `#[path]` and its doc lines, renamed, and its path follows the file',
+      name: 'carries a `mod` line with its visibility, its `#[cfg(test)]`, its `#[path]` and its doc lines, keeping the name the declaration gives and following the file',
       fn: async () => {
         const fixture = await makeFixture();
         await moveSourceFolder(moveOptions({
@@ -3268,13 +3809,651 @@ mod tests {
           ),
           'utf8',
         );
+        /**
+         The declaration keeps the name the old index gave it: the module a `#[path]` declares is named by that line
+         alone, and the file it reads is the attribute's own value, which follows the file to its target folder.
+         */
         expect(first,).toContain([
-          '/// The arm the fixture\'s index declares by a path of its own, which the move renames with it.',
+          '/// The arm the fixture\'s index declares by a path of its own, which keeps the name its declaration gives.',
           '#[cfg(test)]',
           '#[path = "alpha_arm.rs"]',
-          'pub(crate) mod alpha_arm;',
+          'pub(crate) mod extra_alpha;',
         ].join('\n',),);
-        expect(first,).not.toContain('mod extra_alpha;',);
+        expect(first,).not.toContain('mod alpha_arm;',);
+      },
+    },),
+
+    it({
+      name: 'carries the gate the crate root put on a folder onto the declaration the move writes in its place',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture({
+          declarations: ['the_folder',],
+          placements: {
+            the_reader: ['cli', 'the_moved', 'the_reader',],
+          },
+          folderPlacement: {
+            'native/the_folder': [{ target: 'cli/the_moved', files: 2, },],
+          },
+          targetFolders: {
+            the_moved: 'The small fixture\'s folder a test-only folder lands in.',
+          },
+          files: new Map([
+            ['the_folder/mod.rs', [
+              '//! The small fixture\'s folder whose root declaration is gated.',
+              'pub mod the_reader;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_reader.rs', '//! The module of the gated folder.\npub fn read() {}\n',],
+          ],),
+        },);
+        /**
+         The crate root as this crate writes a test-only folder: a doc line, the gate, and the declaration.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          [
+            '//! The small fixture\'s crate root.',
+            '/// The folder whose code only tests compile.',
+            '#[cfg(test)]',
+            'pub mod the_folder;',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/the_folder',
+          message: 'refactor(cli): the small fixture\'s gated folder moves whole',
+        },),);
+        const root: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The declaration the move writes carries the gate: without it the folder's test-only modules compile into the
+         release build, where the items they hold stand nowhere.
+         */
+        expect(root,).toContain('#[cfg(test)]\npub mod the_moved;',);
+        expect(root,).not.toContain('pub mod the_folder;',);
+      },
+    },),
+
+    it({
+      name: 'leaves a super:: path alone where a second super:: stands before it',
+      fn: async () => {
+        /**
+         A file that names a module of another folder through `super::super::<module>`, which a rewrite of `super::<module>`
+         must not meet at its second `super::`: the path it would write is one super in front of a crate path.
+         */
+        expect(rewriteText({
+          text: 'let inside = super::super::the_module::stands();\n',
+          folder: 'the_folder',
+          placements: [],
+          paths: [],
+          superRewrites: [{
+            from: 'super::the_module',
+            to: 'crate::the_shelf::the_target::the_module',
+          },],
+          bareFolder: true,
+        },),).toBe('let inside = super::super::the_module::stands();\n',);
+      },
+    },),
+
+    it({
+      name: 'keeps the name a renamed module was written under, so no body naming it changes',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture({
+          declarations: ['the_folder',],
+          placements: {
+            the_ledger: ['cli', 'the_moved', 'the_gaps',],
+            the_reader: ['cli', 'the_moved', 'the_reader',],
+          },
+          folderPlacement: {
+            'native/the_folder': [{ target: 'cli/the_moved', files: 3, },],
+          },
+          targetFolders: {
+            the_moved: 'The small fixture\'s folder a renamed module lands in.',
+          },
+          files: new Map([
+            ['the_folder/mod.rs', [
+              '//! The small fixture\'s folder whose module takes another name where it lands.',
+              '//!',
+              '//! Files in this folder,',
+              '//! each using only files listed before it:',
+              '//!',
+              '//! - `the_ledger.rs`:',
+              '//!   the module that takes another name.',
+              '//! - `the_reader.rs`:',
+              '//!   the file that names it in a body.',
+              '',
+              'pub mod the_ledger;',
+              'pub mod the_reader;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_ledger.rs', '//! The module that takes another name.\npub fn note() {}\n',],
+            ['the_folder/the_reader.rs', [
+              '//! The file that names the renamed module in a body.',
+              'use crate::the_folder::the_ledger;',
+              '/// Names the module by the name the file wrote.',
+              'pub fn read() { the_ledger::note(); }',
+              '',
+            ].join('\n',),],
+          ],),
+        },);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/the_folder',
+          message: 'refactor(cli): the small fixture\'s renamed module moves whole',
+        },),);
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_moved',
+            'the_reader.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The `use` keeps the name the file wrote, and the body's bare name still names the module.
+         */
+        expect(reader,).toContain('use crate::the_moved::the_gaps as the_ledger;',);
+        expect(reader,).toContain('the_ledger::note()',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a path that names a module by the name a #[path] line declares in an index the move splits',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture({
+          declarations: ['the_folder',],
+          placements: {
+            the_helpers_tests: ['cli', 'the_moved', 'the_helpers_tests',],
+            the_reader: ['cli', 'the_moved', 'the_reader',],
+            the_other: ['cli', 'the_other_target', 'the_other',],
+          },
+          folderPlacement: {
+            'native/the_folder': [{ target: 'cli/the_moved', files: 4, },],
+          },
+          targetFolders: {
+            the_moved: 'The small fixture\'s folder whose declared module lands beside its file.',
+            the_other_target: 'The small fixture\'s second folder, which one file of the moved folder lands in.',
+          },
+          files: new Map([
+            ['the_folder/mod.rs', [
+              '//! The small fixture\'s folder whose module is declared by a name its file does not carry.',
+              '//!',
+              '//! Files in this folder,',
+              '//! each using only files listed before it:',
+              '//!',
+              '//! - `the_helpers_tests.rs`:',
+              '//!   the helpers, declared under another name.',
+              '//! - `the_reader.rs`:',
+              '//!   the file that names the declared name.',
+              '',
+              '#[path = "the_helpers_tests.rs"]',
+              'pub(crate) mod the_helpers;',
+              '',
+              'pub mod the_reader;',
+              'pub mod the_other;',
+              '',
+            ].join('\n',),],
+            ['the_folder/the_helpers_tests.rs', '//! The helpers, declared under another name.\npub struct TheHelper;\n',],
+            ['the_folder/the_other.rs', '//! The file that lands in the second target folder.\npub struct TheOther;\n',],
+            ['the_folder/the_reader.rs', [
+              '//! The file that names the declared name.',
+              'use crate::the_folder::the_helpers::TheHelper;',
+              '/// Names the declared name.',
+              'pub fn read() -> Option<TheHelper> { None }',
+              '',
+            ].join('\n',),],
+          ],),
+        },);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/the_folder',
+          message: 'refactor(cli): the small fixture\'s declared module moves whole',
+        },),);
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_moved',
+            'the_reader.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The path names the declared name, which the split index's move rewrites with the file's own target folder.
+         */
+        expect(reader,).toContain('use crate::the_moved::the_helpers::TheHelper;',);
+        expect(reader,).not.toContain('crate::the_folder::',);
+      },
+    },),
+
+    it({
+      name: 'writes the path its own rewrite answered into an index whose list the move rewrites too',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The one-target folder's index with its list in the wrong order and one `pub use` line that names the folder
+         whole: the move rewrites both, and the list's rewrite must not carry the text the rewrite already answered back
+         to the folder the index left.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture\'s one-target folder.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `second_module.rs`:',
+            '//!   the second module of the fixture.',
+            '//! - `first_module.rs`:',
+            '//!   the first module of the fixture.',
+            '',
+            'pub mod second_module;',
+            'pub mod first_module;',
+            '',
+            'pub use crate::source_folder::second_module::Second;',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s rewritten index moves whole',
+        },),);
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        /**
+         The `pub use` line the index's own rewrite answered, which a text read from disk leaves naming the folder the
+         index never left.
+         */
+        expect(index,).toContain('pub use crate::target_folder::second_module::Second;',);
+        expect(index,).not.toContain('crate::source_folder::second_module::Second',);
+      },
+    },),
+
+    it({
+      name: 'leaves the folder a quoted `include_str!` literal spells alone when a folder-form rewrite runs',
+      fn: async () => {
+        /**
+         One literal that names a file by the folder it stands in, which the move's own include rewrite answered from the
+         file's new folder: a folder-form rewrite of the folder's name must not reach into the quoted value.
+         */
+        expect(rewriteText({
+          text: 'const THE_LIST: &str = include_str!("../source_guard/items_nameable_from_outside_release.txt");\n',
+          folder: 'source_guard',
+          placements: [],
+          paths: [{
+            from: 'source_guard/',
+            to: 'checking_the_source_tree_against_the_rules/',
+          },],
+          bareFolder: true,
+        },),).toBe('const THE_LIST: &str = include_str!("../source_guard/items_nameable_from_outside_release.txt");\n',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a brace group that names several of a moved folder\'s own re-exports under the folder\'s new path',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture(NESTED_REEXPORT_FIXTURE,);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/health',
+          message: 'refactor(cli): the small fixture\'s folder moves whole',
+        },),);
+        /**
+         The moved file that names two names the outer folder's own index re-exports in one brace group: the group writes
+         the folder's path and no module of it, so the per-name rewrites reach no such line.
+         */
+        const report: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_doctor_report',
+            'the_doctor_report_lines.rs',
+          ),
+          'utf8',
+        );
+        expect(report,).toContain('use crate::the_zfs_route::{',);
+        expect(report,).not.toContain('crate::health::',);
+      },
+    },),
+
+    it({
+      name: 'leaves a sibling whose name begins another sibling\'s name unrewritten when the shorter one is renamed',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture(ALPHA_AND_ALPHA_EXTRA_FIXTURE,);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/alpha_folder',
+          message: 'refactor(cli): the small fixture\'s renamed module moves whole',
+        },),);
+        /**
+         The file that names the sibling which keeps its name, whose name begins the renamed sibling's name: the rewrite
+         of the short name reaches no path of the longer one.
+         */
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_alpha',
+            'reader.rs',
+          ),
+          'utf8',
+        );
+        expect(reader,).toContain('super::alpha_extra::Extra;',);
+        expect(reader,).toContain('super::the_alpha::Alpha;',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `#[path]` value that spells a path from the old folder into the sibling\'s path from the new one',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture(SPELLED_PATH_FIXTURE,);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/directory_a',
+          message: 'refactor(cli): the small fixture\'s spelling folder moves whole',
+        },),);
+        /**
+         The declaring file, whose `#[path]` spells the way from the folder it stood in before the move.
+         */
+        const owner: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_owner',
+            'the_record.rs',
+          ),
+          'utf8',
+        );
+        expect(owner,).toContain('#[path = "held_record_tests.rs"]',);
+        expect(owner,).not.toContain('directory_b',);
+      },
+    },),
+
+    it({
+      name: 'renames a module whose name ends the folder\'s own name, and writes the folder\'s path in front of it once',
+      fn: async () => {
+        /**
+         The module of the moved folder whose own name ends the folder's: rewriting the folder's path where it stands at
+         the end of the module's name renames the module instead, and the path takes the folder's segments twice.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'markdown/policy_markdown.rs',
+            module: 'policy_markdown',
+            target: 'running_every_check_in_order/fixing_markdown_in_process/policy_running_every_check_in_order.rs',
+            targetModule: 'policy_running_every_check_in_order',
+            targetFolder: 'fixing_markdown_in_process',
+            modulePath: 'running_every_check_in_order::fixing_markdown_in_process',
+            shelf: 'running_every_check_in_order',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+        ];
+        expect(rewriteText({
+          text: 'use crate::markdown::policy_markdown::{A};\n',
+          folder: 'markdown',
+          placements,
+          paths: [],
+          reexports: [
+            {
+              from: 'crate::markdown::',
+              to: 'crate::running_every_check_in_order::fixing_markdown_in_process::',
+            },
+            {
+              from: 'markdown::',
+              to: 'running_every_check_in_order::fixing_markdown_in_process::',
+            },
+          ],
+          bareFolder: true,
+        },),).toBe('use crate::running_every_check_in_order::fixing_markdown_in_process::policy_running_every_check_in_order::{A};\n',);
+      },
+    },),
+
+    it({
+      name: 'writes the path of a module that lands under a shelf once, and never prefixes the target folder a second time',
+      fn: async () => {
+        /**
+         One module of a folder that moves bodily under a shelf: its target folder is the shelf's child, so every line
+         that names it takes the shelf's segments in front, and a line that names the module itself takes them once.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'the_zfs_kernel_gate/gate_verdict.rs',
+            module: 'gate_verdict',
+            target: 'the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate/gate_verdict.rs',
+            targetModule: 'gate_verdict',
+            targetFolder: 'the_zfs_kernel_gate',
+            modulePath: 'the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate',
+            shelf: 'the_parts_that_run_as_root_and_the_scans_they_make',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+        ];
+        expect(rewriteText({
+          text: 'use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;\n',
+          folder: 'the_zfs_kernel_gate',
+          placements,
+          paths: [],
+          bareFolder: true,
+        },),).toBe('use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;\n',);
+      },
+    },),
+
+    it({
+      name: 'rewrites an `include_str!` path the file writes across lines, keeping the lines around it',
+      fn: async () => {
+        /**
+         One included file a moved file reads, whose path the file writes on a line of its own below the macro's name:
+         the literal names the same file from the folder the file lands in, and the lines the file wrote stand.
+         */
+        /**
+         The text one Rust file holds after a formatter laid its macro call out over three lines, which is how a later
+         move meets the call its earlier move rewrote.
+         */
+        const text: string = 'const TABLE: &str = include_str!(\n    "repository_link_shared_table.json"\n);\n';
+        const includes: ReadonlyMap<string, string> = includeRewritesOf({
+          source: 'rules_about_what_a_command_may_do/repository_link_probe_tests.rs',
+          newSource: 'rules_about_what_a_command_may_do/checking_the_repository_link/repository_link_probe_tests.rs',
+          text,
+          movedPaths: new Map([
+            ['rules_about_what_a_command_may_do/repository_link_shared_table.json', 'the_fixtures_and_controls/repository_link_shared_table.json'],
+          ],),
+        },);
+        expect(rewriteText({
+          text,
+          folder: 'rules_about_what_a_command_may_do',
+          placements: [],
+          paths: [],
+          includes,
+          bareFolder: true,
+        },),).toBe('const TABLE: &str = include_str!(\n    "../../the_fixtures_and_controls/repository_link_shared_table.json"\n);\n',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `#[path]` value that spells a path from the old folder into the sibling\'s path from the new one',
+      fn: async () => {
+        /**
+         Two files of one crate whose `#[path]` spells the way from the old folder: the declaring file and the sibling
+         land in one target folder, so the value becomes the sibling's bare name there.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'transaction/transaction_owner.rs',
+            module: 'transaction_owner',
+            target: 'waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/owner_record_of_a_folder.rs',
+            targetModule: 'owner_record_of_a_folder',
+            targetFolder: 'who_owns_a_transaction_folder',
+            modulePath: 'waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder',
+            shelf: 'waits_logs_names_and_checksums_used_everywhere',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+          {
+            source: 'landing/held_push_holder_and_verdict_tests.rs',
+            module: 'held_push_holder_and_verdict_tests',
+            target: 'waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/held_push_holder_and_verdict_tests.rs',
+            targetModule: 'held_push_holder_and_verdict_tests',
+            targetFolder: 'who_owns_a_transaction_folder',
+            modulePath: 'waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder',
+            shelf: 'waits_logs_names_and_checksums_used_everywhere',
+            crate: 'cli',
+            rule: 'the sidecar rule, which follows transaction_owner',
+          },
+        ];
+        expect(await pathAttributeRewritesOf({
+          source: 'src/transaction/transaction_owner.rs',
+          placements,
+        },),).toContainEqual({
+          from: '#[path = "../landing/held_push_holder_and_verdict_tests.rs"]',
+          to: '#[path = "held_push_holder_and_verdict_tests.rs"]',
+        },);
+        /**
+         The same value written into one file's text, which is how a move writes it.
+         */
+        expect(rewriteText({
+          text: '#[path = "../landing/held_push_holder_and_verdict_tests.rs"]\nmod held_record_tests;\n',
+          folder: 'transaction',
+          placements,
+          paths: [],
+          pathAttributes: await pathAttributeRewritesOf({
+            source: 'src/transaction/transaction_owner.rs',
+            placements,
+          },),
+          bareFolder: true,
+        },),).toBe('#[path = "held_push_holder_and_verdict_tests.rs"]\nmod held_record_tests;\n',);
+      },
+    },),
+
+    it({
+      name: 'leaves the crate root naming no folder a move takes out of it, whatever visibility its declaration had',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The crate root as this crate writes one of its folders' declarations: `pub(crate)`, with a doc and a gate above
+         it, which the move removes with the declaration rather than leaving them above another item.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          [
+            '//! The fixture\'s crate root.',
+            '/// What one folder of the fixture does.',
+            'pub mod grouped_source;',
+            '',
+            '/// The wrapper\'s own two commands.',
+            '/// It is Linux only.',
+            '#[cfg(target_os = "linux")]',
+            'pub(crate) mod source_folder;',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s pub(crate) folder moves out of the root',
+        },),);
+        const root: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'lib.rs',
+          ),
+          'utf8',
+        );
+        expect(root,).not.toContain('mod source_folder;',);
+        /**
+         The gate the old declaration carried rides with the new one: a folder the root gates is gated wherever its files
+         land, or its test-only modules compile into the release build.
+         */
+        expect(root,).toContain('#[cfg(target_os = "linux")]\npub mod target_folder;',);
+        expect(root,).toContain('pub mod grouped_source;',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `super::` path whose sibling stays in the folder under another module name',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A file of the split folder naming the sibling that lands beside it under another name: `super::` reaches the
+         name the declaration takes, not the one the file writes now.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'beta.rs',
+          ),
+          [
+            '//! The beta module, which goes to the second target.',
+            '/// The beta value.',
+            'pub struct Beta;',
+            '/// Names the item the sibling lands beside it with.',
+            'pub fn beta_reads_the_renamed_sibling() { let _ = super::gamma::Gamma; }',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        const beta: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'beta.rs',
+          ),
+          'utf8',
+        );
+        expect(beta,).toContain('super::the_gamma::Gamma',);
+        expect(beta,).not.toContain('super::gamma::Gamma',);
       },
     },),
 
@@ -3324,7 +4503,7 @@ mod tests {
          One rewrite: the sibling that lands in its own folder keeps its bare name and needs none, and the one that lands
          in another folder takes the path from that folder.
          */
-        expect(pathAttributeRewritesOf({
+        expect(await pathAttributeRewritesOf({
           source: 'src/repair/package_repair_cargo.rs',
           placements,
         },),).toEqual([{
@@ -3339,7 +4518,7 @@ mod tests {
           folder: 'repair',
           placements,
           paths: [],
-          pathAttributes: pathAttributeRewritesOf({
+          pathAttributes: await pathAttributeRewritesOf({
             source: 'src/repair/package_repair_cargo.rs',
             placements,
           },),
@@ -3826,7 +5005,7 @@ mod tests {
             return text !== '';
           },).join(' | ')}`;
         },),).toEqual([
-          'target_one: /// The arm the fixture\'s index declares by a path of its own, which the move renames with it. | #[cfg(test)] | #[path = "alpha_arm.rs"] | pub(crate) mod alpha_arm; | pub mod alpha; | pub use alpha::alpha;',
+          'target_one: /// The arm the fixture\'s index declares by a path of its own, which keeps the name its declaration gives. | #[cfg(test)] | #[path = "alpha_arm.rs"] | pub(crate) mod extra_alpha; | pub mod alpha; | pub use alpha::alpha;',
           'target_two: pub mod beta; | pub mod the_gamma; | pub use the_gamma::the_window as the_split_window;',
         ],);
         expect(report.removed,).toEqual(['src/native/split_folder/mod.rs',],);
@@ -4428,7 +5607,9 @@ mod tests {
         expect(refusal,).toBe(
           '\'layout-allow-list/folder-rule.txt\' holds the line '
           + '\'names-group src/native/parent_folder src/native/parent_folder/child_folder\', '
-          + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite',
+          + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite: '
+          + 'no file pair of the tree proves the use the line records, so write the line by hand for the folder its use '
+          + 'lands in, or move the folder the line names as a folder of its own',
         );
       },
     },),
@@ -5992,6 +7173,271 @@ path = "src/native/source_folder/first_module_tests.rs"
     },),
 
     //endregion The states a real move of every folder met
+
+    //region The folder paths the two release documents name
+
+    it({
+      name: 'writes the one target folder a page names by the moved folder\'s own path, with no file after it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          'The fixture lists the folder in `src/native/parent_folder/` for a reader.\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'SPEC.md',
+          ),
+          '  in `src/native/parent_folder/`,\n',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the pages name its target folder',
+        },),);
+        for (const page of ['README.md', 'SPEC.md',]) {
+          /**
+           The page the move rewrote.
+           */
+          const text: string = await readFile(
+            join(
+              fixture.root,
+              page,
+            ),
+            'utf8',
+          );
+          expect(text,).toContain('`src/native/target_folder/`',);
+          expect(text,).not.toContain('src/native/parent_folder',);
+        }
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'writes every target folder a page names by a folder whose files went to two of them, and no old path',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          'The fixture lists the nested folder in `src/native/parent_folder/child_folder/` for a reader.\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'SPEC.md',
+          ),
+          '  in `src/native/parent_folder/child_folder/`,\n',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the pages name both target folders',
+        },),);
+        for (const page of ['README.md', 'SPEC.md',]) {
+          /**
+           The page the move rewrote.
+           */
+          const text: string = await readFile(
+            join(
+              fixture.root,
+              page,
+            ),
+            'utf8',
+          );
+          expect(text,).toContain('`src/native/target_one/, src/native/target_two/`',);
+          expect(text,).not.toContain('src/native/parent_folder',);
+        }
+        for (const target of ['target_one', 'target_two',]) {
+          expect(existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            target,
+          ),),).toBe(true,);
+        }
+      },
+    },),
+
+    it({
+      name: 'keeps a page\'s path that names a folder beneath the moved one, which the move carries nothing out of',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        /**
+         The folder beneath the moved one that the move carries nothing out of: its one file is no source file, so no
+         row places it and it stands where it is.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+            'fixtures',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+            'fixtures',
+            'one_fixture.json',
+          ),
+          '{}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          [
+            'The fixture lists the folder in `src/native/parent_folder/` for a reader,',
+            'and its record in `src/native/parent_folder/fixtures/`.',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the folder it leaves keeps its name',
+        },),);
+        /**
+         The page the move rewrote.
+         */
+        const text: string = await readFile(
+          join(
+            fixture.root,
+            'README.md',
+          ),
+          'utf8',
+        );
+        expect(text,).toContain('`src/native/target_folder/`',);
+        expect(text,).toContain('`src/native/parent_folder/fixtures/`',);
+      },
+    },),
+
+    it({
+      name: 'keeps the path a code file names as a folder of its own, which a page would name by every target folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aParentFolderWhoseNestedFolderGoesToTwoTargets({ fixture },);
+        await writeFile(
+          join(
+            fixture.root,
+            'bin',
+            'fixture_paths.ts',
+          ),
+          [
+            'export const folder: string = \'src/native/parent_folder/child_folder/\';',
+            '',
+          ].join('\n',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/parent_folder',
+          message: 'refactor(cli): the fixture parent folder moves, and the code file keeps its own sentence',
+        },),);
+        /**
+         The code file the move read, which keeps the path it wrote: a list of every target folder is a page's sentence,
+         not a program's.
+         */
+        const text: string = await readFile(
+          join(
+            fixture.root,
+            'bin',
+            'fixture_paths.ts',
+          ),
+          'utf8',
+        );
+        expect(text,).toContain('src/native/parent_folder/child_folder/',);
+        expect(text,).not.toContain('src/native/target_one/,',);
+      },
+    },),
+
+    //endregion The folder paths the two release documents name
+
+    //region A folder the move already wrote, read again
+
+    it({
+      name: 'finds every file of a folder the move already wrote again, at the folder its source folder\'s one target names',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A file the data holds no row for, which its source folder's one target places: the move writes it where that
+         target names, and this case reads the moved folder back.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'third_module.rs',
+          ),
+          '//! The third module of the fixture, which no row and no decided row places.\npub fn third() {}\n',
+        );
+        /**
+         The folder's index, which now declares the file no row places and which the move takes with its folder.
+         */
+        const index: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'source_folder',
+          'mod.rs',
+        );
+        await writeFile(
+          index,
+          (await readFile(
+            index,
+            'utf8',
+          )).replace('pub use first_module::first;', 'pub mod third_module;\n\npub use first_module::first;',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s one-target folder moves, and the file no row places goes with it',
+        },),);
+        /**
+         What the data says about the folder the move wrote, read the way the every-folder dry run reads a folder.
+         */
+        const answer = await readPlacement({
+          crateRoot: fixture.root,
+          sourceFolder: 'native/target_folder',
+          dataPath: fixture.dataPath,
+          decidedPath: fixture.decidedPath,
+          liftsPath: fixture.liftsPath,
+          groupPath: fixture.groupPath,
+        },);
+        expect(answer.refused,).toEqual([],);
+        expect(answer.placements
+          .find(function isTheThird(placement): boolean {
+            return placement.source === 'native/target_folder/third_module.rs';
+          },)?.target,).toBe('native/target_folder/third_module.rs',);
+        expect(answer.placements.every(function stands(placement): boolean {
+          return placement.source === placement.target;
+        },),).toBe(true,);
+      },
+    },),
+
+    //endregion A folder the move already wrote, read again
 
   ],
 },);
