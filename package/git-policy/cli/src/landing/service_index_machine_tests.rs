@@ -39,7 +39,7 @@ const SCOPE: &str = "4026532000";
 /// Gives this thread's reader the machine ID `machine` (none for a host with no valid one),
 /// whatever the host has.
 fn on_machine(machine: Option<&'static str>) {
-    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
         machine.unwrap_or(""),
     );
 }

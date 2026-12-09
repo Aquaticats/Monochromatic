@@ -1413,7 +1413,7 @@ fn says_while_the_wait_lasts(
 #[test]
 #[cfg(target_os = "linux")]
 fn the_line_about_a_step_the_kernel_holds_is_the_one_its_caller_handed_over() {
-    let _reap_window = monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window();
+    let _reap_window = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window();
     let first: &str = "the first line this control wrote, and the kernel has not released it";
     let second: &str = "the second line this control wrote, and the kernel has not released it";
     for (stop_here, other) in [(first, second), (second, first)] {
@@ -1435,10 +1435,10 @@ fn the_line_about_a_step_the_kernel_holds_is_the_one_its_caller_handed_over() {
         let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
         let words: TheWordsAControlWrites =
             TheWordsAControlWrites::of(stop_here, "a stall line this control never counts");
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
         let release = std::thread::spawn(|| {
             std::thread::sleep(A_HOLD_BOUND);
-            monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go();
+            monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go();
         });
         let said: String = says_while_the_wait_lasts(
             notice.lines_for_the_wait(),
@@ -1517,7 +1517,7 @@ impl Write for AReaderThatStops {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step() {
-    let _reap_window = monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window();
+    let _reap_window = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
         grace: Duration::from_millis(50),
@@ -1538,10 +1538,10 @@ fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step()
         "the line this control wrote, and the kernel has not released it",
         "a stall line this control never counts",
     );
-    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go();
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go();
     });
     let said: String = says_while_the_wait_lasts(
         notice.lines_for_the_wait(),
@@ -1584,7 +1584,7 @@ fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step()
 #[test]
 #[cfg(target_os = "linux")]
 fn the_line_is_said_once_however_long_the_wait_lasts() {
-    let _reap_window = monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window();
+    let _reap_window = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
         grace: Duration::from_millis(50),
@@ -1603,10 +1603,10 @@ fn the_line_is_said_once_however_long_the_wait_lasts() {
         "the line this control wrote, and the kernel has not released it",
         "a stall line this control never counts",
     );
-    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go();
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go();
     });
     let said: String = says_while_the_wait_lasts(
         notice.lines_for_the_wait(),
@@ -1644,7 +1644,7 @@ fn the_line_is_said_once_however_long_the_wait_lasts() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_look_that_could_not_be_made_is_made_again() {
-    let _reap_window = monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window();
+    let _reap_window = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
         grace: Duration::from_millis(50),
@@ -1664,10 +1664,10 @@ fn a_look_that_could_not_be_made_is_made_again() {
         "the line this control wrote, and the kernel has not released it",
         "a stall line this control never counts",
     );
-    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go();
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go();
     });
     let said: String = says_while_the_wait_lasts(
         notice.lines_for_the_wait(),
@@ -1709,7 +1709,7 @@ fn a_look_that_could_not_be_made_is_made_again() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
-    let _reap_window = monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window();
+    let _reap_window = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window();
     let entered: Arc<AtomicBool> = Arc::default();
     let released: Arc<AtomicBool> = Arc::default();
     let written: Arc<std::sync::Mutex<Vec<u8>>> = Arc::default();
@@ -1746,14 +1746,14 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
         "the line this control wrote, and the kernel has not released it",
         "a stall line this control never counts",
     );
-    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
     let release = {
         let letting_go: Arc<AtomicBool> = released.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(1200));
             letting_go.store(true, Ordering::SeqCst);
             std::thread::sleep(Duration::from_millis(1000));
-            monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go();
+            monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go();
         })
     };
     let read = {
@@ -1796,7 +1796,7 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_helper_held_below_the_step_is_the_process_the_line_names() {
-    let _reap_window = monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window();
+    let _reap_window = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
         grace: Duration::from_millis(50),
@@ -1837,10 +1837,10 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         "the line this control wrote, and the kernel has not released it",
         "a stall line this control never counts",
     );
-    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go();
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go();
     });
     let said: String = says_while_the_wait_lasts(
         notice.lines_for_the_wait(),

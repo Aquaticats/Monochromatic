@@ -872,7 +872,7 @@ fn the_claim_name_of_a_marker_without_a_holder_does_not_depend_on_the_file() {
 ///  claim's name is a fixed-length digest and not the lock's name with the whole identity appended.
 #[test]
 fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
-    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
         "0123456789abcdef0123456789abcdef",
     );
     let root: PathBuf = fixture("claim-very-long-name");

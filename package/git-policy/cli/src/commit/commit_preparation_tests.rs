@@ -1603,7 +1603,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
     let _reap_window: std::sync::MutexGuard<'_, ()> =
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::take_the_window(
         );
     crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
@@ -1629,11 +1629,11 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     // Why:  A step inside a call a signal cannot end acts on `SIGKILL` only when that call returns,
     //       so this is the other half of what such a hold gives the wait,
     //       and it is held before the step starts so no wait of the command can meet it unheld.
-    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::hold_the_reap();
     let let_go_at: std::time::Duration = A_STALL_BOUND * A_HOLD_OUTLASTS_THE_BOUND_BY;
     let letting_go = std::thread::spawn(move || {
         std::thread::sleep(let_go_at);
-        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window::let_the_reap_go(
         );
     });
     let planting = {

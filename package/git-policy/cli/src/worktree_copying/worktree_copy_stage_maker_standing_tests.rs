@@ -212,7 +212,7 @@ fn a_maker_whose_number_another_process_carries_is_gone_and_the_words_say_that()
 /// and the machine part is what makes that a proof rather than a guess about another machine.
 #[test]
 fn a_record_of_another_boot_of_this_machine_is_gone() {
-    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
         THIS_MACHINE,
     );
     let (root, common, destination) = scene("maker-standing-other-boot");
@@ -243,7 +243,7 @@ fn a_record_of_another_boot_of_this_machine_is_gone() {
 /// because nothing says whether that boot is this machine's.
 #[test]
 fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
-    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
         THIS_MACHINE,
     );
     let (root, claim) = claim_whose_record_names(
@@ -555,7 +555,7 @@ fn claim_whose_record_names(
 /// because no boot of this host says anything about a process there.
 #[test]
 fn a_record_of_another_machine_is_not_judged() {
-    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+    monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
         THIS_MACHINE,
     );
     let identity: String = format!(
