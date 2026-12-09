@@ -3,7 +3,11 @@
 //! a lock another command wrote must never be overwritten without a copy of it being kept,
 //! and a lock no clean touched must not be written again.
 
-use super::*;
+use crate::repair::package_repair_cargo_lock::read_lock;
+use crate::repair::package_repair_cargo_lock::restore_lock;
+use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
+use std::path::Path;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
@@ -23,19 +27,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// which the two controls below set.
 #[cfg(test)]
 use std::os::unix::fs::PermissionsExt;
-/// `OsStrExt` gives a path's own bytes,
-/// which the control's own encoder writes as the name of a lock's path.
-/// Why:
-///  The name must keep every byte the filesystem accepts,
-///  and a path is not text,
-///  so the control encodes the bytes rather than a display's lossy reading of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No 1:1 equivalent: `string` there always holds text.
-/// ```
-#[cfg(test)]
-use std::os::unix::ffi::OsStrExt as _;
 use std::path::PathBuf;
 
 /// The bytes the checkout left,
@@ -128,51 +119,25 @@ fn paths_written_here() -> Vec<PathBuf> {
 }
 
 /// What:
-///  A path's own bytes as lowercase hexadecimal digits,
-///  two digits per byte,
-///  which is the name this control builds of a lock's path —
-///  the value the release's caller builds with the program's own encoder,
-///  whose answer is the same text.
-///  `&Path` lends the path and `String` owns the answer,
-///  whose sibling `&str` would be borrowed from a value this control would have to keep alive;
-///  the name is text because only the encoded bytes spell a path that is not text.
-/// Why:
-///  The repair takes the encoded name of a lock from its caller,
-///  so a control has to build one before it can read where the copies went.
-///  It is a copy of the program's own spelling rather than a call to it,
-///  because a library test file names no file of the program;
-///  the executable's own control walks the copies under the Git directory and pins the real spelling end to end.
-///  The repair's other library controls hand it in too,
-///  so the same stand-in serves them from here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theControlsEncoder = (path: string) => Buffer.from(path).toString('hex');
-/// ```
-pub(crate) fn the_controls_encoder(path: &Path) -> String {
-    let mut written: String = String::with_capacity(path.as_os_str().as_bytes().len() * 2);
-    for byte in path.as_os_str().as_bytes() {
-        written.push_str(format!("{byte:02x}").as_str());
-    }
-    return written;
-}
-
-/// What:
 ///  The directory one lock's copies stand in,
-///  built from the Git directory and this control's encoding of the lock's path.
+///  built from the Git directory and the program's own encoding of the lock's path.
 /// Why:
 ///  The release's caller builds this directory and hands it to the restore,
-///  so a control that reads what the restore kept has to build the same one.
+///  so a control that reads what the restore kept has to build the same one,
+///  with the encoder the program itself hands the repair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const copiesForLock = (gitDir, lock) => copiesDirectory(gitDir, theControlsEncoder(lock));
+/// const copiesForLock = (gitDir, lock) => copiesDirectory(gitDir, hexOfPath(lock));
 /// ```
 fn copies_for_lock(
     git_dir: &Path,
     lock: &Path,
 ) -> PathBuf {
-    return copies_directory(git_dir, the_controls_encoder(lock).as_str());
+    return copies_directory(
+        git_dir,
+        crate::foundation::path_bytes_in_records::hex_of_path(lock).as_str(),
+    );
 }
 
 /// What:
@@ -1018,7 +983,7 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
 /// ```
 #[test]
 fn no_library_file_names_the_hexadecimal_path_helper() {
-    let source: &str = include_str!("package_repair_cargo_lock_names.rs");
+    let source: &str = include_str!("../repair/package_repair_cargo_lock_names.rs");
     let mut naming: Vec<String> = Vec::new();
     for (index, line) in source.lines().enumerate() {
         if line.contains("path_bytes_in_records") {

@@ -18,13 +18,13 @@
 //! // note('a', tree); expect(isHeld(tree)).toBe(true); release('a'); expect(isHeld(tree)).toBe(false);
 //! ```
 
+use super::is_held;
 /// The record under control,
 /// and the collection's question about a tree.
 use super::{
     note,
     release,
 };
-use crate::landing::service_scratch_abandonment::is_held;
 use std::path::{
     Path,
     PathBuf,
@@ -98,7 +98,8 @@ fn a_second_send_of_one_request_holds_only_the_tree_it_names() {
 ///  inside that window.
 ///  A release that forgot the identity alone took the hold off the tree that attempt is still to read,
 ///  and a client killed while that attempt waited left the private index and the conclusion copies
-///  to a collection of their age (`service_scratch_abandonment.rs`).
+///  to a collection of their age
+///  (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

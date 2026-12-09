@@ -21,7 +21,7 @@
 //! const theRepairServedByThisProgram = () => new TheRepairServedByThisProgram();
 //! ```
 
-use crate::repair::package_repair::tests::{
+use crate::transaction::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::{
     Scene,
     a_repository_at,
     fake_pnpm,

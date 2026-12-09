@@ -325,3 +325,9 @@ pub(crate) fn fill_one_in_a_control(
 #[cfg(test)]
 #[path = "package_repair_prewarm_job_tests.rs"]
 mod tests;
+
+/// The control of a workspace whose copied build state is staged before the add answers,
+/// which compares the folder it found with this file's own name for it.
+#[cfg(test)]
+#[path = "a_staged_workspace_waits_at_its_prewarm_name_tests.rs"]
+mod a_staged_workspace_waits_at_its_prewarm_name_tests;

@@ -262,7 +262,7 @@ const NOT_TEXT: &str = "it is not text";
 /// ```ts
 /// function readAtMost(path: string, limit: number, follow: boolean): Buffer;
 /// ```
-pub(super) fn read_at_most(
+pub(crate) fn read_at_most(
     path: &Path,
     limit: u64,
     follow: bool,
@@ -328,7 +328,7 @@ pub(super) fn read_at_most(
 /// ```ts
 /// function readTextAtMost(path: string, limit: number): string;
 /// ```
-pub(super) fn read_text_at_most(
+pub(crate) fn read_text_at_most(
     path: &Path,
     limit: u64,
 ) -> std::io::Result<String> {

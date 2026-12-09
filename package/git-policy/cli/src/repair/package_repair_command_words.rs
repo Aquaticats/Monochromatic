@@ -109,7 +109,7 @@ impl std::io::Write for ThePersonsStandardError {
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
-pub(super) const OUTPUT_TAIL_BYTES: usize = 600;
+pub(crate) const OUTPUT_TAIL_BYTES: usize = 600;
 
 /// What:
 ///  The last bytes of what a program printed,
@@ -130,7 +130,7 @@ pub(super) const OUTPUT_TAIL_BYTES: usize = 600;
 /// ```ts
 /// function tailOf(bytes: Uint8Array): string;
 /// ```
-pub(super) fn tail_of(bytes: &[u8]) -> String {
+pub(crate) fn tail_of(bytes: &[u8]) -> String {
     let cut: usize = bytes.len().saturating_sub(OUTPUT_TAIL_BYTES);
     let text: String = String::from_utf8_lossy(&bytes[cut..]).into_owned();
     // Lines that only say a tool waited for another process say nothing about why it failed.
@@ -198,7 +198,7 @@ fn sentence_after_the_cut(text: &str) -> &str {
 /// ```ts
 /// const failureText = (bytes) => bytes.length <= OUTPUT_TAIL_BYTES ? tailOf(bytes) : `${tailOf(bytes)} The tool printed ${bytes.length} bytes and only its end is kept here.`;
 /// ```
-pub(super) fn failure_text(bytes: &[u8]) -> String {
+pub(crate) fn failure_text(bytes: &[u8]) -> String {
     let kept: String = tail_of(bytes);
     if bytes.len() <= OUTPUT_TAIL_BYTES {
         return kept;

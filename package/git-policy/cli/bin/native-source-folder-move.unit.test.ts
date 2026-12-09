@@ -3151,6 +3151,72 @@ await describe({
     },),
 
     it({
+      name: 'splits the index of a folder whose one entry names one target when a row sends one of its files elsewhere',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The fixture's own data with one row changed: the module of the one-target folder that a row of its own sends to
+         a second target folder. The folder's `folder_placement` row still names its one target, so the folder's index
+         cannot stand whole in either folder.
+         */
+        const data: typeof FIXTURE_DATA = structuredClone(FIXTURE_DATA,);
+        data.after_the_reformat.placements.second_module = ['cli', 'target_two', 'second_module',];
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify(data, null, 2,)}\n`,
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s one-target folder loses a file to a second target',
+        },),);
+        /**
+         The one old index, which became two indexes, one for each folder a file of it lands in.
+         */
+        expect(report.splitIndexes.map(function one(split): string {
+          return `${split.source} -> ${split.target}`;
+        },),).toEqual([
+          'src/native/source_folder/mod.rs -> src/native/target_folder/mod.rs',
+          'src/native/source_folder/mod.rs -> src/native/target_two/mod.rs',
+        ],);
+        /**
+         The index of the folder its own entry names, which declares only the module that lands beside it.
+         */
+        const first: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(first,).toContain('pub mod first_module;',);
+        expect(first,).not.toContain('pub mod second_module;',);
+        /**
+         The index of the second target folder, which owes a `mod` line for the file its row sends there.
+         */
+        const second: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(second,).toContain('pub mod second_module;',);
+        expect(second,).not.toContain('pub mod first_module;',);
+        /**
+         The old index, which the same commit removes.
+         */
+        expect(report.removed,).toEqual(['src/native/source_folder/mod.rs',],);
+      },
+    },),
+
+    it({
       name: 'formats no file a split removes, so a folder whose own index its move rewrites still moves',
       fn: async () => {
         const fixture = await makeFixture();

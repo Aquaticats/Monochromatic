@@ -469,13 +469,13 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T14:29:21-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T15:18:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`7288db7126`)
+### `split:left` at checkpoint (`5497b055f0`)
 
 `thirteen rounds: 7 read done, 6 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
@@ -483,16 +483,19 @@ Changes since `c45ea5d3d7`:
 - Round 2:
   14 files to 13 files over the code-line budget.
 - Round 5:
-  41 program paths,
+  41 program paths to **1** (`repair/package_repair_cargo.rs: self::hand_over::hand_the_filling_over`),
   0 cannot be placed (down from 4).
 - Round 7:
   248 target folders in `the-group-of-each-target-folder.json` (up from 130);
-  target-folder pairs fell from 38 to 12.
+  target-folder pairs fell from 38 to **11**,
+  and file loops fell from 1 (4 files) to **0**.
 - Round 11:
   3 of 5 libraries not lifted to 2 of 5
   (`parallel-work-within-a-budget`:
   places 31,
-  standing 0).
+  standing 0;
+  `fix-packages-after-copying-a-folder`:
+  57 to 49 standing).
 - Round 13:
   2 of 5 libraries standing to 3 of 5 standing.
 
@@ -555,38 +558,67 @@ Changes since `c45ea5d3d7`:
   `refactor/git-policy-cli-the-two-remaining-controls-of-the-test-half-stop-naming-a-test-helper-of-the-program`
   (run 1,
   additive `src/source_guard/mod.rs` conflict resolved under `ONE KIND OF CONFLICT YOU RESOLVE YOURSELF`).
+- `c1939b2073`:
+  `docs(AGENTS.md)` tightening rule `NWC` to wait on events instead of blind wakeup timers (regenerated `CLAUDE.md` via `file-enforcer write`).
+- `437afa004b`:
+  `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`
+  (run 7,
+  log `80022`;
+  Round 5 dropped from 41 program paths to 1).
+- `99863e5f4a`:
+  `fix/git-policy-cli-the-placement-splits-an-index-placed-whole-when-one-of-its-files-lands-in-another-target-folder`
+  (run 3,
+  log `80023`;
+  both placement readers now share `indexTargetFoldersOf`).
+- `5497b055f0`:
+  `refactor/git-policy-cli-the-scratch-sweep-items-join-the-sweep-and-the-four-file-loop-and-one-pair-end`
+  (run 3,
+  log `80024`;
+  pairs 12 to 11,
+  file loops 1 to 0,
+  largest folder loop 83 to 73).
 
 ### Rounds sent back and currently running or queued
 
 - `fix/git-policy-cli-a-files-rewrites-agree-with-each-other-or-the-move-refuses-the-file`
   (run 2,
-  order 48,
-  note `note-rewrites-agree-run-2.md`):
+  order 48):
   completed and merged as `c81556027c`.
 - `fix/git-policy-cli-the-placement-splits-an-index-placed-whole-when-one-of-its-files-lands-in-another-target-folder`
-  (run 2 order 49 completed with one `safe_file_saving/mod.rs` disagreement;
-  run 3 queued order 43,
-  note `note-split-index-run-3.md`,
-  running):
-  teaches the data-only reader the mover's emptied-index removal rule.
+  (run 3,
+  order 43):
+  completed and merged as `99863e5f4a`.
+- `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`
+  (run 7,
+  order 46):
+  completed and merged as `437afa004b`.
+- `refactor/git-policy-cli-the-scratch-sweep-items-join-the-sweep-and-the-four-file-loop-and-one-pair-end`
+  (run 3,
+  order 44):
+  completed and merged as `5497b055f0`.
 - `refactor/git-policy-cli-split-lift-starting-and-watching-programs`
-  (run 3 queued order 47,
-  note `note-starting-and-watching-run-3.md`):
+  (run 3,
+  order 47,
+  note `note-starting-and-watching-run-3.md`,
+  **running**):
   merges `origin/main` (both bases now landed),
   fixes remaining 5 library and 2 `source_guard` reds,
   runs all six targets plus standalone package checks.
-- `refactor/git-policy-cli-the-repair-test-files-name-no-program-file`
-  (run 7 queued order 46,
-  note `note-repair-tests-run-7.md`):
-  merges `origin/main` after `parallel-work-within-a-budget` and `no-look` and re-runs required targets.
 - `refactor/git-policy-cli-the-lock-copy-names-come-from-the-caller-so-the-repair-names-no-hexadecimal-path-helper`
-  (run 2 queued order 45,
-  note `note-lock-copy-run-2.md`):
+  (run 2,
+  order 45,
+  note `note-lock-copy-run-2.md`,
+  **running**):
   merges `origin/main` and adds the omitted whole library and whole executable target runs.
-- `refactor/git-policy-cli-the-scratch-sweep-items-join-the-sweep-and-the-four-file-loop-and-one-pair-end`
-  (run 3 queued order 44,
-  note `note-scratch-sweep-run-3.md`):
-  merges `origin/main` (base `two-wait` landed as `40afffb8cc`) and settles the `cli-git-source-layout-groups.json` conflict.
+- `refactor/git-policy-cli-the-cargo-hand-over-runs-through-the-programs-own-part-so-round-five-reads-done`
+  (new Round 5 brief,
+  order 812,
+  prefix `li`,
+  `kept-survey-tables-2026-12-02/the-cargo-hand-over-runs-through-the-programs-own-part-2026-12-09.json`,
+  **queued/starting**):
+  routes `repair/package_repair_cargo.rs`'s `self::hand_over::hand_the_filling_over` through
+  `TheProgramsOwnPartOfARepair` so Round 5 reads `done` (8 of 13 done) and target-folder pair #12 ends (11 to 10);
+  added to `waits_for` of `split-lift-fix-packages-after-copying-a-folder`.
 
 ### Decisions taken and departures from this page
 

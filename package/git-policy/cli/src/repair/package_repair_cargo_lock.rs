@@ -260,9 +260,3 @@ fn put_the_checkout_back(
         (Restored::TheCheckoutIsBack, None) => None,
     };
 }
-
-/// Controls stay out of the release executable,
-/// and the repair's other library controls hand in the encoded name of a path from here.
-#[cfg(test)]
-#[path = "package_repair_cargo_lock_tests.rs"]
-pub(crate) mod tests;

@@ -1,15 +1,21 @@
-//! The switches read from a command line,
-//! and the orchestration with fixture tools:
-//! nothing starts for `--no-checkout`,
+//! The repair of a new worktree, with fixture tools:
+//! the switches it reads from a command line,
+//! nothing started for `--no-checkout`,
 //!  the tools run side by side,
-//! a failure is reported and never raised,
-//! and `--quiet` silences only success.
+//! a failure reported and never raised,
+//! `--quiet` silencing only success,
+//! and the queue and the record a repair writes.
+//!
+//! They stand beside the Git facts a repair is given,
+//! because every scene hands the repair a directory of the program's own read,
+//! a manifest listing and a common directory Git answers,
+//! and a file the placement data places in `fix-packages-after-copying-a-folder` may name none of those
+//! (`doc/planning/cli-git-source-layout-target-tree.md`,
+//! section "Tests that name a higher crate").
 
-use super::*;
 use crate::landing::work_item_record::work_directory;
-/// Import the encoded name of a path a control hands the repair,
-/// which stands in for the program's own encoder here.
-use crate::repair::package_repair_cargo_lock::tests::the_controls_encoder;
+use crate::repair::package_repair::repair_copied_folder;
+use crate::repair::package_repair_report::Finding;
 /// What:
 ///  `finished_within_at` runs work of a control on a thread of its own under a deadline it states,
 ///  and `FIXTURE_GIT_BOUND` is the span the test-folders library gives one command a control builds.
@@ -36,13 +42,13 @@ use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_request::RepairRequest;
 use crate::repair::package_repair_request::RepairSwitch;
 use crate::repair::package_repair_request::workers_for;
-use crate::testing::test_support::fixture;
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
+use crate::testing::test_support::git_context;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use crate::testing::test_support::git_context;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -77,7 +83,7 @@ const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `package_repair_command_tests.rs` builds.
+///  `testing/the_tool_a_repair_runs_tests.rs` builds.
 const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// The arguments of a command line as the wrapper receives them.
@@ -322,7 +328,18 @@ fn the_common_directory_ask(
 /// ```ts
 /// function theRepairOf(scene: Scene, switch: RepairSwitch, sink: SharedSink): WhatTheRepairDid;
 /// ```
-fn the_repair_of(
+/// What:
+///  The program's own part of a repair,
+///  which the library takes from its caller and never builds.
+/// Why:
+///  A control whose subject is the program's part must exercise the program's own value.
+fn the_program() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
+    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+}
+
+pub(crate) fn the_repair_of(
     scene: &Scene,
     switch: RepairSwitch,
     sink: &mut SharedSink,
@@ -370,7 +387,7 @@ pub(crate) fn the_repair_of_with(
         switch,
         environment: &scene.environment,
         exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
-        encoded_name_of_a_path: the_controls_encoder,
+        encoded_name_of_a_path: crate::foundation::path_bytes_in_records::hex_of_path,
     };
     return repair_copied_folder(&request, sink, the_program);
 }
@@ -753,274 +770,4 @@ fn a_refused_system_is_reported_in_plain_words_and_changes_nothing() {
             remove(&scene.root);
         },
     );
-}
-
-/// What:
-///  A list of step names,
-///  each once,
-///  in order.
-/// Why:
-///   The record sums a name over every step that took it,
-/// so the repair's list may hold one name twice where the record holds it once,
-/// and the control compares the names either side,
-/// not how often each was noted.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unique = (names: string[]): string[] => [...new Set(names)].sort();
-/// ```
-fn unique(names: &[String]) -> Vec<String> {
-    let mut sorted: Vec<String> = names.to_vec();
-    sorted.sort();
-    sorted.dedup();
-    return sorted;
-}
-
-/// What:
-///  The add's timing record carries every step name the repair measured,
-///  read from the file the program's own loop writes it to.
-/// Why:
-///   The repair measures its steps and answers them in its report,
-/// and the program is the only writer of the record
-/// (`doc/planning/cli-git-source-layout-target-tree.md`,
-/// "The repair reports its step times"),
-/// so a record read is what proves the names reach the file an add writes.
-/// The names come from what the repair reports and never from a list typed here,
-/// so a name the repair stops measuring and a name the loop stops noting both fail.
-/// The body runs in a child of its own,
-/// because the recorder it drives is one fact of the whole process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const measured = unique(did.steps.map(([name]) => name));
-/// noteTheStepsTheRepairMeasured(did); finishTiming(0);
-/// expect(unique(workNamesOf(lastRecordLine(common)))).toEqual(measured);
-/// ```
-#[test]
-fn the_add_s_record_carries_every_step_the_repair_measured() {
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
-        module_path!(),
-        "the_add_s_record_carries_every_step_the_repair_measured",
-        || {
-            let scene: Scene = scene("repair-steps-in-the-record");
-            a_repository_at(&scene);
-            fake_pnpm(&scene, 0);
-            // The repository's common Git directory, which is the place an add writes its record to.
-            let common: PathBuf = scene.destination.join(".git");
-            // Quiet, so no notice of the wait is printed into the sink below.
-            crate::worktree::add_timing_steps::begin(common.clone(), true);
-            let mut sink: SharedSink = SharedSink::default();
-            let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
-            // What: the names the repair measured, copied out before the value travels to the program's loop.
-            // Why:  the loop consumes the report, and this control compares what it was handed with what the record kept.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const measured: string[] = did.steps.map(([name]) => name);
-            // ```
-            let measured: Vec<String> = did
-                .steps
-                .iter()
-                .map(|(name, _spent)| {
-                    return name.clone();
-                })
-                .collect();
-            crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-                did,
-            );
-            crate::worktree::add_timing::finish(0);
-            assert!(
-                !measured.is_empty(),
-                "the repair measured no step at all, so this control would hold nothing: {}",
-                sink.text()
-            );
-            let text: String =
-                std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
-                    .expect("the add's timing record");
-            let line: &str = text.lines().last().expect("a line the recording wrote");
-            // What: `serde_json::Value` is the record's line as a tree of JSON values.
-            // Why:  the line is JSON, and the names are the keys of its `work` object.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const record = JSON.parse(line);
-            // ```
-            let record: serde_json::Value = serde_json::from_str(line).expect("one JSON object");
-            let noted: Vec<String> = record["work"]
-                .as_object()
-                .expect("the record's work")
-                .keys()
-                .cloned()
-                .collect();
-            assert_eq!(
-                unique(noted.as_slice()),
-                unique(measured.as_slice()),
-                "the record must carry every step the repair measured, and only those"
-            );
-            remove(&scene.root);
-        },
-    );
-}
-
-/// What:
-///  The program's own part of a repair, as a stand-in for the controls of this file:
-///  it hands nothing of the relink, so the add runs the tools here,
-///  and it says every notice was written.
-/// Why:
-///  The library takes the program's part as a value its caller hands it,
-///  and a file of the library may name no file of the program,
-///  so the library's own test files hand this stand-in
-///  and the control whose subject is the program's part stands beside that file
-///  (`package_repair_relink_hand_over_tests.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theProgram = () => new AStandInForTheProgramsPart();
-/// ```
-pub(crate) fn the_program() -> std::sync::Arc<
-    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
-    return std::sync::Arc::new(AServiceThatTakesNothing::default());
-}
-
-/// What:
-///  A program's own part of a repair whose hand-over no service takes:
-///  it notes that it was asked,
-///  answers that no service took the record,
-///  and hands back a record that notes when it is taken back.
-/// Why:
-///   The add must relink a worktree itself when no service takes its record,
-///   and the record it wrote must be taken back then,
-///   so a control that answers this way shows both in one run
-///   without a service and without the queue of a real hand-over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class AServiceThatTakesNothing { asked = false; takenBack = { value: false }; async carryTheRelinkRecord() { this.asked = true; return { kind: 'not-held', reason: '...', queued: { takeBack: () => { this.takenBack.value = true; } } }; } }
-/// ```
-#[derive(Default)]
-struct AServiceThatTakesNothing {
-    /// Whether the repair asked this value to hand the record over.
-    asked: std::sync::atomic::AtomicBool,
-    /// Whether the record this value left queued was taken back,
-    /// shared with that record so the control reads the note it makes.
-    taken_back: std::sync::Arc<std::sync::atomic::AtomicBool>,
-}
-
-impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair
-    for AServiceThatTakesNothing
-{
-    /// Answer that no service took the record,
-    /// and leave one queued that notes the taking back.
-    fn carry_the_relink_record<'a>(
-        &'a self,
-        _request: &'a RepairRequest<'_>,
-        _tools: &'a [&'a str],
-        _steps: &'a crate::repair::package_repair_step_times::StepTimesMeasured,
-    ) -> std::pin::Pin<
-        Box<
-            dyn std::future::Future<
-                    Output = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered,
-                > + Send
-                + 'a,
-        >,
-    >{
-        self.asked.store(true, std::sync::atomic::Ordering::SeqCst);
-        // The record notes the taking back in the cell this control reads after the repair, so the record it leaves
-        //  queued is the control's own and no queue file is written.
-        let answer = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
-            reason: String::from("this control's service takes no record"),
-            queued: Some(Box::new(AQueuedRecordThatNotesItsTakingBack {
-                noted: std::sync::Arc::clone(&self.taken_back),
-            })),
-        };
-        return Box::pin(async move {
-            return answer;
-        });
-    }
-
-    /// Say that the words were written,
-    /// which no control of this file asks for.
-    fn record_a_notice(
-        &self,
-        _worktree: &std::path::Path,
-        _id: &str,
-        _text: &str,
-    ) -> Result<bool, String> {
-        return Ok(true);
-    }
-}
-
-/// What:
-///  The record a control's refusing service left queued,
-///  which notes that the add took it back after its own run.
-/// Why:
-///   The add's own relink takes the record back only once it has finished,
-///   so the note is what a control reads to tell that the order held.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class AQueuedRecordThatNotesItsTakingBack { takeBack() { this.noted.value = true; } }
-/// ```
-struct AQueuedRecordThatNotesItsTakingBack {
-    /// The flag the control reads,
-    /// which the record sets when it is taken back.
-    noted: std::sync::Arc<std::sync::atomic::AtomicBool>,
-}
-
-impl crate::repair::package_repair_the_programs_own_part::TakingBackTheRecord
-    for AQueuedRecordThatNotesItsTakingBack
-{
-    /// Take the record back,
-    /// which the control reads as the add having done the work itself.
-    fn take_back(&self) {
-        self.noted.store(true, std::sync::atomic::Ordering::SeqCst);
-    }
-}
-
-/// A repair whose service takes no record relinks the worktree here and takes the record back.
-/// Why:
-///   A worktree whose copy was never relinked would hold the source's links for the person's next command,
-///   and a record left queued names only a path a service would relink again later,
-///   so the add runs both tools itself and leaves no record behind.
-#[test]
-fn the_repair_relinks_a_worktree_itself_when_no_service_took_the_record() {
-    let scene: Scene = scene("repair-service-takes-nothing");
-    a_repository_at(&scene);
-    with_a_recording_stale_launcher(&scene);
-    fake_pnpm(&scene, 0);
-    let served: std::sync::Arc<AServiceThatTakesNothing> =
-        std::sync::Arc::new(AServiceThatTakesNothing::default());
-    let as_the_library_takes_it: std::sync::Arc<
-        dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-    > = served.clone();
-    let mut sink: SharedSink = SharedSink::default();
-    let did: WhatTheRepairDid = the_repair_of_with(
-        &scene,
-        RepairSwitch::default(),
-        &mut sink,
-        &as_the_library_takes_it,
-    );
-    assert!(
-        served.asked.load(std::sync::atomic::Ordering::SeqCst),
-        "the repair never asked its caller's value to hand the record over: {:?}",
-        did.findings
-    );
-    assert!(
-        served.taken_back.load(std::sync::atomic::Ordering::SeqCst),
-        "the record the add did the work for was never taken back: {:?}",
-        did.findings
-    );
-    let started: String =
-        std::fs::read_to_string(scene.record.as_path()).expect("the tools the add started");
-    assert!(
-        started.contains("pnpm") && started.contains("mpm-shadow"),
-        "the add did not relink the worktree itself: {started}"
-    );
-    let printed: String = sink.text();
-    assert!(
-        !printed.contains("because the commit service runs it after this command returns"),
-        "a line names the service's work, which no service took: {printed}"
-    );
-    remove(&scene.root);
 }

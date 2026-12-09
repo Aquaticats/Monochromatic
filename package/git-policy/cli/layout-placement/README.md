@@ -27,6 +27,23 @@ Its `placement_rules` place a file that has no row of its own:
 
 A file neither the rows nor these rules place has a row in `decided/`.
 
+An index file,
+`mod.rs`,
+goes where the files its folder holds go.
+The files a folder holds are the ones beside the index and the ones below a folder one of its `mod` lines declares.
+A folder whose files all land in one target folder keeps its index there whole.
+A folder whose files land in several target folders owes one index to each of them,
+holding the `mod` lines,
+the `use` items and the list entries of the files that land beside it and of no other
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+section "Round 7:
+what the index of a target folder opens with,
+and what becomes of an old index's top doc").
+A folder the data gives several targets and whose files' rows name none of them
+has no one target folder its index could become,
+and the move refuses it,
+naming the several.
+
 ## Which tree a path key names
 
 A planning row is keyed by the module a file came from,

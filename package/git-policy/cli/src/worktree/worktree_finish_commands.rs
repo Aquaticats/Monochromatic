@@ -108,3 +108,9 @@ pub fn finish_or_remove_sentence(destination: &Path) -> String {
 #[cfg(test)]
 #[path = "worktree_finish_commands_tests.rs"]
 mod tests;
+
+/// The control that proves the removal sentence's quotation with a real Git,
+/// which runs the command this file prints and reads back the worktree it removed.
+#[cfg(test)]
+#[path = "a_real_git_removes_the_worktree_the_mark_names_tests.rs"]
+mod a_real_git_removes_the_worktree_the_mark_names_tests;

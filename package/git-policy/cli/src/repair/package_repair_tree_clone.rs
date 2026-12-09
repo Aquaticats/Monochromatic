@@ -229,8 +229,3 @@ pub fn clone_tree(
         )),
     };
 }
-
-/// Tree clone controls stay out of the release executable.
-#[cfg(test)]
-#[path = "package_repair_tree_clone_tests.rs"]
-mod tests;

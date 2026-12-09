@@ -27,6 +27,7 @@ use git_policy_cli::foundation::a_private_scratch_folder_and_the_stale_entries_a
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
+use git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     position_notice,
     silent_notice,
@@ -1119,6 +1120,7 @@ fn a_waiting_command_keeps_its_scratch_directory_from_being_swept() {
         std::time::SystemTime::now(),
         SCRATCH_STALE_AFTER,
         git_policy_cli::foundation::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
+        SERVICE_SCRATCH_PREFIX,
     );
     let commit: String = "f".repeat(40);
     if let Err(error) = (&stream).write_all(&line(&ServiceMessage::Landed {

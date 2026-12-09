@@ -2,9 +2,21 @@
 //!  What any scratch folder of this wrapper must be and what it sheds:
 //!  the check that a folder is this account's private directory,
 //!  how old an entry must be before a preparation removes it,
-//!  and the sweep that removes the stale entries of one folder,
+//!  the sweep that removes the stale entries of one folder,
 //!  oldest first,
-//!  each within a ceiling.
+//!  each within a ceiling,
+//!  and which commit scratch trees a later command removes,
+//!  as against which it leaves alone because the command that made them may still be reading them.
+//!  A commit tree is the one entry of a scratch place the age rule is not left to the caller:
+//!  a commit can hold its tree for as long as a person leaves an editor open in the scratch repository,
+//!  so a command renews its tree while it lives
+//!  (`service_scratch_renewal.rs`),
+//!  and a tree goes only once it has not been written for `SCRATCH_TREE_ABANDONED_AFTER`
+//!  and no request the service holds still names it
+//!  (`service_scratch_trees_of_queued_requests.rs`).
+//!  What an entry of a commit tree is named the program states and this file receives:
+//!  the prefix of that name is a field of the names a caller hands in,
+//!  and what an identity may hold is here.
 //! Why:
 //!  `scratch_location.rs` says where the two scratch folders are and prepares them;
 //!  what a folder must be before anything of this account is written in it,
@@ -13,6 +25,9 @@
 //! so they are here and both callers read one rule.
 //!  The sweep runs on every preparation,
 //!  so what a killed process left does not accumulate without bound.
+//!  Reading the process that made a tree instead asked `/proc` a question that cannot answer this:
+//!  a killed client's tree was collected at once,
+//! from under the landing that still needed it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,6 +57,9 @@ use crate::foundation::scratch_entry_removal::{
 /// which the check below notes in a test build.
 #[cfg(test)]
 use crate::foundation::scratch_location::test_proofs;
+/// Whether a request the service holds still names a tree,
+/// which a tree is spared by.
+use crate::service::service_scratch_trees_of_queued_requests::is_held;
 /// The folder's path and the path of one entry in it,
 /// and the clock their ages are measured on.
 use std::path::{
@@ -83,6 +101,123 @@ pub(crate) const TAG: &str = "scratch";
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Sizes and ages of the service's own housekeeping").
 pub const SCRATCH_STALE_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// What:
+///  Whether a byte may appear in a request identity or a scratch directory identity:
+/// an ASCII letter or digit,
+/// or a hyphen.
+/// Why:
+///  Both are used in file names,
+///  so no identity can name a path,
+///  and a name that holds something else is never taken for a scratch directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isIdentityByte = (byte: number) => /[A-Za-z0-9-]/.test(String.fromCharCode(byte));
+/// ```
+pub fn is_identity_byte(byte: &u8) -> bool {
+    return byte.is_ascii_alphanumeric() || *byte == b'-';
+}
+
+/// How old a commit scratch tree must be before any command may remove it.
+///  Measured:
+/// the longest whole commit in the commit timing log of 2026-11-03 was 750.6 s,
+///  and `ANSWER_CEILING` ends every wait of a commit at 20 minutes
+///  (`wait_ceilings.rs`);
+///  a live command renews its tree every `SCRATCH_REFRESH_EVERY`,
+///  so only a tree whose command is gone reaches this age,
+///  the longest a landing reads one (a whole commit at `ANSWER_CEILING`) is far below it,
+///  and a tree this service still holds for a queued request is kept against every collection of it
+///  (`service_scratch_trees_of_queued_requests.rs`).
+///  Two hours is six times that ceiling.
+pub const SCRATCH_TREE_ABANDONED_AFTER: Duration = Duration::from_secs(2 * 60 * 60);
+
+/// The most entries one sweep removes,
+/// so collecting what earlier commands left never becomes the work this command is doing.
+///  Measured:
+/// a commit's scratch tree of 2026-11-09 held 9,081,951 bytes in three files on this host,
+///  so eight of them are about 73 MiB,
+///  and the next command removes the next eight.
+pub const SCRATCH_TREES_REMOVED_PER_COMMAND: usize = 8;
+
+/// How long before `now` the entry was last modified,
+/// or nothing when the time cannot be told or lies in the future.
+fn age_before(
+    metadata: &std::fs::Metadata,
+    now: SystemTime,
+) -> Option<Duration> {
+    let modified: SystemTime = metadata.modified().ok()?;
+    return now.duration_since(modified).ok();
+}
+
+/// Whether `path` is named as one of this program's commit scratch trees:
+/// the prefix its caller states,
+/// and an identity of letters,
+/// digits and dashes.
+fn names_a_trees_file(
+    path: &Path,
+    commit_tree_prefix: &str,
+) -> bool {
+    let Some(name) = path.file_name().and_then(std::ffi::OsStr::to_str) else {
+        return false;
+    };
+    let Some(identity) = name.strip_prefix(commit_tree_prefix) else {
+        return false;
+    };
+    return !identity.is_empty() && identity.as_bytes().iter().all(is_identity_byte);
+}
+
+/// What:
+///  Whether the entry at `path`,
+/// listed with `metadata`,
+/// may be removed now.
+/// Why:
+///   Two rules that disagree undo each other,
+///  so the sweep of a scratch place and every other collection ask this one question.
+///  A commit tree goes once it has not been written for `SCRATCH_TREE_ABANDONED_AFTER`
+///  and no request this service holds still names it:
+///  its command renews it while it lives,
+///  the landing that reads it does so inside that age,
+///  and a request whose answer was lost before it landed keeps its tree out of a collection's reach,
+///  however old it is,
+///  until the service is done with that request.
+///  Every other entry of a scratch place is the wrapper's own and goes by the age the caller gives it,
+///  because nothing else ever collects it.
+///  An entry whose age cannot be told,
+///  and one dated in the future,
+///  is never old enough:
+/// a wrong clock must not delete live files.
+///  The prefix a commit tree is named with is the caller's (`ScratchPlaceNames`):
+///  a library that spelled it could not stand beside another program,
+///  so the program states it and this file reads it as one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mayGo(entry, metadata, now, day, commitTreePrefix) // true when nothing may still read it
+/// ```
+pub fn may_go(
+    path: &Path,
+    metadata: &std::fs::Metadata,
+    now: SystemTime,
+    max_age: Duration,
+    commit_tree_prefix: &str,
+) -> bool {
+    let age: Option<Duration> = age_before(metadata, now);
+    let tree: bool = names_a_trees_file(path, commit_tree_prefix) && metadata.is_dir();
+    // A tree one of this service's requests still lands on is nobody's but that request's, however long its queue.
+    if tree && is_held(path) {
+        return false;
+    }
+    let allowed: Duration = if tree {
+        SCRATCH_TREE_ABANDONED_AFTER
+    } else {
+        max_age
+    };
+    return match age {
+        Some(found) => found > allowed,
+        None => false,
+    };
+}
 
 /// What:
 ///  Accept `path` only if it is a real directory (not a link) of this user that no one else can enter,
@@ -167,12 +302,15 @@ fn older_first(
 ///  Each removal goes through `remove_within`,
 ///  so an entry whose deletion stalls costs the caller `ceiling` and no more,
 ///  and what did not finish stays for a later sweep.
-///  Which entry may go is `service_scratch_abandonment::may_go`'s to decide,
+///  Which entry may go is `may_go`'s to decide,
 ///  the same decision the collection a preparation does makes,
 ///  so a tree whose owner still runs is kept however old it is.
 ///  At most `SCRATCH_TREES_REMOVED_PER_COMMAND` entries go per call,
 ///  oldest first,
 ///  so a backlog left by killed commands delays one command by that many removals and never by its whole length.
+///  The prefix a commit tree is named with is the caller's,
+///  as it is for `may_go`:
+///  a library that spelled the program's own name could not stand beside another program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,6 +322,7 @@ pub fn sweep_stale(
     now: SystemTime,
     max_age: Duration,
     ceiling: Duration,
+    commit_tree_prefix: &str,
 ) -> usize {
     let entries: std::fs::ReadDir = match std::fs::read_dir(directory) {
         Ok(found) => found,
@@ -229,22 +368,14 @@ pub fn sweep_stale(
         };
         // One decision, shared with the collection a preparation does: a commit tree stays while the command that made it runs,
         //  however old it is, and every other entry of the place goes by its age.
-        if !crate::landing::service_scratch_abandonment::may_go(
-            path.as_path(),
-            &metadata,
-            now,
-            max_age,
-        ) {
+        if !may_go(path.as_path(), &metadata, now, max_age, commit_tree_prefix) {
             continue;
         }
         stale.push((metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH), path));
     }
     stale.sort_by(older_first);
     let mut removed: usize = 0;
-    for (_, path) in stale
-        .iter()
-        .take(crate::landing::service_scratch_abandonment::SCRATCH_TREES_REMOVED_PER_COMMAND)
-    {
+    for (_, path) in stale.iter().take(SCRATCH_TREES_REMOVED_PER_COMMAND) {
         // The removal is bounded like every other one: a device that stalls costs this call the ceiling and leaves the entry to the
         //  next sweep, instead of holding the command that asked for scratch for as long as the device takes.
         match remove_within(path.as_path(), ceiling) {
@@ -265,3 +396,8 @@ pub fn sweep_stale(
     }
     return removed;
 }
+
+/// Which entries may go is controlled in the test module.
+#[cfg(test)]
+#[path = "a_private_scratch_folder_and_the_stale_entries_a_sweep_removes_tests.rs"]
+mod tests;

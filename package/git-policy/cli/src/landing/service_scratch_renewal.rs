@@ -97,7 +97,8 @@ impl ScratchRenewal {
     ///  with the mark a renewal makes given,
     ///  so a tree the sweep judges by a reading of the clocks is renewed by writing that reading too.
     /// Why:
-    ///  A scratch tree is judged by its modification time (`service_scratch_abandonment.rs`),
+    ///  A scratch tree is judged by its modification time
+    ///  (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`),
     ///  and a drawn tree is judged by a reading a wall clock cannot step (`shadow_drawn.rs`),
     ///  so the beat is one and the mark it makes is the caller's.
     ///
