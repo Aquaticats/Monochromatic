@@ -739,3 +739,69 @@ last fetch). The runs below stand on the tree holding the parallel lift's
 `native:rented:destroy -- it-r1` answered "nothing of the prefix 'it-' is left
 standing: 1 ended, and the listing read again named none"
 (`keep/logs/100-destroy-r2.log`, exit 0).
+
+## Resume, 2026-12-09 (the round's third run)
+
+`origin/main` was merged into the branch at `6985ef0738`; sixteen conflicts were
+settled with the library's paths and `main`'s content kept (the two items, the
+prewarm job's file split, and the shell-quote test). A second merge, before the
+runs, settled one conflict in `worktree/shell_quote_tests.rs` the same way.
+
+1. **The conflicts and the paths `main` keeps.** The parallel library's paths,
+   `service::wait_ceilings::HEARTBEAT_SILENCE`, the direct
+   `worktree_clone_forced_removal::<module>::<Item>` paths and the `no-look`
+   staging checks are `main`'s and stand as they came.
+2. **The red tests of run 2.** The two `push::push_patience_tests` now run a
+   probe the program defines in its own sidecar (`disk_wait_probe`, started with
+   `module_path!()`); the two `source_guard` guards read the library's files in
+   the package (the no-longer-published lines, the ledger lines and the table
+   rows are mended), and the whole `source_guard` module reads **326 passed, 0
+   failed** (`keep/logs/84-guard-final.log`). The two probe tests still fail:
+   the push returns in 8.6 ms where the control needs its five-second hold, so
+   the hold does not reach the push's timing; the probe itself passes. That is
+   the one red left in the library target (`keep/logs/85-library-final.log`:
+   12135 run, 12133 passed, 2 failed, 55 skipped).
+3. **The `bin` unit tests.** `the-movers-checks-refuse-nothing-in-this-repositorys-own-planning-data`,
+   `the-two-readers-of-the-placement-data-place-every-file-alike`,
+   `the-group-of-each-target-folder` and
+   `the-crate-split-rounds-left-read-from-the-tree` all PASS
+   (`keep/logs/60-bin-unit-r3.log`). The `new-folders` round (`48e98e59e9`)
+   rewrote the placement rows as arrays and split this library into **eight**
+   target folders; the package follows: 25 files moved and took the file name
+   their row gives them, eight index files and `lib.rs` are written, the uses
+   links and the folder-rule allow list follow the folders' own uses, and the
+   package's own lint reads no `file-order-in-folder` and no
+   `folder-uses-links` finding (`keep/logs/72-lint-final-3.log`).
+4. **The linter on this round's pages.** The package README reads 0 findings
+   (`keep/logs/71-lint-readme.log`) and the old-path page 0
+   (`keep/logs/24-lint-paths-page.log`).
+5. **The six runs** on tip `d36fda82a4`:
+   `check` **EXIT 0** (`keep/logs/82-check-final.log`), `clippy` with
+   `-D warnings` **EXIT 0** (`83-clippy-final.log`), `format:rust -- --check`
+   **EXIT 0** (`87-format-final.log`), the whole `source_guard` module
+   **326/326 EXIT 0** (`84-guard-final.log`), the whole library target
+   **12133 of 12135 EXIT 100** (`85-library-final.log`), the whole executable
+   target **1571 of 1571 EXIT 0** (`86-executable-final.log`). After the last
+   commit (the library's own fields and dev-dependency, which no program target
+   reads) the four cheaper runs were taken again on the tip: see
+   `90-check-final-tip.log`, `91-clippy-final-tip.log`,
+   `92-guard-final-tip.log` and `93-format-final-tip.log`.
+6. **The lifted package's own clippy and tests**: run on the rented machine as
+   `keep/logs/88-package-own.log`, whose reading stands before the mend of the
+   parallel library's hooks and the three `LsofProcess` fields (both in the last
+   commit). `cargo tree --edges normal` of the program names **no** test-folders
+   library (`keep/logs/89-cargo-tree.log`).
+7. **The final tip.** Both bases are in `main` (`8f373a1690` and `7288db7126`),
+   and the tip is `0c6d0a35ca`. On it: `check` **EXIT 0**
+   (`keep/logs/90-check-final-tip.log`), `clippy` **EXIT 0**
+   (`91-clippy-final-tip.log`), `source_guard` **326/326 EXIT 0**
+   (`92-guard-final-tip.log`), `format:rust -- --check` **EXIT 0**
+   (`93-format-final-tip.log`), the executable's whole target **1571/1571 EXIT 0**
+   (`94-executable-final-tip.log`), and the whole library target **12133 of
+   12135, EXIT 100** (`95-library-final-tip.log`), whose only reds are the two
+   `push::push_patience_tests` cases named above.
+8. **The machine and the scan.** `native:rented:destroy -- it-r1` answered
+   "nothing of the prefix 'it-' is left standing" (`96-destroy-r3.log`), and
+   `mvm --backend ovh list --prefix it-` answers "no VM begins this round's
+   prefix". `scan:branch --base origin/main --head HEAD --backend ovh` reads
+   **EXIT 0**, "nothing of a refusing class" (`97-scan-r3.log`).
