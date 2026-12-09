@@ -817,9 +817,74 @@ fn a_cargo_home_that_holds_no_registry(root: &Path) -> PathBuf {
 /// which the filling must clean out of the copy.
 const MEMBER: &str = "own";
 
-/// The registry dependency the fixture builds,
-/// which the copy exists to carry and must keep.
-const DEPENDENCY: &str = "serde";
+/// What:
+///  The crate the fixture's workspace depends on,
+/// which the copy exists to carry and must keep,
+/// and which stands inside the fixture and is reached by path,
+/// so no registry holds it and no registry can withdraw it.
+/// Why:
+///   A version asked of a registry is a registry's to withdraw:
+/// both of these controls were red in whole runs on 2026-12-08 with `version 1.0.229 is yanked`,
+/// for a `serde = "1"` neither control needs for anything but a dependency build to keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEPENDENCY = 'carried_dependency';
+/// ```
+const DEPENDENCY: &str = "carried_dependency";
+
+/// What:
+///  The crate the fixture's workspace depends on, written beside that workspace,
+/// and the manifest line that names it by the path it stands at.
+/// Why:
+///   A path dependency is built from bytes the fixture writes,
+/// so the workspace resolves and builds with no registry able to answer,
+/// and its builds stand in the workspace's build directory exactly as a registry crate's do,
+/// which is all either of these two controls reads of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dependencyBesideTheWorkspace(workspace: string): string {
+///   const beside = join(dirname(workspace), 'carried_dependency');
+///   mkdirSync(join(beside, 'src'), { recursive: true });
+///   writeFileSync(join(beside, 'Cargo.toml'), '[package]\nname = "carried_dependency"\nversion = "0.1.0"\nedition = "2024"\n');
+///   writeFileSync(join(beside, 'src/lib.rs'), 'pub fn carried() -> &\'static str { "carried" }\n');
+///   return 'carried_dependency = { path = "../carried_dependency" }\n';
+/// }
+/// ```
+fn dependency_beside_the_workspace(workspace: &Path) -> String {
+    // What: the folder the dependency's package stands in: a sibling of the workspace, so outside its member list.
+    // Why:  a dependency inside the workspace folder would be a member of it, and `cargo clean --package` would not tell
+    //       the member's artifacts from the ones the copy exists to keep.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beside = join(dirname(workspace), DEPENDENCY);
+    // ```
+    let beside: PathBuf = workspace
+        .parent()
+        .expect("a workspace below the fixture root")
+        .join(DEPENDENCY);
+    std::fs::create_dir_all(beside.join("src")).expect("the dependency's own source folder");
+    std::fs::write(
+        beside.join("Cargo.toml"),
+        format!("[package]\nname = \"{DEPENDENCY}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"),
+    )
+    .expect("the dependency's manifest");
+    std::fs::write(
+        beside.join("src/lib.rs"),
+        "pub fn carried() -> &'static str { \"carried\" }\n",
+    )
+    .expect("the dependency's crate");
+    // What: the `[dependencies]` line, which names the dependency by its path from the workspace.
+    // Why:  Cargo reads the package at that path instead of choosing a version out of a registry's index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${DEPENDENCY} = { path: "../${DEPENDENCY}" }\n`;
+    // ```
+    return format!("{DEPENDENCY} = {{ path = \"../{DEPENDENCY}\" }}\n");
+}
 
 /// What:
 ///  The two Cargo settings the filling is checked under:
@@ -908,13 +973,21 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         let root: PathBuf = fixture(format!("prewarm-filling-incremental-{incremental}").as_str());
         let workspace: PathBuf = root.join("worktree/package/own-ws");
         std::fs::create_dir_all(workspace.join("src")).expect("the workspace");
+        // What: the workspace's one dependency, written beside it and named by path.
+        // Why:  the build below must need no registry, so no version it resolves is a registry's to withdraw.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const dependency = dependencyBesideTheWorkspace(workspace);
+        // ```
+        let dependency: String = dependency_beside_the_workspace(workspace.as_path());
         let manifest: String = format!(
-            "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n"
+            "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{dependency}"
         );
         std::fs::write(workspace.join("Cargo.toml"), manifest).expect("the manifest");
         std::fs::write(
             workspace.join("src/lib.rs"),
-            format!("pub fn {MEMBER}() -> &'static str {{ \"{MEMBER}\" }}\n"),
+            format!("pub fn {MEMBER}() -> &'static str {{ {DEPENDENCY}::carried() }}\n"),
         )
         .expect("the crate");
         let source_build: PathBuf = root.join("source-build");
@@ -1016,13 +1089,21 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
         ..named
     };
     std::fs::create_dir_all(entry.root.join("src")).expect("the workspace");
+    // What: the workspace's one dependency, written beside it and named by path.
+    // Why:  the build below must need no registry either, so this fixture carries its dependency as the one above does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dependency = dependencyBesideTheWorkspace(entry.root);
+    // ```
+    let dependency: String = dependency_beside_the_workspace(entry.root.as_path());
     let manifest: String = format!(
-        "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n"
+        "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{dependency}"
     );
     std::fs::write(entry.root.join("Cargo.toml"), manifest).expect("the manifest");
     std::fs::write(
         entry.root.join("src/lib.rs"),
-        format!("pub fn {MEMBER}() -> &'static str {{ \"{MEMBER}\" }}\n"),
+        format!("pub fn {MEMBER}() -> &'static str {{ {DEPENDENCY}::carried() }}\n"),
     )
     .expect("the crate");
     let cargo: PathBuf = cargo_on_the_search_path();
