@@ -147,7 +147,7 @@ pub struct ChildWatch {
     /// watcher),
     /// in microseconds,
     /// or zero when it waits for as long as the step lives.
-    pub left_running_after: Arc<AtomicU64>,
+    left_running_after: Arc<AtomicU64>,
     /// Whether the child was ended because the ceiling passed.
     ceiling_hit: Arc<AtomicBool>,
     /// Raised by the watcher task when it ended the child because the service was stopped.
@@ -545,26 +545,17 @@ impl ChildWatch {
 //  The thread is started by the thread that runs the step, so the control is of that thread.
 
 /// Watch controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "watching_a_child_program_tests.rs"]
 mod tests;
 
 /// One-shot run controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_watch_one_shot_through_pipes_tests.rs"]
 mod one_shot_through_pipes_tests;
 
 /// The measurement of how long dropping a watch takes,
 /// kept out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_watch_drop_time_measurement_tests.rs"]
 mod drop_time_measurement_tests;

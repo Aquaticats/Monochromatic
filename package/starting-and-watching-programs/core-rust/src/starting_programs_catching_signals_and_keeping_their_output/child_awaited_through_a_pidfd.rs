@@ -337,17 +337,11 @@ impl Drop for OwnedChild {
 }
 
 /// Helper controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_awaited_through_a_pidfd_tests.rs"]
 mod tests;
 
 /// Descriptor-limit controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_awaited_through_a_pidfd_descriptor_limit_tests.rs"]
 mod descriptor_limit_tests;

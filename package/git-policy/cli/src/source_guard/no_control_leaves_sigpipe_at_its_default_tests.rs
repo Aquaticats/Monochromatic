@@ -105,13 +105,10 @@ const IN_A_CHILD_WHOSE_ENDING_IS_THE_ASSERTION: &str = "child_test_process::fini
 /// ```ts
 /// const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT = [['invocation/forwarding_tests.rs', '...'], ...];
 /// ```
-const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT: &[(&str, &str)] = &[
-    (
-        "invocation/forwarding_tests.rs",
-        "four controls replace the process, read what that leaves or end by a signal, each in a child of its own",
-    ),
-    ("one control runs a replacement that cannot run its program, in a child of its own",),
-];
+const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT: &[(&str, &str)] = &[(
+    "invocation/forwarding_tests.rs",
+    "four controls replace the process, read what that leaves or end by a signal, each in a child of its own",
+)];
 
 /// What:
 ///  `SIGPIPE_AT_ITS_DEFAULT` is the ban itself:

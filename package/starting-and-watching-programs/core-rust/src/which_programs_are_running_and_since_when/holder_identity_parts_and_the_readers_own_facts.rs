@@ -176,7 +176,7 @@ fn read_machine_id() -> String {
 /// a fresh image holds the text `uninitialized` and a container may hold no file,
 /// and the next place may still hold one.
 /// Taking the text as an ID would make every such host look like one machine.
-pub(crate) fn machine_id_from(paths: &[&Path]) -> String {
+pub fn machine_id_from(paths: &[&Path]) -> String {
     for path in paths {
         let Ok(text) = std::fs::read_to_string(path) else {
             continue;
@@ -192,10 +192,7 @@ pub(crate) fn machine_id_from(paths: &[&Path]) -> String {
 /// read once,
 /// or nothing when it cannot be read.
 pub fn current_machine_id() -> &'static str {
-    #[cfg(any(
-        any(test, feature = "test-only-switches"),
-        feature = "test-only-switches"
-    ))]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if let Some(injected) = test_machine::injected() {
         return injected;
     }
@@ -205,12 +202,9 @@ pub fn current_machine_id() -> &'static str {
 
 /// A machine ID a control gives this thread in place of the host's,
 /// so that a control does not depend on the host having one.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "holder_identity_parts_machine_id_test_support.rs"]
-pub(crate) mod test_machine;
+pub mod test_machine;
 
 /// The number inside the `pid:[...]` a `/proc/self/ns/pid` link reads,
 /// when the text is exactly that with digits only.
@@ -449,9 +443,6 @@ pub fn non_empty(text: &str) -> Option<&str> {
     return if text.is_empty() { None } else { Some(text) };
 }
 
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "holder_identity_parts_and_the_readers_own_facts_tests.rs"]
 mod tests;

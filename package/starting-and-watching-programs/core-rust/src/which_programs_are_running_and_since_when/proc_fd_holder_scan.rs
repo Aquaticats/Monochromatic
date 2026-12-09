@@ -476,9 +476,6 @@ fn trimmed(text: String) -> String {
 }
 
 /// Controls on the scan stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "proc_fd_holder_scan_tests.rs"]
 mod tests;

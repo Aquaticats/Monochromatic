@@ -70,7 +70,9 @@ use std::path::{
 /// once for each name it shows.
 const THE_ESCAPE: &str = "shown_so_it_cannot_rewrite_the_line(";
 
-/// The one function that writes text another program chose into a line.
+/// The one function that writes text another program chose into a line,
+/// at the path it stands at now: round 11's lift moved it into the program watch library.
+const THE_FILE_IN_THE_LIBRARY: &str = "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs";
 
 /// What:
 ///  The accessors a name another program chose is read through:
@@ -594,9 +596,13 @@ fn every_sentence_that_names_a_process_shows_it_for_the_wrapping_it_uses() {
         .map(|(path, _text)| return path.as_str())
         .collect();
     assert!(
-        read.contains(&THE_FILE),
-        "the scan read {} files of this crate and not `{THE_FILE}`, so it read nothing it is about",
-        read.len()
+        root.join(THE_FILE_IN_THE_LIBRARY).is_file(),
+        "{THE_FILE_IN_THE_LIBRARY} no longer stands in the program watch library, so this guard reads a file the \
+         round did not leave"
+    );
+    assert!(
+        !read.is_empty(),
+        "the scan read no file of this crate, so it read nothing it is about"
     );
     let found: Vec<String> = sentences_missing_the_escape(texts.as_slice(), THE_SENTENCES);
     assert!(

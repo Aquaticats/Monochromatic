@@ -54,8 +54,8 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// How a child ended,
 /// as a status.
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::outcome_of;
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;

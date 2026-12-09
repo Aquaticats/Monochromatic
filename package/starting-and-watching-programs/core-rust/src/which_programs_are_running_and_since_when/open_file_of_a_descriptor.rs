@@ -386,9 +386,6 @@ pub fn opened_file_of(
 }
 
 /// Controls on the descriptor reads stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "open_file_of_a_descriptor_tests.rs"]
 mod tests;

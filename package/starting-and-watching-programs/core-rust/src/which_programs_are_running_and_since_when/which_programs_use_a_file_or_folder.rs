@@ -463,9 +463,6 @@ pub fn processes_using(target: &UseTarget<'_>) -> UseScan {
 }
 
 /// Process-use controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "which_programs_use_a_file_or_folder_tests.rs"]
 mod tests;

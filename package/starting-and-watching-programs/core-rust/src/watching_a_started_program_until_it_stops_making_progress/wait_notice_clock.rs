@@ -133,7 +133,7 @@ const SHORTEST_INTERVAL: Duration = Duration::from_millis(1);
 /// ```ts
 /// const seconds = Number(text.trim()); return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined;
 /// ```
-fn positive_seconds(value: &OsStr) -> Option<Duration> {
+fn seconds_of_one_value(value: &OsStr) -> Option<Duration> {
     // What: the number the text names, or nothing when the value is no text or the text is no whole number.
     // Why:  one reading says "a value that is a number" and leaves every other value to the caller's fallback.
     //
@@ -217,7 +217,7 @@ impl Cadence {
         let Some(text) = value else {
             return Self::standard();
         };
-        return match positive_seconds(text) {
+        return match seconds_of_one_value(text) {
             Some(interval) => Self::from_interval(interval),
             None => Self::standard(),
         };
@@ -517,9 +517,6 @@ impl<'sink> WaitReporter<'sink> {
 
 /// Cadence,
 /// ticker and line controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "wait_notice_clock_tests.rs"]
 mod tests;

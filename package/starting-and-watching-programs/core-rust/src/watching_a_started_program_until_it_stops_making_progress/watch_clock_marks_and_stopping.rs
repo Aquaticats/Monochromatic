@@ -525,5 +525,5 @@ pub(crate) struct WatchFlags {
     /// or zero when it waits for as long as the step lives.
     /// The watcher says it,
     /// because that is the bound its notices name.
-    pub left_running_after: Arc<AtomicU64>,
+    pub(crate) left_running_after: Arc<AtomicU64>,
 }

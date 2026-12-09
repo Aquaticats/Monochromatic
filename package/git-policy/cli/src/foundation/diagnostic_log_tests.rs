@@ -517,7 +517,7 @@ fn a_routed_line_in_a_process_that_states_no_entry_says_the_plain_diagnostic_lin
     let reports: Option<std::process::ChildStdout> = child.stdout.take();
     let lines: Option<std::process::ChildStderr> = child.stderr.take();
     let status: std::process::ExitStatus =
-        crate::process::child_waited_for_within_a_ceiling::wait_within(
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             child,
             monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
         )
@@ -612,7 +612,7 @@ fn every_routed_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_
         return text;
     });
     let status: std::process::ExitStatus =
-        crate::process::child_waited_for_within_a_ceiling::wait_within(
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
             child,
             monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
         )

@@ -219,7 +219,7 @@ pub fn pidfd_of(pid: i32) -> Option<std::os::fd::OwnedFd> {
 }
 
 /// Controls stay out of the release executable.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 #[path = "member_signalled_through_its_pidfd_tests.rs"]
 mod tests;
 

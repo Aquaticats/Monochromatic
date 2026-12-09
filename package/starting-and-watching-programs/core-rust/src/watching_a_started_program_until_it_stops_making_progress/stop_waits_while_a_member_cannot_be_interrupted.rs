@@ -145,6 +145,6 @@ pub fn escalation_waits(
 }
 
 /// Controls stay out of the release executable.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 #[path = "stop_waits_while_a_member_cannot_be_interrupted_tests.rs"]
 mod tests;

@@ -211,10 +211,7 @@ fn ask_to_stop(number: u32) {
 fn ask_to_stop(_number: u32) {}
 
 /// This stop's own controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started_tests.rs"]
 mod tests;
 

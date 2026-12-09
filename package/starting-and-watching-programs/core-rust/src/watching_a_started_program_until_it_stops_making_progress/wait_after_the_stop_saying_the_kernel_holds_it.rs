@@ -73,7 +73,7 @@ use std::time::Duration;
 /// ```ts
 /// const afterTheStop = 250; // ms
 /// ```
-pub(crate) const AFTER_THE_STOP: Duration = Duration::from_millis(250);
+pub const AFTER_THE_STOP: Duration = Duration::from_millis(250);
 
 /// What:
 ///  Wait for `owned` to be reaped,
@@ -166,4 +166,4 @@ async fn reaped(owned: &mut OwnedChild) -> std::io::Result<ExitStatus> {
 /// A control's hold on the reap of a step the kernel is said to hold.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 #[path = "wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs"]
-pub(crate) mod the_controls_window;
+pub mod the_controls_window;

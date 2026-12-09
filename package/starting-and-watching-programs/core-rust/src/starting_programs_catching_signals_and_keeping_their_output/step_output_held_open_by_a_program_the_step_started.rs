@@ -173,9 +173,6 @@ fn is_the_held_open_error(inner: &(dyn std::error::Error + Send + Sync + 'static
 }
 
 /// Controls of these sentences stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "step_output_held_open_by_a_program_the_step_started_tests.rs"]
 mod tests;

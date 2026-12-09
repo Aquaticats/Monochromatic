@@ -385,9 +385,6 @@ fn collected(pid: libc::pid_t) {
 }
 
 /// Controls on the bounded child read stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "open_file_of_a_descriptor_in_a_child_tests.rs"]
 mod tests;

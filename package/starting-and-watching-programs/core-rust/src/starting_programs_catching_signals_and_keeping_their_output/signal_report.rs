@@ -146,6 +146,6 @@ pub fn sender_in_report(_info: *mut libc::siginfo_t) -> Option<i32> {
 }
 
 /// The layout this file reads is controlled beside it.
-#[cfg(all(unix, test))]
+#[cfg(test)]
 #[path = "signal_report_tests.rs"]
 mod tests;

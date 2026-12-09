@@ -578,9 +578,6 @@ pub fn signal_probe(pid: i64) -> std::io::Result<bool> {
 }
 
 /// Parser controls and live-process probes stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "telling_one_process_from_a_reused_number_tests.rs"]
 mod tests;

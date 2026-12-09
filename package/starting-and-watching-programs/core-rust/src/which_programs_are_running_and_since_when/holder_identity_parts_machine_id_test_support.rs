@@ -4,7 +4,7 @@
 //! so the control does not depend on the host having one.
 //! Why:
 //!  Kept in a file of its own so the shipped reading holds no inline test module (`rust/tests-in-sidecars`);
-//!  it is declared there under `#[cfg(any(any(test, feature = "test-only-switches"), feature = "test-only-switches"))]`,
+//!  it is declared there under `#[cfg(any(test, feature = "test-only-switches"))]`,
 //! so the release executable never contains it.
 //!
 //! In TS you'd write (pseudocode):

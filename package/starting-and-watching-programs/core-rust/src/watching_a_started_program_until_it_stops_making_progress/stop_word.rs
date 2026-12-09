@@ -75,6 +75,6 @@ pub fn unpacked(word: u64) -> Option<(c_int, Option<i32>)> {
 
 /// The packing is controlled beside this file,
 /// because the pairing it keeps is what the record's sender depends on.
-#[cfg(all(unix, test))]
+#[cfg(test)]
 #[path = "stop_word_tests.rs"]
 mod tests;

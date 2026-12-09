@@ -686,7 +686,7 @@ pub struct TheStallTheWordsName<'a> {
 /// all of them the control's own and none of them the program's.
 #[cfg(any(test, feature = "test-only-switches"))]
 #[path = "child_watch_step_bounds_and_errors_values_a_control_hands.rs"]
-pub(crate) mod values_a_control_hands;
+pub mod values_a_control_hands;
 
 /// What:
 ///  `TheLinesAboutAStep` is the lines a caller builds about the step its ceiling watches:

@@ -57,7 +57,7 @@ static RELAYED_STOP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64
 /// noteRelayedStop(signal, sender)
 /// ```
 #[cfg(unix)]
-pub(crate) fn note(
+pub fn note(
     signal: c_int,
     sender: Option<i32>,
 ) {
@@ -97,6 +97,6 @@ pub fn take() -> Option<(std::os::raw::c_int, Option<i32>)> {
 
 /// The packing and unpacking are controlled beside this file,
 /// because the pairing they keep is what the record's sender depends on.
-#[cfg(all(unix, test))]
+#[cfg(test)]
 #[path = "signal_relay_relayed_stop_tests.rs"]
 mod tests;

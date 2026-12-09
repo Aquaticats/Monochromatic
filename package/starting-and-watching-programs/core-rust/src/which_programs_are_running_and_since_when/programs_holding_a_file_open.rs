@@ -287,9 +287,6 @@ fn scan_restart_manager_holders(
 }
 
 /// Holder-scan controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "programs_holding_a_file_open_tests.rs"]
 mod tests;

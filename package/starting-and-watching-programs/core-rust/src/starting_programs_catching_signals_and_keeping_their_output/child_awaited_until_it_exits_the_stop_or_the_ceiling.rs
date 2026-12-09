@@ -161,7 +161,7 @@ const A_CONTROLS_BOUND: Duration = Duration::from_secs(30);
 
 /// Arm the next ceiling to hold its step until that step has ended by itself.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
-pub fn a_control_ends_the_step_here() {
+pub(crate) fn a_control_ends_the_step_here() {
     A_STEP_ENDS_BEFORE_THE_SIGNAL.with(|armed| {
         armed.set(true);
     });
@@ -592,9 +592,6 @@ fn it_ended_by_itself(status: std::process::ExitStatus) -> bool {
 }
 
 /// Controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs"]
 mod tests;

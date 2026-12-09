@@ -98,7 +98,7 @@ pub(crate) fn bytes_moved_by(_pid: i32) -> Option<u64> {
 /// ```ts
 /// const [state, , , , , , , , , , , utime, stime] = text.slice(text.lastIndexOf(')') + 2).split(' ');
 /// ```
-pub(crate) fn parse_activity(stat: &str) -> Option<(char, u64)> {
+pub fn parse_activity(stat: &str) -> Option<(char, u64)> {
     let after_name: &str = stat.get(stat.rfind(')')? + 2..)?;
     let fields: Vec<&str> = after_name.split(' ').collect();
     let state: char = fields.first()?.chars().next()?;
@@ -109,7 +109,7 @@ pub(crate) fn parse_activity(stat: &str) -> Option<(char, u64)> {
 
 /// Whether a state letter is one of a task that is at work:
 /// able to run (`R`) or waiting for the disk (`D`).
-pub(crate) fn is_working(state: char) -> bool {
+pub fn is_working(state: char) -> bool {
     return state == 'R' || state == 'D';
 }
 

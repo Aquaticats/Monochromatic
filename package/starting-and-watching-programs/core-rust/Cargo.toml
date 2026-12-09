@@ -38,7 +38,10 @@ shadow_unrelated = "deny"
 # depending crate builds its tests, so the program's test target turns this on from its dev-dependency line
 # (`package/git-policy/cli/Cargo.toml`), the way it turns on the job budget library's switch.
 [features]
-test-only-switches = []
+# The switch compiles the hooks a control of another crate calls: the stop recorded on a control's thread, the decision
+# a control states about a step, the limit a control holds for an ordering, and one window a control reads. It turns on
+# the test-folders library those hooks make their fixture children with, and on no release build.
+test-only-switches = ["dep:monochromatic-disposable-test-folders"]
 
 [lib]
 name = "monochromatic_starting_and_watching_programs"
@@ -76,12 +79,11 @@ tracing = { workspace = true }
 # the order puts below it).
 monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
 
-# The test-folders library is a dependency and not only the dev-dependency the plan gives every lifted package:
-# with the `test-only-switches` feature on, the sidecars that make a fixture child and start a probe compile, and so
-# does the test-support module `holder_identity_parts_machine_id_test_support`. A dev-dependency line alone is not
-# enough for a crate compiled as another crate's dependency, which is the state the program's dev-dependency puts this
-# crate in. A release build of this crate links none of these files and the compiler drops what it does not use.
-monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+# The test-folders library is an OPTIONAL dependency, turned on only by the `test-only-switches` feature, and a
+# dev-dependency for this package's own tests: no file outside a `_tests.rs` sidecar names it, and every sidecar mount
+# stays `cfg(test)`, so a release build of this crate links none of it (the session's ruling of 2026-12-09, the same as
+# for the job budget library). The program's release build names no test library at all.
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1", optional = true }
 
 # The plan gives every lifted package the test-folders library as a dev-dependency
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Standing alone"), and this crate names it too, because a

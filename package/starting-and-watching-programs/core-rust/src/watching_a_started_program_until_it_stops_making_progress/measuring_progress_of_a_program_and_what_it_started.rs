@@ -643,7 +643,7 @@ fn limit_is_held() -> bool {
 /// Whether `limit` has passed since the run started,
 /// on a run whose control may be holding it for an ordering.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub fn limit_has_passed(
+pub(crate) fn limit_has_passed(
     elapsed: Duration,
     limit: Duration,
 ) -> bool {
@@ -652,7 +652,7 @@ pub fn limit_has_passed(
 
 /// Whether `limit` has passed since the run started.
 #[cfg(not(any(test, feature = "test-only-switches")))]
-pub fn limit_has_passed(
+pub(crate) fn limit_has_passed(
     elapsed: Duration,
     limit: Duration,
 ) -> bool {
@@ -661,10 +661,10 @@ pub fn limit_has_passed(
 
 /// The controls of the hold above,
 ///  which stay out of the release executable as the hold does.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 #[path = "push_progress_limit_held_for_an_ordering_tests.rs"]
 mod limit_held_for_an_ordering_tests;
 /// Progress behavior is controlled in the test module.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 #[path = "measuring_progress_of_a_program_and_what_it_started_tests.rs"]
-pub(crate) mod tests;
+pub mod tests;

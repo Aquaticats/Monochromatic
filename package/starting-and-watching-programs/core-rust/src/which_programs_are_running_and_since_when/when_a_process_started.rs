@@ -450,9 +450,6 @@ fn windows_start(pid: i64) -> ProcessStart {
 }
 
 /// Start-time controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "when_a_process_started_tests.rs"]
 mod tests;

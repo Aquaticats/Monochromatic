@@ -438,9 +438,6 @@ pub fn socket_inodes_of(_pid: i32) -> Vec<u64> {
 }
 
 /// Controls for what the kernel reports.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "open_network_connections_and_bytes_sent_tests.rs"]
 mod tests;

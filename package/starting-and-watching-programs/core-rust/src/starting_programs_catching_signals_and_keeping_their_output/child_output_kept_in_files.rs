@@ -208,10 +208,7 @@ impl Capture {
     /// a control appends to the file there,
     /// which a
     ///  reader that chases the end of the file would follow for ever.
-    #[cfg(any(
-        any(test, feature = "test-only-switches"),
-        feature = "test-only-switches"
-    ))]
+    #[cfg(any(test, feature = "test-only-switches"))]
     pub fn snapshot_stdout_with(
         &self,
         limit: usize,
@@ -313,9 +310,6 @@ fn snapshot_of(
 }
 
 /// Capture controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_output_kept_in_files_tests.rs"]
 mod tests;

@@ -149,9 +149,6 @@ pub fn shown_so_it_cannot_rewrite_the_line(
 }
 
 /// Controls of this escape stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "shown_so_it_cannot_rewrite_the_line_tests.rs"]
 mod tests;

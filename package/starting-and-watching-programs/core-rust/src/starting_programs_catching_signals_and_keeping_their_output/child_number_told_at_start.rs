@@ -109,9 +109,6 @@ impl ChildNumber {
 }
 
 /// Controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "child_number_told_at_start_tests.rs"]
 mod tests;

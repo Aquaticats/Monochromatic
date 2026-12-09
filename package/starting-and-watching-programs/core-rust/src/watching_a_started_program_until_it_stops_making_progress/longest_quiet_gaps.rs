@@ -201,9 +201,6 @@ pub fn longest_healthy(figures: &[(String, Duration)]) -> String {
 
 /// The figures are kept,
 /// drained and written as controls in the test module.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "longest_quiet_gaps_tests.rs"]
 mod tests;

@@ -226,10 +226,7 @@ pub fn reap_soon_pid(pid: libc::pid_t) {
 
 /// How many children wait for a reaper,
 /// for the controls of a refused start.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn waiting_count() -> usize {
     return match waiting_for_a_reaper() {
         Ok(waiting) => waiting.len(),
@@ -238,9 +235,6 @@ pub fn waiting_count() -> usize {
 }
 
 /// Controls for a refused reaper start stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "stuck_children_reaped_when_the_kernel_lets_go_tests.rs"]
 mod tests;

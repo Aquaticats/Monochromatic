@@ -436,9 +436,6 @@ fn holding_processes((mount, inode): (u64, u64)) -> Vec<ProcessUser> {
 }
 
 /// Controls for the read of a step's output stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "step_output_read_whole_through_pipes_tests.rs"]
 mod tests;

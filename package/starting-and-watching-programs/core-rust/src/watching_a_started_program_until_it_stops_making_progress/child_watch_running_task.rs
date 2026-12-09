@@ -26,20 +26,14 @@ pub(crate) fn running_watcher_of(
     });
 }
 
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// How many waiter threads the next starts are refused.
     static WAITER_THREAD_REFUSALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Refuse the next `count` threads that would wait for a step left running.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) fn refuse_the_next_left_running_waiter(count: usize) {
     WAITER_THREAD_REFUSALS.with(|left| {
         left.set(count);
@@ -58,10 +52,7 @@ pub(crate) fn refuse_the_next_left_running_waiter(count: usize) {
 /// const refusedNow = () => armedRefusal-- > 0 ? new Error('refused') : undefined;
 /// ```
 pub(crate) fn a_waiter_thread_is_refused_now() -> Option<std::io::Error> {
-    #[cfg(any(
-        any(test, feature = "test-only-switches"),
-        feature = "test-only-switches"
-    ))]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if WAITER_THREAD_REFUSALS.with(|left| {
         let armed: usize = left.get();
         left.set(armed.saturating_sub(1));

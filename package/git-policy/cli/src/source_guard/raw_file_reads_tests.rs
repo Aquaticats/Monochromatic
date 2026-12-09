@@ -153,7 +153,6 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "person-path",
     ),
-    (3, "system"),
     ("repair/package_repair_cargo_lock.rs", 2, "person-path"),
     (
         "repair/package_repair_cargo_lock_never_replacing.rs",

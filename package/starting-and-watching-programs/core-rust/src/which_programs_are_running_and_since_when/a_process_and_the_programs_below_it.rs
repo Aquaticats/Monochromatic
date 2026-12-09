@@ -326,10 +326,7 @@ pub enum MemberRead {
 /// or which of the two ways it is not one.
 #[cfg(target_os = "linux")]
 pub fn member_read(pid: i32) -> MemberRead {
-    #[cfg(any(
-        any(test, feature = "test-only-switches"),
-        feature = "test-only-switches"
-    ))]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if claim_an_unreadable_for(pid) {
         return MemberRead::Unreadable;
     }
@@ -377,17 +374,11 @@ pub fn member_read(_pid: i32) -> MemberRead {
 /// ```
 #[cfg(target_os = "linux")]
 pub(crate) fn identity_of(pid: i32) -> Option<(u64, bool)> {
-    #[cfg(any(
-        any(test, feature = "test-only-switches"),
-        feature = "test-only-switches"
-    ))]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if claim_an_unreadable_for(pid) {
         return None;
     }
-    #[cfg(any(
-        any(test, feature = "test-only-switches"),
-        feature = "test-only-switches"
-    ))]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if let Some(claimed) = claim_a_reuse_for(pid) {
         return Some((claimed, false));
     }
@@ -415,7 +406,7 @@ thread_local! {
 /// the read answers `started`,
 /// and every read after it finds whatever the number names then.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
-pub fn reused_after_the_next_read(
+pub(crate) fn reused_after_the_next_read(
     pid: i32,
     started: u64,
 ) {
@@ -558,15 +549,12 @@ pub fn still_running(_member: &TreeMember) -> bool {
 }
 
 /// Process-tree controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "a_process_and_the_programs_below_it_tests.rs"]
 mod tests;
 
 /// Controls for platforms without `/proc`,
 /// whose branches the Linux build does not compile.
-#[cfg(all(any(test, feature = "test-only-switches"), not(target_os = "linux")))]
+#[cfg(test)]
 #[path = "process_tree_other_tests.rs"]
 mod other_tests;

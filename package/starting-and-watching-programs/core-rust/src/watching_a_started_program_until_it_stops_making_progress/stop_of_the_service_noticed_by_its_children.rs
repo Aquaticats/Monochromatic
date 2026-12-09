@@ -526,9 +526,6 @@ async fn wait_for_the_wake() {
 }
 
 /// Controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "stop_of_the_service_noticed_by_its_children_tests.rs"]
 mod tests;

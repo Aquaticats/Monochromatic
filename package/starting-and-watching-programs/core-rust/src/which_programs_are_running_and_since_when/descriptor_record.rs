@@ -363,9 +363,6 @@ fn number_after(
 }
 
 /// Record-read controls stay out of the release executable.
-#[cfg(any(
-    any(test, feature = "test-only-switches"),
-    feature = "test-only-switches"
-))]
+#[cfg(test)]
 #[path = "descriptor_record_tests.rs"]
 mod tests;

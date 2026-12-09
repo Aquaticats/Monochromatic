@@ -21,7 +21,7 @@ use crate::invocation::forwarding::{
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::worktree::checkout_workers::{
     insert_parallel_checkout,
     is_fallback_checkout,

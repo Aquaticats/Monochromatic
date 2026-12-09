@@ -1,6 +1,9 @@
 # monochromatic-starting-and-watching-programs
 
-Starts another program with its output kept in files, passes signals to it, tells which programs are running and since when and which hold a file open, and ends a program that shows no sign of work.
+Starts another program with its output kept in files,
+passes signals to it,
+tells which programs are running and since when and which hold a file open,
+and ends a program that shows no sign of work.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 This crate stands at `0.1.0-alpha.1` and no release is registered for it:
@@ -10,7 +13,8 @@ the four libraries round 11 lifts are registered together by the round after the
 
 ## What it holds
 
-Three folders, one for each thing a caller asks this library:
+Three folders,
+one for each thing a caller asks this library:
 
 - `src/starting_programs_catching_signals_and_keeping_their_output/`:
   a child started with the standard library and awaited through a pidfd,
@@ -38,7 +42,9 @@ whose output layer the program that links it installs.
 
 ## Standing alone
 
-The crate builds, lints and tests from its own folder,
+The crate builds,
+lints
+and tests from its own folder,
 with its own `Cargo.toml` and `Cargo.lock`,
 and names the crates it uses as path dependencies pinned to one version.
 `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`
