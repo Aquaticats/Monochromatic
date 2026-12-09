@@ -432,7 +432,7 @@ fn a_probe_whose_child_cannot_be_reaped_answers_within_its_bound() {
         std::thread::sleep(Duration::from_secs(2));
         let _killed: std::io::Result<()> = child.kill();
         let _reaped: std::io::Result<std::process::ExitStatus> =
-            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 A_CHILD_ENDS_WITHIN,
             );

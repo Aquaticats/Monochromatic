@@ -25,7 +25,7 @@ use crate::starting_programs_catching_signals_and_keeping_their_output::signal_r
     retire_child,
 };
 /// Starts that ride out a short shortage of processes.
-use crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::spawn_retrying_without_blocking;
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 /// The I/O error a refused start answers with,
 /// and the command that is started.
 use std::io;
@@ -111,7 +111,7 @@ impl SignalGuard {
         command: &mut Command,
     ) -> io::Result<RelayedChild> {
         let started: std::process::Child =
-            crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart::spawn_retrying(command)?;
+            crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(command)?;
         let published: bool = self.relays() && publish_child(started.id());
         // The token holds the child and whether the descriptor points at it.
         return Ok(RelayedChild {
@@ -174,7 +174,7 @@ impl SignalGuard {
         command: &mut Command,
     ) -> io::Result<RelayedChild> {
         let started: std::process::Child =
-            crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart::spawn_retrying(command)?;
+            crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(command)?;
         // Nothing is published: this system has no handler.
         return Ok(RelayedChild {
             child: Some(started),

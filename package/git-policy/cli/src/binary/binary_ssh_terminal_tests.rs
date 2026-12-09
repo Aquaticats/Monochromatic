@@ -266,7 +266,7 @@ fn run_at(
             unsafe {
                 libc::killpg(child.id() as libc::pid_t, libc::SIGKILL);
             }
-            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(child, within)
+            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(child, within)
                 .expect("the command is collected")
         }
     };
@@ -433,7 +433,7 @@ impl Drop for Sshd {
         // Its command line states no `timeout` of the harness's form, so the bound is the one every such command of this
         // harness runs under (`UNSTATED_BOUND`, the supervisor's shared backstop).
         let _collected: std::io::Result<std::process::ExitStatus> =
-            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 UNSTATED_BOUND,
             );

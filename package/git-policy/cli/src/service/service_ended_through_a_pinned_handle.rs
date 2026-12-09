@@ -117,7 +117,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 /// import type { TreeMember } from './process/process_tree.js';
 /// ```
 #[cfg(target_os = "linux")]
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 
 /// What:
 ///  What ending one service came to.

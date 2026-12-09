@@ -29,7 +29,7 @@
 //! ```
 
 use super::*;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
@@ -94,8 +94,8 @@ fn spawn_for_this_control(arguments: &[&str]) -> Child {
 /// Whether a process number names no process any more,
 /// which is how a collected child and one that never existed both look.
 fn is_gone(number: i32) -> bool {
-    return crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(number)
-        == crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone;
+    return crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::member_read(number)
+        == crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::MemberRead::Gone;
 }
 
 /// What:
@@ -161,7 +161,7 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
     // The bystander is ended by this control and collected inside a ceiling, so no wait of this control is unbounded.
     let _killed: std::io::Result<()> = bystander.kill();
     let _collected =
-        crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(bystander, STOP_GRACE);
+        crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(bystander, STOP_GRACE);
 }
 
 /// What:
@@ -207,7 +207,7 @@ fn a_child_whose_record_stops_answering_is_still_asked_to_end() {
     // ```ts
     // unreadableAfterTheNextReads(number, 1);
     // ```
-    crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::unreadable_after_the_next_reads(number, 1);
+    crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::unreadable_after_the_next_reads(number, 1);
     let began: Instant = Instant::now();
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         stop_owned_child(owned, None).await;

@@ -19,17 +19,17 @@
 
 /// The kernel's name,
 /// state and processor time of one process.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::ProcessUse;
 /// One process of a tree.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 /// The processes below a process,
 /// read from `/proc` where the kernel has no child lists.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of_read;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of_read;
 /// What:
 ///   one process's name,
 /// state and processor time,
 /// from one `/proc/<pid>/stat`.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::use_of;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::use_of;
 /// What:
 ///   the process numbers below this one,
 /// from the kernel's per-thread child lists.

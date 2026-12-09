@@ -31,7 +31,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// Import the thread that collects a child no wait of the run will reach.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
 /// Import the start that rides out a refused start of a child.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 use crate::repair::package_repair_start_gate::TheChildsStart;
 use crate::repair::package_repair_start_gate::TheStartGate;
 use crate::repair::package_repair_start_gate::TheStartsHolds;

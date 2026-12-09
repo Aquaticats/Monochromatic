@@ -494,14 +494,14 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         let _killed: std::io::Result<()> = stranger.kill();
     }
     let _reaped: std::io::Result<std::process::ExitStatus> =
-        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
             stranger,
             A_CHILD_ENDS_WITHIN,
         );
     if !service_ended {
         let _also_killed: std::io::Result<()> = service.kill();
         let _also_reaped: std::io::Result<std::process::ExitStatus> =
-            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
                 service,
                 A_CHILD_ENDS_WITHIN,
             );

@@ -26,7 +26,7 @@ use crate::foundation::scratch_location::scratch_file;
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::stopped_git_locks::LockLedger;
 /// A child this process owns through its pidfd.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
@@ -69,7 +69,7 @@ use crate::push::push_wait_until_done::{
     wait_until_done_up_to,
 };
 /// Starts that ride out a short shortage of processes.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::spawn_retrying_without_blocking;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 /// The stop a finished wait names,
 /// which the run turns into its own failure.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;

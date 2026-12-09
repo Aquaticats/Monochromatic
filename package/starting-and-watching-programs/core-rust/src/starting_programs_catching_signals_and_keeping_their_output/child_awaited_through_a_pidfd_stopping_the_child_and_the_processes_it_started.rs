@@ -23,13 +23,13 @@
 //! async function stopOwnedChild(child: OwnedChild, afterTheStop?: AfterTheStop): Promise<void>
 //! ```
 
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::OwnedChild;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
 use crate::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
     terminate_members,
 };
-use crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     descendants_of,
     member_of,

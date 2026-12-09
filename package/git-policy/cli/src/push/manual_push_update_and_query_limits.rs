@@ -28,7 +28,7 @@ use crate::push::auto_push_single_flight::{
     git_command,
 };
 use crate::push::manual_push_cause::ManualPushCause;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// Owned OS strings for Git arguments and the stdin of batch queries.
 use std::ffi::OsString;
 /// The child a query starts,
@@ -333,7 +333,7 @@ fn run_git_bytes_starting_with(
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
             // A query the kernel would not release is reported as left running, not as ended (the fourth review's finding 9).
             let left_running: bool =
-                monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+                monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
                     &error,
                 );
             let ending: &str = if left_running {

@@ -23,7 +23,7 @@
 /// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::warn;
 /// The child a wait awaits through its pidfd.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::OwnedChild;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
 /// The arm that says the service's shutdown told the stop.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The error a run that cannot be started or read reports.

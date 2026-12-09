@@ -896,7 +896,7 @@ fn a_leader_that_ends_is_reaped_within_the_budget() {
 fn output_past_the_snapshot_is_disclosed_to_the_person() {
     let root: PathBuf = fixture("runs-output-past-the-limit");
     let program: PathBuf = root.join("tool");
-    let too_much: usize = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT + 1024;
+    let too_much: usize = monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT + 1024;
     executable(program.as_path(), format!("#!/bin/sh\nhead --bytes={too_much} /dev/zero | tr '\\0' 'x'\necho the-reason >&2\nexit {FAILING_STATUS}\n").as_bytes());
     let command: ToolCommand = ToolCommand {
         arguments: Vec::new(),

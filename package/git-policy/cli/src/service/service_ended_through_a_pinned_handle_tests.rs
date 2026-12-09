@@ -19,7 +19,7 @@ use super::*;
 /// import { waitWithin } from './process/child_waited_for_within_a_ceiling.js';
 /// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     spawn_owned_quiet,

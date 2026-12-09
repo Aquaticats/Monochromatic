@@ -87,7 +87,7 @@ pub fn descriptor_is_file_with(
         &Path,
         &std::ffi::OsStr,
     )
-        -> std::io::Result<crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile>,
+        -> std::io::Result<crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile>,
 ) -> Result<bool, Unread> {
     let text: String = match crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_record(
         process,
@@ -129,7 +129,7 @@ pub fn descriptor_is_file_with(
     if held != Some(inode) {
         return Ok(false);
     }
-    let file: crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile =
+    let file: crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile =
         match opened(process, fd) {
             Ok(found) => found,
             Err(error) => return Err(Unread::File(format!("{error}"))),

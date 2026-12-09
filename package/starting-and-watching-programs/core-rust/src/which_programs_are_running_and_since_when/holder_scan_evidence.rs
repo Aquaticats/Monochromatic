@@ -37,7 +37,7 @@ pub type OpenedFileReader = fn(
     &Path,
     &OsStr,
 ) -> io::Result<
-    crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile,
+    crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile,
 >;
 
 /// What:

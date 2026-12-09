@@ -46,7 +46,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     ChildOutcome,
     outcome_of,
 };
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
 use std::ffi::OsString;

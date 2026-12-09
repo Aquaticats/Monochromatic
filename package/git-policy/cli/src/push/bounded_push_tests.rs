@@ -9,7 +9,7 @@ use super::*;
 /// The push that clears a stale reference lock before it runs,
 /// which this module's own run no longer reaches.
 use crate::lock::push_lock_clearing::run_bounded_push;
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     member_of,
 };
@@ -516,7 +516,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     // ```ts
     // const collected = waitWithin(ended, SWEEP_CONTROL_CHILD_DEADLINE);
     // ```
-    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+    monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
         ended,
         SWEEP_CONTROL_CHILD_DEADLINE,
     )
@@ -540,7 +540,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     // ```ts
     // const memberEnding = waitWithin(lingering, SWEEP_CONTROL_CHILD_DEADLINE);
     // ```
-    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+    monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
         lingering,
         SWEEP_CONTROL_CHILD_DEADLINE,
     )

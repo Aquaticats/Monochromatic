@@ -48,7 +48,7 @@ use super::zfs_sweep_guest::{
 };
 use git_policy_cli::foundation::iso_time::now_iso;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
     ReadinessRecord,

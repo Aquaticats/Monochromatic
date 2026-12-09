@@ -96,13 +96,13 @@ fn the_real_ceiling_is_three_times_the_worst_delay_and_lies_past_the_grace() {
 #[test]
 fn the_state_look_reads_a_real_process_and_refuses_a_gone_one() {
     let me: TreeMember =
-        crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_of(i32::try_from(std::process::id()).expect("pid"))
+        crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::member_of(i32::try_from(std::process::id()).expect("pid"))
             .expect("this process");
     assert!(
         !in_uninterruptible_sleep(&me),
         "a process running this check is not in uninterruptible sleep"
     );
-    assert!(crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::state_letter_of(&me).is_some());
+    assert!(crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::state_letter_of(&me).is_some());
     assert!(!in_uninterruptible_sleep(&TreeMember {
         pid: i32::MAX,
         started: 0

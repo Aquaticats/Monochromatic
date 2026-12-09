@@ -27,7 +27,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 /// The kernel's name,
 /// state and processor time of one process.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::ProcessUse;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::ProcessUse;
 /// Time spans,
 /// for the two figures the line names.
 use std::time::Duration;

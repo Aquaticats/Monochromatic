@@ -19,7 +19,7 @@ use super::*;
 /// ```ts
 /// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
 /// ```
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (siblings:
@@ -65,7 +65,7 @@ fn a_sleeper() -> Child {
 fn member_of_the_sleeper(child: &Child) -> TreeMember {
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
     let (started, _zombie): (u64, bool) =
-        crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::identity_of(pid).expect("the sleeper is read");
+        crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::identity_of(pid).expect("the sleeper is read");
     return TreeMember {
         pid,
         started,

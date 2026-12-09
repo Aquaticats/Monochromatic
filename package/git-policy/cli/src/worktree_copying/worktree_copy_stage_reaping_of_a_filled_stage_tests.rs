@@ -10,7 +10,7 @@ use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the filler this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;

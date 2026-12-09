@@ -415,7 +415,7 @@ pub fn dead_copy_owner() -> git_policy_cli::worktree_copying::worktree_copy_owne
     child.kill().expect("child is killed");
     // What: `wait_within` reaps the child this control killed under `REAPING`, the window a killed command gets.
     // Why:  a child that is not reaped in that window fails this control by name instead of holding it.
-    let _reaped = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
         child,
         crate::support_observation_bound::REAPING,
     )

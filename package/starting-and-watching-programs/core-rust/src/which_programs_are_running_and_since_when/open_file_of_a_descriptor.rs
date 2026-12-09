@@ -38,7 +38,7 @@
 //! const opened = openedFileOf({ process: '/proc/1234', fd: '3' }); // { device, inode }
 //! ```
 
-use crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile;
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile;
 /// `OsStr` is a borrowed file name.
 use std::ffi::OsStr;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -222,7 +222,7 @@ pub fn opened_file_of(
     //  so the walk is made where a stopped server cannot hold the caller, and its answer is waited for only until the
     //  child's ceiling.
     if kind.as_deref() == Some(OVERLAY_FILE_SYSTEM) {
-        return crate::starting_programs_catching_signals_and_keeping_their_output::open_file_of_a_descriptor_in_a_child::opened_file_of_in_a_child(
+        return crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::open_file_of_a_descriptor_in_a_child::opened_file_of_in_a_child(
             process, fd,
         );
     }

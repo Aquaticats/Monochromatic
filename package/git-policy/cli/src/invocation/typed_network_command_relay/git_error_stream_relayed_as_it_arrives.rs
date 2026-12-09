@@ -283,7 +283,7 @@ pub fn start_relaying(
         // (await spawnRetrying(command), undefined)
         // ```
         None => (
-            monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart::spawn_retrying(&mut command)?,
+            monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(&mut command)?,
             None,
         ),
     };

@@ -33,11 +33,11 @@ use crate::invocation::forwarding::git_command;
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
 /// The watch that announces a request that takes long and stops the process at the bound.
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watching_a_child_program::ChildWatch;
+use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch::ChildWatch;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::watched_timeout_text;
 /// Starts that ride out a short shortage of processes.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// What:
 ///  `HashMap<K, V>` is a key-to-value table (siblings:
 ///  `BTreeMap`,

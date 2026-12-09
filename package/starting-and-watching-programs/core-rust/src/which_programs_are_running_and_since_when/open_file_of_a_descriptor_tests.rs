@@ -21,8 +21,8 @@ use super::*;
 /// ```ts
 /// import { waitWithin } from './child-waited-for-within-a-ceiling.ts'
 /// ```
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile;
 /// What:
 ///  `STOP_GRACE` is the crate's own bound on how long a stop waits after the kill for a member the kernel holds
 ///  (siblings:

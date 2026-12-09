@@ -54,7 +54,7 @@ use crate::foundation::scratch_location::scratch_file;
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::lock_holder_records::note_child_started;
 use crate::lock::stopped_git_locks::LockLedger;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
@@ -83,7 +83,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::WaitReport;
 use crate::push::push_server_naming::ServerNaming;
 use crate::push::push_server_naming::first_word;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::spawn_retrying_without_blocking;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// Owned OS strings of the child environment.
 use std::ffi::OsString;

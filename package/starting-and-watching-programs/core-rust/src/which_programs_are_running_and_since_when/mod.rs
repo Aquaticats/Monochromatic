@@ -5,13 +5,6 @@
 //!  tree,
 //!  users of a file,
 //!  and network connections.
-//!  The facts about processes are read here:
-//!  a birth identity that tells one process from a reused number,
-//!  when it started,
-//!  the tree below it,
-//!  the processes using a file or a folder,
-//!  the network connections it holds,
-//!  and the parsers that read a lock holder scan’s answer.
 //! Why:
 //!  One folder of the program watch library,
 //!  holding the files that answer one thing a caller asks it,
@@ -20,47 +13,24 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `a_process_and_the_programs_below_it.rs`:
-//!   The processes below one process,
-//!   found before it is stopped,
-//!   and signalled afterwards,
-//!   each only while it is still the process that was found.
 //! - `descriptor_record.rs`:
 //!   One descriptor's own record (`/proc/<pid>/fdinfo/<n>`),
 //!   read only when the descriptor's kind is known before the record is opened,
 //!   and never past a bound.
-//! - `index_lock_holders_accounts.rs`:
-//!   Which account owns one process of this host's process table.
-//! - `open_network_connections_and_bytes_sent.rs`:
-//!   The TCP sockets of this machine that are connected,
-//!   with the bytes each has sent and had acknowledged and the bytes it has received,
-//!   and the sockets a process holds.
-//! - `process_tree_thread_child_lists.rs`:
-//!   The process numbers below one process,
-//!   read from the kernel's per-thread child lists.
-//! - `process_use_targets_and_answers.rs`:
-//!   What a scan of this host's processes is asked for,
-//!   and what it answers with,
-//!   the processes found using one directory or one file,
-//!   and the reasons it could not see everything.
-//! - `telling_one_process_from_a_reused_number.rs`:
-//!   Process-birth identities,
-//!   a string that names one process for its whole life and changes when its PID is reused,
-//!   in the incumbent's exact spelling.
-//! - `holder_identity_parts_and_the_readers_own_facts.rs`:
-//!   The parts an owner's identity is spelled in,
-//!   and the facts a reader compares them with,
-//!   this boot's identifier,
-//!   this machine's identifier,
-//!   this process's PID namespace,
-//!   and whether this process's `/proc` numbers it as the operating system does.
-//! - `the_file_a_descriptor_holds_open.rs`:
-//!   The device number and the inode number of the file an open descriptor of a process refers to.
+//! - `holder_identity_parts_machine_id_test_support.rs`:
+//!   Test-only machine ID,
+//!   a control gives its thread a machine ID in place of the host's,
+//!   so the control does not depend on the host having one.
 //! - `holder_scan_evidence.rs`:
 //!   What one scan of a lock's holders reports,
 //!   the mechanism it read,
 //!   the processes holding the file open,
 //!   and the reasons it could not see a process or identify a descriptor.
+//! - `index_lock_holders_accounts.rs`:
+//!   Which account owns one process of this host's process table.
+//! - `process_tree_thread_child_lists.rs`:
+//!   The process numbers below one process,
+//!   read from the kernel's per-thread child lists.
 //! - `open_file_of_a_descriptor.rs`:
 //!   The device number and the inode of the file an open descriptor of a process refers to.
 //! - `descriptor_of_a_process_that_may_hold_the_file.rs`:
@@ -79,6 +49,17 @@
 //!   `/proc/<pid>/fd` on Linux,
 //!   `lsof` on macOS,
 //!   the Restart Manager on Windows.
+//! - `telling_one_process_from_a_reused_number.rs`:
+//!   Process-birth identities,
+//!   a string that names one process for its whole life and changes when its PID is reused,
+//!   in the incumbent's exact spelling.
+//! - `holder_identity_parts_and_the_readers_own_facts.rs`:
+//!   The parts an owner's identity is spelled in,
+//!   and the facts a reader compares them with,
+//!   this boot's identifier,
+//!   this machine's identifier,
+//!   this process's PID namespace,
+//!   and whether this process's `/proc` numbers it as the operating system does.
 //! - `what_a_reader_makes_of_a_holders_identity.rs`:
 //!   What a reader makes of the holder an identity names,
 //!   gone,
@@ -106,56 +87,28 @@
 
 //region The files of this folder
 
-/// The processes below one process,
-/// found before it is stopped,
-/// and signalled afterwards,
-/// each only while it is still the process that was found.
-pub mod a_process_and_the_programs_below_it;
-
 /// One descriptor's own record (`/proc/<pid>/fdinfo/<n>`),
 /// read only when the descriptor's kind is known before the record is opened,
 /// and never past a bound.
 pub mod descriptor_record;
 
-/// Which account owns one process of this host's process table.
-pub mod index_lock_holders_accounts;
-
-/// The TCP sockets of this machine that are connected,
-/// with the bytes each has sent and had acknowledged and the bytes it has received,
-/// and the sockets a process holds.
-pub mod open_network_connections_and_bytes_sent;
-
-/// The process numbers below one process,
-/// read from the kernel's per-thread child lists.
-pub mod process_tree_thread_child_lists;
-
-/// What a scan of this host's processes is asked for,
-/// and what it answers with,
-/// the processes found using one directory or one file,
-/// and the reasons it could not see everything.
-pub mod process_use_targets_and_answers;
-
-/// Process-birth identities,
-/// a string that names one process for its whole life and changes when its PID is reused,
-/// in the incumbent's exact spelling.
-pub mod telling_one_process_from_a_reused_number;
-
-/// The parts an owner's identity is spelled in,
-/// and the facts a reader compares them with,
-/// this boot's identifier,
-/// this machine's identifier,
-/// this process's PID namespace,
-/// and whether this process's `/proc` numbers it as the operating system does.
-pub mod holder_identity_parts_and_the_readers_own_facts;
-
-/// The device number and the inode number of the file an open descriptor of a process refers to.
-pub mod the_file_a_descriptor_holds_open;
+/// Test-only machine ID,
+/// a control gives its thread a machine ID in place of the host's,
+/// so the control does not depend on the host having one.
+pub mod holder_identity_parts_machine_id_test_support;
 
 /// What one scan of a lock's holders reports,
 /// the mechanism it read,
 /// the processes holding the file open,
 /// and the reasons it could not see a process or identify a descriptor.
 pub mod holder_scan_evidence;
+
+/// Which account owns one process of this host's process table.
+pub mod index_lock_holders_accounts;
+
+/// The process numbers below one process,
+/// read from the kernel's per-thread child lists.
+pub mod process_tree_thread_child_lists;
 
 /// The device number and the inode of the file an open descriptor of a process refers to.
 pub mod open_file_of_a_descriptor;
@@ -179,6 +132,19 @@ pub mod proc_fd_holder_scan;
 /// `lsof` on macOS,
 /// the Restart Manager on Windows.
 pub mod programs_holding_a_file_open;
+
+/// Process-birth identities,
+/// a string that names one process for its whole life and changes when its PID is reused,
+/// in the incumbent's exact spelling.
+pub mod telling_one_process_from_a_reused_number;
+
+/// The parts an owner's identity is spelled in,
+/// and the facts a reader compares them with,
+/// this boot's identifier,
+/// this machine's identifier,
+/// this process's PID namespace,
+/// and whether this process's `/proc` numbers it as the operating system does.
+pub mod holder_identity_parts_and_the_readers_own_facts;
 
 /// What a reader makes of the holder an identity names,
 /// gone,

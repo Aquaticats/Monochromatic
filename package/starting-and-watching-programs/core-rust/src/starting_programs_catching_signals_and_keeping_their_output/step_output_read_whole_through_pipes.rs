@@ -40,7 +40,7 @@ use super::step_output_held_open_by_a_program_the_step_started::{
     error_cut_short_text,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::adopt;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::{
     ProcessUser,
     UseScan,

@@ -872,7 +872,7 @@ fn a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing() {
                 "a signed commit's stop names the signer: {said}"
             );
             assert!(
-                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of(
+                monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of(
                     i32::try_from(std::process::id()).expect("pid")
                 )
                 .is_empty(),
@@ -1306,7 +1306,7 @@ fn a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling() 
                 "{said}"
             );
             assert!(
-                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::descendants_of(
+                monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of(
                     i32::try_from(std::process::id()).expect("pid")
                 )
                 .is_empty(),
@@ -1603,7 +1603,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     let _notice_window: std::sync::MutexGuard<'_, ()> =
         crate::commit::native_commit_waiting_notice_watch::the_controls_window::take_the_window();
     let _reap_window: std::sync::MutexGuard<'_, ()> =
-        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
+        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
         );
     crate::commit::native_commit_waiting_notice_watch::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
@@ -1629,11 +1629,11 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     // Why:  A step inside a call a signal cannot end acts on `SIGKILL` only when that call returns,
     //       so this is the other half of what such a hold gives the wait,
     //       and it is held before the step starts so no wait of the command can meet it unheld.
-    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
     let let_go_at: std::time::Duration = A_STALL_BOUND * A_HOLD_OUTLASTS_THE_BOUND_BY;
     let letting_go = std::thread::spawn(move || {
         std::thread::sleep(let_go_at);
-        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
+        monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
         );
     });
     let planting = {
@@ -1665,7 +1665,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     assert!(
         lasted
             < let_go_at
-                + monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP
+                + monochromatic_starting_and_watching_programs::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP
                     * A_LOOKS_THE_ANSWER_MAY_TAKE,
         "the kernel's release of the step was let go at {let_go_at:?} and the command answered only at {lasted:?}: nothing the kernel holds keeps it"
     );

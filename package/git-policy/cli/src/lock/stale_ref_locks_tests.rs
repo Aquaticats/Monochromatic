@@ -136,7 +136,7 @@ fn ended_pid() -> i64 {
     // ```ts
     // const reaped = waitWithin(child, STALE_REFS_CHILD_DEADLINE);
     // ```
-    monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+    monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
         child,
         STALE_REFS_CHILD_DEADLINE,
     )

@@ -1702,7 +1702,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
     // const status = waitWithin(holder, PATIENCE);
     // ```
     let status: std::process::ExitStatus =
-        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
             .expect("the foreign commit ends within the patience of this file");
     assert!(
         status.success(),
@@ -5070,7 +5070,7 @@ fn a_commit_whose_client_is_killed_while_it_waits_is_not_made() {
     // const status = waitWithin(holder, PATIENCE);
     // ```
     let status: std::process::ExitStatus =
-        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(holder, PATIENCE)
             .expect("the foreign commit ends within the patience of this file");
     assert!(
         status.success(),

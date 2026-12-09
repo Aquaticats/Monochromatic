@@ -52,12 +52,12 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// Import the anonymous files a run's output goes to.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Capture;
 /// Import the ledger one tool's longest quiet gap is kept in.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
 /// Import the clock that reads the signs of work of a process tree.
@@ -381,8 +381,8 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
             notes: Vec::new(),
         };
     };
-    let shown: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Captured =
-        captured.snapshot(monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT);
+    let shown: monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Captured =
+        captured.snapshot(monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT);
     // Nothing reads the files again, and a helper that still holds them would keep what they hold in memory.
     captured.discard();
     let (stdout, errors): (Vec<u8>, Vec<u8>) = (shown.stdout, shown.stderr);

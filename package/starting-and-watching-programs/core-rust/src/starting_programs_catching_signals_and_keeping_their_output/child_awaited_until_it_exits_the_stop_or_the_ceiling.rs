@@ -42,10 +42,10 @@ use crate::starting_programs_catching_signals_and_keeping_their_output::how_a_ch
 };
 /// The child,
 /// held here until it is reaped.
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::OwnedChild;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
 /// The library's own stop of a child this wait owns,
 /// which ends the step's tree and runs the caller's after-stop value once it is gone.
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// Ending what the step started,
 /// each through a descriptor opened while its number still named it,
 /// and what that came to.
@@ -56,7 +56,7 @@ use crate::watching_a_started_program_until_it_stops_making_progress::member_sig
 };
 /// The processes the step started,
 /// read while its number still names it.
-use crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     descendants_of_read,
 };
@@ -419,7 +419,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     // The line that says why comes from this wait and never from the notice's thread, which a system at its thread
     //  limit never started (`wait_after_the_stop_saying_the_kernel_holds_it.rs`).
     let reaped: Option<std::process::ExitStatus> =
-        match crate::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::until_reaped(
+        match crate::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::until_reaped(
             &mut owned,
             waited,
             lines,
@@ -529,7 +529,7 @@ async fn what_the_ceiling_decides(
                 tokio::select! {
                     biased;
                     status = owned.wait() => return Ok(HowTheCeilingWasDecided::ItEnded(status?)),
-                    () = sleep(crate::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP) => continue,
+                    () = sleep(crate::reaping_a_step_that_a_kill_signal_did_not_end::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP) => continue,
                 }
             }
         };

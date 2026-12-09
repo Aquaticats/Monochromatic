@@ -21,18 +21,18 @@
 //! const clock = new ThreadClock(tid, windowMs); while (!done) { if (clock.quiet()) abandon(); await sleep(SAMPLE_MS); }
 //! ```
 
+/// The connected sockets of the machine,
+/// and those a process holds.
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::tcp_sockets::{
+    ESTABLISHED,
+    established_sockets,
+    socket_inodes_of,
+};
 /// The parsing of a `stat` line and the state letters that count as work.
 use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::SAMPLE_INTERVAL;
 use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::{
     is_working,
     parse_activity,
-};
-/// The connected sockets of the machine,
-/// and those a process holds.
-use crate::which_programs_are_running_and_since_when::open_network_connections_and_bytes_sent::{
-    ESTABLISHED,
-    established_sockets,
-    socket_inodes_of,
 };
 /// What each socket had carried when it was last seen.
 use std::collections::HashMap;

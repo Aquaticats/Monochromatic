@@ -12,8 +12,8 @@
 //! const status = await Promise.race([child.exited, arm.stopTold().then(() => endChild(child))]);
 //! ```
 
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::OwnedChild;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 use crate::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,

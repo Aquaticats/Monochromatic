@@ -135,7 +135,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         release_write_ends(&mut command);
         let pid: u32 = child.id();
         // The signal of the ceiling is refused, and the child ends by itself after this control has read the answer.
-        crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::a_control_refuses_the_next_kill();
+        crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::a_control_refuses_the_next_kill();
         let carried: CarriedCeiling =
             carried_by(Duration::from_millis(100), CeilingWhy::TheQueryIsBounded);
         let failure: std::io::Error =
@@ -145,7 +145,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         return (failure, pid);
     });
     // The child could not be ended, so this control ends it; the thread that watches it collects its end.
-    if crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+    if crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
         &failure,
     ) {
         // SAFETY: `kill` takes two integers and touches no memory; the number is the query this control started.
@@ -160,7 +160,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         "the ceiling is what ended the wait: {failure}"
     );
     assert!(
-        crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+        crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
             &failure
         ),
         "a query the kernel would not let end was reported as one that was ended: {failure}"

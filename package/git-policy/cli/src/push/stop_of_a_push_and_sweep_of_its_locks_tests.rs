@@ -163,8 +163,8 @@ fn a_child_that_ignores_the_polite_signal() -> (std::process::Child, i32) {
 /// Whether a process number names no process any more,
 /// which a process that ended and one that was never there both look like.
 fn is_gone(number: i32) -> bool {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(number)
-        == monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone;
+    return monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::member_read(number)
+        == monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::MemberRead::Gone;
 }
 
 /// What:
@@ -221,7 +221,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
             if arm == "the program stop" {
                 stop_push(adopt(leader), grace, LockLedger::none()).await;
             } else {
-                monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
+                monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
                     adopt(leader),
                     None,
                 )

@@ -65,7 +65,7 @@ use super::run_under;
 use crate::account_companion::companion_deadline::COMPANION_DEADLINE;
 use crate::account_companion::companion_scratch::RuntimeFolder;
 use crate::account_companion::companion_test_switch::Switch;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::fs::{
     File,
     OpenOptions,

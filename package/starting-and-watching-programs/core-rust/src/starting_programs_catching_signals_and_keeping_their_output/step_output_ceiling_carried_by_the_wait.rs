@@ -203,7 +203,7 @@ impl CarriedCeiling {
     ) -> std::io::Error {
         let inner: Box<dyn std::error::Error + Send + Sync> = match self.why {
             Some(why) => Box::new(
-                crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::AtTheCeiling {
+                crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::AtTheCeiling {
                     left_running,
                     sentence: Some(waiting_carried_the_ceiling(
                         waiting_for,

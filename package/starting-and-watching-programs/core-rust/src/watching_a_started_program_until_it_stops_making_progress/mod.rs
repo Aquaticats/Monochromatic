@@ -1,10 +1,5 @@
 //! What:
 //!  Watches a child and ends it when it shows no sign of work.
-//!  A started program is watched until it shows no sign of work:
-//!  a task looks at it and at the programs it started,
-//!  the clock marks a stop counts from are recorded,
-//!  and the stop ends the child after a grace,
-//!  with the words a person reads.
 //! Why:
 //!  One folder of the program watch library,
 //!  holding the files that answer one thing a caller asks it,
@@ -70,6 +65,8 @@
 //!   The children this command stopped waiting for,
 //!   gathered by a thread of their own,
 //!   and what happens when the system refuses that thread.
+//! - `wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs`:
+//!   A control's hold on the reap of a step past its stop.
 //! - `wait_notice_clock.rs`:
 //!   The shared clock of every wait notice,
 //!   when the first line of a wait is due,
@@ -98,26 +95,6 @@
 //!   the error of a step ended at its ceiling,
 //!   the error of a step left running,
 //!   and the text that names them.
-//! - `wait_after_the_stop_saying_the_kernel_holds_it.rs`:
-//!   The wait for a step whose ceiling's `SIGKILL` did not end it,
-//!   the step is reaped here,
-//!   and while the kernel has not released it,
-//!   one line says so,
-//!   naming the process the kernel is holding.
-//! - `watching_a_child_program.rs`:
-//!   A watcher for a wait that blocks inside a read or a wait on a child process,
-//!   it prints a notice after the grace and at every interval while the wait lasts,
-//!   and ends the child when it has shown no sign of work for the quiet window.
-//! - `child_watch_one_shot_run.rs`:
-//!   The one-shot run of a watched step,
-//!   a command started with its output read whole through pipes,
-//!   announced by a watch,
-//!   and ended by it at the step's ceiling or when it shows no sign of work.
-//! - `child_watch_output_watched_on_the_runtime.rs`:
-//!   The watched one-shot run of `child_watch.rs` for a caller that is itself a task of the runtime,
-//!   the child's start,
-//!   its output and its end are awaited,
-//!   so nothing of this wait blocks the worker that runs it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -196,6 +173,9 @@ pub mod stop_word;
 /// and what happens when the system refuses that thread.
 pub mod stuck_children_reaped_when_the_kernel_lets_go;
 
+/// A control's hold on the reap of a step past its stop.
+pub mod wait_after_the_stop_saying_the_kernel_holds_it_control_window;
+
 /// The shared clock of every wait notice,
 /// when the first line of a wait is due,
 /// how often it repeats,
@@ -228,29 +208,5 @@ pub mod child_watch_task_loop_and_notice;
 /// the error of a step left running,
 /// and the text that names them.
 pub mod watch_step_limits_and_errors;
-
-/// The wait for a step whose ceiling's `SIGKILL` did not end it,
-/// the step is reaped here,
-/// and while the kernel has not released it,
-/// one line says so,
-/// naming the process the kernel is holding.
-pub mod wait_after_the_stop_saying_the_kernel_holds_it;
-
-/// A watcher for a wait that blocks inside a read or a wait on a child process,
-/// it prints a notice after the grace and at every interval while the wait lasts,
-/// and ends the child when it has shown no sign of work for the quiet window.
-pub mod watching_a_child_program;
-
-/// The one-shot run of a watched step,
-/// a command started with its output read whole through pipes,
-/// announced by a watch,
-/// and ended by it at the step's ceiling or when it shows no sign of work.
-pub mod child_watch_one_shot_run;
-
-/// The watched one-shot run of `child_watch.rs` for a caller that is itself a task of the runtime,
-/// the child's start,
-/// its output and its end are awaited,
-/// so nothing of this wait blocks the worker that runs it.
-pub mod child_watch_output_watched_on_the_runtime;
 
 //endregion The files of this folder

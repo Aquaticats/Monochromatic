@@ -23,10 +23,10 @@
 
 /// The member's number and start time,
 /// and the tree it was read from.
-use crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 /// The member's record,
 /// read so that a record that could not be read is not mistaken for a gone process.
-use crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     MemberRead,
     member_read,
 };

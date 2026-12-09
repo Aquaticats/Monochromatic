@@ -65,7 +65,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// under a ceiling,
 /// rather than `.wait()`,
 /// whose wait has none.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
 use git_policy_cli::worktree::worktree_landed_removal_records::{
     KeptWorktree,

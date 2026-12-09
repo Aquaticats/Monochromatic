@@ -26,23 +26,23 @@
 //! class Meter { moved = 0; sample(rootPid): boolean }
 //! ```
 
-use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::Signs;
-use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::holds_no_socket;
-use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::inodes_of;
-use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::start_time_of;
 /// The processes below the push,
 /// and the identity of each.
-use crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     descendants_of,
     member_of,
 };
 /// The connected sockets of the machine with their byte counts,
 /// and the sockets a process holds.
-use crate::which_programs_are_running_and_since_when::open_network_connections_and_bytes_sent::{
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::tcp_sockets::{
     ESTABLISHED,
     established_sockets,
 };
+use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::Signs;
+use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::holds_no_socket;
+use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::inodes_of;
+use crate::watching_a_started_program_until_it_stops_making_progress::push_progress_signs::start_time_of;
 /// What each process of the tree was last seen to have moved.
 use std::collections::HashMap;
 /// Time spans.

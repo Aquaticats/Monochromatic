@@ -407,7 +407,7 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
 fn an_answer_larger_than_the_capture_keeps_comes_back_whole() {
     let root: PathBuf = fixture("git-metadata-whole-answer");
     let big: PathBuf = root.join("big");
-    let too_many: usize = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT + 1;
+    let too_many: usize = monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT + 1;
     executable(
         big.as_path(),
         format!("#!/bin/sh\nhead -c {too_many} /dev/zero\n").as_bytes(),

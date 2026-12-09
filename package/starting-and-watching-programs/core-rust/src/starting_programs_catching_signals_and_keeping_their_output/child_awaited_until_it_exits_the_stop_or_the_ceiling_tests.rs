@@ -14,7 +14,7 @@
 //! ```
 
 use super::*;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::adopt;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
 /// The values a control hands the watcher:
 /// two looks it states,
 /// two decisions it states,
@@ -98,8 +98,8 @@ fn told_through<'a>(
 /// Whether a process number names no process any more,
 /// which is also how a child that was reaped and one that never existed look.
 fn is_gone(number: i32) -> bool {
-    return crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::member_read(number)
-        == crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::MemberRead::Gone;
+    return crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::member_read(number)
+        == crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::MemberRead::Gone;
 }
 
 /// The number of a process waits until it is gone,

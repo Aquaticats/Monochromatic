@@ -20,12 +20,12 @@
 //! const { status, stdout, stderr } = await execFile(program, args); // not throwing on a non-zero exit
 //! ```
 
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::adopt;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::{
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::{
     Capture,
     STEP_OUTPUT_LIMIT,
 };
-use crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::spawn_retrying_without_blocking;
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 use std::process::{
     Child,
     Command,
@@ -91,17 +91,17 @@ pub fn output_of_within_bound(
     let capture: Capture = Capture::new()?;
     let (standard_output, standard_error) = capture.stdio()?;
     command.stdout(standard_output).stderr(standard_error);
-    let child: Child = crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart::spawn_retrying(command)?;
+    let child: Child = crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(command)?;
     // This thread has not reaped the child, so the ceiling's kill reaches it and nothing else, and the reap here leaves no
     //  zombie behind.
     let status: std::process::ExitStatus =
-        match crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(child, ceiling) {
+        match crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(child, ceiling) {
             Ok(finished) => finished,
             Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-                let left_running: bool = crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(&error);
+                let left_running: bool = crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(&error);
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
-                    crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::ceiling_reached_text(
+                    crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::ceiling_reached_text(
                         program.as_str(),
                         ceiling,
                         left_running,

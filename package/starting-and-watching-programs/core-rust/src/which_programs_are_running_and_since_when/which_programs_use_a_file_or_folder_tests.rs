@@ -1,7 +1,7 @@
 //! Controls for the scan of processes that use a directory or a file.
 
 use super::*;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::which_programs_are_running_and_since_when::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file;
 use crate::which_programs_are_running_and_since_when::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file_with;
 use crate::which_programs_are_running_and_since_when::descriptor_of_a_process_that_may_hold_the_file::mounted_descriptor_is_file;
@@ -517,12 +517,12 @@ fn read_the_link(
     process: &Path,
     fd: &std::ffi::OsStr,
 ) -> std::io::Result<
-    crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile,
-> {
+    crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile,
+>{
     use std::os::unix::fs::MetadataExt as _;
     let opened: std::fs::Metadata = std::fs::metadata(process.join("fd").join(fd))?;
     return Ok(
-        crate::which_programs_are_running_and_since_when::the_file_a_descriptor_holds_open::OpenedFile {
+        crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile {
             device: opened.dev(),
             inode: opened.ino(),
         },

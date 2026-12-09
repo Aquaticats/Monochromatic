@@ -24,7 +24,7 @@
 //! ```
 
 /// The start that rides out a refused start of a child.
-use crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// `OnceLock` holds a value computed at most once per process.
 use std::sync::OnceLock;
 

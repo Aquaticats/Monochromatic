@@ -639,7 +639,7 @@ fn serve_connection(
     //  `CONNECTION_CEILING`, the longest one connection of this fixture is served, so a backend the relay could not end
     //  fails the control here instead of holding the suite. The ending is not asserted, so its error is let go.
     let _reaped: std::io::Result<std::process::ExitStatus> =
-        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
             child,
             CONNECTION_CEILING,
         );

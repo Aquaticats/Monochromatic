@@ -33,10 +33,10 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 ///  and the watch that ends a read which reaches it.
 use crate::push::child_class::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::output_watched_within_for_a_stop;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
 /// A start that rides out a short shortage of processes.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 use crate::repo_read::repo_read_hook::try_metadata;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.

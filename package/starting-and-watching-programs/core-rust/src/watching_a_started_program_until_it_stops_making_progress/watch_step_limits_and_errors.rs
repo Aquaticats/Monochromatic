@@ -18,7 +18,7 @@
 //! const isNotKnown = (error: Error): boolean => error instanceof NotKnown;
 //! ```
 
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Capture;
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Capture;
 use std::process::Output;
 use std::time::Duration;
 
@@ -158,8 +158,8 @@ pub(crate) fn output_of(
             stderr: Vec::new(),
         };
     };
-    let shown: crate::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::Captured =
-        files.snapshot(crate::starting_programs_catching_signals_and_keeping_their_output::child_output_kept_in_files::STEP_OUTPUT_LIMIT);
+    let shown: crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Captured =
+        files.snapshot(crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT);
     let mut stderr: Vec<u8> = shown.stderr;
     for note in &shown.notes {
         stderr.extend_from_slice(format!("\n{prefix}: {note}\n").as_bytes());

@@ -37,10 +37,10 @@
 //! ```
 
 /// The watched run for a caller that is a task of the runtime.
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
+use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
 /// Starts that ride out a short shortage of processes,
 /// awaited on the runtime's timer.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::{
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::{
     RefusableAwaitingStart,
     START_RETRY_BUDGET,
     retry_refused_awaiting_start,

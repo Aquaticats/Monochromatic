@@ -31,7 +31,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::lock::stopped_git_locks::LockLedger;
 /// A child owned until it is reaped,
 /// awaited through its pidfd.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
@@ -41,7 +41,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 };
 /// The processes a push started,
 /// and the calls that look at and end them.
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::{
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     descendants_of,
     member_of,

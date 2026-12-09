@@ -1249,7 +1249,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     //  of that line, and the wait ends the merge where that line's `timeout` does.
     let merge_within: Duration = line_bound_of(&merging).kept;
     let ended: std::process::ExitStatus =
-        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within(
+        monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
             child,
             merge_within,
         )

@@ -14,9 +14,9 @@
 
 /// The processes below the push,
 /// and the identity of each.
-use crate::which_programs_are_running_and_since_when::a_process_and_the_programs_below_it::TreeMember;
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
 /// The sockets a process holds.
-use crate::which_programs_are_running_and_since_when::open_network_connections_and_bytes_sent::socket_inodes_of;
+use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::tcp_sockets::socket_inodes_of;
 
 /// What one look at one process found:
 /// the bytes it moved since the look before,

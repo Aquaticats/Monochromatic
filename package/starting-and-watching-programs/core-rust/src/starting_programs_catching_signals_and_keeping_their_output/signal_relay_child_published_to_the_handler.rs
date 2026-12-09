@@ -16,7 +16,7 @@
 //! ```
 
 use crate::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
-use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd::adopt;
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
 use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     CeilingStop,
     Ceilings,
@@ -28,7 +28,7 @@ use crate::starting_programs_catching_signals_and_keeping_their_output::signal_r
     pidfd_of,
     point_relay_at,
 };
-use crate::starting_programs_catching_signals_and_keeping_their_output::starting_a_program_again_when_processes_run_out::spawn_retrying_without_blocking;
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 use std::ffi::c_int;
 use std::io;
 use std::process::Command;
