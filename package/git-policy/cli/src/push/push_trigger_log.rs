@@ -22,8 +22,8 @@ use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::foundation::log_lines_appended_without_a_lock::append_line;
 use crate::foundation::wrapper_names_old_and_new::PUSH_TRIGGER_LOG;
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
-use crate::service::service_instance::instance_of;
 use crate::service::service_protocol_messages_and_name_checks::RELEASE;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::Path;
 
 /// The file inside the common Git directory that collects the trigger records of every worktree of the repository.

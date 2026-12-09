@@ -115,7 +115,10 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
     if let Some(folder) = inputs.record_folder.as_deref()
         && let Some(git_dir) =
             crate::invocation::real_git_record::worktree_git_dir_above(&inputs.current_directory)
-        && let Ok(instance) = crate::service::service_instance::try_instance_of(git_dir.as_path())
+        && let Ok(instance) =
+            crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of(
+                git_dir.as_path(),
+            )
     {
         // `record_file` names the file this worktree's service wrote, and nothing else is looked at.
         let record: PathBuf =

@@ -132,7 +132,7 @@ fn the_fallback_folder_leaves_room_for_a_socket_name() {
     let instance: String = "0123456789abcdef0123456789abcdef".to_string();
     assert_eq!(
         instance.len(),
-        crate::service::service_instance::INSTANCE_LENGTH,
+        crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH,
         "the instance is the one this program writes"
     );
     let socket: PathBuf = socket_path(folder.as_path(), instance.as_str());
