@@ -118,8 +118,12 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
     };
     assert!(
         report.limit == window && began.elapsed() >= window,
-        "ended at the connected window: {:?}",
-        began.elapsed()
+        "ended at the connected window: {:?}; the clock answered the window {:?} with the limit {:?}, where this control \
+         stated the connected window {window:?} and the stall window {stall:?}, so a stop this early is the limit the \
+         clock held and not a window that truly passed",
+        began.elapsed(),
+        report.window,
+        report.limit
     );
     // The words of the stop name the window that fired, and never offer the stall setting as its remedy: the setting does
     //  not change the connected window, so advice to set it sends its reader to a limit that cannot be moved.
