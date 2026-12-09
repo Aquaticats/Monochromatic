@@ -29,6 +29,12 @@
  inside one neither keeps a line a library took nor asks for a line no file uses. Rounds 1, 5, 6 and 8 read the same
  helper, and so does round 11's reading of the paths a lifted package's files write.
 
+ The path counts only where the crate's name begins a word, which `writesCratePath` answers for all four searches: a
+ search for any occurrence of `bytes::` also finds it inside `path_bytes::`, `hyper_rustls::` and
+ `policy_forbidden_strings::`, and a file whose only mention of a crate stands inside another name uses no such crate.
+ A module of the program named like a crate does not hide the crate: `crate::bytes::` writes the path after two colons,
+ which are no name character, and no file of this tree writes one today.
+
  A file's crate is read from the placing (`placementsIn` over the plan's own data
  `doc/planning/cli-git-source-layout-groups.json`) and never from where the file stands, so a file the move has placed in a
  library counts as that library's. The crate names that fold into the program are the program's, as `isTheProgram` reads
@@ -38,9 +44,10 @@
  attribute's string (`#[serde(with = "sysinfo::m")]`), in a doc test (`/// use sysinfo::System;`) or in a raw string
  (`r#"sysinfo::System"#`) is no use of that crate, so a library whose only mention of a crate stands in one of those is
  not read as having taken it, and a program file that needs a crate only through one of those has its line named as one
- to lose; a crate reached only through an alias (`use sysinfo as sys;`) is not found in the alias's name; and no word
- boundary stands before the path, so `my_sysinfo::` is read as `sysinfo::`. No file of this tree meets any of those
- today, and none of them loses work, so the reading states them and holds no code for them.
+ to lose; and a crate reached only through an alias (`use sysinfo as sys;`) is not found in the alias's name. The tree
+ holds no alias line for a manifest crate and no path of one written after two colons, and every crate a mention outside
+ the code names is named in code by another file, so no line of this tree is kept, demanded or lost by such a mention, and
+ the reading states those shapes and holds no code for them.
 
  The library files are read where a lift leaves them, in each library's own package, by the reading round 5 added
  (`the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`); the program crate's own walk stays the crate's walk.
@@ -49,6 +56,10 @@ import { join, } from 'node:path';
 
 import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
 import { isTheProgram, } from './the-crate-split-rounds-left-library-uses.ts';
+import {
+  codeAt,
+  isNameCode,
+} from './the-crate-split-loops-source-characters.ts';
 import {
   linesOf,
   nameInTree,
@@ -118,6 +129,56 @@ export function writtenCratePathOfALibrary({ library, }: {
   readonly library: string;
 },): string {
   return writtenCratePathOf({ crate: `${PACKAGE_NAME_PREFIX}${library}`, },);
+}
+
+/**
+ Whether one file's code names a crate by its path, where the crate's name begins a word.
+
+ The path is the crate's name with hyphens spelled as underscores and `::` after it, and a search that takes any
+ occurrence of that text also finds it inside a longer name: `path_bytes::` holds `bytes::`, `hyper_rustls::` holds
+ `rustls::`, and `policy_forbidden_strings::` holds `forbidden_strings::`. A file whose only mention of a crate stands
+ inside another name uses no such crate, so the path counts only where the character before the crate's name is no name
+ character, or where the code begins there.
+
+ A module of the program named like a crate does not hide the crate: `crate::bytes::` writes the path after two colons,
+ which are no name character, so the path counts. No file of this tree writes one today.
+
+ Every search for a crate's path in this reading asks this function, so the rule stands in one place.
+
+ @param code - one file's code, with its comments and its literals blanked
+
+ @param path - the crate path a file writes, as `writtenCratePathOf` answers it
+
+ @returns true when the code names the crate, with no name character before the crate's name
+
+ @example
+ ```ts
+ const names = writesCratePath({ code: 'let b = bytes::Bytes::new();', path: 'bytes::' });
+ ```
+ */
+function writesCratePath({
+  code,
+  path,
+}: {
+  readonly code: string;
+  readonly path: string;
+},): boolean {
+  for (
+    let at = code.indexOf(path,); at >= 0;
+    at = code.indexOf(
+      path,
+      at + path.length,
+    )
+  ) {
+    if (at === 0)
+      return true;
+    if (!isNameCode(codeAt({
+      text: code,
+      at: at - 1,
+    },),))
+      return true;
+  }
+  return false;
 }
 
 //endregion The crate path a Rust file writes
@@ -373,8 +434,10 @@ function tookCratesOf({
      */
     const path = writtenCratePathOf({ crate: one.crate, },);
     for (const file of libraries) {
-      if (!file.code
-        .includes(path,))
+      if (!writesCratePath({
+        code: file.code,
+        path,
+      },))
         continue;
       /**
        The libraries that took this crate so far.
@@ -444,8 +507,10 @@ function linesToLose({
        */
       const path = writtenCratePathOfALibrary({ library: namedLibrary, },);
       if (program.some(function names(file) {
-        return file.code
-          .includes(path,);
+        return writesCratePath({
+          code: file.code,
+          path,
+        },);
       },))
         continue;
       toLose.push({
@@ -469,7 +534,10 @@ function linesToLose({
      */
     const path = writtenCratePathOf({ crate: one.crate, },);
     if (held.some(function names(code) {
-      return code.includes(path,);
+      return writesCratePath({
+        code,
+        path,
+      },);
     },))
       continue;
     toLose.push({
@@ -575,8 +643,10 @@ export async function dependencyLinesTheProgramKeeps({
      */
     const named = sides.program
       .filter(function names(file) {
-        return file.code
-          .includes(path,);
+        return writesCratePath({
+          code: file.code,
+          path,
+        },);
       },);
     if (named.length === 0)
       return [];
