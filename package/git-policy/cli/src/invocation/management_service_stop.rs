@@ -51,10 +51,7 @@ use crate::service::service_ended_through_a_pinned_handle::{
     end_the_service,
 };
 use crate::service::service_host_of_a_worktree::runtime_directory;
-use crate::service::service_instance::{
-    socket_path,
-    try_instance_of,
-};
+use crate::service::service_instance::socket_path;
 use crate::service::service_server_pid_note_of_an_instance::{
     ServerProcess,
     path as pid_note,
@@ -78,6 +75,7 @@ use crate::service::service_stop_clauses_of_a_note_it_could_not_prove::{
     NOT_OURS,
     the_clause_of,
 };
+use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 use std::ffi::OsString;
 use std::path::{
     Path,

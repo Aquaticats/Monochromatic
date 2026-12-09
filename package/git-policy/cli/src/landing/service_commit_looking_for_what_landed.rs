@@ -137,7 +137,10 @@ pub(crate) fn looking_for_what_landed(look: LookForWhatLanded<'_>) -> Option<Str
 /// ```
 pub(crate) fn journal_of_request(request: &CommitRequest) -> Option<PathBuf> {
     let instance: String =
-        crate::service::service_instance::try_instance_of(request.git_dir.as_path()).ok()?;
+        crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of(
+            request.git_dir.as_path(),
+        )
+        .ok()?;
     // The read of this process's environment is the read of the invocation's: `main` hands the entry `std::env::vars_os()` as
     //  that environment, and nothing in the crate changes the wrapper's own environment, so a command started with another
     //  `HOME` reads that home's state folder here (`repository_move_freeze.rs` reads the same one on the same terms).

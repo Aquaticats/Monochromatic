@@ -39,7 +39,7 @@
 //!  even a service that started before that landing finds the promotion that follows it.
 //!
 //! Identity:
-//! an instance is named by a hash of the canonical path of its worktree's Git directory (`service_instance::instance_of`),
+//! an instance is named by a hash of the canonical path of its worktree's Git directory (`the_name_a_worktrees_service_instance_answers_to::instance_of`),
 //!  so the instance is the repository.
 //! A file is kept only when the path it holds names this instance,
 //! which a path that now
@@ -102,7 +102,7 @@ use crate::landing::service_claim_watch_writing_a_note::write_down;
 
 use super::service_claim_watch_reading_the_store::scan_the_store;
 use crate::landing::service_claim_watch_whose_repository_it_is::refused_for_another_instance;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,

@@ -133,44 +133,6 @@ pub mod watchdog;
 #[path = "run_progress_look_figures.rs"]
 pub mod look_figures;
 
-/// What:
-///  The figure one task is named by.
-/// Why:
-///  The controls of the look name a task the way a look does.
-/// What:
-///  The look the judge compares,
-///  and the figures of one task it holds.
-/// Why:
-///  Callers and controls hand a look to the judge.
-
-/// What:
-///  A thread registered as a reader of this run,
-///  for as long as the value lives.
-/// Why:
-///  A wait registers once and every look taken meanwhile leaves its readings out.
-/// What:
-///  The threads a look leaves out.
-/// Why:
-///  The controls check that every reader of the process is left out.
-
-/// What:
-///  Why one run was ended.
-/// Why:
-///  Callers and controls both read it.
-
-/// What:
-///  The clock of the run.
-/// Why:
-///  Callers and controls both drive it.
-
-/// What:
-///  The watchdog,
-///  one look a control takes now,
-///  and how many looks a thread took.
-/// Why:
-///  The fixtures arm the watchdog,
-/// and a control measures its own wait by the looks it took.
-
 /// Controls for the judgment,
 /// the look and the ending.
 #[cfg(test)]

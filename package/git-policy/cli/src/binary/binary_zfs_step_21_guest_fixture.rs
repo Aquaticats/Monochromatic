@@ -44,10 +44,8 @@ use crate::support_observation_bound::{
     output_of_the_wait,
 };
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_instance::{
-    instance_of,
-    socket_path,
-};
+use git_policy_cli::service::service_instance::socket_path;
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::{
     Path,
     PathBuf,

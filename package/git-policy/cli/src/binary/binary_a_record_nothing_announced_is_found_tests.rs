@@ -42,10 +42,10 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_record::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
@@ -212,7 +212,10 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     );
     let service: FixtureService = start_fixture_service(&fixture);
     let real: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
-    let instance: String = git_policy_cli::service::service_instance::instance_of(real.as_path());
+    let instance: String =
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            real.as_path(),
+        );
     git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
         service.runtime.as_path(),
         instance.as_str(),

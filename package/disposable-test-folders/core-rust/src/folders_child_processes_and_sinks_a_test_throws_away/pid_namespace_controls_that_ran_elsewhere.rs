@@ -55,7 +55,7 @@
 /// ```ts
 /// const WHERE_THEY_RAN = "the rented gate's own step on the machine, outside the suite's container";
 /// ```
-pub const WHERE_THEY_RAN: &str =
+pub(crate) const WHERE_THEY_RAN: &str =
     "the rented gate's own step on the machine, outside the suite's container";
 
 /// What:
@@ -134,7 +134,8 @@ pub const THE_COMMIT_CONTROL: &str = "a::control::that::mounts::its::own::procfs
 /// ```ts
 /// const THE_CONTROLS_IT_COVERS: readonly string[] = [THE_SIGNAL_CONTROL, THE_PIN_CONTROL, THE_WRITER_CONTROL, THE_COMMIT_CONTROL];
 /// ```
-pub const THE_CONTROLS_IT_COVERS: &[&str] = &[
+#[cfg(test)]
+pub(crate) const THE_CONTROLS_IT_COVERS: &[&str] = &[
     THE_SIGNAL_CONTROL,
     THE_PIN_CONTROL,
     THE_WRITER_CONTROL,
@@ -169,7 +170,7 @@ pub const THE_CONTROLS_IT_COVERS: &[&str] = &[
 ///   return WHERE_THEY_RAN;
 /// }
 /// ```
-pub fn the_place_a_run_states<'a>(
+pub(crate) fn the_place_a_run_states<'a>(
     control: &str,
     stated: Option<&'a str>,
     the_four: &[&str; 4],

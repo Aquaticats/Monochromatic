@@ -813,6 +813,50 @@ fn an_update_only_pass_replaces_an_older_entry_of_another_type() {
     remove(parent.as_path());
 }
 
+/// What:
+///  One file's own facts as the kernel reports them:
+///  its size,
+///  the modification time and its nanosecond part,
+///  its inode number,
+///  how many names the inode has,
+///  and the bytes it holds.
+/// Why:
+///  The update-only pass decides an entry by comparing the source's modification time with the destination's
+///  (`subvolume_sync_pass_state_and_checks.rs`, `is_newer`),
+///  and no log of a red of the control below shows which of the two times was the later one:
+///  its panic printed the two files' bytes and nothing else.
+///  A reader of that red needs both names' times down to the nanosecond and both link counts to see which comparison
+///  the pass made, so the next red says them.
+///  Every path it reads is one this control's own fixture made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = factsOfOneFile(path); // 'old (3 bytes, mtime 1765000000.123456789, inode 4211, 1 name)'
+/// ```
+fn facts_of_one_file(path: &Path) -> String {
+    use std::os::unix::fs::MetadataExt as _;
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => return format!("nothing that can be read ({error})"),
+    };
+    // The bytes of the file as text, which is how a reader compares what the two names hold.
+    let bytes: String = match std::fs::read(path) {
+        Ok(read) => String::from_utf8_lossy(read.as_slice()).into_owned(),
+        Err(error) => format!("bytes that cannot be read ({error})"),
+    };
+    return format!(
+        "{bytes:?} ({} bytes, mtime {}.{:09}, inode {}, {})",
+        metadata.len(),
+        metadata.mtime(),
+        metadata.mtime_nsec(),
+        metadata.ino(),
+        match metadata.nlink() {
+            1 => String::from("one name"),
+            names => format!("{names} names"),
+        },
+    );
+}
+
 /// A destination name that was replaced with newer content while its sibling hard link stayed as copied must not pass its
 ///  content on to the sibling,
 /// whichever of the two the pass meets first.
@@ -825,21 +869,48 @@ fn an_update_only_pass_does_not_spread_newer_content_through_a_hard_link() {
         std::fs::hard_link(source.join("dir/a"), source.join("dir/b")).expect("b");
         run(source.as_path(), destination.as_path(), COPY);
         replace_atomically(destination.join(newer).as_path(), b"new, from an editor");
-        run(source.as_path(), destination.as_path(), UPDATE);
+        // The update-only pass's own counts, which say whether it judged the entry equal, older or newer.
+        let updated: SyncStats = run(source.as_path(), destination.as_path(), UPDATE);
         let (other, other_content): (&str, &[u8]) = if newer == "dir/a" {
             ("dir/b", b"old")
         } else {
             ("dir/a", b"old")
         };
+        // What: the facts either assertion below needs, read only when one of them fails: what the pass counted, and
+        //       what both names hold in the source and in the destination.
+        // Why:  the red of 2026-12-08 printed the arm's two byte strings and nothing else, so it could not say whether
+        //       the pass judged the destination newer, equal or older; these facts are what the next red will show.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = () => `the pass counted ...; the source's ${newer} held ...;`;
+        // ```
+        let state = || -> String {
+            return format!(
+                "the pass counted {} entries unchanged, {} files copied, {} of them hard-linked, and {} conflicts; \
+                 the source's {newer} held {} and the destination's held {}; the source's {other} held {} and the \
+                 destination's held {}",
+                updated.unchanged,
+                updated.files_copied,
+                updated.hard_linked,
+                updated.conflicts.len(),
+                facts_of_one_file(source.join(newer).as_path()),
+                facts_of_one_file(destination.join(newer).as_path()),
+                facts_of_one_file(source.join(other).as_path()),
+                facts_of_one_file(destination.join(other).as_path()),
+            );
+        };
         assert_eq!(
             std::fs::read(destination.join(newer)).expect("newer"),
             b"new, from an editor",
-            "{newer}"
+            "{newer}: {}",
+            state()
         );
         assert_eq!(
             std::fs::read(destination.join(other)).expect("sibling"),
             other_content,
-            "{newer}: the sibling keeps its own content"
+            "{newer}: the sibling keeps its own content; {}",
+            state()
         );
         remove(parent.as_path());
     }

@@ -23710,7 +23710,7 @@ and how long anyone waits:
   `src/service/service_client.rs`).
   The record therefore counts the sends it has noted of one identity
   and spares the tree the newest of them named until the last of them is released
-  (`src/service/service_scratch_trees_of_queued_requests.rs`):
+  (`src/landing/service_scratch_abandonment.rs`):
   a release that forgot the identity took the hold off the tree the next attempt was still to read.
   The record lives in one service,
   so it covers the requests that service holds;
@@ -23832,7 +23832,7 @@ so nothing renews the tree and nothing can withdraw the request;
 a commit in another linked worktree then prepares the shared repository scratch directory,
 and the sweep takes the queued request's tree on its age alone,
 because that process's record of the trees its own requests hold
-(`service_scratch_trees_of_queued_requests.rs`)
+(`landing/service_scratch_abandonment.rs`)
 names no request of the stopped service,
 and the tree carries nothing that would show whose it is.
 When the service resumes it does not land the request:

@@ -29,6 +29,12 @@ export type ObservedPiRun = {
    */
   readonly lastAnswerWasEmpty: () => boolean;
 
+  /**
+   Whether the run's last assistant message ended in a tool call written out as text, which made no call: it is read from that
+   message alone, so a later message that made a call or said a word answers it.
+   */
+  readonly lastAnswerEndedInACallWrittenAsText: () => boolean;
+
   readonly unrecoveredModelError: () => RunFailure;
 
   /**

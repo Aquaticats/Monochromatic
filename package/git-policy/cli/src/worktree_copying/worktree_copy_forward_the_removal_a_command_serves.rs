@@ -38,20 +38,19 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 // import type { CopyFacts } from './worktree_command_facts';
 // ```
 use crate::worktree::worktree_command_facts::CopyFacts;
-// What:     `use crate::worktree_copying::worktree_copy_forward_outcome::{common_directory, ForwardedRun};` imports
-//           the directory a repository's common Git directory is, and the endings one forwarded
-//           run reports.
+// What:     `use crate::foundation::a_finished_command::ForwardedRun;` imports the endings one forwarded run
+//           reports, and `use crate::worktree_copying::worktree_copy_forward_outcome::common_directory;` imports
+//           the directory a repository's common Git directory is.
 // Why:      A removal is answered in `ForwardedRun` (its sibling `ServedAnswer` wraps it), and the
 //           common directory is what a removal without one of its own reads from the identity.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { commonDirectory, type ForwardedRun } from './worktree_copy_forward_outcome';
+// import { type ForwardedRun } from './a_finished_command';
+// import { commonDirectory } from './worktree_copy_forward_outcome';
 // ```
-use crate::worktree_copying::worktree_copy_forward_outcome::{
-    ForwardedRun,
-    common_directory,
-};
+use crate::foundation::a_finished_command::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward_outcome::common_directory;
 // What:     `use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;` imports what
 //           a served invocation answered: the run itself, plus whether the answer already covered
 //           the name the removal freed.

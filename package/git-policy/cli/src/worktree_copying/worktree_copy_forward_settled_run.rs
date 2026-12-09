@@ -11,6 +11,7 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+use crate::foundation::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -19,11 +20,8 @@ use crate::worktree_copying::worktree_copy::{
     Invocation,
     exit_code,
 };
-use crate::worktree_copying::worktree_copy_forward_outcome::{
-    ForwardedRun,
-    common_directory,
-    query_directory,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::common_directory;
+use crate::worktree_copying::worktree_copy_forward_outcome::query_directory;
 use crate::worktree_copying::worktree_copy_forward_step_runner::ForwardedGit;
 use crate::worktree_copying::worktree_copy_settles_one_invocation::run_with_worktree_copy;
 use std::ffi::OsString;
