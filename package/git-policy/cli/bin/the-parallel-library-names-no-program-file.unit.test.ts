@@ -1,7 +1,8 @@
 /**
  A control on the split's round 5 for the parallel library, read where the lift put the files: the placement data's
  rows for the library each stand at their file in the package's own `src` and none of them in the program crate, the one
- test that needs real Git stands beside the program file whose row sends it to `running_git_for_a_transaction`, and the
+ test that needs real Git stands beside the program file whose row sends it to
+ `the_word_a_typed_line_names_and_running_git_for_it`, and the
  panic control stands with its own subject and names no other module's test helper.
 
  WHAT CAME OUT OF THIS FILE WHEN THE LIBRARY WAS LIFTED, and why: five cases held that a file the placement data places
@@ -52,7 +53,7 @@ const THE_LIBRARY_FOLDER = 'running_independent_jobs_side_by_side';
 /**
  The program folder the plan sends the awaited Git step's file to.
  */
-const THE_PROGRAM_FOLDER = 'running_git_for_a_transaction';
+const THE_PROGRAM_FOLDER = 'the_word_a_typed_line_names_and_running_git_for_it';
 
 /**
  The program file of the awaited Git step, whose row the moved control needs beside it.
@@ -169,7 +170,7 @@ await describe({
     },),
 
     it({
-      name: 'places the program file the moved control exercises in running_git_for_a_transaction',
+      name: 'places the program file the moved control exercises in the_word_a_typed_line_names_and_running_git_for_it',
       fn: async () => {
         /**
          The plan's data, read once.
