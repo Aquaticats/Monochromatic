@@ -29,7 +29,7 @@ use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_protocol::ReadinessFile;
-use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
+use crate::worktree_clone_unmount::staging_calls_the_handles::BOOT_ID_PATH;
 use std::path::{
     Path,
     PathBuf,
