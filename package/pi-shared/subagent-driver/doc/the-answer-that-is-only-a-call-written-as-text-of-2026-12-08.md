@@ -8,7 +8,9 @@ and names the third and fourth with what is known of them,
 so a fixture can copy the shapes after the run folders expire:
 `src/a-call-written-as-text-fixture.ts` is that copy of all four,
 and a script compared each of its first two texts with the run's own `summary.json` and with the text this page keeps,
-and found each equal.
+and found each equal but for the home folder's name in one path,
+which this page and the fixture hold as `someone` in all four texts,
+so that no path under a real home folder is committed.
 The page's two blocks are the whole text of the first two only,
 because the other two are each the length of the second and the fixture holds them.
 
@@ -55,10 +57,12 @@ because the message's first text part is empty and `textOfParts` joins a message
 That longer text is what the run's `summary.json` keeps under `lastAssistantText`,
 and it is the text a fixture copies,
 because it is what the driver's own reading of the message sees.
+The block below and the fixture hold the home folder's name in the one path of the message replaced by `someone`,
+which makes the text three characters longer than the lengths this section gives for what the run wrote.
 
 ```text
 <｜DSML｜ invoke name="bash">
-<<｜place▁holder▁no▁572｜> parameter name="command" string="true">cd /home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-starting-and-watching-test-files-name-no-program-file && sed -n '1055,1120p' doc/planning/cli-git-source-layout-target-tree-files.md</｜DSML｜ parameter>
+<<｜place▁holder▁no▁572｜> parameter name="command" string="true">cd /home/someone/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-starting-and-watching-test-files-name-no-program-file && sed -n '1055,1120p' doc/planning/cli-git-source-layout-target-tree-files.md</｜DSML｜ parameter>
 </｜DSML｜ invoke>
 </｜DSML｜ calls>
 ```
@@ -97,7 +101,7 @@ one newline in front for the same reason.
 ```text
 <｜DSML｜ invoke name="edit">
 <｜DSML｜ parameter name="edits" string="false">[{"newText": "/**\n The reply a recovering turn produces here, whose settle is what a woken run waits for.\n */\nconst RECOVERED_REPLY_TEXT = 'recovered';\n\n/**\n The last answer of the run `git-policy-cli-the-starting-and-watching-test-files-name-no-program-file-1`.\n\n Copied from the driver's own copy of that message, `lastAssistantText` in that run's `summary.json`, which is the text the driver's\n reading of the message joins: the model wrote a `bash` call as the characters of its own call markup, so nothing ran. The record\n `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` keeps the message whole and says why this copy holds one\n newline more than the package's `print-the-whole-final-message-of-a-run` task prints.\n */\nconst A_CALL_WRITTEN_AS_TEXT = `__CAPTURE_OF_A_CALL_WRITTEN_AS_TEXT__`;\n\n/**\n A last answer that is a report quoting call markup inside its prose, which says something about the run and is no answer that is only\n a call written out as text: the control of the reading's scope, green before the state was read and after it.\n\n The markup in it is a stand-in, written here in the shape the capture above holds rather than copied from a run of its own.\n */\nconst A_REPORT_QUOTING_CALL_MARKUP = 'The call below was written out as text, so nothing ran:'\n  + '\\n\\n'\n  + '<｜DSML｜ invoke name=\"bash\">\\n'\n  + '<｜DSML｜ parameter name=\"command\" string=\"true\">git status --short</parameter>\\n'\n  + '</｜DSML｜ invoke>\\n'\n  + '\\n'\n  + 'Nothing about the tree changed, and the report is whole.';\n", "oldText": "/**\n The reply a recovering turn produces here, whose settle is what a woken run waits for.\n */\nconst RECOVERED_REPLY_TEXT = 'recovered';\n"}]</｜DSML｜ parameter>
-<｜DSML｜ parameter name="path" string="true">/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-last-answer-that-is-only-call-markup-is-continued-instead-of-ending-the-run/package/pi-shared/subagent-driver/src/watch-pi-run.unit.test.ts</｜DSML｜ parameter>
+<｜DSML｜ parameter name="path" string="true">/home/someone/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-last-answer-that-is-only-call-markup-is-continued-instead-of-ending-the-run/package/pi-shared/subagent-driver/src/watch-pi-run.unit.test.ts</｜DSML｜ parameter>
 </｜DSML｜ invoke>
 </｜DSML｜ calls>
 ```
@@ -153,13 +157,15 @@ and its `summary.json` keeps 3576,
 one newline in front of the text,
 for the reason the first run's section gives.
 
-Each message holds one path under a home folder,
-in the `path` parameter of its `edit` call,
+Each of the four messages holds one path under a home folder:
+the `cd` of the `bash` call and the `path` parameter of each `edit` call,
 which is the folder the model worked in.
-The first two messages of this record hold such paths too,
-so the paths stay in the fixture as they were printed.
-By script each fixture text equals what the task printed,
-and the third's own `summary.json` text equals one newline and the fixture text.
+The fixture and this page hold `someone` where that home folder's name stood,
+in all four texts,
+because no committed file of this repository holds a path under a real home folder.
+It is the only change of a text, and a script showed it:
+undoing it on each fixture text gives the text the task printed (and the first two, the run's own `summary.json` text),
+and the third's own `summary.json` text equals one newline and the printed text.
 
 ## What the runs' feeds record of them
 
