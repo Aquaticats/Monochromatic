@@ -124,32 +124,56 @@ A call that starts an interactive editor under this tool never ends.
 The tool gives every command the null device as its standard input,
 so the editor's input has already ended when it starts,
 and an editor that reaches the end of its input reads its standard error instead.
-The tool never writes there, so the editor waits for ever:
+The tool never writes there,
+so the editor waits for ever:
 on 2026-12-08 one such call held a run of this project for 7 hours and 36 minutes.
 
-The guardrail therefore refuses a Bash tool call that starts one of the editors
-measured in that state, wherever the shared shell analysis sees it in command position.
-Program wrappers are stripped before the program word is read, so `env vim x`,
-`command vim x`, `timeout 60 vim x`, `sudo vim x` and `printf x | xargs vim` are the same start,
-and so are a start after `cd`, behind an assignment, by absolute path, inside `$(...)`,
-in a pipeline, after a newline, and inside a shell's `-c` string.
+The guardrail therefore refuses a Bash tool call that starts one of the editors measured in that state,
+wherever the shared shell analysis sees it in command position.
+Program wrappers are stripped before the program word is read,
+so `env vim x`,
+`command vim x`,
+`timeout 60 vim x`,
+`sudo vim x` and `printf x | xargs vim` are the same start,
+and so are a start after `cd`,
+behind an assignment,
+by absolute path,
+inside `$(...)`,
+in a pipeline,
+after a newline,
+and inside a shell's `-c` string.
 A word that names an editor where no program runs stays allowed:
-`echo vim`, `grep vim notes.txt`, `git commit -m "fix the vim mode"`, `ls plugin/vim/`,
-`cat vimrc`, and a here-document whose body spells `vim x`.
+`echo vim`,
+`grep vim notes.txt`,
+`git commit -m "fix the vim mode"`,
+`ls plugin/vim/`,
+`cat vimrc`,
+and a here-document whose body spells `vim x`.
 
-The refusal names the editor, says why the call would never end,
-and says what to use instead: the `read`, `edit` and `write` tools for a file change,
+The refusal names the editor,
+says why the call would never end,
+and says what to use instead:
+the `read`,
+`edit` and `write` tools for a file change,
 `sed --in-place='' 's/<pattern>/<replacement>/g' <file>` for a change a command should make,
 and `git commit --message "<message>"` or `git commit --file <path>` for a commit's message.
 
 #### What each installed editor did, measured 2026-12-09
 
-Versions measured: Vim 9.2 with patches 1 to 1178, NVIM 0.12.7, GNU nano 9.3,
-Helix 25.07.1 (installed as `/usr/bin/helix`, a link to `/usr/lib/helix/hx`),
-`@earendil-works/pi-coding-agent` 1.8.0, and Node 26.14.0.
+Versions measured:
+Vim 9.2 with patches 1 to 1178,
+NVIM 0.12.7,
+GNU nano 9.3,
+Helix 25.07.1 (installed as `/usr/bin/helix`,
+a link to `/usr/lib/helix/hx`),
+`@earendil-works/pi-coding-agent` 1.8.0,
+and Node 26.14.0.
 Each call went through a real Pi session with Pi's own `bash` tool,
-under a bound of 6 s after which the call was aborted, because nothing else ends a waiting call.
-Control: `echo hi` and `sh -c 'exit 3'` ended by themselves, in 19 ms and 13 ms,
+under a bound of 6 s after which the call was aborted,
+because nothing else ends a waiting call.
+Control:
+`echo hi` and `sh -c 'exit 3'` ended by themselves,
+in 19 ms and 13 ms,
 so the probe could tell an end from a wait.
 After every call the probe listed every process naming the file that call had asked for,
 and no editor process stood after any of them.
@@ -169,14 +193,21 @@ helix     ends, status 101, 87 ms     ends, status 101, 37 ms
 ```
 
 `nano`'s words are `Standard output is not a terminal`,
-and Helix's are a panic from its terminal library, `reader source not set`.
-So `nano` and `helix` are not refused: the rule is for the state, not against a program.
+and Helix's are a panic from its terminal library,
+`reader source not set`.
+So `nano` and `helix` are not refused:
+the rule is for the state,
+not against a program.
 `vi` is a script of this machine that starts `vim` with `-C`,
-and `ex`, `view`, `vimdiff`, `rvim` and `edit` are links to the same `vim` binary.
+and `ex`,
+`view`,
+`vimdiff`,
+`rvim` and `edit` are links to the same `vim` binary.
 
 #### Forms of a refused name that end by themselves
 
-Measured the same way, on the same day:
+Measured the same way,
+on the same day:
 
 ```text
 vim -es a-file                                    waits
@@ -192,27 +223,37 @@ hx a-file                                         not installed on `PATH`; `/usr
 sed --in-place='' 's/one/two/g' a-file            ends, 8 ms, and the file changed
 ```
 
-Every form of a refused name is refused, scripted forms included.
+Every form of a refused name is refused,
+scripted forms included.
 The measurement is the reason an option cannot carry the answer:
 the same option word waits in one form and ends in the next,
 so telling `vim -es a-file` from `vim -es -c 'qa!' a-file` means reading that editor's own
 commands and knowing which of them end it.
 A guard that did that would be guessing about a language it does not read,
 and one wrong guess is a call that never ends.
-`sed --in-place` ends and makes the change, which is the form the refusal names instead.
+`sed --in-place` ends and makes the change,
+which is the form the refusal names instead.
 
 #### What the guardrail does not see
 
-These are the limits of the reading, not shapes it chases:
+These are the limits of the reading,
+not shapes it chases:
 
-- a script file that starts the editor, such as `deploy.sh` holding `vim "$1"`,
-- an editor reached through a variable (`"$EDITOR" f`, or `c=$EDITOR; $c f`),
+- a script file that starts the editor,
+  such as `deploy.sh` holding `vim "$1"`,
+- an editor reached through a variable (`"$EDITOR" f`,
+  or `c=$EDITOR; $c f`),
 - an alias,
-- a here-document body inside a command the parser rejects, which is read as raw words
+- a here-document body inside a command the parser rejects,
+  which is read as raw words
   and so may be refused although a shell would run it as document text,
-- an editor this table did not measure, such as `emacs`, `gvim`, `subl` or `code`.
+- an editor this table did not measure,
+  such as `emacs`,
+  `gvim`,
+  `subl` or `code`.
 
-Like the absolute real-Git guard, this one has no config switch:
+Like the absolute real-Git guard,
+this one has no config switch:
 no session under this tool has a use for an editor that waits,
 so no configuration value could make `vim` a sensible thing to start,
 and the `blockBunTest` switch keeps its meaning unchanged.
@@ -443,7 +484,8 @@ mise run //package/pi-plugin/guardrail:verify:pi-runtime
  which is how the codemode answer above was measured.
  The editor arm's call must come back refused with the refusal's own words,
  and no process naming that file may stand afterwards;
- the arm aborts its own prompt at a bound, because the state it tests is a call that never ends.
+ the arm aborts its own prompt at a bound,
+ because the state it tests is a call that never ends.
 Pi loads the built file its manifest names,
  so a change to this package's source reaches the next Pi run only after
  `mise run //package/pi-plugin/guardrail:build`.
