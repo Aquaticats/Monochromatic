@@ -403,7 +403,6 @@ names-group src/landing src/invocation
 names-group src/lfs src/invocation
 names-group src/lock src/invocation
 names-group src/merge src/invocation
-names-group src/process src/invocation
 names-group src/push src/invocation
 names-group src/repo_read src/health
 names-group src/repo_read src/invocation
