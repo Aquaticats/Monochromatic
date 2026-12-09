@@ -49,10 +49,12 @@ const FIXTURE_DATA = {
       lifted_module: ['a_lifted_crate', 'a_lifted_folder', 'lifted_module',],
       a_module_of_the_folder_that_has_no_row: ['cli', 'a_folder_the_group_file_leaves_out', 'a_module_of_the_folder_that_has_no_row',],
       a_module_of_a_crate_no_file_names: ['a_crate_no_file_names', 'some_folder', 'a_module_of_a_crate_no_file_names',],
+      sent_module: ['cli', 'other_target', 'the_sent_module',],
     },
     folder_placement: {
       'native/one_target_folder': [{ target: 'cli/other_target', files: 1, },],
       'native/index_folder': [{ target: 'cli/other_target', files: 2, },],
+      'native/one_entry_split_folder': [{ target: 'cli/target_folder', files: 1, },],
     },
     new_target_folders: {
       'cli/target_folder': 'The fixture folder\'s job sentence.',
@@ -218,6 +220,7 @@ async function makeFixture(): Promise<{
     'native/both_declared_folder',
     'native/test_target_folder',
     'native/split_index_folder',
+    'native/one_entry_split_folder',
   ]) {
     await mkdir(
       join(
@@ -369,6 +372,46 @@ async function makeFixture(): Promise<{
       'pub mod split_beta;',
       '',
       'pub use split_beta::beta;',
+      '',
+    ].join('\n',),
+  );
+  /**
+   The folder whose own entry names one target folder while a row sends one of its two files to another: its index declares
+   both, and neither target folder's index may declare the other's file.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'one_entry_split_folder',
+      'kept_module.rs',
+    ),
+    '//! The module the folder\'s own entry places, beside the index.\npub fn kept() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'one_entry_split_folder',
+      'sent_module.rs',
+    ),
+    '//! The module a row of its own sends to the second target folder.\npub fn sent() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'one_entry_split_folder',
+      'mod.rs',
+    ),
+    [
+      '//! The folder whose one entry names one target while a row sends one of its files elsewhere.',
+      '',
+      'pub mod kept_module;',
+      'pub mod sent_module;',
       '',
     ].join('\n',),
   );
@@ -1108,6 +1151,58 @@ await describe({
         expect(second?.text,).toContain('//! The first target folder of the fixture\'s split index.',);
         expect(second?.text,).toContain('pub mod split_alpha;');
         expect(second?.reexportedNames,).toEqual([],);
+        expect(answer.refused,).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'splits the index of a folder whose one entry names one target when a row sends one of its files to another',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/one_entry_split_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
+          data,
+          decided: new Map(),
+          folder: 'native/one_entry_split_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The two indexes the one old index became: one for the folder the row sends a file to, and one for the folder the
+         entry names for the files no row reaches.
+         */
+        expect(answer.splitIndexes.map(function line(split): string {
+          return `${split.source} -> ${split.target}`;
+        },),).toEqual([
+          'native/one_entry_split_folder/mod.rs -> native/other_target/mod.rs',
+          'native/one_entry_split_folder/mod.rs -> native/target_folder/mod.rs',
+        ],);
+        /**
+         Each declaration, which stands in the target folder of the file it declares and in no other: the row's file takes
+         the name its row gives it, and the module no row reaches keeps its own name.
+         */
+        expect(answer.splitIndexes[0]?.text,).toContain('pub mod the_sent_module;');
+        expect(answer.splitIndexes[0]?.text,).not.toContain('pub mod kept_module;');
+        expect(answer.splitIndexes[1]?.text,).toContain('pub mod kept_module;');
+        expect(answer.splitIndexes[1]?.text,).not.toContain('pub mod sent_module;');
+        expect(answer.splitIndexes[1]?.text,).not.toContain('pub mod the_sent_module;');
+        /**
+         The two files, each in the folder its own placement names, and the old index, which no placement names.
+         */
+        expect(answer.placements.map(function line(placement): string {
+          return `${placement.target} <- ${placement.source}`;
+        },).toSorted(),).toEqual([
+          'native/other_target/the_sent_module.rs <- native/one_entry_split_folder/sent_module.rs',
+          'native/target_folder/kept_module.rs <- native/one_entry_split_folder/kept_module.rs',
+        ],);
+        expect(answer.removedIndexes,).toEqual(['native/one_entry_split_folder/mod.rs',],);
         expect(answer.refused,).toEqual([],);
       },
     },),
@@ -1979,7 +2074,10 @@ await describe({
         },);
         expect(refusedChild?.message,).toContain('has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder',);
         /**
-         The nested folder's index, which is refused as it was before the mend.
+         The nested folder's index, which its own entry gives several targets and no file of the folder picks one of: the
+         refusal names the several targets, and no `mod` line of it is split, because the one module the index declares is
+         placed nowhere (`layout-placement/README.md`: an index is split into one index for each target folder the files of
+         its folder land in, and this folder's file lands in none of them).
          */
         const index = answer.placements.find(function isTheIndex(placement): boolean {
           return placement.source === 'parent_folder/nested_folder/mod.rs';
@@ -1988,7 +2086,7 @@ await describe({
         const refusedIndex = answer.refused.find(function isTheIndex(refused): boolean {
           return refused.source === 'parent_folder/nested_folder/mod.rs';
         },);
-        expect(refusedIndex?.message,).toContain('The index of \'parent_folder/nested_folder\'',);
+        expect(refusedIndex?.message,).toContain('is the index of a folder the data gives several targets (cli/nested_target, cli/nested_other_target), so the tool cannot tell which target folder\'s index it becomes',);
       },
     },),
 

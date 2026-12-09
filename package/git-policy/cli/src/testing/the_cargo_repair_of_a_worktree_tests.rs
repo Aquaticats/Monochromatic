@@ -441,6 +441,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         worktree.as_path(),
         source.as_path(),
         None,
+        crate::foundation::path_bytes_in_records::hex_of_path,
         &steps,
         crate::foundation::private_storage::write_exclusive_synced,
     ))

@@ -10118,8 +10118,8 @@
         "service_scratch_renewal"
       ],
       "service_scratch_trees_of_queued_requests": [
-        "cli",
-        "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
+        "safe-file-saving",
+        "saving_files_so_a_crash_leaves_no_half_file",
         "service_scratch_trees_of_queued_requests"
       ],
       "service_server": [

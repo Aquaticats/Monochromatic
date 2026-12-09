@@ -670,6 +670,49 @@ await describe({
     },),
 
     it({
+      name: 'agrees that an outer index whose held files all land in another target folder is no file of one folder, the tree reader and the mover alike',
+      fn: async () => {
+        /**
+         The outer index of the folder whose own `mod` line declares the one folder below it, and whose file lands in
+         another target folder: the move drops the folder's declaration and removes the index, so no folder is its place.
+         */
+        const emptiedOuterIndex = 'safe_file_saving/mod.rs';
+        /**
+         The command's reader, handed the tree's facts.
+         */
+        const data: PlacementData = await placementDataOf({ root: REPOSITORY, },);
+        const sources = await readCrateSources({ root: REPOSITORY, },);
+        const treeReader = placementsIn(
+          data,
+          placementTreeOf({
+            sources,
+            sourceRoot: sourceRootOf({ root: REPOSITORY, },),
+          },),
+        );
+        const { row, } = treeReader.rowOf(emptiedOuterIndex,);
+        expect(row,).toBeUndefined();
+        /**
+         The mover's own placing of that file, whose walk names no folder for an index it splits: the indexes it writes are
+         no one file of one folder.
+         */
+        const mover = await theMoversPlacingOfEveryFile();
+        const answered = mover.answers.get(emptiedOuterIndex,)
+          ?? { folder: NOWHERE, };
+        /**
+         The folder the mover's walk names, and nothing for a file it refuses by name: a refusal is a placing that names no
+         folder, as the case below counts it.
+         */
+        const moverFolder = answered.folder.startsWith('the mover refuses',)
+          ? NOWHERE
+          : answered.folder;
+        expect(moverFolder,).toBe(NOWHERE,);
+        /**
+         Every other file the crate holds is compared by the case below, so a disagreement of any other shape still fails.
+         */
+      },
+    },),
+
+    it({
       name: 'reads every source file, every queued folder and the mover\'s own placements, so a reading that reached nothing says so',
       fn: async () => {
         /**

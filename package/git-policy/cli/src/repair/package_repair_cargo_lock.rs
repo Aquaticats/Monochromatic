@@ -49,7 +49,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const before = readLock(root); await clean(); restoreLock({ root, before, keptIn: gitDir });
+//! const before = readLock(root); await clean(); restoreLock({ root, before, copiesIn: copiesDirectory(gitDir, encode(lock)) });
 //! ```
 //!
 //! Files in this module,
@@ -103,6 +103,8 @@ pub fn read_lock(root: &Path) -> Option<Vec<u8>> {
 ///  Put `Cargo.lock` back as `before` read it,
 /// keeping the bytes that stood there when the clean ended,
 /// and answer the line the person reads when anything was kept.
+///  `copies_in` is the directory its caller built for this lock's copies,
+///  or nothing when the caller has none to name.
 /// Why:
 ///   A write is made only when the content changed,
 /// so an untouched lock keeps its file time.
@@ -110,7 +112,7 @@ pub fn read_lock(root: &Path) -> Option<Vec<u8>> {
 /// because the change may be Cargo's rewrite of a lock that no longer matches its manifest
 ///  or another command's newer write,
 /// and the repair may not decide which by guessing:
-/// a copy under the worktree's Git directory holds either,
+/// a copy in the directory the caller named holds either,
 /// and the checked-out lock comes back so the worktree is not left dirty by a clean
 ///  (`DISPLACED_DIRECTORY`).
 /// A lock whose bytes cannot be kept is left exactly as it was found,
@@ -122,15 +124,15 @@ pub fn read_lock(root: &Path) -> Option<Vec<u8>> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = restoreLock({ root, before, keptIn, write }); // string | undefined
+/// const said = restoreLock({ root, before, copiesIn, write }); // string | undefined
 /// ```
 pub fn restore_lock(
     root: &Path,
     before: Option<&[u8]>,
-    kept_in: Option<&Path>,
+    copies_in: Option<&Path>,
     write: ExclusiveWrite,
 ) -> Option<String> {
-    return put_the_checkout_back(root, before, kept_in, None, write);
+    return put_the_checkout_back(root, before, copies_in, None, write);
 }
 
 /// What:
@@ -151,16 +153,16 @@ pub fn restore_lock(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = restoreOnlyTheCleansOwn({ root, before, keptIn, theCleansOwn, write }); // string | undefined
+/// const said = restoreOnlyTheCleansOwn({ root, before, copiesIn, theCleansOwn, write }); // string | undefined
 /// ```
 pub fn restore_only_the_cleans_own(
     root: &Path,
     before: Option<&[u8]>,
-    kept_in: Option<&Path>,
+    copies_in: Option<&Path>,
     the_cleans_own: &[u8],
     write: ExclusiveWrite,
 ) -> Option<String> {
-    return put_the_checkout_back(root, before, kept_in, Some(the_cleans_own), write);
+    return put_the_checkout_back(root, before, copies_in, Some(the_cleans_own), write);
 }
 
 /// What:
@@ -173,12 +175,12 @@ pub fn restore_only_the_cleans_own(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function putTheCheckoutBack({ root, before, keptIn, onlyWhen, write }): string | undefined;
+/// function putTheCheckoutBack({ root, before, copiesIn, onlyWhen, write }): string | undefined;
 /// ```
 fn put_the_checkout_back(
     root: &Path,
     before: Option<&[u8]>,
-    kept_in: Option<&Path>,
+    copies_in: Option<&Path>,
     only_when: Option<&[u8]>,
     write: ExclusiveWrite,
 ) -> Option<String> {
@@ -197,7 +199,7 @@ fn put_the_checkout_back(
             path.display()
         ));
     }
-    let kept: Option<PathBuf> = match (kept_in, after.as_deref()) {
+    let kept: Option<PathBuf> = match (copies_in, after.as_deref()) {
         // Nothing stands there, so nothing is displaced and nothing has to be kept.
         (_no_place, None) => None,
         (None, Some(_bytes)) => {
@@ -208,22 +210,20 @@ fn put_the_checkout_back(
                 path.display()
             ));
         }
-        (Some(directory), Some(bytes)) => {
-            match keep_the_bytes(directory, path.as_path(), bytes, write) {
-                Ok(copy) => Some(copy),
-                Err(reason) => {
-                    return Some(format!(
-                        "the {LOCK_FILE} of {} changed while the clean ran, and the bytes that changed it could not be kept ({reason}), so the file \
+        (Some(directory), Some(bytes)) => match keep_the_bytes(directory, bytes, write) {
+            Ok(copy) => Some(copy),
+            Err(reason) => {
+                return Some(format!(
+                    "the {LOCK_FILE} of {} changed while the clean ran, and the bytes that changed it could not be kept ({reason}), so the file \
                      is left exactly as it is found; `git diff -- {LOCK_FILE}` in that worktree shows what changed, and the branch holds the \
                      bytes it was checked out with",
-                        path.display()
-                    ));
-                }
+                    path.display()
+                ));
             }
-        }
+        },
     };
     let restored: Restored =
-        replace_the_clean_s_own(path.as_path(), before, after.as_deref(), kept_in, write);
+        replace_the_clean_s_own(path.as_path(), before, after.as_deref(), copies_in, write);
     return match (restored, kept) {
         (Restored::TheirWriteStays(Some(kept_lock)), _) => Some(format!(
             "the {LOCK_FILE} of {} was written again while the checked-out lock was being put back, so the file is left exactly as it is found; \

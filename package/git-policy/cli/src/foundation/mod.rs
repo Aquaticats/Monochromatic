@@ -232,7 +232,8 @@
 //! - `a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`:
 //!   what any scratch folder of this wrapper must be,
 //!   how old an entry must be before a preparation removes it,
-//!   and the sweep that removes the stale entries of one folder.
+//!   the sweep that removes the stale entries of one folder,
+//!   and which commit scratch trees a later command removes and what one is named.
 //! - `scratch_location.rs`:
 //!   where short-lived private files live:
 //!   the per-user scratch directory and the repository scratch directory,

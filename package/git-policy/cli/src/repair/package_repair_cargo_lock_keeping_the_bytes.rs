@@ -32,17 +32,16 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const keepTheBytes = (keptIn: string, lock: string, bytes: Uint8Array) => string;
-//! const stageTheCheckout = (directory: string, lock: string, checkout: Uint8Array) => string;
+//! const keepTheBytes = (copiesIn: string, bytes: Uint8Array, write: ExclusiveWrite) => string;
+//! const stageTheCheckout = (copies: string, checkout: Uint8Array, write: ExclusiveWrite) => string;
 //! ```
 
 /// Import the names a copy of one lock is written under.
 use crate::repair::package_repair_cargo_lock_names::{
     LOCK_FILE,
     a_free_staging_name,
-    copies_directory,
 };
-/// Import the borrowed and owned filesystem paths a copy is made for.
+/// Import the borrowed and owned filesystem paths a copy is made under.
 use std::path::{
     Path,
     PathBuf,
@@ -253,33 +252,29 @@ pub type ExclusiveWrite = fn(&Path, &[u8]) -> std::io::Result<()>;
 /// What:
 ///  Put the bytes a clean displaced where they survive it,
 /// and answer the path they are kept at.
+///  `copies` is the directory the caller built for this one lock's copies.
 /// Why:
 ///   The copy is outside the worktree,
 ///  so the checked-out tree stays clean,
 ///  and inside the repository's Git directory,
 ///  so a removal of the worktree that lost them does not take it with it.
-/// Its name is the lock's own path in hexadecimal
-///  under a directory per path,
+/// Its directory is named after the lock's own path,
+///  which the caller encoded and handed in,
 ///  so two workspaces of one worktree never write over each other,
 ///  a second displacement of the same lock is a second name rather than a replacement,
 ///  and the path survives as bytes whatever the text encoding of the name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const dir = join(keptIn, DISPLACED_DIRECTORY, hexOf(lock)); mkdir(dir); const copy = nextFree(join(dir, 'Cargo.lock')); write(copy, bytes); syncDirectory(dir); return copy;
+/// mkdir(copies); const copy = nextFree(join(copies, 'Cargo.lock')); write(copy, bytes); syncDirectory(copies); return copy;
 /// ```
 pub(crate) fn keep_the_bytes(
-    kept_in: &Path,
-    lock: &Path,
+    copies: &Path,
     bytes: &[u8],
     write: ExclusiveWrite,
 ) -> Result<PathBuf, String> {
-    let directory: PathBuf = copies_directory(kept_in, lock);
-    if let Err(error) = create_a_private_folder(directory.as_path()) {
-        return Err(format!(
-            "{} could not be made ({error})",
-            directory.display()
-        ));
+    if let Err(error) = create_a_private_folder(copies) {
+        return Err(format!("{} could not be made ({error})", copies.display()));
     }
     // A lock displaced once already keeps its first copy and this one stands beside it: the first copy is the oldest statement of
     //  what a clean found, and replacing it would lose the bytes of the earlier repair.
@@ -289,13 +284,13 @@ pub(crate) fn keep_the_bytes(
         } else {
             format!("{LOCK_FILE}.{step}")
         };
-        let copy: PathBuf = directory.join(name);
+        let copy: PathBuf = copies.join(name);
         match write(copy.as_path(), bytes) {
             Ok(()) => {
-                if let Err(error) = make_the_folder_durable(directory.as_path()) {
+                if let Err(error) = make_the_folder_durable(copies) {
                     return Err(format!(
                         "{} could not be made durable ({error})",
-                        directory.display()
+                        copies.display()
                     ));
                 }
                 return Ok(copy);
@@ -304,16 +299,14 @@ pub(crate) fn keep_the_bytes(
             Err(error) => return Err(format!("{} could not be written ({error})", copy.display())),
         }
     }
-    return Err(format!(
-        "no free name was found under {}",
-        directory.display()
-    ));
+    return Err(format!("no free name was found under {}", copies.display()));
 }
 
 /// What:
-///  Stage the checked-out bytes in the displaced directory,
+///  Stage the checked-out bytes in the copies directory,
 ///  where the exchange and the fallback take them from,
 ///  and answer the name they are at.
+///  `copies` is the directory the caller built for this one lock's copies.
 /// Why:
 ///   The staged file is outside the worktree,
 ///  so the checked-out tree never shows it,
@@ -322,19 +315,17 @@ pub(crate) fn keep_the_bytes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = freeStagingName(dir, lock); write(staged, checkout); return staged;
+/// const staged = freeStagingName(copies); write(staged, checkout); return staged;
 /// ```
 pub(super) fn stage_the_checkout(
-    directory: &Path,
-    lock: &Path,
+    copies: &Path,
     checkout: &[u8],
     write: ExclusiveWrite,
 ) -> Result<PathBuf, String> {
-    let copies: PathBuf = copies_directory(directory, lock);
-    if let Err(error) = create_a_private_folder(copies.as_path()) {
+    if let Err(error) = create_a_private_folder(copies) {
         return Err(format!("{} could not be made ({error})", copies.display()));
     }
-    let staged: PathBuf = a_free_staging_name(directory, lock);
+    let staged: PathBuf = a_free_staging_name(copies);
     if let Err(error) = write(staged.as_path(), checkout) {
         return Err(format!(
             "{} could not be written ({error})",

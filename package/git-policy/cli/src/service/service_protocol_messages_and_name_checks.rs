@@ -695,7 +695,7 @@ pub fn is_object_name(text: &str) -> bool {
 fn is_plain_part(part: &[u8]) -> bool {
     return !part.is_empty() && part != b"." && part != b".." && part != b".git";
 }
-use crate::foundation::wrapper_names_old_and_new::is_identity_byte;
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte;
 
 /// What:
 ///  Whether one component of a directory path is a normal step:

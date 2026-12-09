@@ -15,7 +15,8 @@
 //!  so a commit that is handed one writes no directory entry before it builds,
 //!  and it still runs every check this record's evidence asks of a member.
 //!  A tree in use is a fresh drawn tree and an abandoned one is a stale one,
-//!  which is the rule a commit's scratch tree already has (`service_scratch_abandonment.rs`):
+//!  which is the rule a commit's scratch tree already has
+//!  (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`):
 //!  the command that holds a tree renews it while it lives,
 //!  so no lock is written and none can be left held.
 //!
@@ -197,7 +198,7 @@ pub fn is_a_drawn_tree(
         && identity
             .as_bytes()
             .iter()
-            .all(crate::foundation::wrapper_names_old_and_new::is_identity_byte)
+            .all(crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte)
         && common_dir.is_absolute()
         && git_dir.is_absolute()
         && !tree.to_string_lossy().contains('\0');

@@ -16,7 +16,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Restored = { kind: 'the-checkout-is-back' } | { kind: 'their-write-stays'; kept?: string } | { kind: 'left-as-found'; reason: string };
-//! const replaceTheCleansOwn = (path, before, after, keptIn) => Restored; // never replaces an unkept file
+//! const replaceTheCleansOwn = (path, before, after, copiesIn) => Restored; // never replaces an unkept file
 //! ```
 
 /// Import the staged copy the checked-out bytes are taken from,
@@ -83,13 +83,13 @@ pub(super) enum Restored {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// replaceTheCleansOwn(path, before, after, keptIn, write) // never replaces an unkept file
+/// replaceTheCleansOwn(path, before, after, copiesIn, write) // never replaces an unkept file
 /// ```
 pub(super) fn replace_the_clean_s_own(
     path: &Path,
     before: Option<&[u8]>,
     after: Option<&[u8]>,
-    kept_in: Option<&Path>,
+    copies_in: Option<&Path>,
     write: ExclusiveWrite,
 ) -> Restored {
     #[cfg(test)]
@@ -98,7 +98,7 @@ pub(super) fn replace_the_clean_s_own(
             pause();
         }
     });
-    return match (before, after, kept_in) {
+    return match (before, after, copies_in) {
         (Some(checkout), Some(read), Some(directory)) => {
             exchange_the_file_read(path, checkout, read, directory, write)
         }
@@ -119,10 +119,11 @@ pub(super) fn replace_the_clean_s_own(
 ///  The exchange is the step that says what it displaced,
 ///  which a comparison and a rename cannot,
 ///  and the bytes it hands back are the ones to judge.
+///  `directory` is the copies directory the caller built for this lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = stageTheCheckout(dir, lock, checkout, write); await exchange(staged, lock); return judge(staged, read);
+/// const staged = stageTheCheckout(directory, checkout, write); await exchange(staged, lock); return judge(staged, read);
 /// ```
 fn exchange_the_file_read(
     path: &Path,
@@ -131,7 +132,7 @@ fn exchange_the_file_read(
     directory: &Path,
     write: ExclusiveWrite,
 ) -> Restored {
-    let staged: PathBuf = match stage_the_checkout(directory, path, checkout, write) {
+    let staged: PathBuf = match stage_the_checkout(directory, checkout, write) {
         Ok(staged) => staged,
         Err(reason) => return Restored::LeftAsFound(reason),
     };
@@ -326,7 +327,7 @@ fn replace_after_a_second_look(
     write: ExclusiveWrite,
 ) -> Restored {
     // The exchange's staging file went, so the bytes are staged again for this step.
-    let staged: PathBuf = match stage_the_checkout(directory, path, checkout, write) {
+    let staged: PathBuf = match stage_the_checkout(directory, checkout, write) {
         Ok(staged) => staged,
         Err(reason) => return Restored::LeftAsFound(reason),
     };
@@ -390,14 +391,14 @@ fn judge_the_displaced(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const moved = freeName(dir, lock); rename(lock, moved); return judgeTheMovedFile(lock, moved, read);
+/// const moved = freeName(copies); rename(lock, moved); return judgeTheMovedFile(lock, moved, read);
 /// ```
 fn take_the_file_away(
     path: &Path,
     read: &[u8],
     directory: &Path,
 ) -> Restored {
-    let moving: PathBuf = a_free_staging_name(directory, path);
+    let moving: PathBuf = a_free_staging_name(directory);
     if let Err(error) = std::fs::rename(path, moving.as_path()) {
         if error.kind() == std::io::ErrorKind::NotFound {
             return Restored::TheCheckoutIsBack;

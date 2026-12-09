@@ -28,6 +28,20 @@
 # A member of a type a `pub use` publishes at a facade path is listed at that facade's path and under the name the
 #       facade gives it, because the type's own declaration sits in a module no `pub mod` chain reaches.
 #
+# What changed on 2026-12-08, in the round that joins the scratch sweep's decision to the sweep and ends the loop of
+#       its four files: four lines moved between modules, one joined the list, and none left it.
+#       `SCRATCH_TREE_ABANDONED_AFTER`,
+#       `SCRATCH_TREES_REMOVED_PER_COMMAND`,
+#       `may_go` and
+#       `is_identity_byte` moved into `foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes`,
+#       the file whose sweep asks which entry may go and whose `names_a_trees_file` reads the identity rule;
+#       `is_held` moved into `service::service_scratch_trees_of_queued_requests`, the record of the trees a request
+#       still holds, which that sweep asks. The prefix a commit tree is named with stays in
+#       `foundation::wrapper_names_old_and_new`, because a library file may not write the program's own name, and
+#       reaches the sweep as a value: `ScratchPlaceNames` gained the field `commit_tree_prefix`, which the program
+#       fills from that prefix, so the sweep reads the name the program states and spells none of its own. The
+#       commit that moved the code is `5f042a2df8`, and the commit that hands the prefix in is `046510d295`.
+foundation::scratch_location field ScratchPlaceNames::commit_tree_prefix
 # What changed on 2026-12-08, in the round that ends the loop between the landing location and the repository read
 #       adapter: one line moved between modules and none joined or left the list. `landing_of` turned a layout into
 #       the landing location an index writer waits on, and it was the only use one of those two files made of the
@@ -116,6 +130,9 @@
 #       (`RepairRequest::exclusive_write`), which the program writes when it builds a request and the repair reads
 #       when it keeps a copy of a worktree's lock. Both are published because those two functions are, and every
 #       other name this round added takes `pub(crate)`, `pub(super)` or no line at all.
+# What changed on 2026-12-09, in the round that takes a lock's copies directory from its caller: `EncodedNameOfAPath`
+#       (`repair::package_repair_cargo_lock_names`) and `RepairRequest::encoded_name_of_a_path` joined the list, because the
+#       published restore faces take the name the caller builds and the library builds no hexadecimal text of a path itself.
 #
 candidate::candidate_error enum CandidateFailure
 candidate::candidate_stage struct ChangedPath
@@ -2249,6 +2266,10 @@ dependent_version::policy_dependent_version_commit fn note_of
 dependent_version::policy_dependent_version_commit fn noted
 foundation::an_engine_failure_exit_code const ENGINE_FAILURE_EXIT_CODE
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_STALE_AFTER
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_TREE_ABANDONED_AFTER
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_TREES_REMOVED_PER_COMMAND
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn is_identity_byte
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn may_go
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn sweep_stale
 foundation::a_record_made_durable_with_a_sync fn sync_directory
 foundation::a_record_or_folder_the_account_alone_may_read_and_write const PRIVATE_DIRECTORY_MODE
@@ -2491,7 +2512,6 @@ foundation::wrapper_names_old_and_new const WORKTREE_ADD_TIMING_LOG
 foundation::wrapper_names_old_and_new const WORKTREE_COPY_RECORD_FOLDER
 foundation::wrapper_names_old_and_new field RenamedName::current
 foundation::wrapper_names_old_and_new field RenamedName::earlier
-foundation::wrapper_names_old_and_new fn is_identity_byte
 foundation::wrapper_names_old_and_new struct RenamedName
 group_drop_report::group_drop_probe enum GroupDrop
 group_drop_report::group_drop_probe enum ProbeCall
@@ -4422,10 +4442,6 @@ landing::service_rules_precompile fn precompile_rules
 landing::service_rules_precompile fn warm_fits
 landing::service_rules_precompile fn warm_in_background
 landing::service_rules_precompile fn warm_remembered
-landing::service_scratch_abandonment const SCRATCH_TREES_REMOVED_PER_COMMAND
-landing::service_scratch_abandonment const SCRATCH_TREE_ABANDONED_AFTER
-landing::service_scratch_abandonment fn is_held
-landing::service_scratch_abandonment fn may_go
 landing::service_scratch_renewal fn ScratchRenewal::of_a_commit
 landing::service_scratch_renewal fn ScratchRenewal::start
 landing::service_scratch_renewal struct ScratchRenewal
@@ -6076,6 +6092,7 @@ repair::package_repair_cargo_lock fn restore_lock
 repair::package_repair_cargo_lock fn restore_only_the_cleans_own
 repair::package_repair_cargo_lock_names const DISPLACED_DIRECTORY
 repair::package_repair_cargo_lock_names const LOCK_FILE
+repair::package_repair_cargo_lock_names type EncodedNameOfAPath
 repair::package_repair_cargo_lock_keeping_the_bytes type ExclusiveWrite
 repair::package_repair_cargo_workspaces const MANIFEST
 repair::package_repair_cargo_workspaces field Workspace::build_directory
@@ -6168,6 +6185,7 @@ repair::package_repair_request field RepairEnvironment::start_ceiling
 repair::package_repair_request field RepairEnvironment::start_directory
 repair::package_repair_request field RepairEnvironment::workers
 repair::package_repair_request field RepairRequest::common_directory
+repair::package_repair_request field RepairRequest::encoded_name_of_a_path
 repair::package_repair_request field RepairRequest::exclusive_write
 repair::package_repair_request field RepairRequest::destination
 repair::package_repair_request field RepairRequest::environment
@@ -6859,6 +6877,7 @@ service::service_review_key struct ReviewKey
 service::service_runtime_build_report const EXIT_NO_WORKER
 service::service_scratch_release_removal fn start
 service::service_scratch_release_removal fn the_tree_of
+service::service_scratch_trees_of_queued_requests fn is_held
 service::service_scratch_trees_of_queued_requests fn note
 service::service_scratch_trees_of_queued_requests fn release
 service::service_server fn serve

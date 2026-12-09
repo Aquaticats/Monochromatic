@@ -8,7 +8,7 @@
 //!  A tree no landing ever takes is left where it is
 //!  and ages out under the rule the sweep and the preparation share
 //!  (`scratch_location.rs`,
-//! `service_scratch_abandonment.rs`).
+//! `a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`).
 
 use super::commit::{
     COMMIT_BOUND_SECONDS,
