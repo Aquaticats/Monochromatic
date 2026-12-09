@@ -5,12 +5,19 @@
 import type { Plant } from './planted-table.ts';
 
 /**
+ The package folder of the crate that declares every file this table edits: the file is named by the crate
+ that declares it and by the module its own name carries, never by the folder it stands in.
+ */
+const WRAPPER_CRATE = 'package/git-policy/cli';
+
+/**
  Linter output, event path and configuration defects, one per invariant.
  */
 export const markdownPlants: readonly Plant[] = [
   {
     name: 'a linter finding of another severity is accepted',
-    file: 'package/git-policy/cli/src/markdown/markdown_linter_output.rs',
+    crate: WRAPPER_CRATE,
+    module: 'markdown_linter_output',
     edits: [{
       from: 'if finding.severity != Severity::Warn {',
       to: 'if false && finding.severity != Severity::Warn {',
@@ -18,7 +25,8 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'an empty fixed source for a file that is not empty is used',
-    file: 'package/git-policy/cli/src/markdown/markdown_linter_output.rs',
+    crate: WRAPPER_CRATE,
+    module: 'markdown_linter_output',
     edits: [{
       from: 'if run.fixed.is_empty() && !input.is_empty() {',
       to: 'if run.fixed.is_empty() && input.is_empty() {',
@@ -26,7 +34,8 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'a finding of a rule whose name only ends like the selected one is used',
-    file: 'package/git-policy/cli/src/markdown/markdown_linter_output.rs',
+    crate: WRAPPER_CRATE,
+    module: 'markdown_linter_output',
     edits: [{
       from: 'if code.strip_prefix("markdown/") == Some(markdown_rule_name(*rule)) {',
       to: 'if code.ends_with(markdown_rule_name(*rule)) {',
@@ -34,7 +43,8 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'the last label of a finding gives its position',
-    file: 'package/git-policy/cli/src/markdown/markdown_linter_output.rs',
+    crate: WRAPPER_CRATE,
+    module: 'markdown_linter_output',
     edits: [{
       from: 'let Some(label) = finding.labels.first() else {',
       to: 'let Some(label) = finding.labels.last() else {',
@@ -42,7 +52,8 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'a name that is not UTF-8 keeps no exact bytes',
-    file: 'package/git-policy/cli/src/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs',
+    crate: WRAPPER_CRATE,
+    module: 'repository_path_in_an_event',
     edits: [{
       from: 'exact: Some(bytes.to_vec()),',
       to: 'exact: None,'
@@ -50,7 +61,8 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'base64 fills the padding of a two-byte group',
-    file: 'package/git-policy/cli/src/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs',
+    crate: WRAPPER_CRATE,
+    module: 'repository_path_in_an_event',
     edits: [{
       from: 'if group.len() > 2 {',
       to: 'if group.len() > 1 {'
@@ -58,7 +70,8 @@ export const markdownPlants: readonly Plant[] = [
   },
   {
     name: 'only the first exclude pattern reaches the linter configuration',
-    file: 'package/git-policy/cli/src/markdown/markdown_linter_config.rs',
+    crate: WRAPPER_CRATE,
+    module: 'markdown_linter_config',
     edits: [{
       from: 'for pattern in exclude {',
       to: 'for pattern in exclude.iter().take(1) {'
