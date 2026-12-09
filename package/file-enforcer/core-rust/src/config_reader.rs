@@ -240,6 +240,75 @@ impl<'a> Reader<'a> {
     }
 
     /// What:
+    ///  Read a required positive integer (`>= 1`).
+    ///  `u64` is an unsigned 64-bit integer (siblings:
+    /// `u32`,
+    /// `usize`,
+    /// `i64`).
+    /// Why:
+    ///  Byte caps such as `maxBytes` must fit in a non-negative 64-bit count and cannot be zero.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// positiveInteger(object, key, pointer): number
+    /// ```
+    pub fn positive_integer(
+        &mut self,
+        object: &Map<String, Value>,
+        key: &str,
+        pointer: &str,
+    ) -> u64 {
+        match object.get(key) {
+            Some(Value::Number(number)) => {
+                if let Some(value) = number.as_u64()
+                    && value >= 1
+                {
+                    return value;
+                }
+                self.error(
+                    &format!("{pointer}/{key}"),
+                    "must be an integer of at least 1",
+                );
+            }
+            Some(_) => self.error(
+                &format!("{pointer}/{key}"),
+                "must be an integer of at least 1",
+            ),
+            None => self.error(pointer, &format!("is missing the required key {key:?}")),
+        }
+        return 1;
+    }
+
+    /// What:
+    ///  Read an optional non-negative integer (`>= 0`);
+    /// `null` counts as absent.
+    /// Why:
+    ///  Optional byte offsets such as `skipBytes` default to zero when omitted or `null`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// optionalNonNegativeInteger(object, key, pointer): number | undefined
+    /// ```
+    pub fn optional_non_negative_integer(
+        &mut self,
+        object: &Map<String, Value>,
+        key: &str,
+        pointer: &str,
+    ) -> Option<u64> {
+        match object.get(key) {
+            None | Some(Value::Null) => return None,
+            Some(Value::Number(number)) => {
+                if let Some(value) = number.as_u64() {
+                    return Some(value);
+                }
+                self.error(&format!("{pointer}/{key}"), "must be a non-negative integer");
+            }
+            Some(_) => self.error(&format!("{pointer}/{key}"), "must be a non-negative integer"),
+        }
+        return None;
+    }
+
+    /// What:
     ///  Read an optional text member;
     /// `null` counts as absent,
     /// as the schema allows.
