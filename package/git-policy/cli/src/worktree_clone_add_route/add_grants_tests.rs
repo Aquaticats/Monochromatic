@@ -22,11 +22,11 @@ use crate::health::doctor_zfs_route::route_test_facts_names::{
     CONTAINER_DATASET,
 };
 use crate::health::doctor_zfs_route::{
-    DelegationFacts,
-    GrantPlace,
-    Inheritance,
-    REQUIRED_GRANTS,
-    Who,
+    delegation_checks_permissions::GrantPlace,
+    delegation_checks_permissions::REQUIRED_GRANTS,
+    delegation_reply::DelegationFacts,
+    delegation_reply::Inheritance,
+    delegation_reply::Who,
 };
 
 /// The dataset above both the checkout and the clone container,

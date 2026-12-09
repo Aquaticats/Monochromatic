@@ -67,9 +67,9 @@ use super::refuse_a_container_that_cannot_serve_clones;
 use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::health::doctor_zfs_route::route_test_facts_names::CONTAINER_DATASET;
 use crate::health::doctor_zfs_route::{
-    DatasetFacts,
-    DatasetRole,
-    Reading,
+    zfs_checks_dataset_roles::DatasetFacts,
+    zfs_checks_dataset_roles::DatasetRole,
+    zfs_checks_reading::Reading,
 };
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
