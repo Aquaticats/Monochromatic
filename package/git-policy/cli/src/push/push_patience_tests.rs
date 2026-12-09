@@ -349,6 +349,10 @@ fn a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped() {
 /// and the library's probe cannot be started from here, so this sidecar carries the probe.
 const PROGRAM_PROBE_NAME: &str = concat!(module_path!(), "::disk_wait_probe");
 
+/// How long the probe's child sleeps before it creates its announcement,
+/// so the announcement is made from inside the hold.
+const ANNOUNCE_AFTER: Duration = Duration::from_millis(50);
+
 const PROBE_HOLD_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_HOLD_MILLISECONDS";
 
 /// The variable that says what the probe does when its hold is over:
