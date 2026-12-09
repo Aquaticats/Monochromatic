@@ -376,6 +376,9 @@ async function askedListing({
 
  @param states - the state words the case asks the printer for
 
+ @param region - the region the provider says each machine stands in, and none for
+ the region every other case answers
+
  @returns the machines the listing was asked for and what the command wrote
 
  @throws Error when the listing ended nonzero, naming the backend and its error text
@@ -387,10 +390,16 @@ async function askedListing({
  */
 async function printedListing({
   backend,
+  region,
   size = 'both',
   states,
 }: {
   readonly backend: keyof typeof BACKEND_LETTERS;
+  /**
+   Region the provider says each of this listing's machines stands in, and none
+   when the stand-in's own region is the one every other case answers.
+   */
+  readonly region?: string;
   readonly size?: 'both' | 'memory' | 'none' | 'vcpus';
   readonly states: readonly string[];
 },): Promise<{ readonly listing: string; readonly machines: readonly MadeUpMachine[]; }> {
@@ -441,6 +450,7 @@ async function printedListing({
           return {
             id: `zz-instance-${one.label}`,
             name: `mvm-${one.label}`,
+            ...((region === undefined) ? {} : { region, }),
             status: one.state.toUpperCase(),
           };
         },)
@@ -905,6 +915,122 @@ const SUFFIXES_AFTER_A_CUT: readonly (readonly [string, string,])[] = [
   ['an escape', '\u001B',],
   ['a no-break space', '\u00A0',],
 ];
+
+/**
+ The sixteen characters a copy, an echo or a rendered page can leave where the
+ printer wrote its two spaces before a size or a place clause, each named as the
+ merge owner of lane G named it on 2026-12-08.
+
+ They are the sixteen that owner put before a printer's size clause in
+ `probe-what-stands-before-the-clause.ts`: eight a reader calls whitespace, and
+ eight that are no whitespace at all. One space, two spaces, a tab and a carriage
+ return are the four separations this rule reads, so they are outside this list: a
+ row behind any of them was refused before this run.
+ */
+const CHARACTERS_BEFORE_A_CLAUSE: readonly (readonly [string, string,])[] = [
+  ['a no-break space', '\u00A0',],
+  ['a thin space', '\u2009',],
+  ['an en space', '\u2002',],
+  ['an ideographic space', '\u3000',],
+  ['a vertical tab', '\u000B',],
+  ['a form feed', '\u000C',],
+  ['two no-break spaces', '\u00A0\u00A0',],
+  ['a space and a no-break space', ' \u00A0',],
+  ['nothing', '',],
+  ['a zero-width space', '\u200B',],
+  ['a pipe', '|',],
+  ['a comma', ',',],
+  ['a colon', ':',],
+  ['an opening bracket', '[',],
+  ['a backtick', '`',],
+  ['an escape sequence', '\u001B[0m',],
+];
+
+/**
+ One printer row with its size clause behind another character: the run of spaces
+ the printer wrote before the clause is replaced by what a copy, an echo or a
+ rendered page left there.
+
+ @param row - one line a printer printed
+
+ @param before - what stands where the printer wrote its two spaces
+
+ @returns the row with that character there, and the row itself when it carries no
+ size clause
+
+ @example
+ ```ts
+ withTheSizeClauseBehind({ before: '\u00A0', row: 'zz-lv-01                 running  (2 vCPUs, 8 GiB)' });
+ ```
+ */
+function withTheSizeClauseBehind({
+  before,
+  row,
+}: {
+  readonly before: string;
+  readonly row: string;
+},): string {
+  /**
+   Offset of the parenthesis that opens the size clause, and -1 when the row
+   carries none.
+   */
+  const open = row.indexOf('(',);
+  if (open === (-1)) return row;
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function withTheRunReplaced(): string {
+    /**
+     Offset of the first space of the run the printer wrote before the clause.
+     */
+    let start = open;
+    while ((start > 0) && (row.charAt(start - 1,) === ' ')) start -= 1;
+    return `${row.slice(0, start,)}${before}${row.slice(open,)}`;
+  })();
+}
+
+/**
+ Every cut of one place-only row's place clause, after the row's separators are
+ collapsed to one space: the line ends right after `in `, or at one of the hyphens
+ inside the region's name, which is where a terminal's wrap or a `cut` leaves a row.
+
+ The cut right after `in ` is a row's own end, and so is one at a hyphen of its
+ region: a whole name is no cut, whatever the region's name holds.
+
+ @param row - one line a printer printed
+
+ @returns the cuts, and none when the row carries no place clause
+
+ @example
+ ```ts
+ cutsOfACollapsedPlace({ row: 'zz-ov-01                 active  in EU-WEST-PAR' });
+ // ['zz-ov-01 active in ', 'zz-ov-01 active in EU-', 'zz-ov-01 active in EU-WEST-']
+ ```
+ */
+function cutsOfACollapsedPlace({ row, }: { readonly row: string; },): readonly string[] {
+  /**
+   The row with the printer's runs of spaces collapsed to one.
+   */
+  const collapsed = collapsedToOneSpace(row,);
+  /**
+   Offset of the space before the word `in`, and -1 when the row carries no place.
+   */
+  const clause = collapsed.lastIndexOf(' in ',);
+  if (clause === (-1)) return [];
+  /**
+   Offset the region's name begins at.
+   */
+  const regionStart = clause + ' in '.length;
+  /**
+   The cuts of this row: the row's end right after `in `, and its end at each
+   hyphen of the region.
+   */
+  const cuts: string[] = [collapsed.slice(0, regionStart,),];
+  for (let at = regionStart; at < collapsed.length; at += 1) {
+    if (collapsed.charAt(at,) !== '-') continue;
+    cuts.push(collapsed.slice(0, at + 1,),);
+  }
+  return cuts;
+}
 
 /**
  The letters of a text, in their own order: what a person retyping a lowercased
@@ -1572,6 +1698,74 @@ await describe({
           }
         }
         /**
+         The place-only rows of a printer whose region holds hyphens, which is the
+         region shape the place clause's own cuts are read at: one row, because a cut
+         is the shape here and the state word is not.
+         */
+        const hyphenatedPlaceRows = await printedListing({
+          backend: 'ovh',
+          region: 'EU-WEST-PAR',
+          states: [OVHCLOUD_ROWS_CARRY[0] ?? '',],
+        },);
+        /**
+         The rows a printer wrote that carry a size clause, which are the rows a
+         character can stand before.
+         */
+        const rowsWithASizeClause = rowsWithAClause.filter(function carriesASize(row,) {
+          return row.includes('(',);
+        },);
+        /**
+         Every size-carrying row with each of the sixteen characters standing where
+         the printer wrote its two spaces, after a bare row and after a label and a
+         word no printer writes: the shape this run closes.
+         */
+        const sizeClauseBehindACharacter: GeneratedLines[] = [];
+        for (const [name, before,] of CHARACTERS_BEFORE_A_CLAUSE) {
+          /**
+           Every size-carrying row with that character where the printer wrote its
+           two spaces.
+           */
+          const behind = rowsWithASizeClause.map(function withTheCharacter(row,) {
+            return withTheSizeClauseBehind({ before, row, },);
+          },);
+          sizeClauseBehindACharacter.push(
+            {
+              family: `a size clause behind ${name}, after a bare row`,
+              kind: 'a printer shape',
+              lines: withoutAClause.flatMap(function afterABareRow(bare,) {
+                return behind.map(function joined(row,) {
+                  return `${bare} ${row}`;
+                },);
+              },),
+            },
+            {
+              family: `a size clause behind ${name}, after a word no printer writes`,
+              kind: 'a printer shape',
+              lines: MAIN_ONLY_STATE_WORDS.flatMap(function afterAWord(word,) {
+                return behind.map(function joined(row,) {
+                  return `${'zz-ov-01'.padEnd(24,)} ${word} ${row}`;
+                },);
+              },),
+            },
+          );
+        }
+        /**
+         Every collapsed place-only row cut inside its place clause, alone and behind
+         a bare row: the shape of a wrapped or a `cut` row, which main's matcher reads
+         and this rule's second net read only behind the printer's two spaces.
+         */
+        const aPlaceClauseCut: string[] = [];
+        const aPlaceClauseCutAlone: string[] = [];
+        for (const row of [
+          ...rowsWithAPlace,
+          ...rowsOf({ listing: hyphenatedPlaceRows.listing, },),
+        ]) {
+          for (const cut of cutsOfACollapsedPlace({ row, },)) {
+            aPlaceClauseCutAlone.push(cut,);
+            for (const bare of withoutAClause) aPlaceClauseCut.push(`${bare} ${cut}`,);
+          }
+        }
+        /**
          The generated lines, one shape at a time.
          */
         const shapes: readonly GeneratedLines[] = [
@@ -1592,6 +1786,9 @@ await describe({
           { family: 'a row whose separators are one tab', kind: 'a printer shape', lines: tabbedRows, },
           { family: 'a row joined behind any separator', kind: 'a printer shape', lines: joinedRows, },
           { family: 'a row after a word no printer writes', kind: 'a printer shape', lines: afterAWordNoPrinterWrites, },
+          ...sizeClauseBehindACharacter,
+          { family: 'a collapsed place-only row cut inside its clause', kind: 'a printer shape', lines: aPlaceClauseCutAlone, },
+          { family: 'a collapsed place-only row cut inside its clause, behind a bare row', kind: 'a printer shape', lines: aPlaceClauseCut, },
           { family: 'a printer state and prose after it', kind: 'prose after a state', lines: proseAfterAState, },
           { family: 'a word no printer writes and prose after it', kind: 'a state no printer writes', lines: statesNoPrinterWrites, },
         ];
