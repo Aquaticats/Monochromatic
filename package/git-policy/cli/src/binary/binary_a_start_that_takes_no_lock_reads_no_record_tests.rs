@@ -168,7 +168,7 @@ const TRACED_CEILING: Duration = Duration::from_secs(300);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Counts = { recordFolderListings: number; rerereListings: number; recordOpens: number; gitOpens: number; locksCreated: number };
+/// type Counts = { recordFolderListings: number; rerereListings: number; recordOpens: number; folderOpens: number; recordReads: number; recordWrites: number; gitOpens: number; locksCreated: number };
 /// ```
 #[derive(Debug, Default, Eq, PartialEq)]
 struct Counts {
