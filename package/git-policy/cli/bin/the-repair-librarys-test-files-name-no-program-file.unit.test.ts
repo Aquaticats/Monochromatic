@@ -92,7 +92,7 @@ const THE_MOVED_TOOLCHAIN_FILE = 'the_toolchain_repair_of_a_worktree_that_starts
  The program folder the placement data gives the directory a repair's command starts in, which is where the controls that
  build one stand once this round has moved them there.
  */
-const THE_START_DIRECTORY_FOLDER = 'the_words_meant_for_this_wrapper';
+const THE_START_DIRECTORY_FOLDER = 'the_control_words_policy_names_and_process_start_directory';
 
 /**
  The repository root this file stands in, four folders below the file itself.
