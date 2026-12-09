@@ -51,10 +51,10 @@ use crate::foundation::a_finished_command::Finished;
 use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The process's one runtime,
 /// which the doctor's report is built on.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 /// How the checkout the section describes is laid out.
 use crate::health::checkout_layout::CheckoutLayout;
 use crate::health::doctor_config::{

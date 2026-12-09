@@ -53,12 +53,6 @@
     "file": "the_environment_and_config_a_content_answer_needs",
     "why": "It proves that no setting could change a content answer, which the dispatch of the wrapper's own answers asks before it answers."
   },
-  "native/repo_read/the_facts_a_repository_reads.rs": {
-    "crate": "cli",
-    "folder": "rules_about_where_a_command_may_run",
-    "file": "the_facts_a_repository_reads",
-    "why": "The abort and dirty-worktree rules that ask these facts stand in this folder, so the interface they ask a repository through stands where its readers are."
-  },
   "native/repo_read/the_fields_and_subject_of_a_commit.rs": {
     "crate": "cli",
     "folder": "reading_saved_commits_and_files",
@@ -67,7 +61,7 @@
   },
   "native/repo_read/the_output_a_captured_query_gives.rs": {
     "crate": "cli",
-    "folder": "running_git_for_a_transaction",
+    "folder": "the_decisions_records_and_answer_of_one_git_step",
     "file": "the_output_a_captured_query_gives",
     "why": "It is the status and the two streams one captured Git query hands back, which the runner that starts Git for a transaction answers with."
   },

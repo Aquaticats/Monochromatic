@@ -18,7 +18,7 @@ use super::*;
 fn a_write_to_the_descriptor_does_not_wait_for_the_shared_lock() {
     let held = std::io::stderr().lock();
     let delivered: Option<std::io::Result<()>> =
-        crate::foundation::work_awaited_within_a_ceiling::write_within(
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within(
             std::time::Duration::from_secs(5),
             StandardErrorDescriptor,
             String::from("a descriptor write holds no lock another writer needs\n"),

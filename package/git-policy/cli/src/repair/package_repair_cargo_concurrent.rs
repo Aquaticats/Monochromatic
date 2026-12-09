@@ -24,10 +24,10 @@
 //! ```
 
 /// The guarded call that turns a panic of a plain call into a value.
-use crate::foundation::call_catching_panics::while_panics_are_expected;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::while_panics_are_expected;
 /// The guarded await that turns a panic in one item's work into a result,
 /// and the words a panic said.
-use crate::foundation::call_catching_panics_awaiting::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics_awaiting::{
     call_catching_panics_awaiting,
     panic_words,
 };

@@ -19,7 +19,6 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
-    HEARTBEAT_SILENCE,
     ServiceMessage,
 };
 use crate::service::service_protocol_messages_and_name_checks::{
@@ -28,6 +27,9 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 /// The socket a stand-in service listens on and the address it names.
 use crate::service::service_server_socket_binding::Bind;
+/// The silence a working service may keep,
+/// which the client waits through.
+use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
 use std::io::{
     BufReader,
     Write,
@@ -475,7 +477,7 @@ fn a_service_that_withdraws(
 /// ```
 #[test]
 fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_commit_the_person_interrupts_is_withdrawn_and_never_lands",
         || {
@@ -543,7 +545,7 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
 /// ```
 #[test]
 fn a_commit_that_landed_before_the_signal_came_stays_landed() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_commit_that_landed_before_the_signal_came_stays_landed",
         || {

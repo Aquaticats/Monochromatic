@@ -32,7 +32,7 @@
 //! const names = await headNames({ repository, index, commonDir, reference }) // false after a switch or a detach
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };

@@ -9,7 +9,7 @@
 //! and an empty run through the slices on any filesystem.
 
 use super::*;
-use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

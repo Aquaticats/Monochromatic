@@ -46,7 +46,7 @@ use std::time::Duration;
 /// the owner's multiple
 ///  of the longest delay measured.
 pub const STOP_CEILING: Duration =
-    crate::foundation::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
 /// What a control may change on its own thread:
 /// which members count as uninterruptible,

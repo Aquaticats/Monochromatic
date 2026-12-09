@@ -67,7 +67,7 @@ use crate::service::service_client_settings_and_watches::{
 };
 use crate::service::service_client_wake::wake;
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
 use crate::service::wait_ceilings::{
     ANSWER_CEILING,
     HAND_OVER_GREETING_WAIT,

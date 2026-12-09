@@ -53,9 +53,9 @@ use crate::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_server_start_what_a_start_needs::ServerToStart;
+use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use std::ffi::OsString;

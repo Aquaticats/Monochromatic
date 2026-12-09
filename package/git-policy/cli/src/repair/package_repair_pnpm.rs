@@ -293,7 +293,7 @@ pub fn repair_pnpm(
         PnpmRepair::Relink(work) => {
             let started: Instant = Instant::now();
             let run: ToolRun =
-                match crate::foundation::lazy_runtime::run_on_runtime(relink_awaiting(&work)) {
+                match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(relink_awaiting(&work)) {
                     Ok(run) => run,
                     // No relink was made, and the runtime's own reason is what the person is told.
                     Err(refusal) => run_refused(work.program.as_path(), started, &refusal),

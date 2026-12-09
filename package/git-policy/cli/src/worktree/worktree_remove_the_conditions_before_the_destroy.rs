@@ -310,11 +310,16 @@ pub(super) fn no_process_works_in_the_worktree(
             worktree_age(registration.admin.as_path()),
         )
     {
-        // What:     the sentence the person reads, built from the worktree and the reason the
-        //           process keeps it (`working.why()` answers that reason as text).
-        // Why:      a refusal names the folder and the process, so the person can end it.
-        let report: String =
-            a_process_working_in_the_worktree_report(target, working.why().as_str());
+        // What:     the sentence the person reads, built from the worktree, the reason the
+        //           processes keep it (`working.why()` answers that reason as text) and how many
+        //           of them it names.
+        // Why:      a refusal names the folder and every process, so the person can end them,
+        //           and the words around them agree with how many there are.
+        let report: String = a_process_working_in_the_worktree_report(
+            target,
+            working.why().as_str(),
+            working.count(),
+        );
         warn(TAG, report.as_str());
         // What:     `Some(...)` is the "this condition stopped the removal" variant of `Option`,
         //           holding the ending its caller returns.

@@ -131,7 +131,7 @@ pub fn confirm_group(
     let listed: HashMap<&str, &str> = oids_by_ref(listing.as_str());
     let mut confirmed: Vec<PushUpdate> = Vec::new();
     for (update, local) in updates {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         let authoritative: Option<String> =
             listed.get(update.to.as_str()).copied().map(str::to_owned);
         let changed: bool = match &update.before {

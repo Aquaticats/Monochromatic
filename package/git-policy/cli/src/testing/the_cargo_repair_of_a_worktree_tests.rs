@@ -435,7 +435,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         members: vec![String::from("tiny")],
     };
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let done: Done = crate::foundation::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
+    let done: Done = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),

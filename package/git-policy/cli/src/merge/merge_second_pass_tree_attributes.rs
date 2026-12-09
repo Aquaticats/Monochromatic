@@ -362,7 +362,7 @@ pub fn attribute_tree_variables_on_the_runtime(
     tip: &str,
     probe: &AttributeProbe<'_>,
 ) -> Vec<(OsString, OsString)> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(attribute_tree_variables(
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(attribute_tree_variables(
         tip, probe,
     )) {
         Ok(found) => found,

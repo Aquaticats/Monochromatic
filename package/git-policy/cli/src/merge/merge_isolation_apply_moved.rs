@@ -29,7 +29,7 @@
 //! ```
 
 /// The entry of the process runtime that a synchronous caller takes.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The words a carry that could not write now prints,
 /// and the line a step of the merge that stopped prints.
 use crate::merge::merge_isolation_apply_findings::a_carry_that_stopped;

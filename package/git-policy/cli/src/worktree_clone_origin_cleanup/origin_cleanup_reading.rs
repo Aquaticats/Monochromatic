@@ -22,6 +22,7 @@
 //! const record = readTheCleanupRecord(commonDir, name);
 //! ```
 
+use crate::foundation::private_storage::is_a_staging_name;
 use crate::worktree_clone_binding_record::registration_home::wrapper_folder;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_bounds::ORIGIN_CLEANUP_MAXIMUM_BYTES;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_parse::parse_the_record;
@@ -60,12 +61,6 @@ pub fn is_a_record_name(name: &str) -> bool {
         .all(|digit| return digit.is_ascii_digit() || ('a'..='f').contains(&digit));
 }
 
-/// Whether one entry's name is a staging name of this package's publication:
-/// a leading dot and the record's suffix.
-pub fn is_a_staging_name(name: &str) -> bool {
-    return name.starts_with('.') && name.ends_with(".partial");
-}
-
 /// What:
 ///  What one listing found:
 ///  the records this reader reads,
@@ -75,6 +70,11 @@ pub fn is_a_staging_name(name: &str) -> bool {
 ///  A command pays one open and one listing while nothing is owed,
 ///  and a foreign entry is reported and never read,
 ///  which is the rule the three records share.
+///  The question "is this name a staging name" is the one the maker's own test answers,
+/// `foundation::private_storage::is_a_staging_name`,
+///  because this folder's only writer publishes through `staging_beside`.
+/// A second test here would be a second answer to one question,
+///  and a looser one would take a name of a person's for a staging file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

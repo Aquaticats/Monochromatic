@@ -71,7 +71,7 @@ fn both_decisions(
 ) -> (Option<Recovery>, Option<Recovery>) {
     let synchronous: Option<Recovery> = decision_for(git, intent);
     let awaited: Option<Recovery> =
-        crate::foundation::lazy_runtime::run_on_runtime(decision_for_awaiting(git, intent))
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decision_for_awaiting(git, intent))
             .expect("the runtime");
     return (synchronous, awaited);
 }

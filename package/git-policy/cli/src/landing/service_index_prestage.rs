@@ -40,8 +40,8 @@
 //! prestage.start(index, seq + 1); /* idle */ const ready = await prestage.take(index, seq); // undefined: stage cold
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
-use crate::foundation::lazy_runtime::spawn_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,

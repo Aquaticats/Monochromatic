@@ -17,13 +17,13 @@
 
 use crate::candidate::candidate_object::parse_object_id;
 use crate::candidate::candidate_prediction::PushedScope;
-use crate::foundation::line_sink::LineSink;
-use crate::foundation::parallel_budget::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::foundation::parallel_runner::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
     OrderedRun,
@@ -329,7 +329,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
                             format!("Git named a commit that is not an object name: {name}"),
                         ));
                     };
-                    crate::foundation::collected_elements_looked_at::note_looked_at(1);
+                    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
                     if listed_commits.insert(oid.clone()) {
                         commits.push(oid);
                     }
@@ -342,7 +342,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
                         format!("Git named a commit that is not an object name: {tip}"),
                     ));
                 };
-                crate::foundation::collected_elements_looked_at::note_looked_at(1);
+                monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
                 if listed_trees.insert(oid.clone()) {
                     trees.push(oid);
                 }

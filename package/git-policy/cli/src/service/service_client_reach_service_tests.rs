@@ -314,7 +314,7 @@ fn address(name: &str) -> String {
 /// ```
 #[test]
 fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_first_inactive_answer_asks_the_manager_to_start_the_unit",
         || {
@@ -384,7 +384,7 @@ fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
 /// ```
 #[test]
 fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start",
         || {
@@ -441,7 +441,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
 /// ```
 #[test]
 fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start",
         || {
@@ -548,7 +548,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
 /// ```
 #[test]
 fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_global() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_global",
         || {
@@ -624,7 +624,7 @@ fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_
 /// ```
 #[test]
 fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_of_another_release_that_outlasts_the_bound_ends_the_command",
         || {
@@ -718,7 +718,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
 /// ```
 #[test]
 fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted",
         || {
@@ -807,7 +807,7 @@ const LATE_GREETING: Duration = Duration::from_secs(4);
 /// ```
 #[test]
 fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked",
         || {
@@ -909,7 +909,7 @@ fn serve_silence(listener: UnixListener) -> std::thread::JoinHandle<()> {
 /// ```
 #[test]
 fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart",
         || {
@@ -1031,7 +1031,7 @@ fn take_connections_and_greet_nothing(
 /// ```
 #[test]
 fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly",
         || {
@@ -1135,7 +1135,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
 /// ```
 #[test]
 fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "an_address_nothing_listens_on_is_the_service_that_did_not_start",
         || {
@@ -1202,7 +1202,7 @@ const INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 /// ```
 #[test]
 fn a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_reached() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_reached",
         || {
@@ -1334,7 +1334,7 @@ impl std::io::Write for TimesOfLines {
 /// ```
 #[test]
 fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends",
         || {
@@ -1432,7 +1432,7 @@ fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends(
 /// ```
 #[test]
 fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for",
         || {
@@ -1509,7 +1509,7 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
 /// ```
 #[test]
 fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_gave_no_answer() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_gave_no_answer",
         || {
@@ -1830,7 +1830,7 @@ fn asks_to_leave(heard: &[String]) -> usize {
 /// ```
 #[test]
 fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once",
         || {
@@ -1903,7 +1903,7 @@ fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
 /// ```
 #[test]
 fn a_client_replaces_a_service_of_an_older_release() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_client_replaces_a_service_of_an_older_release",
         || {
@@ -1993,7 +1993,7 @@ fn a_client_replaces_a_service_of_an_older_release() {
 /// ```
 #[test]
 fn a_service_of_another_release_is_asked_to_retire() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_service_of_another_release_is_asked_to_retire",
         || {

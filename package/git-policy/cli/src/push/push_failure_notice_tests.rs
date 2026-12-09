@@ -39,6 +39,10 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
 }
 /// The line every failed-push notice ends with.
 use crate::push::auto_push::PUSH_FAILED_NOTE;
+/// Import the maker of the staging file this folder's writers fill beside a record.
+use crate::foundation::private_storage::staging_beside;
+/// Import the write step the control uses to fill the staging file the writer made.
+use std::io::Write as _;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -1514,7 +1518,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
 ///  which is what a reader that had gone cost before the answer was read.
 #[test]
 fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command",
         || {
@@ -1639,5 +1643,74 @@ fn the_address_is_read_back_from_the_kind_that_keeps_one() {
     }
     addresses.sort();
     assert_eq!(addresses, vec![String::new(), String::from("DISABLED")]);
+    remove(root.as_path());
+}
+
+/// What:
+///  A look at the notice folder while another command fills a record's staging file shows the one record,
+///  and leaves the staging file exactly where it stands.
+///  The writer's publication over that record then lands.
+/// Why:
+///  The folder's writers stage each record's bytes in a file beside it,
+///  which `replace_private_file_unsynced` does.
+/// This look claims every name that is no claim by renaming it:
+///  a staging file taken for a record was moved out of the command that was writing it,
+///  so the notice that a push failed was lost whole.
+///  The staging file is made by the writer's own function,
+///  and held here exactly as the writer holds it between making it and publishing it,
+///  so no name of this shape is typed into the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staged = stagingBeside(record);                  // empty, as the writer leaves it between its two steps
+/// expect(pushFailures(gitDir).length).toBe(1);           // the record is claimed and worded
+/// expect(read(staged.path)).toEqual(before);
+/// await write(staged, bytesOfTheRecord); await publish(staged, record);
+/// expect(read(record)).toEqual(bytes);
+/// ```
+#[test]
+fn the_notice_look_leaves_the_staging_file_of_a_record_where_it_stands() {
+    let root: PathBuf = fixture("push-failure-staging-file");
+    record_push_failure(
+        root.as_path(),
+        BRANCH,
+        COMMIT,
+        PushOutcome::Refused,
+        "the remote refused it",
+    )
+    .expect("record");
+    let record: PathBuf = notice_directory(root.as_path()).join(record_name(BRANCH, COMMIT));
+    let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("the record's bytes");
+    let mut staged: tempfile::NamedTempFile =
+        staging_beside(record.as_path()).expect("the writer's staging file beside the record");
+    let staged_name: PathBuf = staged.path().to_path_buf();
+    assert_ne!(
+        staged_name, record,
+        "the writer stages beside the record's own name, never at it"
+    );
+    let before: Vec<u8> = std::fs::read(staged_name.as_path()).expect("the staging file's bytes");
+    let notices: Vec<Notice> = push_failures(root.as_path());
+    assert_eq!(
+        notices.len(),
+        1,
+        "the one record this look finds is still claimed and worded"
+    );
+    assert_eq!(
+        std::fs::read(staged_name.as_path()).ok(),
+        Some(before),
+        "the staging file another command is filling stands where it stood, byte for byte"
+    );
+    staged
+        .as_file_mut()
+        .write_all(bytes.as_slice())
+        .expect("the writer writes the record's bytes into its staging file");
+    staged
+        .persist(record.as_path())
+        .expect("the writer publishes its staging file over the record");
+    assert_eq!(
+        std::fs::read(record.as_path()).expect("the record's bytes after the publication"),
+        bytes,
+        "the publication landed, so the record is the one the writer wrote"
+    );
     remove(root.as_path());
 }

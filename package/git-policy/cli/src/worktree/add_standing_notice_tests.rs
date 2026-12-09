@@ -83,7 +83,7 @@ fn published() -> Option<(Option<String>, Instant, Option<String>)> {
 /// while `--test-threads=1` passed all eight.
 #[test]
 fn the_add_s_own_steps_are_what_the_notice_names() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_add_s_own_steps_are_what_the_notice_names",
         || {
@@ -145,7 +145,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
 /// whose line was never printed (`left: 0` and `right: 1`).
 #[test]
 fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value",
         || {
@@ -264,7 +264,7 @@ fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
 /// and the loud add then prints no line.
 #[test]
 fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_quiet_add_prints_no_line_and_a_loud_one_does",
         || {
@@ -524,7 +524,7 @@ const TIME_FOR_ONE_REFUSED_WRITE: Duration = Duration::from_millis(200);
 /// ```
 #[test]
 fn a_notice_stuck_in_its_write_holds_no_lock_the_add_needs() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_notice_stuck_in_its_write_holds_no_lock_the_add_needs",
         || {
@@ -699,7 +699,7 @@ fn every_step_an_add_enters_has_its_own_sentence() {
 /// ```
 #[test]
 fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder",
         || {

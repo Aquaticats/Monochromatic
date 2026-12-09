@@ -7,7 +7,8 @@
     "the lifts": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json: five crate names lifted later, four folded into the program.",
     "the names": "AGENTS.md, rules MKY and VGW.",
     "the decided rows": "package/git-policy/cli/layout-placement/decided/: one file for each source folder, holding a row for each file no rule of the placement data places, and the target folder such a row gives is a target folder like any other.",
-    "the sentence of what a target folder holds": "Each row's own `what_it_holds`, one plain sentence the tool that moves folders writes as the first line of that folder's new index. For 82 target folders the sentence is copied from doc/planning/cli-git-source-layout-target-tree.md, section \"Inside each crate\", which holds one bullet per folder; for 32 it is copied from the same data file's after_the_reformat.new_target_folders; the 14 neither place holds were written by the round that added the key from the top docs and exports of the files their rows send them, and so were the 3 that no longer said what their folder's files do; that round's report lists each sentence it wrote and each it mended, with the sentence a mended one replaced and why."
+    "the sentence of what a target folder holds": "Each row's own `what_it_holds`, one plain sentence the tool that moves folders writes as the first line of that folder's new index. For 82 target folders the sentence is copied from doc/planning/cli-git-source-layout-target-tree.md, section \"Inside each crate\", which holds one bullet per folder; for 32 it is copied from the same data file's after_the_reformat.new_target_folders; the 14 neither place holds were written by the round that added the key from the top docs and exports of the files their rows send them, and so were the 3 that no longer said what their folder's files do; that round's report lists each sentence it wrote and each it mended, with the sentence a mended one replaced and why.",
+    "the sentences of the folders this placement adds and of the ones it renames": "Each was written by a round that read that folder's own files, one folder at a time, and the round that gathered them settled the two names that read alike; a forced name carries in its `why` the reason the folder must stand as it does and, where a move of one item ends that, the move a later round makes."
   },
   "how_a_path_is_read_after_the_move": {
     "a folder of a group": "src/<the shelf's name>/<the folder's name>/",
@@ -23,80 +24,120 @@
       "children": [
         "reading_options_the_way_git_does",
         "spellings_that_switch_the_wrapper_off",
-        "the_words_meant_for_this_wrapper",
+        "the_control_words_policy_names_and_process_start_directory",
         "what_each_git_command_accepts"
       ]
     },
     "waits_logs_names_and_checksums_used_everywhere": {
       "kind": "group",
-      "purpose": "How long the program waits for a Git step, the log lines and journal entries it writes, the names of this release, the times and text other programs read, checksums, saving a file so a crash leaves no half of it, and the other small things every other entry may use.",
+      "purpose": "How long the program waits for a Git step and where that time went, the log lines and journal entries it writes, the names of this release and of what it keeps on disk, the times, the text and the byte questions other programs read, checksums, a path kept as exact or hexadecimal bytes, saving a file so a crash leaves no half of it, the arguments that switch hooks off, the marker that proves who holds a lock, the words of one Git step, the hidden Git folder a request runs in and the Git folder a worktree shares, one read of a test-only switch, the values both ends of the commit protocol check, what a start carries so the wrapper cannot start itself, and the other small things every other entry may use.",
       "children": [
+        "adding_the_lines_of_an_earlier_log_to_the_current_log",
+        "answering_the_byte_questions_a_scan_of_git_output_asks",
         "environment_variables_for_git_children",
+        "every_name_this_program_answers_to_and_keeps_on_disk",
         "how_long_the_program_waits_for_git_steps",
+        "keeping_a_line_the_wrapper_printed_in_the_journal",
         "lines_about_worktrees_and_large_files",
         "lines_printed_for_the_person",
-        "names_this_release_and_the_one_before",
+        "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
+        "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
+        "parsing_the_words_of_a_git_step",
+        "reading_paths_and_listening_sockets_from_the_machine",
+        "reading_the_pathnames_git_prints_and_the_hook_paths_it_configures",
+        "recording_the_write_the_program_is_stuck_in",
         "recording_where_worktree_add_spent_its_time",
         "saving_files_so_a_crash_leaves_no_half_file",
         "sending_log_entries_to_the_system_journal",
         "sha_1_and_sha_256_of_bytes",
         "stopping_the_program_at_a_named_step_for_tests",
-        "syncing_files_off_the_waiting_path",
         "text_time_and_records_written_like_javascript",
-        "who_owns_a_transaction_folder"
+        "the_chain_of_starts_and_the_cached_git_version",
+        "the_checked_message_values_and_the_commands_a_failure_gives",
+        "the_failure_and_the_item_names_of_ignored_file_copies",
+        "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
+        "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
+        "the_one_read_every_test_only_switch_of_the_program_goes_through",
+        "the_proof_that_says_which_process_holds_a_lock",
+        "the_record_limits_and_printed_words_of_a_judged_lock",
+        "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
+        "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
+        "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
+        "who_owns_a_transaction_folder",
+        "why_the_engine_failed_and_where_a_policy_runs"
       ]
     },
     "reading_what_git_saved_on_disk": {
       "kind": "group",
-      "purpose": "Git keeps commits and settings as files in the hidden .git folder; this reads them directly, which is faster than starting Git.",
+      "purpose": "Git keeps commits and settings as files in the hidden `.git` folder; this reads them directly and writes the index file back as Git writes it, which is faster than starting Git, and asks real Git which system settings and attribute files it compiles in.",
       "children": [
+        "asking_the_real_git_which_settings_files_it_reads",
         "finding_the_git_folders",
         "reading_and_writing_the_index_file_of_git",
         "reading_branches_tags_and_markers",
         "reading_git_settings_from_files",
         "reading_saved_commits_and_files",
         "settings_that_decide_how_the_index_is_read",
-        "state_shared_by_preparing_and_landing_a_commit"
+        "what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured",
+        "writing_the_whole_index_file_as_git_writes_it"
       ]
     },
     "running_the_real_git_program": {
       "kind": "group",
-      "purpose": "This wrapper only pretends to be git; this finds the real one, starts it, and answers some questions without starting it.",
+      "purpose": "This wrapper only pretends to be git; this finds the real one, starts it, and answers some questions without starting it: which Git a typed line names, the words of one step and the settings read once, the questions asked of a repository and the layout built from an answer Git gave, whether a worktree is clean enough to copy, a marker's absence decided from the ref files, a merge's values, a push run and stopped when it stalls, what a finished command hands back, and the plans a worktree command carries.",
       "children": [
         "answering_questions_without_starting_git",
+        "asking_git_which_worktree_is_the_main_checkout",
+        "building_the_layout_from_the_places_git_answered",
         "clearing_leftover_reference_locks",
-        "finding_the_real_git_program",
-        "git_settings_read_once",
-        "running_git_for_a_transaction",
-        "starting_git_and_describing_a_run",
-        "what_the_wrapper_asks_git_about_a_repository"
+        "deciding_whether_one_path_entry_is_the_real_git",
+        "deciding_whether_one_worktree_is_clean_enough_to_copy_from",
+        "deciding_without_git_whether_a_marker_name_may_exist",
+        "reading_every_git_setting_once_and_looking_them_up",
+        "reading_one_git_setting_the_way_git_reads_it",
+        "running_a_git_command_reading_its_answers_and_naming_git_processes",
+        "running_a_push_and_stopping_it_when_it_stalls",
+        "the_decisions_records_and_answer_of_one_git_step",
+        "the_git_repository_and_worktree_one_command_works_on",
+        "the_merge_command_line_its_values_and_the_record_of_a_persons_work",
+        "the_repository_locations_and_worktree_command_plans_of_one_command",
+        "the_word_a_typed_line_names_and_running_git_for_it",
+        "what_a_finished_command_hands_back_and_what_a_forward_carries",
+        "what_clean_deletes_and_which_config_file_is_read_or_written",
+        "what_one_ignored_file_copy_is_handed_and_answers"
       ]
     },
     "rules_about_what_a_command_may_do": {
       "kind": "group",
-      "purpose": "The rules that refuse a command, add words to it, or say where it may run, including whether the repository's own path is a usable link right now.",
+      "purpose": "The rules that refuse a command, add words to it, or say where it may run, including whether the repository's own path is a usable link right now, and the shapes a layout already read from files is turned into for the wrapper's own callers.",
       "children": [
         "checking_the_repository_link",
         "rules_about_what_a_commit_may_contain",
         "rules_about_where_a_command_may_run",
-        "rules_that_add_flags_to_a_command"
+        "rules_that_add_flags_to_a_command",
+        "turning_a_read_layout_into_the_shapes_callers_hold"
       ]
     },
-    "running_git_push_until_it_ends_or_stalls": {
+    "starting_our_own_push_and_clearing_the_locks_before_it": {
       "kind": "entry",
-      "purpose": "Runs git push, stops it when it shows no sign of work, and runs one push at a time.",
+      "purpose": "Starts the wrapper's own push and fetch: where the real Git is and with which environment, the command line each of its children gets, the read-only questions it asks through, and the stale lock files judged and cleared before it runs.",
       "children": [
-        "running_git_push_until_it_ends_or_stalls"
+        "starting_our_own_push_and_clearing_the_locks_before_it"
       ]
     },
     "what_the_wrapper_and_the_commit_helper_say_to_each_other": {
       "kind": "group",
-      "purpose": "The messages, log lines and saved still-to-do notes that pass between a command and the background commit helper.",
+      "purpose": "The messages, log lines and saved still-to-do notes that pass between a command and the background commit helper: the protocol lines and the sentence of each failure, the note of a held commit and the scratch an open batch keeps, the socket paths and unit names of one instance, how a command reaches, starts and ends a helper, how a control ends or holds it, and how a commit's records reach the disk.",
       "children": [
+        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
+        "how_a_control_ends_or_holds_the_background_commit_helper",
         "log_lines_of_the_commit_service",
-        "messages_between_the_wrapper_and_the_commit_service",
-        "naming_the_service_of_one_worktree",
-        "work_left_for_the_service_to_finish_later"
+        "making_a_commits_records_reach_the_disk_in_the_background",
+        "reaching_the_service_of_a_worktree",
+        "the_names_states_lease_and_verdicts_of_a_queued_work_item",
+        "the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps",
+        "the_protocol_lines_and_the_sentence_of_each_failure",
+        "the_socket_paths_and_unit_names_of_one_service_instance"
       ]
     },
     "your_settings_for_this_wrapper": {
@@ -109,19 +150,24 @@
     },
     "names_kept_from_the_earlier_release": {
       "kind": "group",
-      "purpose": "Moves files kept under the old program name to the new name, and checks whether the old commit helper still runs.",
+      "purpose": "Moves files kept under the old program name to the new name, checks whether the old commit helper still runs by reading one process's command line and retires the units and socket it left, and holds the one provider that asks real Git for a repository fact.",
       "children": [
         "moving_kept_files_to_the_new_names",
-        "telling_whether_an_earlier_commit_service_still_runs"
+        "reading_one_process_command_line_to_find_the_earlier_service",
+        "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
+        "telling_whether_an_earlier_commit_service_still_runs",
+        "the_provider_that_asks_real_git_for_a_repository_fact"
       ]
     },
     "reading_what_a_commit_would_save": {
       "kind": "group",
-      "purpose": "Loads each file a commit would save, scans it for forbidden strings, and writes corrected files into the private index.",
+      "purpose": "Loads each file a commit would save, scans it for forbidden strings, installs a fix's corrected files, builds the private index and the message a commit is made of, and holds the facts a policy asks and the work a command would throw away.",
       "children": [
-        "putting_corrected_files_into_the_private_index",
+        "building_the_private_index_keeping_the_timing_figures_and_making_the_message",
         "reading_the_bytes_a_commit_would_save",
-        "scanning_those_bytes_for_forbidden_strings"
+        "scanning_those_bytes_for_forbidden_strings",
+        "the_facts_a_policy_asks_and_the_work_a_command_would_throw_away",
+        "the_records_a_correction_install_hands_between_its_steps"
       ]
     },
     "reviewing_landed_commits_against_standards": {
@@ -132,19 +178,28 @@
       ]
     },
     "uploading_large_files": {
-      "kind": "entry",
-      "purpose": "Git LFS keeps big files on a separate server; this uploads them before a push.",
+      "kind": "group",
+      "purpose": "Git LFS keeps big files on a separate server; this decides when a push uploads them, reads what a push would upload, and runs the upload before the push starts.",
       "children": [
-        "uploading_large_files"
+        "deciding_when_a_push_uploads_and_reading_a_host_key_refusal",
+        "reading_the_configuration_a_push_carries",
+        "reading_what_a_push_would_upload",
+        "running_the_large_file_upload_before_a_push"
       ]
     },
     "waiting_your_turn_to_change_git_files": {
       "kind": "group",
-      "purpose": "Git puts a lock file beside a file it changes; this waits for those, holds the one the commit helper needs, and finds who holds one.",
+      "purpose": "Git puts a lock file beside a file it changes; this waits for those, holds the one the commit helper needs, finds who holds one and clears the ones a process that ended left, asks Git the object questions a landing cannot answer from the files, keeps a commit on the wrapper's own reference, and decides whether a commit's writes wait for the disk.",
       "children": [
-        "finding_who_holds_a_lock_file",
+        "asking_git_what_the_object_reader_would_not_answer",
+        "clearing_the_locks_left_by_processes_that_have_ended",
+        "deciding_whether_a_commit_waits_for_the_disk",
+        "gathering_the_evidence_about_a_foreign_index_lock",
         "holding_the_index_lock_for_the_commit_service",
-        "waiting_for_the_index_lock_of_git"
+        "keeping_one_commit_on_the_wrappers_own_side_reference",
+        "looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go",
+        "the_state_a_landing_carries_with_its_task",
+        "which_commands_write_the_index_and_what_came_of_a_wait"
       ]
     },
     "combining_two_versions_of_the_same_file": {
@@ -152,8 +207,8 @@
       "purpose": "When two people changed the same file, this merges the text, tries again word by word, and finishes a merge a dead process left half done.",
       "children": [
         "merging_text_by_line_and_by_word",
-        "recovering_a_merge_that_was_cut_short",
-        "rerunning_a_merge_word_by_word"
+        "rerunning_a_merge_word_by_word",
+        "the_record_and_the_words_of_a_merge_in_isolation"
       ]
     },
     "converting_the_main_checkout": {
@@ -165,119 +220,162 @@
     },
     "a_hidden_copy_of_git_data_for_preparing_commits": {
       "kind": "group",
-      "purpose": "Prepares a commit in a hidden second Git folder, re-applies prepared changes onto commits that landed meanwhile, and keeps the references that hold a commit reachable until it lands.",
+      "purpose": "Prepares a commit in a hidden second Git folder, re-applies prepared changes onto commits that landed meanwhile, keeps the references that hold a commit reachable until it lands, and keeps the record of the work a landed commit leaves the helper to finish later.",
       "children": [
+        "keeping_the_queue_of_work_a_landed_commit_leaves",
         "replaying_changes_onto_new_commits",
         "the_hidden_second_git_folder",
         "the_references_kept_for_unlanded_commits"
       ]
     },
     "saving_copies_of_what_a_command_would_throw_away": {
-      "kind": "entry",
-      "purpose": "Saves a copy of work a command would throw away, records what happened, and removes old copies.",
+      "kind": "group",
+      "purpose": "Saves a copy of work a command would throw away, records it and removes old copies, gathers the facts one worktree removal's audit line carries, and says where a clean put a nested repository.",
       "children": [
-        "saving_copies_of_what_a_command_would_throw_away"
+        "keeping_the_copies_and_audit_of_discarded_work",
+        "saying_where_a_clean_put_a_nested_repository",
+        "the_facts_one_worktree_removal_audit_line_carries"
       ]
     },
     "running_every_check_in_order": {
       "kind": "group",
-      "purpose": "Runs every check one after another for a commit or a push, including the version bump check and the Markdown fixer.",
+      "purpose": "Runs every check one after another for a commit or a push, including the version bump check and the Markdown fixer, decides at each point whether the command may go on, puts a fix's corrected files into the worktree, and holds the facts a check asks and the events it produces.",
       "children": [
         "checking_version_bumps_in_a_commit",
         "fixing_markdown_in_process",
-        "running_policies_and_settling_their_corrections",
+        "putting_the_corrected_files_of_a_fix_into_the_worktree",
+        "running_the_policies_at_one_point_and_deciding_the_outcome",
         "the_built_in_policies",
-        "the_list_of_checks_every_commit_runs"
+        "the_list_of_checks_every_commit_runs",
+        "the_repository_facts_the_transforms_and_the_events_of_a_check"
       ]
     },
     "asking_the_commit_service_to_save_a_commit": {
-      "kind": "entry",
-      "purpose": "Asks the background helper to save a commit, starting it first when nothing answers.",
+      "kind": "group",
+      "purpose": "Asks the background commit helper to save a commit and starts it when nothing answers, with what one commit is made of, the hidden Git folder it is prepared in, and the Git a start runs.",
       "children": [
-        "asking_the_commit_service_to_save_a_commit"
+        "choosing_which_git_each_start_runs",
+        "creating_the_hidden_git_folder_one_commit_is_prepared_in",
+        "sending_a_commit_request_to_the_service_and_starting_it",
+        "what_one_commit_is_made_of_and_the_record_of_its_attempt"
       ]
     },
     "pushing_after_a_commit_and_pushing_by_hand": {
       "kind": "group",
-      "purpose": "The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first.",
+      "purpose": "The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first, with the note that tells the helper which repositories still owe after-commit work, the Git directories a woken helper keeps, and the worktree each helper instance belongs to.",
       "children": [
+        "finding_which_worktree_each_commit_service_instance_belongs_to",
+        "keeping_the_git_directories_the_service_was_woken_for",
         "pushing_what_the_commit_service_saved",
+        "the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names",
         "working_out_what_a_typed_push_would_send"
       ]
     },
     "extra_working_folders_for_one_project": {
       "kind": "group",
-      "purpose": "Makes, converts, cleans and removes the extra working folders (worktrees) of one project, copying the files Git ignores and setting aside what a removal takes out.",
+      "purpose": "The extra working folders (worktrees) of one project: making, filling, converting, cleaning and removing them, refusing a move that would rename a clone's slot, the copies the helper makes ahead of an add, the attributes and the state each look is judged by, the locks cleared and the words read before a command reaches one, and the doctor report with the ZFS route section it prints.",
       "children": [
+        "clearing_the_locks_before_a_fetch_or_push_goes_to_git",
         "converting_a_linked_worktree",
         "copying_ignored_files_around_one_git_command",
         "copying_ignored_files_into_a_stage",
-        "is_the_worktree_clean",
+        "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
         "making_a_worktree_quickly",
+        "naming_a_copy_made_ahead_and_asking_the_service_for_one",
         "planning_a_worktree_add_and_what_git_made",
+        "printing_the_zfs_route_section_from_one_gather_of_facts",
+        "reading_and_parsing_one_attributes_file",
+        "reading_attribute_files_and_proving_removal_cleanliness",
+        "reading_the_ignored_files_and_stage_containers_standing_in_the_tree",
+        "reading_the_state_and_link_of_a_worktree_clone",
+        "reading_the_wrapper_words_out_of_one_invocation",
+        "refusing_a_worktree_move_that_would_rename_a_clone",
         "removing_a_linked_worktree",
-        "the_snapshots_a_removal_takes_before_it_goes",
-        "the_trash_a_worktree_removal_sets_aside"
+        "running_the_doctor_command_and_deciding_its_exit_status",
+        "taking_a_copy_the_service_made_ahead_and_making_one",
+        "the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over",
+        "the_trash_a_worktree_removal_sets_aside",
+        "walking_one_directory_of_a_copy_pass",
+        "what_one_zfs_add_asks_the_pool_proves_and_writes_down"
       ]
     },
     "merging_without_touching_your_files": {
-      "kind": "entry",
-      "purpose": "Completes a merge or pull without touching staged work.",
+      "kind": "group",
+      "purpose": "Completes a merge or pull without touching staged work: reads the checkout where it would write and the record of a person's own work, makes the merge and puts it in the checkout, finishes or saves one another command left, and makes the automatic push a landed commit still owes.",
       "children": [
-        "merging_without_touching_your_files"
+        "finishing_or_saving_a_merge_another_command_left",
+        "keeping_every_byte_of_the_persons_own_work_while_the_merge_lands",
+        "making_the_merge_and_putting_it_in_the_checkout",
+        "reading_the_checkout_where_a_merge_or_pull_would_write",
+        "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes"
       ]
     },
     "the_background_commit_helper": {
       "kind": "group",
-      "purpose": "The background helper itself: lands commits in batches, pushes them and tidies up, finishes what an earlier helper left open, runs the package repair a new worktree hands it, and asks systemd's user manager for the unit it runs in.",
+      "purpose": "The background helper itself: lands commits in batches, pushes them and tidies up, settles the batches an earlier helper accepted and retires the units it left, runs one command and the package repair a new worktree hands it, keeps what it holds while it lands and sweeps up after the services of removed worktrees, runs the steps of one ZFS add, and asks systemd's user manager for the unit it runs in.",
       "children": [
         "after_commit_work_of_the_service",
-        "finishing_what_an_earlier_commit_service_left_open",
+        "ending_the_service_of_a_worktree_a_removal_took_away",
         "landing_commits",
         "repairs_the_service_runs_for_a_new_worktree",
+        "running_one_command_and_cleaning_up_the_worktree_it_made",
+        "running_the_steps_of_one_zfs_add_one_after_another",
+        "sending_the_commit_request_and_settling_what_landed",
+        "settling_the_batches_an_earlier_service_left_open",
+        "sweeping_up_after_the_services_of_removed_worktrees",
         "talking_to_the_systemd_user_manager",
-        "the_name_a_worktrees_service_instance_answers_to",
-        "the_service_program"
+        "the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives",
+        "the_unit_files_an_earlier_release_left",
+        "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends"
       ]
     },
     "the_commit_command": {
-      "kind": "entry",
-      "purpose": "The git commit command: prepares the commit aside, asks the helper to land it, and reports.",
+      "kind": "group",
+      "purpose": "The git commit command: prepares the commit aside, asks the helper to land it and says what the service answered, reads the line a client sent, and runs the Git LFS step a typed push needs.",
       "children": [
-        "the_commit_command"
+        "preparing_a_commit_and_running_the_git_it_needs",
+        "reading_the_line_a_client_sent_as_a_message",
+        "running_the_commit_command_and_saying_what_the_service_answered",
+        "running_the_typed_push_upload_on_the_persons_own_terminal"
       ]
     },
     "what_happens_when_you_type_a_command": {
-      "kind": "entry",
-      "purpose": "The first stop of every command: reads what was typed, then hands it to the real Git, runs one of the others, or refuses and says why.",
+      "kind": "group",
+      "purpose": "Where this program starts: the first stop of a typed command, which reads what was typed and hands it to the real Git, runs another part or refuses and says why, and the background commit service at work as a mode of the same program.",
       "children": [
-        "what_happens_when_you_type_a_command"
+        "reading_a_typed_command_and_deciding_what_runs",
+        "running_the_background_commit_service_and_the_work_after_each_commit"
       ]
     },
     "relaying_what_git_writes_while_a_typed_command_runs": {
-      "kind": "entry",
-      "purpose": "The relay a typed network command gets when ssh carries its remote: Git with its error stream on a terminal, the bytes relayed, and the sentence that names the next step.",
+      "kind": "group",
+      "purpose": "The relay a typed network command gets when ssh carries its remote, and what each update of a typed push would send: Git with its error stream on a terminal, the bytes relayed, the sentence that names the next step, and the commits and trees the destination does not already have.",
       "children": [
-        "relaying_what_git_writes_while_a_typed_command_runs"
+        "relaying_gits_error_stream_while_a_typed_network_command_runs",
+        "the_scope_of_each_update_of_one_typed_push"
       ]
     },
     "linux_file_and_disk_calls": {
       "kind": "group",
-      "purpose": "The Linux calls the program makes on files, folders and disks: copies that never follow a link, instant copies and swaps, and which disk a folder sits on.",
+      "purpose": "The Linux calls the program makes on files, folders and disks: copies that never follow a link, instant copies and swaps, which disk a folder sits on, the failure one call answers with, the two files that join a worktree to its registration, and the names a trash and its manifest share.",
       "children": [
         "fast_copies_and_swaps_on_linux",
         "file_operations_that_never_follow_a_link",
+        "reading_where_a_worktree_and_its_registration_point",
+        "the_failure_of_one_linux_filesystem_call",
+        "the_names_a_trash_shares_and_the_manifest_it_records",
         "which_disk_a_folder_is_on"
       ]
     },
     "the_doctor_report_of_your_setup": {
       "kind": "group",
-      "purpose": "What the doctor command prints about this machine and this checkout: the hooks, settings and file watching, the ZFS route's device, dataset and mount checks, and the sanoid.conf sections that cover the home folder.",
+      "purpose": "What the doctor command prints about this machine and this checkout: the hooks, settings and file watching, the ZFS route's device, dataset and mount checks, the sanoid.conf sections that cover the home folder, and the coverage check with the corrections it writes and what the space guard can prune.",
       "children": [
         "checking_that_your_setup_works",
-        "the_doctor_report_of_sanoid_coverage",
+        "checking_the_coverage_and_the_space_guard_and_naming_each_drift",
         "the_doctor_report_of_the_zfs_route",
-        "the_facts_of_this_machine_the_zfs_route_report_reads"
+        "the_facts_of_this_machine_the_zfs_route_report_reads",
+        "what_the_coverage_check_compares_and_the_corrections_it_writes"
       ]
     },
     "making_and_mounting_a_worktree_clone": {
@@ -296,35 +394,51 @@
     },
     "removing_a_worktree_clone_and_settling_what_it_leaves": {
       "kind": "group",
-      "purpose": "Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified, finishes or cancels a removal that stopped, takes out a clone the kernel will not release, and settles the records it leaves.",
+      "purpose": "Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified, finishes or cancels a removal that stopped, takes out a clone the kernel will not release, settles the records it leaves, destroys the origin snapshot each worktree command finds, spells the numbers a removal plan writes, and runs the root handler's sweep of the standing mounts.",
       "children": [
         "cancelling_a_zfs_clone_removal",
-        "cleaning_up_the_origin_of_a_zfs_clone",
+        "destroying_the_origin_snapshot_each_worktree_command_finds",
         "finishing_a_zfs_clone_removal",
         "proving_a_zfs_clone_may_be_removed",
+        "reading_and_writing_the_record_of_an_owed_snapshot_cleanup",
         "removing_a_clone_the_kernel_will_not_release",
+        "running_the_root_handler_and_the_sweep_it_begins",
         "settling_the_records_of_a_zfs_clone",
+        "spelling_the_numbers_and_the_start_time_a_removal_plan_writes",
         "taking_snapshots_for_the_zfs_clone_route",
         "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record"
       ]
     },
     "the_parts_that_run_as_root_and_the_scans_they_make": {
       "kind": "group",
-      "purpose": "The parts of the program that run as the machine's administrator (root) for the clone route, the start probe and the kernel gate they begin with, and the scans of this machine's mounts and other mount namespaces they make.",
+      "purpose": "The parts of the program that run as the machine's administrator (root) for the clone route, the start probe and the kernel gate they begin with, the requests a mount handler reads and the live state of one clone slot, the origin mark a removal checks, and the scans of this machine's mounts and other mount namespaces they make.",
       "children": [
-        "finding_who_holds_a_zfs_clone_folder",
+        "checking_the_origin_mark_and_where_a_process_stands",
+        "reading_the_live_state_of_one_clone_slot",
+        "scanning_for_holders_and_reading_the_answer_back",
         "scanning_other_mount_namespaces",
+        "the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan",
+        "the_paths_and_module_identity_a_compatibility_check_reads",
         "the_root_modes_that_attach_and_unmount_zfs_clones",
         "the_root_start_probe",
-        "the_zfs_kernel_gate"
+        "the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam",
+        "the_zfs_kernel_gate",
+        "writing_the_requests_a_clone_mount_handler_reads"
       ]
     },
     "the_programs_a_machine_start_runs_and_the_dataset_it_reads": {
       "kind": "group",
-      "purpose": "The programs a machine's start and shutdown run to reconnect worktree clones, and the dataset the checkout sits on, read before a clone is attached.",
+      "purpose": "The programs a machine's start and shutdown run to reconnect worktree clones, the dataset the checkout sits on, and what a program reads from a machine or writes to one: the per-person service manager over the session bus, the errno and reason words a status line carries, a Git settings file's text, the directory a `.git` pointer file names, a review's credential, the limits of the saved copies, and the name a worktree's commit helper answers to.",
       "children": [
+        "naming_the_commit_service_of_each_worktree_from_its_git_folder",
+        "reading_the_git_directory_a_pointer_file_names",
+        "reading_the_limits_of_the_saved_copies",
+        "talking_to_the_per_person_service_manager_over_the_session_bus",
         "the_boot_units_that_reconcile_zfs_clones",
-        "the_dataset_the_checkout_sits_on"
+        "the_dataset_the_checkout_sits_on",
+        "the_errno_and_reason_words_a_status_line_carries",
+        "the_review_credential_that_hides_its_value",
+        "turning_the_text_of_a_git_settings_file_into_entries"
       ]
     },
     "the_link_between_a_worktree_and_its_git_registration": {
@@ -372,12 +486,12 @@
       "why": "Holds repo_read_hook and the repo_read_query files, the questions answered from Git's own files instead of a Git process, which is this shelf's second half, and the map of 2026-11-07 put it here.",
       "what_it_holds": "Answers the wrapper's own read-only Git queries from files."
     },
-    "cli/asking_the_commit_service_to_save_a_commit": {
+    "cli/sending_a_commit_request_to_the_service_and_starting_it": {
       "crate": "cli",
-      "folder": "asking_the_commit_service_to_save_a_commit",
+      "folder": "sending_a_commit_request_to_the_service_and_starting_it",
       "stands_under": "asking_the_commit_service_to_save_a_commit",
       "why": "Holds service_client and service_provision, the asking of the helper and the starting of its unit, a job the map of 2026-11-07 kept as an entry of one folder and no other shelf's sentence fits.",
-      "what_it_holds": "Asks the background commit service to save a commit, starting the service first when nothing answers."
+      "what_it_holds": "Asks the background commit service to save a commit and starts it when nothing answers, sends the request, waits within a bound and says what the answer came to, and holds the route to the service, the words a failure gives a person and the record of a finished shadow tree."
     },
     "cli/attaching_a_zfs_clone_folder": {
       "crate": "cli",
@@ -421,12 +535,12 @@
       "why": "Holds the dependent version lifecycle and policy files, the version bump check this shelf runs for a commit, as the map of 2026-11-07 had it.",
       "what_it_holds": "Reads the commit candidates for the version bump check and turns its plan into policy findings."
     },
-    "cli/cleaning_up_the_origin_of_a_zfs_clone": {
+    "cli/reading_and_writing_the_record_of_an_owed_snapshot_cleanup": {
       "crate": "cli",
-      "folder": "cleaning_up_the_origin_of_a_zfs_clone",
+      "folder": "reading_and_writing_the_record_of_an_owed_snapshot_cleanup",
       "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
       "why": "Holds the origin_cleanup records and words, the cleanup of the origin snapshot that outlives the clone, a step of a removal.",
-      "what_it_holds": "The record that carries an origin snapshot cleanup past the clone and the registration."
+      "what_it_holds": "Reads, parses and writes the record that says the snapshot a ZFS clone was made from is still to be destroyed, with the bounds, the refusals and the lines a person reads about it."
     },
     "cli/clearing_leftover_reference_locks": {
       "crate": "cli",
@@ -477,26 +591,26 @@
       "why": "Holds the common directory, ref name and repo_read_layout files, the finding of Git's folders this shelf reads from, as the map of 2026-11-07 had it.",
       "what_it_holds": "Finds the Git folder and the shared Git folder of a command without starting Git."
     },
-    "cli/finding_the_real_git_program": {
+    "cli/deciding_whether_one_path_entry_is_the_real_git": {
       "crate": "cli",
-      "folder": "finding_the_real_git_program",
+      "folder": "deciding_whether_one_path_entry_is_the_real_git",
       "stands_under": "running_the_real_git_program",
       "why": "Holds real_git, real_git_candidate, real_git_record and real_git_resolution, the finding of the real Git this shelf starts, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Finds the real `git` on the computer and checks its version."
+      "what_it_holds": "Decides whether one file PATH offers as `git` is real Git, a copy or a launcher of this wrapper, or a file that cannot be run at all."
     },
-    "cli/finding_who_holds_a_lock_file": {
+    "cli/clearing_the_locks_left_by_processes_that_have_ended": {
       "crate": "cli",
-      "folder": "finding_who_holds_a_lock_file",
+      "folder": "clearing_the_locks_left_by_processes_that_have_ended",
       "stands_under": "waiting_your_turn_to_change_git_files",
       "why": "Holds the index lock evidence, holders and wait files, the finding of who holds a lock file, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Finds the programs that hold a lock file open and gathers the evidence."
+      "what_it_holds": "Proves that the holder of a Git lock file has ended, from the records the wrapper keeps of the processes it started and from Git's own PID file, and removes the lock once that proof holds, with the lines a person reads about the lock that was cleared and the lock that stands."
     },
-    "cli/finding_who_holds_a_zfs_clone_folder": {
+    "cli/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam": {
       "crate": "cli",
-      "folder": "finding_who_holds_a_zfs_clone_folder",
+      "folder": "the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam",
       "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the holder scan and its refusals, the all-namespace answer a root mode gives to who holds a clone folder, and that is a scan one of these modes makes.",
-      "what_it_holds": "The root handler answer to who holds a ZFS clone: the all-namespace scan and the holders it found."
+      "what_it_holds": "Holds what one holder scan's answer names, a mount's id, root and mount point, the namespace that holds the clone and every read the scan could not complete, the budget and the read position the answer's reader spends, the refusals that answer a file which is not that answer, and the seam a forced removal hands the holders its own scan saw over."
     },
     "cli/finishing_a_zfs_clone_removal": {
       "crate": "cli",
@@ -505,12 +619,12 @@
       "why": "Holds the plans and the pass over them, the finish pass that removes a destruction plan whose head is gone.",
       "what_it_holds": "The finish pass that removes a destruction plan whose head is gone, settles the registration and releases the slot claim."
     },
-    "cli/finishing_what_an_earlier_commit_service_left_open": {
+    "cli/the_unit_files_an_earlier_release_left": {
       "crate": "cli",
-      "folder": "finishing_what_an_earlier_commit_service_left_open",
+      "folder": "the_unit_files_an_earlier_release_left",
       "stands_under": "the_background_commit_helper",
       "why": "Holds the earlier service journal, look paths and process look, the finishing of what an earlier helper left open, one of this shelf's own jobs in the map of 2026-11-07.",
-      "what_it_holds": "Finishes, when a person asks, the commits an earlier release's background commit program accepted and did not save, once a look at the machine's processes and folders finds none of that program still running."
+      "what_it_holds": "The folder and the two unit names the one service every worktree shared was written under by the releases before this one, spelled as those releases spelled them so a control that judges their retirement names the same files."
     },
     "cli/fixing_markdown_in_process": {
       "crate": "cli",
@@ -519,12 +633,12 @@
       "why": "Holds the markdown linter files and its guard, the Markdown fixer this shelf runs, as the map of 2026-11-07 had it.",
       "what_it_holds": "Fixes Markdown files in the same process, with a guard against a stuck linter."
     },
-    "cli/git_settings_read_once": {
+    "cli/reading_one_git_setting_the_way_git_reads_it": {
       "crate": "cli",
-      "folder": "git_settings_read_once",
+      "folder": "reading_one_git_setting_the_way_git_reads_it",
       "stands_under": "running_the_real_git_program",
       "why": "Holds config_fsync and config_snapshot, the one read of Git's settings this shelf's Git runs are started from, as the map of 2026-11-07 had it.",
-      "what_it_holds": "One read of every Git setting, and which parts Git flushes to disk."
+      "what_it_holds": "Reads one Git setting the way Git does: the `core.fsync` words turned into the components Git flushes, and one value's bytes read as the boolean, the integer or the plain path `git config --type` prints."
     },
     "cli/holding_the_index_lock_for_the_commit_service": {
       "crate": "cli",
@@ -547,12 +661,12 @@
       "why": "Holds child_class, the push deadline settings and wait_ceilings, how long the program waits, which is this shelf's first sentence, and the map of 2026-11-07 put it here.",
       "what_it_holds": "The kinds of Git step, the longest waits, and the push deadline setting."
     },
-    "cli/is_the_worktree_clean": {
+    "cli/reading_attribute_files_and_proving_removal_cleanliness": {
       "crate": "cli",
-      "folder": "is_the_worktree_clean",
+      "folder": "reading_attribute_files_and_proving_removal_cleanliness",
       "stands_under": "extra_working_folders_for_one_project",
       "why": "Holds the worktree_clean files, whether a worktree holds changes, a question the worktree commands of this shelf ask, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Decides without Git whether a worktree is clean enough to copy from or remove."
+      "what_it_holds": "Reads every attribute file Git could apply to a path and answers which attribute converts one, and proves, by Git's own reading of a worktree and by this crate's own reading of the index and the untracked entries, that the files at a worktree a removal would destroy are clean."
     },
     "cli/landing_commits": {
       "crate": "cli",
@@ -596,19 +710,19 @@
       "why": "Holds word_merge and its invented text, the text merge this shelf is about, as the map of 2026-11-07 had it.",
       "what_it_holds": "Merges text three ways by line and, where both sides changed a line, word by word."
     },
-    "cli/merging_without_touching_your_files": {
+    "cli/reading_the_checkout_where_a_merge_or_pull_would_write": {
       "crate": "cli",
-      "folder": "merging_without_touching_your_files",
+      "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
       "stands_under": "merging_without_touching_your_files",
       "why": "Holds the merge_isolation and pull files, a merge or pull that never touches staged work, a job the map of 2026-11-07 kept as an entry of one folder.",
-      "what_it_holds": "Completes a merge or pull without touching staged work."
+      "what_it_holds": "Reads what stands at every path a merge or pull would write and stops it, naming every way forward, for a directory, a named pipe, a socket or an untracked or unsaved file it would destroy, opens the editor the merge's message comes from, works the merge out from objects, and writes the record and the merge commit before the checkout moves."
     },
-    "cli/messages_between_the_wrapper_and_the_commit_service": {
+    "cli/the_protocol_lines_and_the_sentence_of_each_failure": {
       "crate": "cli",
-      "folder": "messages_between_the_wrapper_and_the_commit_service",
+      "folder": "the_protocol_lines_and_the_sentence_of_each_failure",
       "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
       "why": "Holds the service_messages and service_protocol files, the words and wire form between the wrapper and the helper, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The typed messages, their wire form and the checks on names."
+      "what_it_holds": "Writes a message as one line and reads the line a service sends back, field by field, and holds the sentence and the timing word that each failure of a commit ends with."
     },
     "cli/moving_kept_files_to_the_new_names": {
       "crate": "cli",
@@ -617,19 +731,19 @@
       "why": "Holds the earlier name and folder moves, the moving of kept files to the new names, as the map of 2026-11-07 had it.",
       "what_it_holds": "Brings the files and folders this program keeps in a repository's hidden `.git` folder from an earlier release's names to the current ones, keeps both when both exist, and drops the record one unreleased release left."
     },
-    "cli/names_this_release_and_the_one_before": {
+    "cli/which_release_is_newer_and_whether_a_writer_holds_a_file_open": {
       "crate": "cli",
-      "folder": "names_this_release_and_the_one_before",
+      "folder": "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
       "stands_under": "waits_logs_names_and_checksums_used_everywhere",
       "why": "Holds the wrapper names of the old and new release and the earlier log lines, the names of this release this shelf's sentence names, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The names this release and the release before it answer to, which of two release numbers is newer, and the adding of an earlier release's log lines into the current log."
+      "what_it_holds": "Answers two questions other files ask about what is running: which of two release texts of this program is the newer one, and whether any process on the machine has a file open for writing."
     },
-    "cli/naming_the_service_of_one_worktree": {
+    "cli/reaching_the_service_of_a_worktree": {
       "crate": "cli",
-      "folder": "naming_the_service_of_one_worktree",
+      "folder": "reaching_the_service_of_a_worktree",
       "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
       "why": "Holds the service instance and unit files, the name of the helper serving one worktree, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The name of the service instance that belongs to a worktree."
+      "what_it_holds": "Connects to a worktree's service within a bound, reads and writes its lines, asks an older one to retire, and keeps the runtime folder, the note beside the socket and the address facts a command reaches that service by."
     },
     "cli/planning_a_worktree_add_and_what_git_made": {
       "crate": "cli",
@@ -652,12 +766,12 @@
       "why": "Holds the auto_push and push retry files, the push the wrapper makes after each commit, as the map of 2026-11-07 had it.",
       "what_it_holds": "Pushes a landed commit in the background, retries, and merges when someone else pushed first."
     },
-    "cli/putting_corrected_files_into_the_private_index": {
+    "cli/the_records_a_correction_install_hands_between_its_steps": {
       "crate": "cli",
-      "folder": "putting_corrected_files_into_the_private_index",
+      "folder": "the_records_a_correction_install_hands_between_its_steps",
       "stands_under": "reading_what_a_commit_would_save",
       "why": "Holds direct_fix_install, the writing of corrected files into the private index, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Writes a corrected file into the private index a commit is prepared in."
+      "what_it_holds": "The records one install of a fix's corrected files hands between its steps: the correction it is given, the site it prepared, and what it leaves for the person."
     },
     "cli/reading_and_writing_the_index_file_of_git": {
       "crate": "cli",
@@ -715,18 +829,18 @@
       "why": "Holds add_timing, the record of where a worktree add spent its time, a small record other entries log, as the map of 2026-11-07 had it.",
       "what_it_holds": "The record of where one wrapped worktree creation spent its time."
     },
-    "cli/recovering_a_merge_that_was_cut_short": {
+    "cli/the_record_and_the_words_of_a_merge_in_isolation": {
       "crate": "cli",
-      "folder": "recovering_a_merge_that_was_cut_short",
+      "folder": "the_record_and_the_words_of_a_merge_in_isolation",
       "stands_under": "combining_two_versions_of_the_same_file",
       "why": "Holds the merge_isolation recovery, journal and kept copy files, the finishing of a merge a dead process left half done, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Records an isolated merge and finishes or discards it if the process died."
+      "what_it_holds": "Holds what a merge made in isolation leaves and the words around it: the raw difference of its two commits read against each worktree path, the durable intent record, the vocabulary of what a recovery did, the place Git runs from, the wait for the index lock, and the refusal and notice sentences."
     },
-    "cli/relaying_what_git_writes_while_a_typed_command_runs": {
+    "cli/relaying_gits_error_stream_while_a_typed_network_command_runs": {
       "crate": "cli",
-      "folder": "relaying_what_git_writes_while_a_typed_command_runs",
+      "folder": "relaying_gits_error_stream_while_a_typed_network_command_runs",
       "stands_under": "relaying_what_git_writes_while_a_typed_command_runs",
-      "why": "Holds the pseudo-terminal relay, the bytes it relays and the sentence after a refusal; its natural shelf is running_the_real_git_program, and it stands as an entry of one folder because that shelf's use of uploading_large_files would close a loop between the two.",
+      "why": "Holds the pseudo-terminal relay, the bytes it relays and the sentence after a refusal; its natural shelf is running_the_real_git_program, and it stands here because that shelf's use of reading_what_a_push_would_upload would close a loop between the two.",
       "what_it_holds": "The relay a typed network command gets when ssh carries its remote: Git with its error stream on a terminal, the bytes relayed, and the sentence that names the next step."
     },
     "cli/removing_a_clone_the_kernel_will_not_release": {
@@ -799,33 +913,33 @@
       "why": "Holds rule_add_explicit, rule_argument_rewrite, rule_atomic_push and rule_status_hints, rules that add words to a command, as the map of 2026-11-07 had it.",
       "what_it_holds": "Rules that add words to a command line before it runs."
     },
-    "cli/running_git_for_a_transaction": {
+    "cli/the_decisions_records_and_answer_of_one_git_step": {
       "crate": "cli",
-      "folder": "running_git_for_a_transaction",
+      "folder": "the_decisions_records_and_answer_of_one_git_step",
       "stands_under": "running_the_real_git_program",
       "why": "Holds transaction_git and the git step bounds, one Git step started for a transaction, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Runs real Git for a commit, with its limits and the rules for running a step again."
+      "what_it_holds": "Holds what one Git step is given and what is kept about it: the command it is about to run, the bound it is waited for, whether it may run again or be ended, which step failed and with what status, the words of a long step named without the person's own, how long each step took, and the exit status and bytes a captured Git query gave."
     },
-    "cli/running_git_push_until_it_ends_or_stalls": {
+    "cli/starting_our_own_push_and_clearing_the_locks_before_it": {
       "crate": "cli",
-      "folder": "running_git_push_until_it_ends_or_stalls",
-      "stands_under": "running_git_push_until_it_ends_or_stalls",
+      "folder": "starting_our_own_push_and_clearing_the_locks_before_it",
+      "stands_under": "starting_our_own_push_and_clearing_the_locks_before_it",
       "why": "Holds bounded_push, bounded_query and the push deadline files, one push run until it ends or stalls, an entry of one folder in the map of 2026-11-07.",
-      "what_it_holds": "Runs `git push` with its own deadline, stops it when it shows no sign of work, and runs one push at a time."
+      "what_it_holds": "Starts the wrapper's own push and fetch: where the real Git is and with which environment, the command line each of its children gets, the read-only questions it asks through, and the stale lock files judged and cleared before it runs."
     },
-    "cli/running_policies_and_settling_their_corrections": {
+    "cli/the_repository_facts_the_transforms_and_the_events_of_a_check": {
       "crate": "cli",
-      "folder": "running_policies_and_settling_their_corrections",
+      "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
       "stands_under": "running_every_check_in_order",
       "why": "Holds the policy engine, events and transforms and the repository facts, running the policies and settling their corrections, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Runs the configured policies in order for one point in a commit or push, and settles their corrections."
+      "what_it_holds": "Holds the interface through which a check asks real Git for a repository fact, with each fact's own question and reading, and the events a pass produces with the lines and the hints they become, beside the fixed argument transforms of a forwarded command, the rule about changing a file a fix did not select, the loop that repeats a pass until its content settles, and the scripted facts a policy's own control is handed."
     },
-    "cli/saving_copies_of_what_a_command_would_throw_away": {
+    "cli/keeping_the_copies_and_audit_of_discarded_work": {
       "crate": "cli",
-      "folder": "saving_copies_of_what_a_command_would_throw_away",
+      "folder": "keeping_the_copies_and_audit_of_discarded_work",
       "stands_under": "saving_copies_of_what_a_command_would_throw_away",
       "why": "Holds the discard audit, store and prune files, the saving of work a command would throw away, an entry of one folder in the map of 2026-11-07.",
-      "what_it_holds": "Saves a copy of work that a command would throw away, records it, and removes old copies."
+      "what_it_holds": "Saves a copy of work that a command would throw away, records what was discarded, keeps the report and the audit lines a person reads, and removes old copies."
     },
     "cli/scanning_other_mount_namespaces": {
       "crate": "cli",
@@ -876,19 +990,12 @@
       "why": "Holds escape_hatch, the spellings that hand a typed command straight to Git, as the map of 2026-11-07 had it.",
       "what_it_holds": "The spellings of the escape hatches that several files share."
     },
-    "cli/starting_git_and_describing_a_run": {
+    "cli/running_a_git_command_reading_its_answers_and_naming_git_processes": {
       "crate": "cli",
-      "folder": "starting_git_and_describing_a_run",
+      "folder": "running_a_git_command_reading_its_answers_and_naming_git_processes",
       "stands_under": "running_the_real_git_program",
       "why": "Holds external_git_command, forwarding and the git step request and reply types, the starting of a Git run and its description, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Starts real Git with hooks off or with the caller's arguments, and describes a run and its answer."
-    },
-    "cli/state_shared_by_preparing_and_landing_a_commit": {
-      "crate": "cli",
-      "folder": "state_shared_by_preparing_and_landing_a_commit",
-      "stands_under": "reading_what_git_saved_on_disk",
-      "why": "Holds transaction_journal, the journal a commit's preparation and landing share, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The repository state that preparing and landing a commit both name, and the moment each piece of it was captured."
+      "what_it_holds": "Hands the person's command to real Git with its own arguments, streams and environment, ends the wrapper as that Git ended with its signals and exit codes, reads the answers of one `git rev-parse` report, holds the command a step hands the top level to run next, and says whether the name of a running process is Git's or one of its helpers."
     },
     "cli/stopping_the_program_at_a_named_step_for_tests": {
       "crate": "cli",
@@ -896,13 +1003,6 @@
       "stands_under": "waits_logs_names_and_checksums_used_everywhere",
       "why": "Holds the service fault switches and the answer a control states, the stopping of the program at a named step for tests, as the map of 2026-11-07 had it.",
       "what_it_holds": "Lets a test stop or pause the program at a named step by setting an environment variable."
-    },
-    "cli/syncing_files_off_the_waiting_path": {
-      "crate": "cli",
-      "folder": "syncing_files_off_the_waiting_path",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
-      "why": "Holds service_durable and its syncs, the small durable write other entries use, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Decides where the service's file flushes wait."
     },
     "cli/taking_snapshots_for_the_zfs_clone_route": {
       "crate": "cli",
@@ -939,12 +1039,12 @@
       "why": "Holds the audited, branch worktree, final newline and forbidden strings policies, the checks this shelf runs, as the map of 2026-11-07 had it.",
       "what_it_holds": "The policies the program ships."
     },
-    "cli/the_commit_command": {
+    "cli/preparing_a_commit_and_running_the_git_it_needs": {
       "crate": "cli",
-      "folder": "the_commit_command",
+      "folder": "preparing_a_commit_and_running_the_git_it_needs",
       "stands_under": "the_commit_command",
       "why": "Holds the commit, service_commit, service_prepare and private index files, the git commit command itself, an entry of one folder in the map of 2026-11-07.",
-      "what_it_holds": "The `git commit` command: prepares the commit aside, asks the service to land it, and reports."
+      "what_it_holds": "Prepares the commit a person typed: reads the command line and the selection, builds the private index the project's rules correct, runs the git commit Git itself builds and waits for it under a ceiling, sends the request and retries when the branch moved, keeps the timing record, and gates what landed."
     },
     "cli/the_dataset_the_checkout_sits_on": {
       "crate": "cli",
@@ -953,12 +1053,12 @@
       "why": "Holds the underlay entry read and its verdict, the immutable entry a boot reads before it attaches a clone, which is this shelf's other half.",
       "what_it_holds": "The immutable covered entry of the checkout underlay, and the verdict a boot takes before it attaches a clone."
     },
-    "cli/the_doctor_report_of_sanoid_coverage": {
+    "cli/what_the_coverage_check_compares_and_the_corrections_it_writes": {
       "crate": "cli",
-      "folder": "the_doctor_report_of_sanoid_coverage",
+      "folder": "what_the_coverage_check_compares_and_the_corrections_it_writes",
       "stands_under": "the_doctor_report_of_your_setup",
       "why": "Holds the sanoid.conf reading, sections and coverage words, the doctor comparison of the sections that cover the home folder, which is a report this shelf prints.",
-      "what_it_holds": "The sanoid.conf sections that cover home recursively, their exclusions, and doctor comparison of them."
+      "what_it_holds": "Holds what one coverage comparison reads: the sanoid.conf text in file order, the dataset tree one machine measured, the coverage the project decided with the section text it writes, and the sentences a correction prints."
     },
     "cli/the_doctor_report_of_the_zfs_route": {
       "crate": "cli",
@@ -980,13 +1080,6 @@
       "stands_under": "running_every_check_in_order",
       "why": "Holds direct_fix, policy_checks and policy_pass, the list of checks this shelf runs in order, as the map of 2026-11-07 had it.",
       "what_it_holds": "The one pass that runs every shipped policy."
-    },
-    "cli/the_name_a_worktrees_service_instance_answers_to": {
-      "crate": "cli",
-      "folder": "the_name_a_worktrees_service_instance_answers_to",
-      "stands_under": "the_background_commit_helper",
-      "why": "Four of the target folders that read the name stand under this shelf, and a name given to an instance belongs beside the service program itself.",
-      "what_it_holds": "Makes the name one worktree's commit service instance answers to, from that worktree's own Git directory, and the error a Git directory that cannot be reached gives."
     },
     "cli/the_pointer_a_prune_keeps": {
       "crate": "cli",
@@ -1030,12 +1123,12 @@
       "why": "Holds the probe arms, their private namespace and their record under /run, the start probe that goes before the root modes.",
       "what_it_holds": "The root start probe: its nine arms, the private namespace and scratch tmpfs they run in, and the record the mode writes under /run."
     },
-    "cli/the_service_program": {
+    "cli/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends": {
       "crate": "cli",
-      "folder": "the_service_program",
+      "folder": "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
       "stands_under": "the_background_commit_helper",
       "why": "Holds service_main, the server socket and the work loop, the program of the helper this shelf is, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The background commit service itself: accepts requests, lands them in batches and answers."
+      "what_it_holds": "What the background commit service keeps while it lands: the queue and the answers a waiting command reads with their beats, the finished shadows drawn ahead, the scratch trees it keeps and collects, the numbers and the runtime build it obeys, and the way it shuts down and what a gone instance leaves behind."
     },
     "cli/the_settings_file_cli_git_config_jsonc": {
       "crate": "cli",
@@ -1044,12 +1137,12 @@
       "why": "Holds the config parse, schema and policy files, this wrapper's own settings file, as the map of 2026-11-07 had it.",
       "what_it_holds": "Finds, reads and checks `monochromatic-git-policy-cli.config.jsonc`, and names the earlier `cli-git.config.jsonc` for a person to move over, never reading it."
     },
-    "cli/the_snapshots_a_removal_takes_before_it_goes": {
+    "cli/taking_a_copy_the_service_made_ahead_and_making_one": {
       "crate": "cli",
-      "folder": "the_snapshots_a_removal_takes_before_it_goes",
+      "folder": "taking_a_copy_the_service_made_ahead_and_making_one",
       "stands_under": "extra_working_folders_for_one_project",
       "why": "Holds the snapshot ahead, its claim and its job, the snapshots a worktree removal takes before it goes, which is one of this shelf's removals.",
-      "what_it_holds": "The snapshots a worktree removal takes before it goes, kept until the removal finishes or gives up."
+      "what_it_holds": "The copies the commit service makes ahead of a worktree add: the job that snapshots one source root in the pool, and the look that proves the newest copy equal to the source's index before an add claims it by one rename or waits for one."
     },
     "cli/the_state_of_one_zfs_clone_slot": {
       "crate": "cli",
@@ -1065,12 +1158,12 @@
       "why": "Holds the worktree_trash files, the trash a worktree removal sets aside and the pass that empties it, which is one of this shelf's removals.",
       "what_it_holds": "The trash a worktree removal sets aside, its manifest, its ignore rule, and the pass that empties it."
     },
-    "cli/the_words_meant_for_this_wrapper": {
+    "cli/the_control_words_policy_names_and_process_start_directory": {
       "crate": "cli",
-      "folder": "the_words_meant_for_this_wrapper",
+      "folder": "the_control_words_policy_names_and_process_start_directory",
       "stands_under": "understanding_the_git_command_you_typed",
       "why": "Holds the wrapper controls, policy registry and start directory, the words meant only for this wrapper, as the map of 2026-11-07 had it.",
-      "what_it_holds": "The control words that only this wrapper understands, and which worktree a command targets."
+      "what_it_holds": "The control words only this wrapper understands, the names of the policies it ships, and the directory a command was started in."
     },
     "cli/the_zfs_kernel_gate": {
       "crate": "cli",
@@ -1086,19 +1179,19 @@
       "why": "Holds the staging folder, its record and the unmount turn, the unmount half of the clone route this shelf is.",
       "what_it_holds": "The unmount half of the ZFS clone route: the staging folder, the record beside it, and the identity comparisons that guard it."
     },
-    "cli/uploading_large_files": {
+    "cli/reading_what_a_push_would_upload": {
       "crate": "cli",
-      "folder": "uploading_large_files",
+      "folder": "reading_what_a_push_would_upload",
       "stands_under": "uploading_large_files",
       "why": "Holds the lfs upload, plan and precheck files, the uploading of large files before a push, an entry of one folder in the map of 2026-11-07.",
-      "what_it_holds": "Uploads Git LFS files (large pictures and videos) before a push."
+      "what_it_holds": "Reads what a push would upload: which blobs are pointers, which objects the commits introduce, the refs and destination refs behind them, and the settings an upload is planned from."
     },
-    "cli/waiting_for_the_index_lock_of_git": {
+    "cli/which_commands_write_the_index_and_what_came_of_a_wait": {
       "crate": "cli",
-      "folder": "waiting_for_the_index_lock_of_git",
+      "folder": "which_commands_write_the_index_and_what_came_of_a_wait",
       "stands_under": "waiting_your_turn_to_change_git_files",
       "why": "Holds index_holder_wait and index_writer_commands, the wait for Git's own index lock, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Waits for any program's hold on the lock before a command changes the checkout."
+      "what_it_holds": "Answers whether a typed Git command writes the real index, which is why it takes the landing lock, and keeps the record of what came of one wait for any program's hold on the index lock."
     },
     "cli/what_each_git_command_accepts": {
       "crate": "cli",
@@ -1107,19 +1200,12 @@
       "why": "Holds the command_branch, command_commit and command_push tables, what each typed Git command accepts, as the map of 2026-11-07 had it.",
       "what_it_holds": "The option tables of Git commands, one per command, and the list of Git's own commands."
     },
-    "cli/what_happens_when_you_type_a_command": {
+    "cli/reading_a_typed_command_and_deciding_what_runs": {
       "crate": "cli",
-      "folder": "what_happens_when_you_type_a_command",
+      "folder": "reading_a_typed_command_and_deciding_what_runs",
       "stands_under": "what_happens_when_you_type_a_command",
       "why": "Holds entry, action and the management files, the first stop of every command, an entry of one folder in the map of 2026-11-07.",
       "what_it_holds": "The first stop of every command: reads what was typed, then hands it to the real Git, runs one of the other folders, or refuses and says why."
-    },
-    "cli/what_the_wrapper_asks_git_about_a_repository": {
-      "crate": "cli",
-      "folder": "what_the_wrapper_asks_git_about_a_repository",
-      "stands_under": "running_the_real_git_program",
-      "why": "Holds landing_location, repo_read_adapter, repository_location and worktree_identity, the questions asked of Git about a repository, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Asks Git where the repository is and which worktree a command targets."
     },
     "cli/who_owns_a_transaction_folder": {
       "crate": "cli",
@@ -1128,12 +1214,12 @@
       "why": "Holds pid_namespace and transaction_owner, the small record of who owns a folder other entries use, as the map of 2026-11-07 had it.",
       "what_it_holds": "The record of which process owns a commit-transaction folder or a waiting push record, the rule for owners in other containers, and the verdict an owner left when it decided."
     },
-    "cli/work_left_for_the_service_to_finish_later": {
+    "cli/the_names_states_lease_and_verdicts_of_a_queued_work_item": {
       "crate": "cli",
-      "folder": "work_left_for_the_service_to_finish_later",
+      "folder": "the_names_states_lease_and_verdicts_of_a_queued_work_item",
       "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
       "why": "Holds the work item, its queue and its claim names, the still-to-do note this shelf passes to the helper, as the map of 2026-11-07 had it.",
-      "what_it_holds": "Keeps the small files that say a landed commit still needs a push, the field each of them carries while the programs its push must run with are still on their way, the work directory one queue of those items lives in, what a handler of one work item came to, and the lease a claim of it is held for, so a crash loses nothing."
+      "what_it_holds": "Holds what a queued work item is called and how it is timed: the kinds and the handler names, the digest a push's id carries, the ids the queue still owes work for, the folders an item moves through with the names of its claim files, the clocks its lease is judged by, and the verdict a handler or a refused commit leaves beside it."
     },
     "cli/working_out_what_a_typed_push_would_send": {
       "crate": "cli",
@@ -1209,7 +1295,7 @@
       "crate": "parallel-work-within-a-budget",
       "folder": "running_independent_jobs_side_by_side",
       "stands_under": "parallel_work_within_a_budget",
-      "why": "Holds the parallel runner, budget and blocking job files, running independent jobs side by side within a budget, and this library's folder stands under one folder named for the library until its lift.",
+      "why": "Holds the parallel runner, budget and blocking job files, running independent jobs side by side within a budget. Round 11 of the crate split moved it into package/parallel-work-within-a-budget/core-rust on 2026-12-08, and the row that places it stays as the record of the move it names.",
       "what_it_holds": "Runs independent jobs side by side, no more than a set number at once, and keeps one job's failure from ending the others."
     },
     "starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output": {
@@ -1267,6 +1353,860 @@
       "stands_under": "disposable_test_folders",
       "why": "Holds the test helpers that name no Git command and no part of the program: the disposable folders, the child processes a control starts and the sinks it throws away. It stands under the folder named for the library that holds it until round 10 lifts the library, and the lift moves one folder.",
       "what_it_holds": "The folders, helper processes and output streams a test throws away when it ends, and the guards that keep one of them from outliving the test that made it."
+    },
+    "starting-and-watching-programs/a_start_that_is_tried_again_and_output_that_outlives_the_command": {
+      "crate": "starting-and-watching-programs",
+      "folder": "a_start_that_is_tried_again_and_output_that_outlives_the_command",
+      "stands_under": "starting_and_watching_programs",
+      "why": "It splits from starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output, standing below it, because process/step_output_read_whole_through_pipes.rs uses foundation/lazy_runtime.rs; its shelf is starting_and_watching_programs. The name is forced: The two files share no job, since one starts a child again when the kernel is out of processes and the other keeps a child's output in two anonymous files, and they stand in a folder of their own only because folders below the one they left name their items: process/process_identity.rs names RetryStart, and the watch's push/child_watch_step_bounds_and_errors.rs names Capture, Captured and STEP_OUTPUT_LIMIT, so no single item's move ends the need (RetryStart is named 17 times from 16 files in 13 folders, Capture 6 times from 6 files in 3 folders).",
+      "what_it_holds": "Starts a child again when the kernel refuses it for lack of processes, and keeps what a child writes in two anonymous files, so that output outlives the command that started the child and no reader has to wait for it."
+    },
+    "cli/adding_the_lines_of_an_earlier_log_to_the_current_log": {
+      "crate": "cli",
+      "folder": "adding_the_lines_of_an_earlier_log_to_the_current_log",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/names_this_release_and_the_one_before, standing above it, because service/service_client_reach_service.rs uses service/service_release_order.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Adds every line of a log an earlier release wrote to the log this release writes, then removes the earlier log, so a repository whose history is split across both names has one log again."
+    },
+    "text-time-and-log-line-formats/answering_the_byte_questions_a_scan_of_git_output_asks": {
+      "crate": "text-time-and-log-line-formats",
+      "folder": "answering_the_byte_questions_a_scan_of_git_output_asks",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from text-time-and-log-line-formats/text_time_and_records_written_like_javascript, standing below it, because ; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Answers, once for the whole crate, the questions a scan of Git's output asks of a single byte: whether it ends a record of a -z listing, ends a line, separates two words, separates two segments of a path, or is one of the four bytes Git's own word splitting calls whitespace, with the controls that prove each answer."
+    },
+    "cli/asking_git_what_the_object_reader_would_not_answer": {
+      "crate": "cli",
+      "folder": "asking_git_what_the_object_reader_would_not_answer",
+      "stands_under": "waiting_your_turn_to_change_git_files",
+      "why": "It takes the files of cli/state_shared_by_preparing_and_landing_a_commit, which ends with no file, and stands where that folder stood, because commit/capture_invocation.rs uses transaction/transaction_journal.rs; its shelf is waiting_your_turn_to_change_git_files.",
+      "what_it_holds": "Asks Git the object questions a landing and its client cannot answer from the pack and ref files the wrapper reads: a commit's own bytes, whether the objects a request names are gone, and whether the trees a commit embeds are complete."
+    },
+    "cli/asking_git_which_worktree_is_the_main_checkout": {
+      "crate": "cli",
+      "folder": "asking_git_which_worktree_is_the_main_checkout",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/reading_saved_commits_and_files, standing above it, because index/index_reset_tree.rs uses repo_read/the_fields_and_subject_of_a_commit.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Asks real Git, in one query, which worktree of a repository is the main checkout, replaying the command line's global options so a `-C` chain and `--git-dir` apply as they will for the forwarded command, and reads that answer from the first stanza of the NUL-separated listing it printed."
+    },
+    "cli/asking_the_real_git_which_settings_files_it_reads": {
+      "crate": "cli",
+      "folder": "asking_the_real_git_which_settings_files_it_reads",
+      "stands_under": "reading_what_git_saved_on_disk",
+      "why": "It splits from cli/starting_git_and_describing_a_run, standing below it, because landing/service_object_questions_left_to_git.rs uses transaction/transaction_git_request_and_reply_types.rs; its shelf is reading_what_git_saved_on_disk.",
+      "what_it_holds": "Asks the real Git executable which system configuration file and which system attributes file it compiles in, says why when it printed none, and keeps each answer beside the cache of that executable's version."
+    },
+    "cli/building_the_layout_from_the_places_git_answered": {
+      "crate": "cli",
+      "folder": "building_the_layout_from_the_places_git_answered",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/finding_the_git_folders, standing above it, because index/index_reset_file_surroundings.rs uses repo_read/the_switch_that_turns_the_answers_off.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Builds the layout of a repository whose places Git has already answered, from the two directory names and the worktree top it gave, the object format read from the shared directory's own configuration file, and the prefix below the top, so a command line that names its repository with `--git-dir`, `--work-tree`, `-c` or a `GIT_` variable needs no walk up from a directory."
+    },
+    "cli/building_the_private_index_keeping_the_timing_figures_and_making_the_message": {
+      "crate": "cli",
+      "folder": "building_the_private_index_keeping_the_timing_figures_and_making_the_message",
+      "stands_under": "reading_what_a_commit_would_save",
+      "why": "It splits from cli/the_commit_command, standing below it, because service/service_commit_starts_the_server.rs uses landing/service_messages_the_failures_a_person_can_meet.rs; its shelf is reading_what_a_commit_would_save. The name is forced: Its files do three jobs that share nothing, the private index a commit is built in, the figures a commit's timing record is filled from, and the text of the commit message, and they stand together only because four other shelves each name one of them and must stand above them.",
+      "what_it_holds": "Holds what a commit is built from: the private index and object store the commit is read and written in, the question whether that index's stat data is still the worktree's and the refresh that answers it, the figures each stretch of the work is kept as for the commit's timing record, and the text of the commit message a command line asks for."
+    },
+    "cli/checking_the_coverage_and_the_space_guard_and_naming_each_drift": {
+      "crate": "cli",
+      "folder": "checking_the_coverage_and_the_space_guard_and_naming_each_drift",
+      "stands_under": "the_doctor_report_of_your_setup",
+      "why": "It splits from cli/the_doctor_report_of_sanoid_coverage, standing above it, because ; its shelf is the_doctor_report_of_your_setup.",
+      "what_it_holds": "Checks one machine's measured datasets and sanoid.conf against the coverage the project decided, answers one finding per drift with the field that failed, what was measured and the line that corrects it, and reports what the space guard can actually prune."
+    },
+    "cli/checking_the_origin_mark_and_where_a_process_stands": {
+      "crate": "cli",
+      "folder": "checking_the_origin_mark_and_where_a_process_stands",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
+      "why": "It splits from cli/removing_a_linked_worktree, standing below it, because worktree/worktree_remove_when_every_condition_holds.rs uses foundation/diagnostic_log.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make. The name is forced: The five files of the origin check judge a ZFS clone's origin against what its removal planned and against the mark another program set on the origin snapshot, while the sixth answers whether a process stands in a mount namespace where the worktree's path is another folder, so they share no job and stand in one cell only because the origin check must stand below the files at 192 that name it, the mount-table read below the one file at 249 that names it, and both above the removal's own files at 254 that name them. A later round that makes the smallest move ends the folder: Those six declarations, with their doc blocks, move into src/worktree/worktree_process_inside.rs, the one file that names them (import at line 145, call at line 515, in the folder of cell 249), and worktree_process_mount_namespace_tests.rs becomes part of worktree_process_inside_tests.rs; the file is then empty and is deleted, so the folder holds only the five origin-check files, which carry one job and take a name of their own. The origin check's own cell stays needed, so this ends the forced mixture and not the folder: that is stated in the brief.",
+      "what_it_holds": "Checks, before a ZFS clone removal destroys anything, that the clone and its origin are the objects the removal planned and that ZFS will not destroy the origin snapshot with the last clone because another program marked it to be kept, with the words and the record a refusal at each of the three points leaves, and reads whether a process this account may not look into stands in a mount namespace where the worktree's path is another folder."
+    },
+    "cli/choosing_which_git_each_start_runs": {
+      "crate": "cli",
+      "folder": "choosing_which_git_each_start_runs",
+      "stands_under": "asking_the_commit_service_to_save_a_commit",
+      "why": "It splits from cli/finding_the_real_git_program, standing above it, because invocation/entry.rs uses invocation/started_as_git.rs; its shelf is asking_the_commit_service_to_save_a_commit.",
+      "what_it_holds": "Chooses the real Git a start runs: the search of PATH that skips this wrapper, the record the commit service leaves beside its socket, and the one resolution that falls back to that record and says why."
+    },
+    "cli/clearing_the_locks_before_a_fetch_or_push_goes_to_git": {
+      "crate": "cli",
+      "folder": "clearing_the_locks_before_a_fetch_or_push_goes_to_git",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/clearing_leftover_reference_locks, standing above it, because push/bounded_push.rs uses lock/stopped_git_locks.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Clears the reference locks a killed Git left behind before one fetch or push is handed to real Git, and writes the notice that goes ahead of Git's own refusal, with the command that clears a lock it will not remove."
+    },
+    "cli/creating_the_hidden_git_folder_one_commit_is_prepared_in": {
+      "crate": "cli",
+      "folder": "creating_the_hidden_git_folder_one_commit_is_prepared_in",
+      "stands_under": "asking_the_commit_service_to_save_a_commit",
+      "why": "It splits from cli/the_hidden_second_git_folder, standing above it, because invocation/wrapped_command_notices_snapshots_and_manual_push.rs uses shadow/shadow_pool_sweeps.rs; its shelf is asking_the_commit_service_to_save_a_commit.",
+      "what_it_holds": "Creates the hidden Git folder one commit is prepared in: an empty bare repository with its config and alternates, the links to the real Git folder, the conclusion state and the refs, taking a finished tree the commit service drew or the pool holds when one is there."
+    },
+    "cli/deciding_when_a_push_uploads_and_reading_a_host_key_refusal": {
+      "crate": "cli",
+      "folder": "deciding_when_a_push_uploads_and_reading_a_host_key_refusal",
+      "stands_under": "uploading_large_files",
+      "why": "It splits from cli/pushing_what_the_commit_service_saved, standing below it, because service/service_journal_restored_at_start.rs uses foundation/work_awaited_within_a_ceiling.rs; its shelf is uploading_large_files. The name is forced: The two files share no job: one decides whether a push uploads its large files and prints the words around that step, the other reads a transcript for an SSH host-key refusal, and they stand together only because the pushing side must stand below them and the run of the upload above them. A later round that makes the smallest move ends the folder: Each of those declarations, with its doc block, moves into the file of running_the_large_file_upload_before_a_push that names it (the program and the switch to the file that finds the program or checks it can start; the message builders and the two host-key readers into lfs_upload_explanations.rs, which owns every sentence a person acts on), leaving uses_lfs (lfs/lfs_pre_push.rs:74), environment_config_count (102) and their helpers with the pushing side that asks them, so both files stay where they stand and no new folder is needed.",
+      "what_it_holds": "Decides whether a push uploads its large files, with the switch that turns that step off and the words a parent prints around it, and reads what a transcript says when this machine does not know the remote's SSH host key."
+    },
+    "cli/deciding_whether_a_commit_waits_for_the_disk": {
+      "crate": "cli",
+      "folder": "deciding_whether_a_commit_waits_for_the_disk",
+      "stands_under": "waiting_your_turn_to_change_git_files",
+      "why": "It takes the files of cli/syncing_files_off_the_waiting_path, which ends with no file, and stands where that folder stood, because landing/landing_state_carried_by_its_task.rs uses landing/service_durable_the_background_sync_thread.rs; its shelf is waiting_your_turn_to_change_git_files.",
+      "what_it_holds": "Decides whether the writes of a landing are queued for the background task or made before the landing answers, flushes the index only when core.fsync names it, and carries the controls that prove what a landing which publishes queues and what one which publishes nothing makes at once."
+    },
+    "cli/deciding_whether_one_worktree_is_clean_enough_to_copy_from": {
+      "crate": "cli",
+      "folder": "deciding_whether_one_worktree_is_clean_enough_to_copy_from",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/is_the_worktree_clean, standing below it, because worktree_copying/the_slots_cleanliness.rs uses transaction/transaction_git_request_and_reply_types.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Decides whether one worktree is clean enough to copy from: reads its Git directory and index, compares every tracked file with the commit's tree by stat data or by content, matches the attribute lines that could change a file's bytes, and asks Git which untracked files its ignore rules cover."
+    },
+    "cli/deciding_without_git_whether_a_marker_name_may_exist": {
+      "crate": "cli",
+      "folder": "deciding_without_git_whether_a_marker_name_may_exist",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/reading_branches_tags_and_markers, standing above it, because lfs/lfs_object_plan.rs uses repo_read/repo_read_refs.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Decides from the ref files, with no Git process, whether one of the names a merge, a rebase, a cherry-pick or a revert leaves behind may be there, and leaves the name to Git whenever it cannot prove it absent."
+    },
+    "cli/destroying_the_origin_snapshot_each_worktree_command_finds": {
+      "crate": "cli",
+      "folder": "destroying_the_origin_snapshot_each_worktree_command_finds",
+      "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
+      "why": "It splits from cli/cleaning_up_the_origin_of_a_zfs_clone, standing above it, because worktree_clone_origin_cleanup/origin_cleanup_parse.rs uses worktree_clone_binding_record/binding_encoding.rs; its shelf is removing_a_worktree_clone_and_settling_what_it_leaves.",
+      "what_it_holds": "Looks once at the origin cleanup folder in the name of each worktree command, reads and attempts every record it finds there, and prints the one line the project allows for a destruction, a refusal or a record whose reason changed."
+    },
+    "cli/ending_the_service_of_a_worktree_a_removal_took_away": {
+      "crate": "cli",
+      "folder": "ending_the_service_of_a_worktree_a_removal_took_away",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/removing_a_linked_worktree, standing above it, because worktree_copying/worktree_copy_forward_the_removal_a_command_serves.rs uses worktree/worktree_remove_request_and_last_look.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Ends the background commit service of a worktree once a removal has taken that worktree away: reads the instance's name from the registration before the removal starts, and stops the service only when the worktree's own Git directory is certainly gone, so a removal Git refused leaves its units alone and a removal Git performed stops them."
+    },
+    "cli/every_name_this_program_answers_to_and_keeps_on_disk": {
+      "crate": "cli",
+      "folder": "every_name_this_program_answers_to_and_keeps_on_disk",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/names_this_release_and_the_one_before, standing below it, because ; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Holds every name the program answers to or keeps on disk as a pair, the spelling this release writes and the spelling an earlier release wrote, so a place that reads or writes one of them never spells either half itself."
+    },
+    "cli/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there": {
+      "crate": "cli",
+      "folder": "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/making_a_worktree_quickly, standing below it, because worktree/worktree_trash_unaccounted.rs uses foundation/plain_file.rs; its shelf is extra_working_folders_for_one_project. The name is forced: The files share no one job: twelve fill a new worktree from a copy of its source (whether blocks may be shared, the empty subvolume, the target Git leaves, the conversion agreement, the snapshot's source, its swap and its index step) and six read the worktrees a repository already has (the operands of a worktree command, the registrations and their branches, the processes inside them, the two commands an interrupted add leaves, the record of a removal that kept one), and they stand together only because all 18 are named from 67 files of five other folders, the lowest of which stands at level 250, so each must stand below the 260 at which the rung files of its own folder stand. No small move of items ends that need: their largest shared item, SnapshotSource, is named 35 times from three folders, and moving what the 18 declare would carry the rungs' own shared reading into the copy's files.",
+      "what_it_holds": "Fills a new worktree from a copy of its source's files instead of Git's own checkout, with whether two paths may share data blocks, the empty subvolume Git fills, the target Git leaves, the check that both convert files alike, the swap and the index step, and reads the worktrees already there: the operands of a worktree command, the branch each registration holds, the processes working inside them, the two commands that finish or remove one an interrupted add left, and the record of one a removal kept."
+    },
+    "cli/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing": {
+      "crate": "cli",
+      "folder": "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
+      "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+      "why": "It splits from cli/the_service_program, standing below it, because service/service_units_of_removed_worktrees.rs uses service/the_earlier_releases_unit_files_and_their_markers.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other. The name is forced: The twelve files hold two jobs, so no one name states them together: eleven are the way to one worktree's commit service and the way to start and end it, and service/service_scratch_release_removal.rs removes a commit's scratch tree once the landing that read it is over, and no move of an item ends the need for the folder because that file's three items are named from three files in two folders while the eleven others' items are named by 84 uses from seven folders.",
+      "what_it_holds": "Holds the way to one worktree's background commit service and the way to start and end it: the socket address it answers on and the claim a replacement takes on that address, the note that says which process is the service, the log its output goes to, the start as a detached process or through the service manager, the end through a handle the kernel ties to that process, the link a unit starts, and the stop of an earlier release's socket unit, with the removal of a commit's scratch tree once the landing that read it is over."
+    },
+    "cli/finding_which_worktree_each_commit_service_instance_belongs_to": {
+      "crate": "cli",
+      "folder": "finding_which_worktree_each_commit_service_instance_belongs_to",
+      "stands_under": "pushing_after_a_commit_and_pushing_by_hand",
+      "why": "It splits from cli/the_service_program, standing below it, because service/service_server_start_by_the_wrapper.rs uses service/the_program_link_a_service_unit_runs.rs; its shelf is pushing_after_a_commit_and_pushing_by_hand.",
+      "what_it_holds": "Reads this program's own records back to find which worktree a background commit service instance belongs to, and says whether that worktree is certainly gone."
+    },
+    "cli/finishing_or_saving_a_merge_another_command_left": {
+      "crate": "cli",
+      "folder": "finishing_or_saving_a_merge_another_command_left",
+      "stands_under": "merging_without_touching_your_files",
+      "why": "It splits from cli/recovering_a_merge_that_was_cut_short, standing above it, because merge/merge_isolation_apply_moved.rs uses merge/merge_isolation_recovery_record.rs; its shelf is merging_without_touching_your_files.",
+      "what_it_holds": "Finishes or discards a merge whose process died, saves a merge the checkout could not take when it was made so that the next command lands it, and carries the person's own bytes back into every path a merge touched."
+    },
+    "cli/gathering_the_evidence_about_a_foreign_index_lock": {
+      "crate": "cli",
+      "folder": "gathering_the_evidence_about_a_foreign_index_lock",
+      "stands_under": "waiting_your_turn_to_change_git_files",
+      "why": "It splits from cli/finding_who_holds_a_lock_file, standing below it, because lock/lock_holder_record_reads.rs uses foundation/plain_file.rs; its shelf is waiting_your_turn_to_change_git_files.",
+      "what_it_holds": "Reads a lock file another program wrote, with its device, inode and change time, Git's own PID file beside it, and the processes that hold it open, says whether the holder is proven alive, proven gone, or not proven at all, and hands that scan of the processes to every caller as one function."
+    },
+    "starting-and-watching-programs/holding_a_child_waiting_for_it_and_reading_an_open_file_through_it": {
+      "crate": "starting-and-watching-programs",
+      "folder": "holding_a_child_waiting_for_it_and_reading_an_open_file_through_it",
+      "stands_under": "starting_and_watching_programs",
+      "why": "It splits from starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output, standing below it, because process/step_output_read_whole_through_pipes.rs uses foundation/lazy_runtime.rs; its shelf is starting_and_watching_programs. The name is forced: The three files share no job, since one is the value that owns a child a caller started, one is a wait for a child at a ceiling and one is a read of an open file made in a child, and they stand in a folder of their own only because process/wait_after_the_stop_saying_the_kernel_holds_it.rs, in the folder they left, names OwnedChild, so no single item's move ends the need (OwnedChild is named 12 times from 12 files in 5 folders, and adopt 10 times from 10 files in 5 folders).",
+      "what_it_holds": "Holds the child a caller owns, adopted at its start so no later failure can lose it and awaited on the runtime through a descriptor that names it; waits for a child at a ceiling, by the thread that owns it, so a query that never answers is ended by its owner; and reads the file an open descriptor refers to, as a device and an inode, in a child the reader stops waiting for at a ceiling."
+    },
+    "cli/how_a_control_ends_or_holds_the_background_commit_helper": {
+      "crate": "cli",
+      "folder": "how_a_control_ends_or_holds_the_background_commit_helper",
+      "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+      "why": "It splits from cli/stopping_the_program_at_a_named_step_for_tests, standing above it, because commit/commit_transaction.rs uses transaction/transaction_phase.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other.",
+      "what_it_holds": "Lets a control end the background commit helper at a named point or hold a step of it still, and names the points, the batch count and the queued-request files such a control reads."
+    },
+    "cli/keeping_a_line_the_wrapper_printed_in_the_journal": {
+      "crate": "cli",
+      "folder": "keeping_a_line_the_wrapper_printed_in_the_journal",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/sending_log_entries_to_the_system_journal, standing above it, because service/service_signal.rs uses service/journald_native_where_an_entry_goes.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Sends the line a command printed once to the systemd journal as one entry that names the facts its caller states, as a datagram sent without waiting, so the line is findable after the command ends and never fails the command."
+    },
+    "cli/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands": {
+      "crate": "cli",
+      "folder": "keeping_every_byte_of_the_persons_own_work_while_the_merge_lands",
+      "stands_under": "merging_without_touching_your_files",
+      "why": "It splits from cli/merging_without_touching_your_files, standing below it, because merge/merge_isolation_apply_findings.rs uses merge/merge_isolation_a_merge_that_is_open.rs; its shelf is merging_without_touching_your_files.",
+      "what_it_holds": "Reads from Git what the merge needs, judges every path it changes, takes a file aside before the merge replaces or deletes it, keeps a copy of a person's own bytes beside the path, merges their two layers, the worktree and the index, onto the merge's result, and holds the message, the records and the lines a merge that stopped or was saved leaves."
+    },
+    "cli/keeping_one_commit_on_the_wrappers_own_side_reference": {
+      "crate": "cli",
+      "folder": "keeping_one_commit_on_the_wrappers_own_side_reference",
+      "stands_under": "waiting_your_turn_to_change_git_files",
+      "why": "It splits from cli/landing_commits, standing below it, because landing/the_side_references_a_commit_is_kept_on.rs uses landing/service_scratch_ref_names_and_values.rs; its shelf is waiting_your_turn_to_change_git_files.",
+      "what_it_holds": "Keeps a commit on a reference of the wrapper's own, the one a commit that did not land is kept on and the one a batch is kept on, writes that reference once more only when the wait for the write ended without an answer, and says what became of one Git step of the write."
+    },
+    "cli/keeping_the_git_directories_the_service_was_woken_for": {
+      "crate": "cli",
+      "folder": "keeping_the_git_directories_the_service_was_woken_for",
+      "stands_under": "pushing_after_a_commit_and_pushing_by_hand",
+      "why": "It splits from cli/work_left_for_the_service_to_finish_later, standing above it, because landing/service_claim_renewal.rs uses landing/work_item_state_directories_and_claim_names.rs; its shelf is pushing_after_a_commit_and_pushing_by_hand.",
+      "what_it_holds": "Keeps the Git directories a woken commit service still owes after-commit work for, in the instance's own journal on disk so that a service which starts again looks at them by itself, and reads that store back saying which notes are kept, which are removed and which could not be read at all."
+    },
+    "cli/keeping_the_queue_of_work_a_landed_commit_leaves": {
+      "crate": "cli",
+      "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+      "stands_under": "a_hidden_copy_of_git_data_for_preparing_commits",
+      "why": "It splits from cli/work_left_for_the_service_to_finish_later, standing above it, because landing/service_claim_watch.rs uses landing/work_item_record.rs; its shelf is a_hidden_copy_of_git_data_for_preparing_commits.",
+      "what_it_holds": "Keeps the record of the work a landed commit leaves the service to finish later: the field a push record carries until the programs its push needs arrive, the words that record is named with, the item's record and the one line it is written as, the writing, taking, holding, settling and recovering of an item, and the names its writer wrote at the top of a worktree."
+    },
+    "cli/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go": {
+      "crate": "cli",
+      "folder": "looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go",
+      "stands_under": "waiting_your_turn_to_change_git_files",
+      "why": "It splits from cli/waiting_for_the_index_lock_of_git, standing above it, because invocation/entry_forward_action_planning.rs uses lock/index_writer_commands.rs; its shelf is waiting_your_turn_to_change_git_files.",
+      "what_it_holds": "Looks at Git's index lock while another program holds it and waits, with the events that wake the wait, the ceiling it gives up at, the notices it prints, and the two looks a command makes without waiting, and says what each look proves."
+    },
+    "cli/making_a_commits_records_reach_the_disk_in_the_background": {
+      "crate": "cli",
+      "folder": "making_a_commits_records_reach_the_disk_in_the_background",
+      "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+      "why": "It takes the files of cli/syncing_files_off_the_waiting_path, which ends with no file, and stands where that folder stood, because landing/service_durable.rs uses landing/service_durable_the_background_sync_thread.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other.",
+      "what_it_holds": "Makes the file syncs of the records a landing writes in a background task once the commit has answered, one batch of handles at a time with a thread for each handle, and lets a control wait until every queued sync is done."
+    },
+    "cli/making_the_merge_and_putting_it_in_the_checkout": {
+      "crate": "cli",
+      "folder": "making_the_merge_and_putting_it_in_the_checkout",
+      "stands_under": "merging_without_touching_your_files",
+      "why": "It splits from cli/merging_without_touching_your_files, standing above it, because merge/pull_isolation.rs uses merge/pull_untracked_paths_in_the_way_words.rs; its shelf is merging_without_touching_your_files.",
+      "what_it_holds": "Makes the merge the index would have refused: reads the branch and the merge settings, runs the checks on the paths it changes, works out the merge tree, hands on the message, the capture of a person's work and the merge commit, moves the checkout with Git's own two-way update, which keeps every file the merge does not change, and settles a step that stopped."
+    },
+    "cli/naming_a_copy_made_ahead_and_asking_the_service_for_one": {
+      "crate": "cli",
+      "folder": "naming_a_copy_made_ahead_and_asking_the_service_for_one",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/the_snapshots_a_removal_takes_before_it_goes, standing below it, because worktree/worktree_snapshot_ahead_job.rs uses foundation/a_record_or_folder_the_account_alone_may_read_and_write.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Names the copies the commit service makes ahead of a worktree add, which of them a source owns, how old each is and which ones an add keeps no longer, and writes the record that asks the service for one, with the enqueue, the wake, and the ceilings and the pause a control may shorten."
+    },
+    "cli/naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it": {
+      "crate": "cli",
+      "folder": "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/the_hidden_second_git_folder, standing below it, because shadow/shadow_refs.rs uses foundation/the_bytes_that_separate_lines_paths_and_words.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Says where a transaction's hidden Git folder is, builds the request that runs Git inside it, with every variable that would send Git elsewhere removed, the redirect check a pool fill reads and hooks pointed at a folder that does not exist, and removes that folder once the commit is done with it."
+    },
+    "cli/naming_the_commit_service_of_each_worktree_from_its_git_folder": {
+      "crate": "cli",
+      "folder": "naming_the_commit_service_of_each_worktree_from_its_git_folder",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It takes the files of cli/the_name_a_worktrees_service_instance_answers_to, which ends with no file, and stands where that folder stood, because ; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "Works out, from a worktree's own Git folder, the name that worktree's background commit service answers to, so one service runs per worktree, and the error a Git folder that cannot be reached gives."
+    },
+    "safe-file-saving/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path": {
+      "crate": "safe-file-saving",
+      "folder": "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from safe-file-saving/saving_files_so_a_crash_leaves_no_half_file, standing below it, because foundation/scratch_entry_removal.rs uses foundation/blocking_jobs_within_the_budget.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job, one refusing a name that is not a plain file and the other carrying a path's exact bytes, and they stand together only because both are named from the bottom of the crate, one by 134 files at level 28 and above and the other by 73 files at level 33 and above, so no move of an item ends the need.",
+      "what_it_holds": "Opens and writes a file only when the thing at the name is a plain one, and keeps a path's bytes exact for Git and for the text a person reads."
+    },
+    "cli/parsing_the_words_of_a_git_step": {
+      "crate": "cli",
+      "folder": "parsing_the_words_of_a_git_step",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/running_git_for_a_transaction, standing below it, because transaction/transaction_step_durations.rs uses foundation/json_record.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Parses the words of one Git step: the subcommand and where it stands past the global options, the words after it, and their split into the options before a `--`, the other words before it, and the words after it."
+    },
+    "cli/printing_the_zfs_route_section_from_one_gather_of_facts": {
+      "crate": "cli",
+      "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/the_facts_of_this_machine_the_zfs_route_report_reads, standing above it, because machine_route_facts/the_boot_identity_read.rs uses foundation/plain_file.rs; its shelf is extra_working_folders_for_one_project. The name is forced: The gather of the route's facts and the section it prints are the report's one job, but the third file, the delegation read, reads one part of this machine like the eighteen reads that stay, and stands here only because it names two account functions of the add route that stand above every other read of this folder. A later round that makes the smallest move ends the folder: Those three declarations, with their doc blocks, move into one new file of foundation (the account this process runs as) that stands below every read of the route's facts: groups_of_this_account answers the read's own error there, add_grants keeps the wrapper that turns that error into this refusal, and the eleven test files of the folder that import this_account from add_grants change that one path. Then the delegation read and the gather name nothing that stands above the folder's own cell, and all forty-six files of the folder stand in one folder, so no new folder is needed.",
+      "what_it_holds": "Gathers once every fact of this machine that the ZFS route's doctor checks read, the account and its groups with the grants the kernel answers on the route's two datasets, and prints the route's own section: one line per check in the checks' order, each answered from that one gather."
+    },
+    "cli/putting_the_corrected_files_of_a_fix_into_the_worktree": {
+      "crate": "cli",
+      "folder": "putting_the_corrected_files_of_a_fix_into_the_worktree",
+      "stands_under": "running_every_check_in_order",
+      "why": "It splits from cli/putting_corrected_files_into_the_private_index, standing above it, because commit/commit_convergence.rs uses reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/direct_fix_install_records.rs; its shelf is running_every_check_in_order.",
+      "what_it_holds": "Puts the corrected files a fix settled on into the worktree, all of them or none: proves each file still holds the bytes the fix read, writes the corrected bytes into a journal inside the Git directory, swaps them in, and puts the displaced bytes back when a file changed under it."
+    },
+    "cli/reading_and_parsing_one_attributes_file": {
+      "crate": "cli",
+      "folder": "reading_and_parsing_one_attributes_file",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/is_the_worktree_clean, standing above it, because worktree_copying/worktree_copy_forward.rs uses worktree_copying/the_slots_cleanliness.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Reads one attributes file the way Git does: an absolute path Git configured or the `.gitattributes` of a held directory, each byte charged to the caller's bound, the name looked at before and after the read, and the lines parsed into attribute rules."
+    },
+    "cli/reading_every_git_setting_once_and_looking_them_up": {
+      "crate": "cli",
+      "folder": "reading_every_git_setting_once_and_looking_them_up",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/git_settings_read_once, standing above it, because health/doctor_fsmonitor.rs uses config/config_snapshot_value_conversions.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Reads the whole Git configuration in one start of Git, with the scope order Git lists the entries in, and answers the lookups a commit makes against that one reading instead of starting Git for each key."
+    },
+    "cli/reading_one_process_command_line_to_find_the_earlier_service": {
+      "crate": "cli",
+      "folder": "reading_one_process_command_line_to_find_the_earlier_service",
+      "stands_under": "names_kept_from_the_earlier_release",
+      "why": "It splits from cli/finishing_what_an_earlier_commit_service_left_open, standing below it, because landing/earlier_service_process_look.rs uses landing/earlier_service_look_paths.rs; its shelf is names_kept_from_the_earlier_release.",
+      "what_it_holds": "Reads the command line of one process and says whether that process is the commit service of a worktree, with the words that start the service mode, the journal and instance options each release passed, and the answers the look gives when it finds one or cannot look at all."
+    },
+    "cli/reading_paths_and_listening_sockets_from_the_machine": {
+      "crate": "cli",
+      "folder": "reading_paths_and_listening_sockets_from_the_machine",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/finishing_what_an_earlier_commit_service_left_open, standing below it, because service/service_server_land_group_the_batches_left_open.rs uses service/journald_native_the_words_of_one_entry.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Reads what the machine itself says before a look at an earlier service can answer: the bytes of a path as a command line spells it, the part of that path the file system knows, the identity of each journal folder, and whether a socket of an earlier release's unit is listening now."
+    },
+    "cli/reading_the_configuration_a_push_carries": {
+      "crate": "cli",
+      "folder": "reading_the_configuration_a_push_carries",
+      "stands_under": "uploading_large_files",
+      "why": "It splits from cli/uploading_large_files, standing below it, because lfs/lfs_upload_settings.rs uses config/config_snapshot.rs; its shelf is uploading_large_files.",
+      "what_it_holds": "Reads the configuration a push carries on its command line, the pairs that -c and --config-env name, and builds the variables a child that reads Git's configuration receives for them."
+    },
+    "cli/reading_the_git_directory_a_pointer_file_names": {
+      "crate": "cli",
+      "folder": "reading_the_git_directory_a_pointer_file_names",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It takes the files of cli/what_the_wrapper_asks_git_about_a_repository, which ends with no file, and stands where that folder stood, because invocation/effective_target.rs uses worktree/worktree_identity.rs; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "Reads the Git directory a worktree's .git pointer file names, by Git's own rule for that file: the eight bytes it checks, every carriage return and line feed it strips at the end, and a directory name that is no text."
+    },
+    "cli/reading_the_ignored_files_and_stage_containers_standing_in_the_tree": {
+      "crate": "cli",
+      "folder": "reading_the_ignored_files_and_stage_containers_standing_in_the_tree",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/copying_ignored_files_around_one_git_command, standing below it, because worktree_copying/worktree_removal_said_before_it_runs.rs uses foundation/diagnostic_log.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Reads, before the command acts on a tree, which ignored entries only that worktree holds and which stage containers a live command is still filling, so a removal keeps the person's own files and a conversion never steps into another command's work."
+    },
+    "cli/reading_the_limits_of_the_saved_copies": {
+      "crate": "cli",
+      "folder": "reading_the_limits_of_the_saved_copies",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It splits from cli/saving_copies_of_what_a_command_would_throw_away, standing below it, because conflict/discarded_report.rs uses foundation/kept_names_in_the_git_directories.rs; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "The two limits of the folder that keeps copies of what a command throws away, the days and bytes a copy may reach before it goes, their defaults, and the reading of a size such as 256m."
+    },
+    "cli/reading_the_line_a_client_sent_as_a_message": {
+      "crate": "cli",
+      "folder": "reading_the_line_a_client_sent_as_a_message",
+      "stands_under": "the_commit_command",
+      "why": "It splits from cli/messages_between_the_wrapper_and_the_commit_service, standing above it, because landing/push_record_of_a_moved_branch.rs uses service/service_protocol_programs_of_a_request.rs; its shelf is the_commit_command.",
+      "what_it_holds": "Reads and checks one line a client sent the commit service: the length ceiling, the protocol version, the kind of request, and every name, path, mode and object name the message carries, so a damaged or unknown line is refused rather than guessed at."
+    },
+    "cli/reading_the_live_state_of_one_clone_slot": {
+      "crate": "cli",
+      "folder": "reading_the_live_state_of_one_clone_slot",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
+      "why": "It splits from cli/the_state_of_one_zfs_clone_slot, standing above it, because health/doctor_zfs_route/clone_state_checks.rs uses worktree_clone_slot_state/slot_state_report.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
+      "what_it_holds": "Reads, from the machine it runs on, every value the report of one slot is decided from: the binding record under the repository's Git common directory, the removal's plan folder, the clone's own mount intent through the gated ZFS device, this process's mount table, and the Git registration the record names."
+    },
+    "cli/reading_the_pathnames_git_prints_and_the_hook_paths_it_configures": {
+      "crate": "cli",
+      "folder": "reading_the_pathnames_git_prints_and_the_hook_paths_it_configures",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/hooks_a_repository_configures, standing below it, because health/traditional_hook_warning.rs uses config/config_snapshot.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Reads pathnames the way Git prints them: one answer with its line-feed terminator removed, a pathname from raw bytes, the bytes of a file without the line breaks Git strips, and every value of core.hooksPath with the scope it came from and whether the wrapper's own override set it."
+    },
+    "cli/reading_the_state_and_link_of_a_worktree_clone": {
+      "crate": "cli",
+      "folder": "reading_the_state_and_link_of_a_worktree_clone",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/repairing_the_links_of_a_zfs_clone, standing above it, because invocation/entry_zfs_slot_commands.rs uses worktree_clone_link_repair/repair_report.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Reads, from a worktree clone's record and from the machine, what a command that meets the clone has: which slot it is, the state it is in and its report with the dataset and the next safe action, the report of its link to its Git registration, and the paths one `git worktree repair` names."
+    },
+    "cli/reading_the_wrapper_words_out_of_one_invocation": {
+      "crate": "cli",
+      "folder": "reading_the_wrapper_words_out_of_one_invocation",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/the_words_meant_for_this_wrapper, standing above it, because commit/commit_stop_reason.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Reads one typed invocation for the words meant for this wrapper, the management command after the wrapper's own word or the control flags written anywhere around the Git command, and reports how the rest of it was read."
+    },
+    "cli/reading_where_a_worktree_and_its_registration_point": {
+      "crate": "cli",
+      "folder": "reading_where_a_worktree_and_its_registration_point",
+      "stands_under": "linux_file_and_disk_calls",
+      "why": "It splits from cli/planning_a_worktree_add_and_what_git_made, standing below it, because worktree/worktree_registration_proof.rs uses foundation/a_record_read_with_the_reason_it_was_refused.rs; its shelf is linux_file_and_disk_calls.",
+      "what_it_holds": "Reads the two files Git writes to link a worktree to its registration, the place a registration's gitdir file names and the registration a worktree's .git pointer names, refusing a path that climbs out of the file system root or reaches the registration through a link, and answers which object a path names now."
+    },
+    "starting-and-watching-programs/reaping_a_step_that_a_kill_signal_did_not_end": {
+      "crate": "starting-and-watching-programs",
+      "folder": "reaping_a_step_that_a_kill_signal_did_not_end",
+      "stands_under": "starting_and_watching_programs",
+      "why": "It splits from starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress, standing above it, because commit/commit_preparation.rs uses push/wait_progress.rs; its shelf is starting_and_watching_programs.",
+      "what_it_holds": "Waits for a step whose ceiling's SIGKILL did not end it, reaps it there, and says once, naming the process, that the kernel has not released it."
+    },
+    "cli/recording_the_write_the_program_is_stuck_in": {
+      "crate": "cli",
+      "folder": "recording_the_write_the_program_is_stuck_in",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/how_long_the_program_waits_for_git_steps, standing below it, because push/push_deadline_and_patience_settings.rs uses push/push_progress.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Writes a small file that names the write the program is stuck in, keeps the detail of what that write does for as long as it lasts, and removes the file when the write ends."
+    },
+    "cli/refusing_a_worktree_move_that_would_rename_a_clone": {
+      "crate": "cli",
+      "folder": "refusing_a_worktree_move_that_would_rename_a_clone",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/the_record_and_the_lock_the_zfs_clone_route_keeps, standing above it, because health/doctor_zfs_route/binding_record_checks.rs uses worktree_clone_slot_state/slot_state_readings.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Refuses one git worktree move whose new name would rename a managed clone's slot: it reads the record filed under the slot's last name and Git's own worktree list, tells a bound slot, a record that cannot be read and a record that names another path apart, and prints the one sentence a person reads, mounted or not."
+    },
+    "cli/running_a_push_and_stopping_it_when_it_stalls": {
+      "crate": "cli",
+      "folder": "running_a_push_and_stopping_it_when_it_stalls",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/running_git_push_until_it_ends_or_stalls, standing below it, because push/auto_push_single_flight.rs uses foundation/js_text.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Runs the real Git a push needs, and the read-only questions it asks first, and ends any of those runs that stops showing work, keeping the output it printed, saying which server it held, measuring the least traffic that counts as progress, and sweeping the lock files a stopped push leaves behind."
+    },
+    "cli/running_one_command_and_cleaning_up_the_worktree_it_made": {
+      "crate": "cli",
+      "folder": "running_one_command_and_cleaning_up_the_worktree_it_made",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/copying_ignored_files_around_one_git_command, standing above it, because worktree_copying/worktree_copy_forward.rs uses worktree_copying/worktree_removal_of_a_bound_clone.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Runs the person's own command around real Git, copies the ignored state into the worktree it created, and finishes with the work that outlives it: the snapshot's trash handed to the commit service, the new worktree's packages repaired, and the exit status the person reads."
+    },
+    "cli/running_the_background_commit_service_and_the_work_after_each_commit": {
+      "crate": "cli",
+      "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+      "stands_under": "what_happens_when_you_type_a_command",
+      "why": "It splits from cli/the_service_program, standing above it, because invocation/entry_rules_text_change_warm.rs uses service/service_warm_request.rs; its shelf is what_happens_when_you_type_a_command.",
+      "what_it_holds": "The background commit service at work: how it starts as a mode of the one program, the loop that accepts the connections a command makes, reads the batch it was given and lands each group, and the loop that does the work a landed commit leaves behind."
+    },
+    "cli/running_the_commit_command_and_saying_what_the_service_answered": {
+      "crate": "cli",
+      "folder": "running_the_commit_command_and_saying_what_the_service_answered",
+      "stands_under": "the_commit_command",
+      "why": "It splits from cli/the_commit_command, standing above it, because invocation/wrapped_command.rs uses commit/commit_command_input.rs; its shelf is the_commit_command.",
+      "what_it_holds": "Runs the git commit command from the typed line to the words the terminal gets: prepares the commit in this process, asks the resident background service to land it, and says what the service's answer means for a commit held behind a reference lock, an attempt sent back to be prepared again, a branch that moved, and a service that went silent or could not be reached."
+    },
+    "cli/running_the_doctor_command_and_deciding_its_exit_status": {
+      "crate": "cli",
+      "folder": "running_the_doctor_command_and_deciding_its_exit_status",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/checking_that_your_setup_works, standing above it, because invocation/management.rs uses health/doctor_filesystem.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Runs the doctor command: lists the traditional hooks a repository holds and the external hooks its Git configuration defines, explains a git-lfs shim apart from the other hooks, notes the retired settings keys, prints the file-system monitor line and the two sections that follow it, and answers the exit status the hooks give it."
+    },
+    "cli/running_the_large_file_upload_before_a_push": {
+      "crate": "cli",
+      "folder": "running_the_large_file_upload_before_a_push",
+      "stands_under": "uploading_large_files",
+      "why": "It splits from cli/uploading_large_files, standing above it, because lfs/lfs_interactive.rs uses lfs/lfs_push_precheck.rs; its shelf is uploading_large_files.",
+      "what_it_holds": "Runs the Git LFS upload a push needs before the push itself starts: checks that git-lfs can start, works out what it sends, runs it as one child it owns, says why an upload failed or was refused, and pushes once the upload is done."
+    },
+    "cli/running_the_policies_at_one_point_and_deciding_the_outcome": {
+      "crate": "cli",
+      "folder": "running_the_policies_at_one_point_and_deciding_the_outcome",
+      "stands_under": "running_every_check_in_order",
+      "why": "It splits from cli/running_policies_and_settling_their_corrections, standing above it, because commit/commit_conclusion.rs uses running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs; its shelf is running_every_check_in_order.",
+      "what_it_holds": "Runs the configured policies at one point of a commit or push and decides the outcome: what one lifecycle offers the content policies and the candidates it prepared for them, the corrections a fixing pass proposes and a later pass reads, whether the command may go on, and the notice a command prints when this program cannot do that work yet."
+    },
+    "cli/running_the_root_handler_and_the_sweep_it_begins": {
+      "crate": "cli",
+      "folder": "running_the_root_handler_and_the_sweep_it_begins",
+      "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
+      "why": "It splits from cli/the_root_modes_that_attach_and_unmount_zfs_clones, standing above it, because machine_route_facts/the_covered_entry_read.rs uses worktree_clone_mount_handler/sweep_probe_refusals.rs; its shelf is removing_a_worktree_clone_and_settling_what_it_leaves.",
+      "what_it_holds": "Runs the root handler's work: the one command line that reads its arguments as a mode and answers with that mode's exit status, the mode ZED's own start runs and the mode the boot unit runs after its checks, one whole sweep over every clone child of the pinned parent, one clone's turn with its claim and its receipt, and the unmount arm of that turn."
+    },
+    "cli/running_the_steps_of_one_zfs_add_one_after_another": {
+      "crate": "cli",
+      "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/making_a_clone_of_a_worktree_with_zfs, standing above it, because worktree_copying/worktree_copy_forward.rs uses worktree_clone_add_route/mod.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Runs one ZFS clone add one step after another: the entry point that gates, preflights, claims and continues a resume, the steps that write each phase of the record, the fill that proves the clone, sets aside what the new worktree must not keep, restores it to the commit the caller asked for and checks the result, and the end that repairs the new worktree and hands its trash over."
+    },
+    "cli/running_the_typed_push_upload_on_the_persons_own_terminal": {
+      "crate": "cli",
+      "folder": "running_the_typed_push_upload_on_the_persons_own_terminal",
+      "stands_under": "the_commit_command",
+      "why": "It splits from cli/uploading_large_files, standing above it, because invocation/entry_push_stacking_and_lfs_upload.rs uses lfs/lfs_upload_settings.rs; its shelf is the_commit_command.",
+      "what_it_holds": "Runs the Git LFS step before a push a person typed: the check that git-lfs can start, the plan of what the upload sends, and the upload itself, with the caller's own streams."
+    },
+    "cli/saying_where_a_clean_put_a_nested_repository": {
+      "crate": "cli",
+      "folder": "saying_where_a_clean_put_a_nested_repository",
+      "stands_under": "saving_copies_of_what_a_command_would_throw_away",
+      "why": "It splits from cli/rules_about_where_a_command_may_run, standing above it, because commit/commit_command.rs uses repo_read/the_facts_a_repository_reads.rs; its shelf is saving_copies_of_what_a_command_would_throw_away.",
+      "what_it_holds": "Says where a clean put the nested Git repositories it moved aside, naming the repository, the place it is now and how to look at it, and gives the rejection that names where a repository still is and every way forward when one could not be moved."
+    },
+    "cli/scanning_for_holders_and_reading_the_answer_back": {
+      "crate": "cli",
+      "folder": "scanning_for_holders_and_reading_the_answer_back",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
+      "why": "It splits from cli/finding_who_holds_a_zfs_clone_folder, standing above it, because invocation/entry.rs uses foundation/the_holders_a_forced_removal_hands_over.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
+      "what_it_holds": "Finds every mount namespace that holds a clone folder by reading one mount table per namespace a live thread stands in, matches the ZFS source rather than a slot's spelling, writes that answer as text carrying a version, the dataset's GUID and the scan's own nonce, reads it back line by line, and refuses a result written for another dataset or for an earlier request."
+    },
+    "cli/sending_the_commit_request_and_settling_what_landed": {
+      "crate": "cli",
+      "folder": "sending_the_commit_request_and_settling_what_landed",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/the_commit_command, standing below it, because landing/service_commit_requests_and_landing_report.rs uses commit/commit_transaction.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Holds the pieces of one commit request that the wrapper and the background helper share: the request for a commit Git built and the request for one the service built from the message in the command line, the branch write that settles a held batch, the look for the commit a lost answer hid, and the words a landed commit leaves for the person."
+    },
+    "cli/settling_the_batches_an_earlier_service_left_open": {
+      "crate": "cli",
+      "folder": "settling_the_batches_an_earlier_service_left_open",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/finishing_what_an_earlier_commit_service_left_open, standing above it, because invocation/management_service_settle_earlier_batches.rs uses landing/earlier_service_process_look_answers.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Finishes, when the service starts and when a person asks, the batches an earlier release's commit service accepted and did not save, and says for each of them whether this instance finished it, dropped it or held it."
+    },
+    "cli/spelling_the_numbers_and_the_start_time_a_removal_plan_writes": {
+      "crate": "cli",
+      "folder": "spelling_the_numbers_and_the_start_time_a_removal_plan_writes",
+      "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
+      "why": "It splits from cli/proving_a_zfs_clone_may_be_removed, standing below it, because worktree_clone_removal_proof_and_plan/unmount_request.rs uses foundation/lazy_runtime.rs; its shelf is removing_a_worktree_clone_and_settling_what_it_leaves.",
+      "what_it_holds": "Spells two values of the record that says what a clone removal will destroy, an unsigned number with no sign and no leading zero and the moment the removal started as an ISO 8601 second with the machine's own offset, and reads both back."
+    },
+    "cli/sweeping_up_after_the_services_of_removed_worktrees": {
+      "crate": "cli",
+      "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/naming_the_service_of_one_worktree, standing above it, because invocation/management_service_settle_earlier_batches.rs uses service/service_instance.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Sweeps up after the commit services of worktrees that are gone: the journal folder and the entries of a stopped instance with what of them a person may still want, the survey that sorts instances by whether their unit or their worktree is still there, and the ending of a gone worktree's service through the note it left."
+    },
+    "talking-to-the-systemd-user-manager/talking_to_the_per_person_service_manager_over_the_session_bus": {
+      "crate": "talking-to-the-systemd-user-manager",
+      "folder": "talking_to_the_per_person_service_manager_over_the_session_bus",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It splits from talking-to-the-systemd-user-manager/talking_to_the_systemd_user_manager, standing below it, because ; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "Talks to the per-person service manager over the session bus: connects and authenticates as the current user, names the manager's own name, object path, interface, job mode and error names, writes the call and reads the reply in the bus's wire format, finds the address the session bus listens on, and answers a refused exchange as the error the caller acts on."
+    },
+    "cli/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left": {
+      "crate": "cli",
+      "folder": "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
+      "stands_under": "names_kept_from_the_earlier_release",
+      "why": "It splits from cli/the_service_program, standing below it, because service/service_server_earlier_release_units.rs uses service/service_server_earlier_release_units_the_stop.rs; its shelf is names_kept_from_the_earlier_release. The name is forced: The four files hold two jobs, so no one name states them together: service/service_server_earlier_release_units.rs and service/the_earlier_releases_unit_files_and_their_markers.rs are the units an earlier release left and the stop of the socket unit that still holds the address, while service/service_server_start_greeting.rs and service/service_warm_request.rs ask a service that already runs whether it answers and will compile the rules, and no single item's move ends the need for the folder because their items are named by 14 uses from five folders.",
+      "what_it_holds": "Asks a commit service that already runs whether it accepts a connection and will compile this repository's rules, and retires the unit files an earlier release left on this machine together with the socket unit that still holds a worktree's address."
+    },
+    "cli/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes": {
+      "crate": "cli",
+      "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+      "stands_under": "merging_without_touching_your_files",
+      "why": "It splits from cli/pushing_what_the_commit_service_saved, standing above it, because lock/index_writer_forward_after_the_run.rs uses push/push_trigger_log.rs; its shelf is merging_without_touching_your_files. The name is forced: The seven files do two jobs and stand together only for where they must stand: five are the automatic push as work of the commit service's runtime and the reconcile of a push the remote already moved, and two are what a service that lost its transport settings says and what a restart reads back from its journal. They stand at level 264 because two uses must run down from the pushing folder at 236 into files above it (src/push/auto_push_reconcile_branch_advance.rs:171 names settle_failed_merge_awaiting, src/merge/merge_isolation_recovery.rs:111 at level 263, and src/service/service_journal_restored_at_start.rs:30 names ClaimWatch, src/landing/service_claim_watch.rs at level 238), and the four remaining reconcile files follow them because one folder stands at one level. No small move of an item ends that: settle_failed_merge_awaiting is built out of the settle machinery of its own new folder at 263, and ClaimWatch out of the claim-watch files of its own new folder at 238, so either move is a round of code in the folder that owns it and not an item.",
+      "what_it_holds": "Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime, from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it, and holds what a service whose transport settings are gone says and what a restart reads back from its journal."
+    },
+    "cli/the_chain_of_starts_and_the_cached_git_version": {
+      "crate": "cli",
+      "folder": "the_chain_of_starts_and_the_cached_git_version",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/finding_the_real_git_program, standing below it, because invocation/real_git_record.rs uses foundation/plain_file.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: Three of the four files keep the chain of starts that stops this wrapper running itself as Git and the fourth caches the text `git version` printed, so two jobs stand in one folder only because every file that starts Git names their items from outside it, and no move of one item ends that: git_system_config at level 63 names the cache and the start itself names the marker.",
+      "what_it_holds": "Keeps what one start carries so that a wrapper cannot start itself as Git: the marker's words, the memory record a launcher cannot clear, the check that stops the start and the words it refuses with, and the cache of what one Git executable printed for its version."
+    },
+    "cli/the_checked_message_values_and_the_commands_a_failure_gives": {
+      "crate": "cli",
+      "folder": "the_checked_message_values_and_the_commands_a_failure_gives",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/messages_between_the_wrapper_and_the_commit_service, standing below it, because service/service_protocol_forgetting_programs.rs uses foundation/path_bytes_in_records.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The three files share no job: two hold the checked values of the commit protocol and one holds what a failure hands a person, and they stand together only because files far below the folder's own place name small items of theirs, so the name joins the two jobs the tree does not join. A later round that makes the smallest move ends the folder: Each declaration moves, with its doc block, into the file of the one user that names it from below the folder's own place: HEARTBEAT_SILENCE into src/service/wait_ceilings.rs (the waits file of cli/how_long_the_program_waits_for_git_steps, cell 40), RELEASE into the file of cli/names_this_release_and_the_one_before (cell 42), Cleanup into the file of cli/landing_commits that parses the batch intent (src/service/service_journal_intent_text_and_parse.rs, cell 105), is_scratch_path into src/service/service_scratch_release_removal.rs (cell 105, with SCRATCH_PREFIX and its line in src/source_guard/items_nameable_from_outside_release.txt:7319), and STOP_THE_SERVICE_COMMAND into src/push/push_deadline_advice.rs (cell 86); the three files then stand with the rest of the folder, and no file below cell 108 names anything of theirs.",
+      "what_it_holds": "Holds the values both ends of the commit protocol check, the checks on every object name, plain path, identity and scratch directory, the programs and transport settings a push's children find through a request, and the commands, terms and wording a failure hands a person."
+    },
+    "cli/the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names": {
+      "crate": "cli",
+      "folder": "the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names",
+      "stands_under": "pushing_after_a_commit_and_pushing_by_hand",
+      "why": "It splits from cli/after_commit_work_of_the_service, standing below it, because service/service_review.rs uses foundation/common_directory_of_a_git_directory.rs; its shelf is pushing_after_a_commit_and_pushing_by_hand. The name is forced: The four claim-watch files are the note's own spelling, bound, name, write and the question whose repository it may name, while the fifth is the vocabulary of the service's work kinds and of a wake message, so the two jobs share nothing and stand together only for where they must stand. A later round that makes the smallest move ends the folder: MAX_TRIES moves into worktree/worktree_removal_leavings_a_command_queues_again.rs:40, the one file that names it, with its ledger line re-pathed, and the four claim-watch files are placed by their rows into cli/work_left_for_the_service_to_finish_later, whose files name eleven of their declarations; neither move alone ends the need, because the folder cuts two pairs and the other stays.",
+      "what_it_holds": "Writes, spells, bounds and reads back the one note that tells the service which repository still has after-commit work to run, answers whose repository a Git directory is, lists the repositories the notes name, and holds the kinds of work the service runs and what each wake message brings."
+    },
+    "cli/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives": {
+      "crate": "cli",
+      "folder": "the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives",
+      "stands_under": "the_background_commit_helper",
+      "why": "It splits from cli/landing_commits, standing above it, because landing/held_commit_settle_move.rs uses service/service_server_land_group_owed_pushes.rs; its shelf is the_background_commit_helper.",
+      "what_it_holds": "Decides what finishes a landing: which reference locks still refuse a held commit's branch write and whether that write may be tried now, whether an open batch a killed or failed landing left may be replayed, and what a landed commit leaves the command to report."
+    },
+    "cli/the_errno_and_reason_words_a_status_line_carries": {
+      "crate": "cli",
+      "folder": "the_errno_and_reason_words_a_status_line_carries",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It splits from cli/the_root_start_probe, standing below it, because start_probe/probe_worker.rs uses zfs_mounted_dataset/mounted_dataset_instance.rs; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "Holds the closed sets of errno names and reason words a status line's words come from, with the reverse lookup that turns a call's number into its name and the rule that a number the tables omit stays unnamed."
+    },
+    "cli/the_facts_a_policy_asks_and_the_work_a_command_would_throw_away": {
+      "crate": "cli",
+      "folder": "the_facts_a_policy_asks_and_the_work_a_command_would_throw_away",
+      "stands_under": "reading_what_a_commit_would_save",
+      "why": "It splits from cli/rules_about_where_a_command_may_run, standing above it, because repo_read/repository_facts_abort_discard.rs uses repo_read/repository_facts_abort_discard_query_arguments_and_readings.rs; its shelf is reading_what_a_commit_would_save. The name is forced: Three of the four build three different guards while the fourth declares the interface every policy asks a repository through, so they share no one job and stand together only because that interface names the candidate preparation the commit loads (level 123 of the placement order) and must stand above it, while the rules it serves stand at their own level below; and no move of an item out of the four ends that, because the only declarations that could come down are CandidateError (declared at candidate/candidate_error.rs:85, in a file of 180 lines), CandidateRequest (candidate/candidate_prediction.rs:103) and PreparedCandidates (:197, in a file of 426 lines), and 37 use records in 28 files name the three, so the move is thirty-seven use paths and a candidate error that leaves the candidate module.",
+      "what_it_holds": "Declares the facts a policy may ask a repository through, with the shapes the answer about an abort's discarded work comes back in, and holds what the rules that refuse a command need for the work it would throw away: the paths an abort discards and the ways forward, the arguments that keep a clean's nested repositories, and the sentences for work an index mark or a submodule hides."
+    },
+    "cli/the_facts_one_worktree_removal_audit_line_carries": {
+      "crate": "cli",
+      "folder": "the_facts_one_worktree_removal_audit_line_carries",
+      "stands_under": "saving_copies_of_what_a_command_would_throw_away",
+      "why": "It splits from cli/making_a_worktree_quickly, standing below it, because worktree/worktree_trash_unaccounted.rs uses foundation/plain_file.rs; its shelf is saving_copies_of_what_a_command_would_throw_away.",
+      "what_it_holds": "Gathers the facts one audit line carries about a `git worktree remove`: the directory it names, whether the person forced it, the commit the removed worktree's `HEAD` held, and how many tracked paths differed, read under a bound."
+    },
+    "cli/the_failure_and_the_item_names_of_ignored_file_copies": {
+      "crate": "cli",
+      "folder": "the_failure_and_the_item_names_of_ignored_file_copies",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/copying_ignored_files_into_a_stage, standing below it, because worktree_copying/worktree_copy_vanished_entry.rs uses safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/paths_as_exact_bytes.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Holds the words every other file of the ignored-file copy shares: the one failure type with its complete message, the process that owns an item written into the item's own name, and the prefix every private stage container's name begins with."
+    },
+    "linux-file-and-disk-calls/the_failure_of_one_linux_filesystem_call": {
+      "crate": "linux-file-and-disk-calls",
+      "folder": "the_failure_of_one_linux_filesystem_call",
+      "stands_under": "linux_file_and_disk_calls",
+      "why": "It splits from linux-file-and-disk-calls/which_disk_a_folder_is_on, standing below it, because subvolume/fs_mount_options.rs uses foundation/plain_file.rs; its shelf is linux_file_and_disk_calls.",
+      "what_it_holds": "The failure one Linux filesystem call answers with, as the operation, the path and the operating system's error number, the reading that says whether that number means the disk lacks the feature, and the NUL-terminated C string one of those calls takes."
+    },
+    "safe-file-saving/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes": {
+      "crate": "safe-file-saving",
+      "folder": "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from safe-file-saving/saving_files_so_a_crash_leaves_no_half_file, standing below it, because foundation/path_bytes_in_records.rs uses safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/paths_as_exact_bytes.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Writes a path, or other bytes, into a field of a record as hexadecimal, and reads one back, so the record stays one line and a path that is not text survives it."
+    },
+    "cli/the_git_repository_and_worktree_one_command_works_on": {
+      "crate": "cli",
+      "folder": "the_git_repository_and_worktree_one_command_works_on",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/the_words_meant_for_this_wrapper, standing above it, because commit/commit_stop_reason.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Says which Git answers a version or help question, which repository the invocation's options and environment select, and which worktree the command targets."
+    },
+    "cli/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run": {
+      "crate": "cli",
+      "folder": "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/starting_git_and_describing_a_run, standing below it, because repo_read/git_system_config_asking.rs uses process/captured_child_run_to_its_end.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job, one building the command-line options that switch every hook and the wrapper's file-watching monitor off and the other holding the request, reply and failure values a real-Git run is described with, and they stand in a folder of their own only because both are named from almost every level of the crate: 573 use records from 318 files in 38 folders name six of the declarations of the transaction types, and 26 use records from 22 files in 14 folders name five of the declarations of hooks_off, so moving the least-named item of either file (HOOK_EVENTS, named once, or ABANDONED_CHILD, named twice) leaves the other names standing and no move of one item ends the need.",
+      "what_it_holds": "Holds the arguments that switch every hook off for a start of real Git and the file-watching monitor off for the wrapper's own starts, which owner a start runs for, and the request, reply and failure one such start is described with."
+    },
+    "cli/the_merge_command_line_its_values_and_the_record_of_a_persons_work": {
+      "crate": "cli",
+      "folder": "the_merge_command_line_its_values_and_the_record_of_a_persons_work",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/merging_without_touching_your_files, standing below it, because merge/pull_untracked_paths_in_the_way_words.rs uses invocation/escape_hatch.rs; its shelf is running_the_real_git_program. The name is forced: Its four files share no job (one reads the merge command line, one holds the values and limits a run's steps pass each other, one holds the record of a person's own bytes, and one reads MERGE_HEAD to say whether another merge is open), and they are one folder only because the solve put them at a level of their own below every folder that names their items, the folder left behind naming them 19 times, the two new folders above them 44 and 22 more, and the recovery folder 15 more, so no move of one item ends the need for the folder, and the item the row's forcing use names, WORKTREE_ENFORCEMENT_ESCAPE_HATCH (src/invocation/escape_hatch.rs:30, named also at src/invocation/wrapper_controls.rs:41 and :200, src/worktree/worktree_finish_commands.rs:35, :66 and :101, and by eleven test files, and printed inside one sentence of src/merge/pull_untracked_paths_in_the_way_words.rs at :112, :129 and :158), belongs to a folder of another shelf.",
+      "what_it_holds": "Holds the plain values a merge's steps hand each other: the command line read into the shape the wrapper may complete, the input, the outcome and the limits of a run, the record of a person's own uncommitted work, and whether another merge is open in this checkout, read without starting Git."
+    },
+    "cli/the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan": {
+      "crate": "cli",
+      "folder": "the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
+      "why": "It splits from cli/the_root_start_probe, standing above it, because start_probe/probe_configuration.rs uses foundation/file_only_root_may_write.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
+      "what_it_holds": "Holds the `start-probe` mode that enforces the one deadline and writes the finished record under `/run`, the worker it forks to make the probe's mounts in a private namespace and report each arm on its status pipe, and the scans those two make of this process's own mount namespace and of every other namespace that lists the probe's ZFS source."
+    },
+    "cli/the_names_a_trash_shares_and_the_manifest_it_records": {
+      "crate": "cli",
+      "folder": "the_names_a_trash_shares_and_the_manifest_it_records",
+      "stands_under": "linux_file_and_disk_calls",
+      "why": "It splits from cli/the_trash_a_worktree_removal_sets_aside, standing below it, because worktree/worktree_trash_set_aside_entries.rs uses subvolume/fs_beneath_entries.rs; its shelf is linux_file_and_disk_calls.",
+      "what_it_holds": "Holds the names every trash file shares, the directory a worktree's trash stands in, the reference a trash work item carries and the name of the file a trash writes about itself, with the record of a trash's manifest read back through the identity of the file it came from, a trash waiting for the commit service, and the manifest of what a leave-out made and moved, as the identities a work item carries and the handler reads back."
+    },
+    "cli/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps": {
+      "crate": "cli",
+      "folder": "the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps",
+      "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+      "why": "It splits from cli/landing_commits, standing below it, because service/service_server_land_group_owed_pushes.rs uses foundation/iso_time.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other. The name is forced: The note of a held commit, the words about it, a batch's intent, its private trees and the side references its commit is kept on share the job of a record one command leaves for a later one, while the proof that a directory is gone and the bounded scan of processes are readings of the machine that share nothing with it, so the eight files stand together only for the level they must stand at. No single move of an item ends the need for it: the six that share the job are named from nine folders outside and the two readings of the machine each sit below the folders that name them, so what would end it is a move of the two whole files, which is a round of its own and not a move of items.",
+      "what_it_holds": "Keeps the note of a commit a reference lock held off its branch and the words about it, the text of a batch's intent, the private trees and side references a batch's commit is kept on and when a later command may remove them, proves from the file system whether a Git directory is gone, and runs the scan of processes that a look at an earlier service waits for under a ceiling."
+    },
+    "cli/the_one_read_every_test_only_switch_of_the_program_goes_through": {
+      "crate": "cli",
+      "folder": "the_one_read_every_test_only_switch_of_the_program_goes_through",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/stopping_the_program_at_a_named_step_for_tests, standing below it, because service/service_fault.rs uses service/service_timing_log_entry.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Takes a test-only variable from this process's environment or from an environment a caller already holds, and answers nothing at all in a build without the feature, so a released program holds no read of one."
+    },
+    "cli/the_paths_and_module_identity_a_compatibility_check_reads": {
+      "crate": "cli",
+      "folder": "the_paths_and_module_identity_a_compatibility_check_reads",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
+      "why": "It splits from cli/the_zfs_kernel_gate, standing below it, because worktree_clone_add_route/add_zfs.rs uses the_zfs_kernel_gate/mod.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
+      "what_it_holds": "Holds the six paths one ZFS compatibility check reads, the device, the module's version and source version, its build ID note and the kernel's and the module's type information, and the loaded module's identity as each of those files reports it, so a module that unloaded or was replaced between two reads is noticed rather than compared half from one module and half from another."
+    },
+    "cli/the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over": {
+      "crate": "cli",
+      "folder": "the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/the_snapshots_a_removal_takes_before_it_goes, standing below it, because worktree/worktree_snapshot_ahead.rs uses worktree/worktree_snapshot_ahead_asks.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Holds the folder of the pool the copies made ahead of an add stand in, the answer an add's look for one came to, and the work item and the hand-over that give the copies an add proved stale or keeps no longer to the commit service for deletion."
+    },
+    "starting-and-watching-programs/the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets": {
+      "crate": "starting-and-watching-programs",
+      "folder": "the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets",
+      "stands_under": "starting_and_watching_programs",
+      "why": "It splits from starting-and-watching-programs/which_programs_are_running_and_since_when, standing below it, because ; its shelf is starting_and_watching_programs. The name is forced: No one job joins the three, since one is the tree of processes below a process, one is the pair of numbers that names the file an open descriptor refers to and one is this machine's connected sockets, and nothing of theirs uses another folder, so the order alone puts them one level below the rest of the folder they leave and no item's move ends that.",
+      "what_it_holds": "Holds the processes below one process, read from the kernel with the start time that proves each is still that process and signalled after its root is stopped; the device number and the inode number that name the file an open descriptor refers to; and the connected TCP sockets of this machine, with the bytes each has sent, had acknowledged and received, and the sockets a process holds."
+    },
+    "cli/the_proof_that_says_which_process_holds_a_lock": {
+      "crate": "cli",
+      "folder": "the_proof_that_says_which_process_holds_a_lock",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/holding_the_index_lock_for_the_commit_service, standing below it, because lock/index_lock_holder_words.rs uses foundation/iso_time.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Writes the marker the commit service puts in the index lock it holds, the identity of the process named there (its process number, when it started, and the boot, process namespace and machine those mean something in), the marked lock files kept ready before a landing asks for one, and the record of every process the wrapper started in a repository, so a later command can tell a holder that still runs from one that has ended."
+    },
+    "cli/the_provider_that_asks_real_git_for_a_repository_fact": {
+      "crate": "cli",
+      "folder": "the_provider_that_asks_real_git_for_a_repository_fact",
+      "stands_under": "names_kept_from_the_earlier_release",
+      "why": "It splits from cli/running_policies_and_settling_their_corrections, standing below it, because running_every_check_in_order/running_policies_and_settling_their_corrections/work_not_ported_yet.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is names_kept_from_the_earlier_release.",
+      "what_it_holds": "Holds the one provider that asks real Git for a repository fact: the executable path, the global options and the child environment it carries, the one counted query every fact goes through, and the message a fact reports when Git could not be started."
+    },
+    "cli/the_record_limits_and_printed_words_of_a_judged_lock": {
+      "crate": "cli",
+      "folder": "the_record_limits_and_printed_words_of_a_judged_lock",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/clearing_leftover_reference_locks, standing below it, because push/sweeping_the_locks_a_stopped_step_left.rs uses push/child_watch_clock_marks_and_stopping.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Holds what one judged reference lock and one clearing pass are recorded as, the measured limits a judgement may rest on, and the words and the safe command a person is given when a lock is removed or left alone."
+    },
+    "cli/the_repository_locations_and_worktree_command_plans_of_one_command": {
+      "crate": "cli",
+      "folder": "the_repository_locations_and_worktree_command_plans_of_one_command",
+      "stands_under": "running_the_real_git_program",
+      "why": "It takes the files of cli/what_the_wrapper_asks_git_about_a_repository, which ends with no file, and stands where that folder stood, because repair/package_repair_relink_notice.rs uses foundation/git_directory_of_a_pointer_file.rs; its shelf is running_the_real_git_program. The name is forced: The four files do two jobs, three of them asking real Git where the repository, the worktree and the index of one command are and the fourth carrying the plans of a worktree add or remove between folders, with fields no question of Git's answers (where an option goes in the argument list, how many forces the person typed), and they stand in one folder only because each job is named from several folders at one level: 76 use records from 21 folders name the worktree identity, 29 from 10 the repository location, 48 from 8 the worktree plans, and 2 from one file the landing location, so no move of one item ends the need.",
+      "what_it_holds": "Holds what one command's repository is and what the worktree command it typed plans: which repository and worktree real Git selects, where inside the worktree the command runs, the Git directory and the index it would write, the facts a forwarded run must copy, and the add and remove plans other folders carry."
+    },
+    "cli/the_review_credential_that_hides_its_value": {
+      "crate": "cli",
+      "folder": "the_review_credential_that_hides_its_value",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It splits from cli/reviewing_landed_commits_against_standards, standing below it, because standards_review/standards_review_source.rs uses foundation/the_bytes_that_separate_lines_paths_and_words.rs; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "The gateway credential a standards review carries from the wrapper to the service, a value that prints as redacted and takes an explicit call to read, which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket."
+    },
+    "cli/the_scope_of_each_update_of_one_typed_push": {
+      "crate": "cli",
+      "folder": "the_scope_of_each_update_of_one_typed_push",
+      "stands_under": "relaying_what_git_writes_while_a_typed_command_runs",
+      "why": "It splits from cli/working_out_what_a_typed_push_would_send, standing above it, because push/the_stacking_of_a_failed_push.rs uses push/stacked_merge_push.rs; its shelf is relaying_what_git_writes_while_a_typed_command_runs.",
+      "what_it_holds": "Reads, for one push a person typed, the commits and trees each update of it would publish, bounded by what that update's own destination already has and read side by side in the order Git negotiated them, with the destination's branches the upload plan of the same push reads and the sentence a refused probe needs."
+    },
+    "cli/the_socket_paths_and_unit_names_of_one_service_instance": {
+      "crate": "cli",
+      "folder": "the_socket_paths_and_unit_names_of_one_service_instance",
+      "stands_under": "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+      "why": "It splits from cli/naming_the_service_of_one_worktree, standing below it, because service/service_units_of_removed_worktrees.rs uses foundation/diagnostic_log.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other.",
+      "what_it_holds": "Works out the paths and unit instance names the name of one worktree's commit service gives: the socket path and its length limit, the unit instances of this release and of the one before, the journal folder, the notes folder and the one program link a unit runs."
+    },
+    "cli/the_state_a_landing_carries_with_its_task": {
+      "crate": "cli",
+      "folder": "the_state_a_landing_carries_with_its_task",
+      "stands_under": "waiting_your_turn_to_change_git_files",
+      "why": "It splits from cli/holding_the_index_lock_for_the_commit_service, standing below it, because landing/landing_state_carried_by_its_task.rs uses landing/service_index_prestage_the_markers_made_ahead.rs; its shelf is waiting_your_turn_to_change_git_files.",
+      "what_it_holds": "Holds the state one landing keeps while it runs, carried by the task that runs the landing, or by the one thread in the synchronous service loop, and never by the thread the code happens to be on, so two landings that interleave on one thread cannot overwrite one another's state."
+    },
+    "starting-and-watching-programs/the_watch_a_caller_starts_and_the_runs_that_use_it": {
+      "crate": "starting-and-watching-programs",
+      "folder": "the_watch_a_caller_starts_and_the_runs_that_use_it",
+      "stands_under": "starting_and_watching_programs",
+      "why": "It splits from starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress, standing above it, because commit/commit_preparation.rs uses push/wait_progress.rs; its shelf is starting_and_watching_programs.",
+      "what_it_holds": "Holds the watch a caller starts, which prints a notice while a wait lasts and ends a child that shows no sign of work, and the two one-shot runs of a whole step that use it, one for a caller that blocks and one for a caller that is itself a task of the runtime."
+    },
+    "cli/the_word_a_typed_line_names_and_running_git_for_it": {
+      "crate": "cli",
+      "folder": "the_word_a_typed_line_names_and_running_git_for_it",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/running_git_for_a_transaction, standing above it, because commit/commit_build_part_durations.rs uses transaction/transaction_step_durations.rs; its shelf is running_the_real_git_program. The name is forced: Four files work out which program and words a typed line reaches and three start real Git and hand back what it printed, so two jobs stand in one folder only because the step rules below it name the runner and the shelf has no cell this low, and no move of one item ends that: the runner's own items are named by 105 uses from 97 files whose levels run from 88 to 284.",
+      "what_it_holds": "Works out the Git command a typed line becomes, through the wrapper's own read of the configuration and Git's alias and `git-<word>` rules, and runs real Git for it: the version check, one captured query, and the step of a transaction on either face of the runtime."
+    },
+    "cli/turning_a_read_layout_into_the_shapes_callers_hold": {
+      "crate": "cli",
+      "folder": "turning_a_read_layout_into_the_shapes_callers_hold",
+      "stands_under": "rules_about_what_a_command_may_do",
+      "why": "It splits from cli/answering_questions_without_starting_git, standing above it, because push/auto_push_trigger_ahead_of_upstream.rs uses repo_read/repo_read_query_refs.rs; its shelf is rules_about_what_a_command_may_do.",
+      "what_it_holds": "Turns a repository layout already read from files into the shapes the wrapper's own callers hold: where the repository is, which sequencer state it is in, and the paths and object format one invocation records."
+    },
+    "cli/turning_the_text_of_a_git_settings_file_into_entries": {
+      "crate": "cli",
+      "folder": "turning_the_text_of_a_git_settings_file_into_entries",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+      "why": "It splits from cli/reading_git_settings_from_files, standing below it, because repo_read/repo_read_config_typed.rs uses invocation/child_environment.rs; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
+      "what_it_holds": "Reads the text of a Git settings file and gives its entries in file order, with each key in the spelling `git config --list` prints and a bare name read as the boolean true, and gives up rather than guess on any spelling it cannot prove it reads as Git reads it."
+    },
+    "cli/walking_one_directory_of_a_copy_pass": {
+      "crate": "cli",
+      "folder": "walking_one_directory_of_a_copy_pass",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/converting_the_main_checkout, standing above it, because worktree/worktree_convert.rs uses worktree/worktree_convert_stage_identity.rs; its shelf is extra_working_folders_for_one_project.",
+      "what_it_holds": "Walks one directory of the pass that makes a copy match its source: opens the destination, lists the source, deletes what the deletion pass removes, hands each source entry to the step that copies it, and forgets a folder that held only another command's stage container."
+    },
+    "cli/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it": {
+      "crate": "cli",
+      "folder": "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/finding_the_git_folders, standing below it, because repo_read/repo_read_layout_from_identity.rs uses foundation/a_record_read_with_the_reason_it_was_refused.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: Its two files share no job: one answers which Git folder a worktree's own Git folder belongs to, the other keeps a reference name as bytes. They stand together only because one file of the commit-service protocol, service/service_protocol_messages_and_name_checks.rs at level 35, names an item of each (`common_directory_of` at line 794, `RefName` as the type of its `reference` field at line 225), so both files must stand below level 35 while the folder they leave holds level 64, and no small move of an item ends it: one of the two items is the whole of the second file, so only moving that file's whole job elsewhere would, which is not a move of an item.",
+      "what_it_holds": "Answers two questions about names Git's own records carry: which Git folder a worktree's own Git folder belongs to, read from the `commondir` file and answered with the folder itself when a Git directory has none, and a branch, tag or other reference name kept as the bytes Git printed, with the spelling a person reads and the one a command line takes."
+    },
+    "cli/what_a_finished_command_hands_back_and_what_a_forward_carries": {
+      "crate": "cli",
+      "folder": "what_a_finished_command_hands_back_and_what_a_forward_carries",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/starting_git_and_describing_a_run, standing above it, because candidate/blob_batch.rs uses transaction/transaction_git_request_and_reply_types.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Holds what one command hands back when it runs: the exit status and the bytes of each stream of a command that only finishes, how a run the wrapper handed to Git ended, the facts a forward that stays alive around Git carries, and how that forward ended."
+    },
+    "cli/what_a_wait_for_the_index_lock_found_and_where_its_time_went": {
+      "crate": "cli",
+      "folder": "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/finding_who_holds_a_lock_file, standing below it, because lock/lock_holder_record_reads.rs uses foundation/plain_file.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
+      "what_it_holds": "Writes down what a wait for Git's index lock found, with the marker the lock carries, how old the lock is, whether the holder it names is running, gone or unknown, and which processes have it open, and keeps the figures the wait's own time is split into, so the commit service's log line about the wait is written from them."
+    },
+    "cli/what_clean_deletes_and_which_config_file_is_read_or_written": {
+      "crate": "cli",
+      "folder": "what_clean_deletes_and_which_config_file_is_read_or_written",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/what_each_git_command_accepts, standing above it, because candidate/candidate_prediction_listings.rs uses invocation/global_arguments_pathspec_modes.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Reads one `git clean` or `git config` form into the change it would make: the paths a clean's own dry run says it deletes, whole nested repositories included, and the file a config form reads or writes with the values it writes."
+    },
+    "cli/what_one_commit_is_made_of_and_the_record_of_its_attempt": {
+      "crate": "cli",
+      "folder": "what_one_commit_is_made_of_and_the_record_of_its_attempt",
+      "stands_under": "asking_the_commit_service_to_save_a_commit",
+      "why": "It splits from cli/the_commit_command, standing below it, because commit/commit_index_listings.rs uses commit/commit_index_private_git.rs; its shelf is asking_the_commit_service_to_save_a_commit. The name is forced: The files that say what a commit is made of and the files that record where its attempt's time went are two jobs that share nothing, and they stand together only because the whole commit path above them names them at one level of the order.",
+      "what_it_holds": "Holds what one commit is made of and the record of its attempt: the values, shapes and index listing an attempt is built from, the message and identity the commit carries, the commit an amend or a retry of a captured change makes, the small steps of a service commit, and the record of where its time went and why it stopped, a worktree with no route to the service among the reasons."
+    },
+    "cli/what_one_ignored_file_copy_is_handed_and_answers": {
+      "crate": "cli",
+      "folder": "what_one_ignored_file_copy_is_handed_and_answers",
+      "stands_under": "running_the_real_git_program",
+      "why": "It splits from cli/copying_ignored_files_around_one_git_command, standing below it, because worktree_copying/worktree_removal_said_before_it_runs.rs uses foundation/diagnostic_log.rs; its shelf is running_the_real_git_program.",
+      "what_it_holds": "Holds the facts and the answer one ignored-file copy shares with the command that settles it: what the run is handed, the steps it asks real Git for, the settlement it answers with, and the summary line and exit status a person reads."
+    },
+    "cli/what_one_zfs_add_asks_the_pool_proves_and_writes_down": {
+      "crate": "cli",
+      "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "It splits from cli/making_a_clone_of_a_worktree_with_zfs, standing above it, because worktree_clone_add_route/add_fill.rs uses worktree_clone_add_route/add_fill_check.rs; its shelf is extra_working_folders_for_one_project. The name is forced: The fourteen files do two jobs no single verb joins, one add's requests to the ZFS pool with the answers it reads back, and the proofs, the durable record and the step facts through which a killed add resumes and a filled worktree is checked, no move of items ends the need for the folder because the runner, the fill and the files left behind all reach whole files here, and the words prove and write down are true of the capture and the frozen proof that stay behind, so this names the two jobs and marks itself as the best its files allow.",
+      "what_it_holds": "What one ZFS add asks the pool, proves and writes down: the preflight that proves the machine and the source may be cloned, the account's delegation and the source's own refusals, every request to the pool with the answer read back and the two inventories, the stop a standing removal plan gives, the durable record and the facts every step is given and answers with, the steps that write the empty slot and its identity, Git's registration and the checkout snapshot with the frozen capture beside it, and the check of the filled worktree with what one fill reads and hands back."
+    },
+    "cli/what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured": {
+      "crate": "cli",
+      "folder": "what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured",
+      "stands_under": "reading_what_git_saved_on_disk",
+      "why": "It takes the files of cli/state_shared_by_preparing_and_landing_a_commit, which ends with no file, and stands where that folder stood, because landing/service_object_questions_left_to_git.rs uses foundation/diagnostic_log.rs; its shelf is reading_what_git_saved_on_disk.",
+      "what_it_holds": "Holds the values a commit's preparation and the service's landing both name, the base, the symbolic head, the mode, the conclusion, the ref storage format and one policy-added path, and the reading of the monotonic clock each capture is stamped with."
+    },
+    "cli/why_the_engine_failed_and_where_a_policy_runs": {
+      "crate": "cli",
+      "folder": "why_the_engine_failed_and_where_a_policy_runs",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It splits from cli/running_policies_and_settling_their_corrections, standing below it, because running_every_check_in_order/running_policies_and_settling_their_corrections/work_not_ported_yet.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job: one words and writes the wrapper's own failure and warning lines, with the codes and the hints their events carry, and the other holds the lifecycle points at which policies run, which policy runs at each point and which points this program serves; they stand together only because the solve puts both in its cell 33, which two other new folders of the split also take, and no move of an item ends that need: the smallest one, the trigger table's declarations moving beside PolicyId in cli/the_words_meant_for_this_wrapper, leaves the codes-and-lines file alone in the folder, which twelve folders outside name by name in 52 uses, so ending the need means moving a whole file's subject, which is a round of code and not a move of an item.",
+      "what_it_holds": "Holds the two closed lists the wrapper's own lines and its policy runs are keyed by: the causes of an engine failure, each with the wire code, the JSON line and the hint its event carries, and the points at which policies run, which policy runs at each point, and which of those points this program serves."
+    },
+    "cli/writing_the_requests_a_clone_mount_handler_reads": {
+      "crate": "cli",
+      "folder": "writing_the_requests_a_clone_mount_handler_reads",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
+      "why": "It splits from cli/the_receipts_and_requests_of_a_clone_mount, standing above it, because invocation/wrapped_command.rs uses worktree_clone_mount_protocol/unanswered_requests_before_a_command.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
+      "what_it_holds": "Writes the wrapper's side of the requests a clone-mount handler reads from a clone's own properties: the property payload one intent, to mount or to unmount, is written as, the payload an intent and a forced removal's own values are written as together, the payload one nudge is written as, and the sends on the clone, each one only after the compatibility gate passes."
+    },
+    "cli/writing_the_whole_index_file_as_git_writes_it": {
+      "crate": "cli",
+      "folder": "writing_the_whole_index_file_as_git_writes_it",
+      "stands_under": "reading_what_git_saved_on_disk",
+      "why": "It splits from cli/reading_and_writing_the_index_file_of_git, standing above it, because subvolume/subvolume_index.rs uses subvolume/subvolume_index_rewrite_contract.rs; its shelf is reading_what_git_saved_on_disk.",
+      "what_it_holds": "Writes the whole index file as Git's own `do_write_index` writes it for the plain case: the version Git picks, every entry with its stat data and flags, the cache-tree, resolve-undo, untracked-cache and file-watch extensions in Git's order, and the trailing checksum."
     }
   },
   "libraries": {
@@ -1280,7 +2220,7 @@
       "spelled_as": "parallel_work_within_a_budget",
       "stands": "lifted",
       "holds_target_folders": true,
-      "why": "Lifted by round 11 after the two crates that use none of ours; until then its one folder stands under this folder, so the lift moves one folder."
+      "why": "Lifted by round 11 after the two crates that use none of ours; until then its one folder stands under this folder, so the lift moves one folder. Round 11 of the crate split moved the folder into package/parallel-work-within-a-budget/core-rust on 2026-12-08, and the rows that place it stay as the record of the move they name."
     },
     "dependent-version-bump-check": {
       "spelled_as": "dependent_version_bump_check",

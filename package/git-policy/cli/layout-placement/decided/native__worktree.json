@@ -5,24 +5,6 @@
     "file": "path_git_resolves_an_operand_to",
     "why": "Resolving the operand of a git worktree remove the way Git does is that folder's own reading, and the registry it is called from is there."
   },
-  "native/worktree/the_names_and_the_manifest_of_the_trash.rs": {
-    "crate": "cli",
-    "folder": "the_trash_a_worktree_removal_sets_aside",
-    "file": "the_names_and_the_manifest_of_the_trash",
-    "why": "The trash directory's name and the manifest every trash file shares are the vocabulary of the folder that sets a worktree's trash aside."
-  },
-  "native/worktree/worktree_command_facts.rs": {
-    "crate": "cli",
-    "folder": "what_the_wrapper_asks_git_about_a_repository",
-    "file": "worktree_command_facts",
-    "why": "The plain facts of one worktree command, which a lock, a push, a clone route and the top level carry, stand with the identity of the worktree they name so that no other folder of the program names a worktree folder for them."
-  },
-  "native/worktree/worktree_process_mount_namespace.rs": {
-    "crate": "cli",
-    "folder": "removing_a_linked_worktree",
-    "file": "worktree_process_mount_namespace",
-    "why": "Whether a process this account may not look into stands at this worktree's path is a question the proof of a removal asks before it keeps the folder for the process's age."
-  },
   "native/worktree/worktree_removal_a_notes_merge_that_stopped.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",

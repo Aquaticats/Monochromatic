@@ -6,7 +6,7 @@
 //! and the host budget bounds the overlap.
 
 use super::*;
-use crate::foundation::parallel_budget::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     TheHostOfABatch,
 };
@@ -23,7 +23,7 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::parallel_test_support::{
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::{
     PATIENCE,
     Rendezvous,
     SERIAL_PATIENCE,
@@ -176,7 +176,7 @@ impl WorkHandlers for Handlers {
                 return Verdict::Done;
             }
             let on_push: Arc<dyn Fn(&Path) + Sync + Send + 'static> = Arc::clone(&self.on_push);
-            crate::foundation::blocking_job::run_blocking_job(move || {
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(move || {
                 (on_push)(directory.as_path());
             })
             .await
@@ -1033,9 +1033,9 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
         );
     let asked: Result<
         std::io::Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput>,
-        crate::foundation::blocking_job::BlockingJobError,
-    > = crate::foundation::lazy_runtime::run_on_runtime(async move {
-        return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
+    > = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
+        return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
             move || {
                 return crate::transaction::transaction_git::run_git(&context, &request);
             },
@@ -1121,7 +1121,7 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
     stall_a_file(git_dir.join("commondir").as_path());
     let directories: Vec<Assignment> = vec![Assignment::plain(git_dir.clone())];
     let answered =
-        crate::testing::parallel_test_support::finished_within_at(THE_STEPS_DEADLINE, move || {
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(THE_STEPS_DEADLINE, move || {
             let runtime = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(1)
                 .enable_all()
@@ -1174,12 +1174,12 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
 /// issue 6487).
 #[test]
 fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step() {
-    use crate::testing::parallel_test_support::ONE_PLACE;
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::ONE_PLACE;
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step",
         || {
-            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
                 ONE_PLACE,
             );
             let root: PathBuf = fixture("round-place-held-past-its-ceiling");
@@ -1187,7 +1187,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
             let measured: PathBuf = root.clone();
             // The end of the job that takes the place: the control lets go of it once the step has answered.
             let (let_go, holds) = std::sync::mpsc::channel::<()>();
-            let answered = crate::testing::parallel_test_support::finished_within_at(
+            let answered = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::finished_within_at(
                 THE_STEPS_DEADLINE,
                 move || {
                     let runtime = tokio::runtime::Builder::new_current_thread()
