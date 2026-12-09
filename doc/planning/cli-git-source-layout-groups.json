@@ -10100,8 +10100,8 @@
         "service_scratch_renewal"
       ],
       "service_scratch_trees_of_queued_requests": [
-        "cli",
-        "the_service_program",
+        "safe-file-saving",
+        "saving_files_so_a_crash_leaves_no_half_file",
         "service_scratch_trees_of_queued_requests"
       ],
       "service_server": [

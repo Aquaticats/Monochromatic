@@ -7,7 +7,7 @@
 //! `remove_the_trees`).
 //!  A collection removes a commit tree nothing has written for `SCRATCH_TREE_ABANDONED_AFTER`,
 //!  because the age of an entry is the only evidence a collection has
-//!  (`service_scratch_abandonment.rs`),
+//!  (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`),
 //!  and a client that is gone renews nothing.
 //!  So a request that waited longer than that age would lose the tree it lands on
 //!  to the collection a landing starts
@@ -16,7 +16,10 @@
 //!  (`remove_conclusion_state`,
 //! `service_land_follow.rs`),
 //!  leaving the real conclusion state in place for the next commit to conclude the same merge again.
-//!  The service therefore writes down every tree a request it holds named,
+//!  So the record of the trees this service holds stands here,
+//!  with the one question a collection asks of it:
+//!  whether a request this service holds still names a tree.
+//!  The service writes down every tree a request it holds named,
 //!  and the one decision that removes a commit tree spares them.
 //!  A tree goes back to the age rule as soon as the service is done with the request that named it:
 //!  the landing answered it,
@@ -40,13 +43,69 @@
 //! note(id, tree); release(id); isHeld(tree);
 //! ```
 
-/// The record of the trees the service holds,
-/// and the paths a request and a collection give them.
-use crate::landing::service_scratch_abandonment::{
-    HELD,
-    HeldSends,
-};
+/// The paths a request and a collection give the trees,
+/// and the name of one tree.
+use std::ffi::OsString;
 use std::path::Path;
+/// The lock that keeps the record of one process's requests to itself.
+use std::sync::Mutex;
+
+/// What:
+///  One identity this service has not finished with.
+/// Why:
+///  The record needs the name of the tree the identity's newest send named,
+///  and how many of its sends are still noted:
+///  a release is one send's end,
+///  so the last release is the one that gives the tree back to the age rule.
+pub(crate) struct HeldSends {
+    /// The request identity,
+    /// as the client sends it.
+    pub(crate) id: String,
+    /// The name of the tree the newest send of this identity named,
+    /// which is the name a collection sees the tree by.
+    pub(crate) tree: OsString,
+    /// How many sends of this identity the service has noted and not finished with.
+    pub(crate) sends: usize,
+}
+
+/// Lock kept:
+///  the trees of this service's queued and in-flight requests,
+///  each as the identity of the request that named it,
+///  the name of the tree its newest send named,
+///  and how many of its sends are still noted:
+/// the sections are one removal and one addition of an entry,
+/// or one count,
+/// and nothing is read from or written to the device under the lock,
+/// so a connection that queues a request and a landing that answers one never wait on storage,
+/// and a collection reads the record while both keep serving.
+pub(crate) static HELD: Mutex<Vec<HeldSends>> = Mutex::new(Vec::new());
+
+/// What:
+///  Whether a request this service holds named the tree at `path`.
+/// Why:
+///   A collection asks this of every entry of a scratch place,
+///  so the answer is one comparison against the requests in flight,
+///  never a question to the device.
+///  The name of a tree carries the identity of the command that made it and the number of its attempt,
+///  so no two trees of one host share it,
+///  and a tree is spared by its name alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isHeld(path); // whether a request this service holds still lands on the tree
+/// ```
+pub fn is_held(path: &Path) -> bool {
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    let held = HELD.lock().expect("the trees the queued requests hold");
+    for entry in held.iter() {
+        if entry.tree.as_os_str() == name {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// What:
 ///  Records the tree the request `id` named,

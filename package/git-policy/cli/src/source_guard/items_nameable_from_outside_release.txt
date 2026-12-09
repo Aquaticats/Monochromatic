@@ -2233,6 +2233,11 @@ dependent_version::policy_dependent_version_commit fn note_of
 dependent_version::policy_dependent_version_commit fn noted
 foundation::an_engine_failure_exit_code const ENGINE_FAILURE_EXIT_CODE
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_STALE_AFTER
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_TREE_ABANDONED_AFTER
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_TREES_REMOVED_PER_COMMAND
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SERVICE_SCRATCH_PREFIX
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn is_identity_byte
+foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn may_go
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn sweep_stale
 foundation::a_record_made_durable_with_a_sync fn sync_directory
 foundation::a_record_or_folder_the_account_alone_may_read_and_write const PRIVATE_DIRECTORY_MODE
@@ -2605,7 +2610,6 @@ foundation::wrapper_names_old_and_new const MESSAGE_PREFIX
 foundation::wrapper_names_old_and_new const PROGRAM
 foundation::wrapper_names_old_and_new const PUSH_TRIGGER_LOG
 foundation::wrapper_names_old_and_new const REPOSITORY_SCRATCH
-foundation::wrapper_names_old_and_new const SERVICE_SCRATCH_PREFIX
 foundation::wrapper_names_old_and_new const SERVICE_UNIT
 foundation::wrapper_names_old_and_new const SETTINGS_FILE
 foundation::wrapper_names_old_and_new const SHADOW_DRAWN_FOLDER
@@ -2614,7 +2618,6 @@ foundation::wrapper_names_old_and_new const WORKTREE_ADD_TIMING_LOG
 foundation::wrapper_names_old_and_new const WORKTREE_COPY_RECORD_FOLDER
 foundation::wrapper_names_old_and_new field RenamedName::current
 foundation::wrapper_names_old_and_new field RenamedName::earlier
-foundation::wrapper_names_old_and_new fn is_identity_byte
 foundation::wrapper_names_old_and_new struct RenamedName
 group_drop_report::group_drop_probe enum GroupDrop
 group_drop_report::group_drop_probe enum ProbeCall
@@ -4545,10 +4548,6 @@ landing::service_rules_precompile fn precompile_rules
 landing::service_rules_precompile fn warm_fits
 landing::service_rules_precompile fn warm_in_background
 landing::service_rules_precompile fn warm_remembered
-landing::service_scratch_abandonment const SCRATCH_TREES_REMOVED_PER_COMMAND
-landing::service_scratch_abandonment const SCRATCH_TREE_ABANDONED_AFTER
-landing::service_scratch_abandonment fn is_held
-landing::service_scratch_abandonment fn may_go
 landing::service_scratch_renewal fn ScratchRenewal::of_a_commit
 landing::service_scratch_renewal fn ScratchRenewal::start
 landing::service_scratch_renewal struct ScratchRenewal
@@ -7412,6 +7411,7 @@ service::service_review_key struct ReviewKey
 service::service_runtime_build_report const EXIT_NO_WORKER
 service::service_scratch_release_removal fn start
 service::service_scratch_release_removal fn the_tree_of
+service::service_scratch_trees_of_queued_requests fn is_held
 service::service_scratch_trees_of_queued_requests fn note
 service::service_scratch_trees_of_queued_requests fn release
 service::service_server fn serve

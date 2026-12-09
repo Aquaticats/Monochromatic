@@ -436,7 +436,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
     let trees: Vec<(String, std::path::PathBuf)> = vec![(String::from("a-request"), tree.clone())];
     crate::service::service_scratch_trees_of_queued_requests::note("a-request", tree.as_path());
     assert!(
-        crate::landing::service_scratch_abandonment::is_held(tree.as_path()),
+        crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "the landing of the queued request has still to read the tree"
     );
     crate::service::service_server_scratch_trees_of_a_group::remove_the_trees(
@@ -444,7 +444,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         &std::collections::HashSet::new(),
     );
     assert!(
-        !crate::landing::service_scratch_abandonment::is_held(tree.as_path()),
+        !crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "the tree goes back to the age rule with the request that named it"
     );
     // A tree handed back to its client is the client's to remove, so the service holds it no longer either.
@@ -458,7 +458,7 @@ fn a_queued_tree_is_held_until_the_group_that_request_is_in_is_over() {
         &handed_back,
     );
     assert!(
-        !crate::landing::service_scratch_abandonment::is_held(tree.as_path()),
+        !crate::service::service_scratch_trees_of_queued_requests::is_held(tree.as_path()),
         "a tree the service handed back is its client's"
     );
     remove_short(root.as_path());
@@ -508,7 +508,7 @@ fn a_group_that_is_over_leaves_the_tree_of_the_next_attempt_held() {
         &handed_back,
     );
     assert!(
-        crate::landing::service_scratch_abandonment::is_held(retried.as_path()),
+        crate::service::service_scratch_trees_of_queued_requests::is_held(retried.as_path()),
         "the attempt that is still queued keeps the tree its landing reads"
     );
     crate::service::service_scratch_trees_of_queued_requests::release(request.as_str());

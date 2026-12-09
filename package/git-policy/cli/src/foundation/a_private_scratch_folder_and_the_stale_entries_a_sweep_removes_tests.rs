@@ -14,8 +14,9 @@
 //! ```
 
 /// The rule under control,
-/// and the record of the trees this service's requests hold.
+/// and the two ages it judges an entry by.
 use super::{
+    SCRATCH_STALE_AFTER,
     SCRATCH_TREE_ABANDONED_AFTER,
     may_go,
 };
@@ -23,6 +24,8 @@ use crate::landing::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
 };
+/// The record of the trees this service's requests hold,
+/// and its two ends.
 use crate::service::service_scratch_trees_of_queued_requests::{
     note,
     release,
@@ -66,12 +69,7 @@ fn tree(
 /// Whether `path` may go by the age the sweep of a repository scratch directory gives its other entries.
 fn may_go_by_the_day(path: &Path) -> bool {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("metadata");
-    return may_go(
-        path,
-        &metadata,
-        SystemTime::now(),
-        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER,
-    );
+    return may_go(path, &metadata, SystemTime::now(), SCRATCH_STALE_AFTER);
 }
 
 /// The identity the control's request is queued under.
@@ -162,7 +160,7 @@ fn a_tree_goes_when_nothing_that_named_it_can_still_read_it() {
     );
     age(
         other.as_path(),
-        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER + Duration::from_secs(60),
+        SCRATCH_STALE_AFTER + Duration::from_secs(60),
     );
     assert!(may_go_by_the_day(other.as_path()), "and goes at that age");
     remove(root.as_path());

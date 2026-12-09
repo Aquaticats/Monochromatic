@@ -531,7 +531,7 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     std::fs::create_dir_all(&abandoned).expect("a tree no command writes any more");
     age(
         abandoned.as_path(),
-        crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
+        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
             + Duration::from_secs(60),
     );
     let removed: usize = sweep_until(

@@ -13,6 +13,12 @@
 //!  not been renamed and a folder an older release wrote must all keep working,
 //! so each place that reads or writes one of
 //!  these names takes the pair from here and never spells either half itself.
+//!  A name a commit's scratch tree is made under,
+//!  and the bytes an identity may hold,
+//!  stand with the sweep that decides which of those trees goes
+//!  (`foundation/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`),
+//!  which is the file that names a tree:
+//!  the sweep and the service's request checks read one rule there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -144,28 +150,6 @@ pub const SHADOW_POOL_FOLDER: &str = "monochromatic-git-policy-cli-shadow-pool";
 ///  This release is the first to keep one,
 ///  so it has no earlier spelling.
 pub const SHADOW_DRAWN_FOLDER: &str = "monochromatic-git-policy-cli-shadow-drawn";
-
-/// The prefix of a commit's scratch directory:
-///  the private indexes Git's scratch repository is built from,
-///  kept inside the repository scratch directory.
-pub const SERVICE_SCRATCH_PREFIX: &str = "monochromatic-git-policy-cli-service-";
-
-/// What:
-///  Whether a byte may appear in a request identity or a scratch directory identity:
-/// an ASCII letter or digit,
-/// or a hyphen.
-/// Why:
-///  Both are used in file names,
-///  so no identity can name a path,
-///  and a name that holds something else is never taken for a scratch directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isIdentityByte = (byte: number) => /[A-Za-z0-9-]/.test(String.fromCharCode(byte));
-/// ```
-pub fn is_identity_byte(byte: &u8) -> bool {
-    return byte.is_ascii_alphanumeric() || *byte == b'-';
-}
 
 /// The end of the name an entry of an earlier folder takes when the current folder holds an entry of the same name,
 ///  so that both are kept (`standards-review-shadow.md` and `standards-review-shadow.md.from-earlier-release`).
