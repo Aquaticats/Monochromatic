@@ -25,6 +25,19 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+/// What:
+///  The one wait this crate gives a child, and the grace a child it has just killed is given to be reaped.
+/// Why:
+///  The control below kills the holder it started and then reaps it,
+///  so the grace the crate's library gives a killed child is the span that reap owes,
+///  and a holder the kernel never lets go cannot hold the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from 'monochromatic-disposable-test-folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::A_KILLED_CHILD_IS_GIVEN;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within;
 use std::path::PathBuf;
 /// `Child` is a started program this process owns,
 /// `Command` the request that starts it,
@@ -1012,7 +1025,15 @@ fn a_real_child_holding_the_lock_is_found_on_linux() {
     );
     let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
     let _ = child.kill();
-    let _ = child.wait();
+    // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` reaps the killed holder within the grace the crate's
+    //       library gives a child it has just killed.
+    // Why:  a bare `wait()` on a holder the kernel holds would hold this control for ever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, A_KILLED_CHILD_IS_GIVEN);
+    // ```
+    let _ = wait_within(child, A_KILLED_CHILD_IS_GIVEN);
     drop(own_open);
     assert_eq!(evidence.method, "proc-fd");
     assert!(
