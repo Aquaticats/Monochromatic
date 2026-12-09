@@ -384,7 +384,10 @@ fn child_says_a_routed_line_in_a_process_that_states_no_entry() {
 
 /// What:
 ///  `what_the_child_run_says(output, ran, name)` states everything a red leaves to read about one child run:
-///  its ending, its exit code, how long it ran, whether its own single test passed,
+///  its ending,
+///  its exit code,
+///  how long it ran,
+///  whether its own single test passed,
 ///  and its whole standard output and standard error with the byte length of each.
 /// Why:
 ///  A routed line can be missing from the child's stream in more than one way,
@@ -566,8 +569,9 @@ fn child_says_many_routed_lines_and_reports_when_it_has_said_them() {
 ///  the body says more lines than a stream holds,
 ///  so the thread that writes them cannot have written them all when the body returns,
 ///  and this counts what it read against what the body said.
-///  Without the wait at the end of the body it reads about a pipe's worth and no more;
-///  with it, every line.
+///  Without the wait at the end of the body it reads about a pipe's worth and no more.
+///  With it,
+///  every line.
 /// Gotcha:
 ///  The child's standard error is read by a thread of this control's own,
 ///  and that thread starts only once the child has reported that it said every line.
