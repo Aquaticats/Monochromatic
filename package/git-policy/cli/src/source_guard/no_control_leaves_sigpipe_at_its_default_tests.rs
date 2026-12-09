@@ -13,7 +13,7 @@
 //!  (`library/std/src/sys/process/unix/unix.rs:374`;
 //!  `doc/troubleshooting/rust-exec-leaves-sigpipe-at-its-default-in-the-calling-process.md`).
 //!  Measured on 2026-11-27 with a probe interposing on `sigaction` and `signal`:
-//!  a threaded run of `invocation::forwarding::tests` and `push::start_retry::tests`
+//!  a threaded run of `invocation::forwarding::tests` and `push::starting_a_program_again_when_processes_run_out::tests`
 //!  read `SIG_IGN` at the process's start,
 //!  then `SIG_DFL` on each of the two threads that ran a start that could not run its program,
 //!  and never again `SIG_IGN`.
@@ -105,16 +105,10 @@ const IN_A_CHILD_WHOSE_ENDING_IS_THE_ASSERTION: &str = "child_test_process::fini
 /// ```ts
 /// const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT = [['invocation/forwarding_tests.rs', '...'], ...];
 /// ```
-const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT: &[(&str, &str)] = &[
-    (
-        "invocation/forwarding_tests.rs",
-        "four controls replace the process, read what that leaves or end by a signal, each in a child of its own",
-    ),
-    (
-        "push/start_retry_tests.rs",
-        "one control runs a replacement that cannot run its program, in a child of its own",
-    ),
-];
+const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT: &[(&str, &str)] = &[(
+    "invocation/forwarding_tests.rs",
+    "four controls replace the process, read what that leaves or end by a signal, each in a child of its own",
+)];
 
 /// What:
 ///  `SIGPIPE_AT_ITS_DEFAULT` is the ban itself:

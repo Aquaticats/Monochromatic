@@ -29,7 +29,7 @@ use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// the wrapper's own work,
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::signal_relay::SignalGuard;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
@@ -279,7 +279,7 @@ pub fn run_native_commit_within(
     // This step runs with the terminal attached and no watch, so no other record knows it: its own entry says how long it took,
     //  signing and an editor included.
     let step: String = crate::worktree::add_timing_steps::git_step_label(arguments.as_slice());
-    let cadence: crate::push::wait_progress::Cadence =
+    let cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence =
         crate::transaction::transaction_git::watch_terms_of(
             crate::push::child_class::ChildClass::Object,
             false,
@@ -318,12 +318,12 @@ pub fn run_native_commit_within(
     // ```ts
     // const duty = ceilingDutyOf(notice);
     // ```
-    let duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_> =
+    let duty: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::CeilingDuty<'_> =
         crate::commit::commit_preparation_ceiling_duty::of(&notice);
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
-    let the_stall: crate::push::child_watch_step_bounds_and_errors::TheStall =
-        crate::push::child_watch_step_bounds_and_errors::TheOneDecisionTwoEnforcersMake::what_is_decided(
+    let the_stall: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::TheStall =
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::TheOneDecisionTwoEnforcersMake::what_is_decided(
             notice.the_stall_decided_once(),
         );
     // The step's own figure is the child alone. The notice's own end is reported beside it in `scratchSteps`, and the time
@@ -349,7 +349,7 @@ pub fn run_native_commit_within(
             facts.stall_ceiling = facts.stall_ceiling.or(Some(stall.bound));
             if matches!(
                 stall.why,
-                crate::push::child_watch_step_bounds_and_errors::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
+                monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::WhyTheStepWasWaitedFor::TheKernelHeldIt(_)
             ) && facts.held_after_ceiling.is_none()
             {
                 facts.held_after_ceiling = Some(stall.stood_aside_after);
@@ -392,8 +392,8 @@ pub fn run_native_commit_within(
         )));
     }
     let (outcome, _no_ceiling): (
-        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome,
-        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome,
+        Option<monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ) = match finished {
         Ok(ended) => ended,
         // The step never started, so the note carries its name and no status, as every other step that cannot start does.
@@ -429,14 +429,14 @@ pub fn run_native_commit_within(
 /// ```
 fn run_guarded_child(
     command: &mut std::process::Command,
-    duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_>,
+    duty: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_child_published_to_the_handler::CeilingDuty<'_>,
 ) -> Result<
     (
-        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome,
-        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome,
+        Option<monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ),
     PreparationError,
-> {
+>{
     let guard: SignalGuard = match SignalGuard::install() {
         Ok(installed) => installed,
         Err(error) => {

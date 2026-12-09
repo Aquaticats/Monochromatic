@@ -29,8 +29,8 @@ use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

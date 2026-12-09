@@ -18,6 +18,12 @@
 //! // after the child exits: if (outcome === { exited: 0 }) process.stdout.write(announcement(query, version, realGit));
 //! ```
 
+/// What:
+///  How a child ended,
+///  which decides whether the wrapper adds text.
+/// Why:
+///   Only a child that ended with exit code 0 answered the question.
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 /// The result of the global-option scan that says where the query token sits.
 use crate::invocation::global_arguments::{
     GlobalLayout,
@@ -28,7 +34,6 @@ use crate::invocation::global_arguments::{
 ///  which decides whether the wrapper adds text.
 /// Why:
 ///   Only a child that ended with exit code 0 answered the question.
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 /// Native argument storage;
 ///  no lossy UTF-8 conversion occurs.
 use std::ffi::OsString;

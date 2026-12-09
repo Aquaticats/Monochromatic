@@ -35,9 +35,9 @@
 /// Whether a process's command name is Git's.
 use crate::lock::git_command_name::names_git_command;
 /// Open-holder scans.
-use crate::lock::holder_scan_evidence::HolderEvidence;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 /// Process start times.
-use crate::process::process_start::{
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{
     ProcessStart,
     resolve_process_start,
 };
@@ -552,7 +552,7 @@ pub fn the_holder_scan(
     device: u64,
     inode: u64,
 ) -> HolderEvidence {
-    return crate::lock::index_lock_holders::scan_platform_holders(
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
         lock_path,
         device,
         inode,
@@ -573,7 +573,7 @@ pub fn the_bounded_holder_scan(
     device: u64,
     inode: u64,
 ) -> HolderEvidence {
-    return crate::lock::index_lock_holders::scan_platform_holders_bounded(
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders_bounded(
         lock_path,
         device,
         inode,

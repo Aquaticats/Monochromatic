@@ -49,7 +49,7 @@ use crate::markdown::policy_markdown::{
     MarkdownLinter,
 };
 /// When a long run prints its notices.
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 /// Import the conversion of Git's pathname bytes to a path.
 use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The linter library's in-process entry and its types.

@@ -26,14 +26,14 @@ use crate::foundation::scratch_location::scratch_file;
 use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::stopped_git_locks::LockLedger;
 /// A child this process owns through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// The longest quiet gap of each step,
 /// kept for the timing records.
-use crate::process::quiet_ledger;
-use crate::process::stop_of_the_service_noticed_by_its_children::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     StopArm,
     Unfinished,
     begin_unfinished_work,
@@ -47,7 +47,7 @@ use crate::push::bounded_query_input::{
 };
 /// The word a stopped child is named by,
 /// and the refusal a stop gives.
-use crate::push::child_watch_step_bounds_and_errors::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
     ended_by_the_stop,
     refused_while_stopping,
 };
@@ -58,10 +58,10 @@ use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 use crate::push::push_deadline_and_patience_settings::connected_window;
 /// The clock a wait is judged by,
 /// and its reading of the signs of work.
-use crate::push::push_progress::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 /// The patience a wait runs under,
 /// as the progress window or one fixed limit.
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 /// The look that sees a flood,
 /// and the wait that ends a run.
 use crate::push::push_wait_until_done::{
@@ -69,10 +69,10 @@ use crate::push::push_wait_until_done::{
     wait_until_done_up_to,
 };
 /// Starts that ride out a short shortage of processes.
-use crate::push::start_retry::spawn_retrying_without_blocking;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 /// The stop a finished wait names,
 /// which the run turns into its own failure.
-use crate::push::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// The stop of a running push,
 /// which ends a run past its window the same way.
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
@@ -314,7 +314,7 @@ pub(crate) async fn run_bounded_git_held(
         arguments.split_whitespace().next().unwrap_or_default()
     );
     if let Some(gap) = quiet {
-        quiet_ledger::note(step.as_str(), gap, ended.is_err());
+        longest_quiet_gaps::note(step.as_str(), gap, ended.is_err());
     }
     // A child that ends in the pause between two looks can still have printed more than the cap, and the bytes kept are then
     //  part of its answer with the status of a whole one. The caller reads a status as an answer, so this is a flood, never a

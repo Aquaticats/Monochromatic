@@ -24,7 +24,7 @@
 //! const limits = { maxAge: 30 * DAY, maxBytes: 64 * MiB, floor: HOUR };
 //! ```
 
-use crate::push::push_deadline_and_patience_settings::positive_seconds;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::positive_seconds;
 use std::ffi::OsString;
 use std::time::Duration;
 

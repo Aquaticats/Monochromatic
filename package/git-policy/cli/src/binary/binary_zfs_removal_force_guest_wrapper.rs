@@ -16,7 +16,7 @@ use super::zfs_removal_force_guest_fixture::{
     Arm,
     WRAPPER,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,

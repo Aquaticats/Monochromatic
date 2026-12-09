@@ -22,7 +22,7 @@ use super::{
     NoticeSink,
     run_guarded,
 };
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::testing::test_support::fixture_notice_sinks::{
     ActionSink,
     SharedSink,

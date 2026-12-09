@@ -52,18 +52,18 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
 /// Import the anonymous files a run's output goes to.
-use crate::process::output_capture::Capture;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Capture;
 /// Import the ledger one tool's longest quiet gap is kept in.
-use crate::process::quiet_ledger;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps;
 /// Import the clock that reads the signs of work of a process tree.
-use crate::push::push_progress::Clock;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 /// Import the patience of a run that ends on a stall.
-use crate::push::push_progress::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
 use crate::repair::package_repair_command_answers::ToolCommand;
 use crate::repair::package_repair_command_answers::ToolEnd;
 use crate::repair::package_repair_command_answers::ToolLimits;
@@ -350,7 +350,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     };
     // A clock that reads nothing (no `/proc`) has no quiet gap to keep: its figure would be the elapsed time.
     if clock.measures() {
-        quiet_ledger::note(
+        longest_quiet_gaps::note(
             tool_step(program, command).as_str(),
             clock.longest_quiet(),
             status.is_none() && !at_ceiling && wait_failure.is_none(),
@@ -381,8 +381,8 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
             notes: Vec::new(),
         };
     };
-    let shown: crate::process::output_capture::Captured =
-        captured.snapshot(crate::process::output_capture::STEP_OUTPUT_LIMIT);
+    let shown: monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Captured =
+        captured.snapshot(monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT);
     // Nothing reads the files again, and a helper that still holds them would keep what they hold in memory.
     captured.discard();
     let (stdout, errors): (Vec<u8>, Vec<u8>) = (shown.stdout, shown.stderr);

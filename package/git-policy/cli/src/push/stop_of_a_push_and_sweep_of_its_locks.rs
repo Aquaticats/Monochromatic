@@ -31,24 +31,24 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::lock::stopped_git_locks::LockLedger;
 /// A child owned until it is reaped,
 /// awaited through its pidfd.
-use crate::process::child_awaited_through_a_pidfd::{
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
-use crate::process::member_signalled_through_its_pidfd::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     kill_members,
     terminate_members,
 };
 /// The processes a push started,
 /// and the calls that look at and end them.
-use crate::process::process_tree::{
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     descendants_of,
     member_of,
     still_running,
 };
 /// When a stop that asked its tree to end may force the end.
-use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_waits_while_a_member_cannot_be_interrupted::{
     STOP_CEILING,
     escalation_waits,
 };

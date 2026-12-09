@@ -34,7 +34,7 @@
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the backticks that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
@@ -42,7 +42,7 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
 /// why a ceiling stood aside for a step,
 /// the facts each line of this file is built from,
 /// and the value a caller hands the watcher so it says these words.
-use crate::push::child_watch_step_bounds_and_errors::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
     TheLinesAboutAStep,
     TheProgramTheKernelHolds,
     TheStallTheWordsName,

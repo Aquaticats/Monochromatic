@@ -25,7 +25,7 @@ use crate::conflict::discard_audit_facts::AuditFact;
 use crate::foundation::current_step_record::CurrentStepRecord;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a `mkfifo` that never answers fails this control instead of holding the run.
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.

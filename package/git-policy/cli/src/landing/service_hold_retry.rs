@@ -42,10 +42,12 @@ use crate::landing::service_index_wait::{
     foreign_holds,
     wait_for_service_hold_within,
 };
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of;
-use crate::push::start_retry::RetryStart;
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::{
+    ChildOutcome,
+    outcome_of,
+};
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
 use std::ffi::OsString;
 use std::io::{

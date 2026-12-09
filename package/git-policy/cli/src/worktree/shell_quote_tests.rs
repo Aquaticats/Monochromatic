@@ -130,7 +130,7 @@ fn a_real_shell_reads_each_hostile_value_back_unchanged() {
         // ```ts
         // const output = outputOfWithinBound(command, WORDS_CEILING);
         // ```
-        let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+        let output = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
             &mut command,
             WORDS_CEILING,
         )
@@ -190,7 +190,7 @@ fn words_of(printed: &str) -> Vec<Vec<u8>> {
     // command.arg('-c').arg(script);
     // ```
     command.arg("-c").arg(script.as_str());
-    let output = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let output = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         WORDS_CEILING,
     )

@@ -162,9 +162,33 @@ use std::path::{
 /// const THE_TWO_CONTROLS = ['process/captured_child_run_to_its_end_callers_tests.rs', 'process/holder_identity_parts_and_the_readers_own_facts_tests.rs'];
 /// ```
 pub(crate) const THE_TWO_CONTROLS: &[&str] = &[
-    "process/captured_child_run_to_its_end_callers_tests.rs",
-    "process/holder_identity_parts_and_the_readers_own_facts_tests.rs",
+    "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end_tests.rs",
 ];
+
+/// What:
+///  `THE_SIDECAR_IN_THE_LIBRARY` is the sidecar `THE_TWO_CONTROLS` names, at the path it stands at now:
+///  it left this crate with round 11's lift and stands in the program watch library.
+/// Why:
+///  The anchor reads the file, and a file this crate no longer holds is read through the package it went to,
+///  one level up from the package folder and back down into `starting-and-watching-programs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SIDECAR_IN_THE_LIBRARY = '../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end_tests.rs';
+/// ```
+const THE_SIDECAR_IN_THE_LIBRARY: &str = "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end_tests.rs";
+
+/// What:
+///  `THE_SUBJECT_IN_THE_DATA` is the module the placement data still places in the library, under the path it
+///  stood at before the lift.
+/// Why:
+///  `ThePlan` reads the data's own keys, and the data keeps the row of a file a lift moved out of this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SUBJECT_IN_THE_DATA = 'process/captured_child_run_to_its_end.rs';
+/// ```
+const THE_SUBJECT_IN_THE_DATA: &str = "process/captured_child_run_to_its_end.rs";
 
 /// What:
 ///  `THE_LIBRARY` is the crate name the placement data gives `starting-and-watching-programs`,
@@ -504,6 +528,17 @@ fn findings_in(
             let number: usize = index + 1;
             let written: String = names.join("::");
             let Some(file) = module_file_of(root, names.as_slice()) else {
+                // What: a path into a tree this crate does not hold is no path of this crate's program files.
+                // Why:  the file is read from the program watch library's package, where `crate::` is that crate's root
+                //       and the ban this guard asks about is a program file of this one.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (relative.startsWith('..')) continue;
+                // ```
+                if relative.starts_with("..") {
+                    continue;
+                }
                 found.push(format!(
                     "{relative}:{number} writes {written}, which names no module of the tree"
                 ));
@@ -633,17 +668,16 @@ fn the_two_controls_name_none_of_the_program() {
 #[test]
 fn the_two_ends_of_the_ban_are_still_what_this_guard_was_written_for() {
     let (root, plan): (PathBuf, ThePlan) = read_the_placement_of_this_tree();
-    let holder: &str = "process/holder_identity_parts_and_the_readers_own_facts_tests.rs";
-    let subject: &str = "process/holder_identity_parts_and_the_readers_own_facts.rs";
     assert!(
-        root.join(holder).is_file(),
-        "{holder} no longer stands under src, so this guard reads a file the round did not leave"
+        root.join(THE_SIDECAR_IN_THE_LIBRARY).is_file(),
+        "{THE_SIDECAR_IN_THE_LIBRARY} no longer stands in the program watch library, so this guard reads a file \
+         the round did not leave"
     );
     assert_eq!(
-        plan.place(subject).as_deref(),
+        plan.place(THE_SUBJECT_IN_THE_DATA).as_deref(),
         Some(THE_LIBRARY),
-        "the placement data no longer puts {subject} in {THE_LIBRARY}, so {holder} follows a subject that is no \
-         library file"
+        "the placement data no longer puts {THE_SUBJECT_IN_THE_DATA} in {THE_LIBRARY}, so the sidecar follows a \
+         subject that is no library file"
     );
     let hub: &str = "testing/test_support.rs";
     assert!(

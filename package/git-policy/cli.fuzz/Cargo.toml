@@ -21,6 +21,9 @@ shadow_unrelated = "deny"
 # every generator here builds values through the subject's own types.
 libfuzzer-sys = { workspace = true, features = ["arbitrary-derive"] }
 monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.67" }
+# Two modules the crate split's round 11 lifted out of the program: the fuzz crate reads a process's birth identity and
+# its start time, so it names the program watch library beside the program.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # The dependent-version planner's own crate, which the `dependent_version` target reads the planner's five published
 # items from: round 11 lifted it out of the wrapper's crate, so this sidecar names the library rather than the program.
 monochromatic-dependent-version-bump-check = { path = "../../dependent-version-bump-check/core-rust", version = "=0.1.0" }

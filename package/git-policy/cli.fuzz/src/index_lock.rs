@@ -21,7 +21,7 @@ use git_policy_cli::foundation::js_text::trim_javascript_end;
 /// The safe-integer bound both readers apply.
 use git_policy_cli::foundation::json_record::MAX_SAFE_INTEGER;
 /// The stat-line reader under test.
-use git_policy_cli::process::process_start::parse_linux_stat;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat;
 
 /// Prefixes a PID file may start with:
 /// the exact one,

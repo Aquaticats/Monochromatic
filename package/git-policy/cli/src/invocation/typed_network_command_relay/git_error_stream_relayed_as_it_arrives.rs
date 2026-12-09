@@ -44,10 +44,10 @@ use std::process::{
     Stdio,
 };
 // What: How the child ended, with the exit-code mapping the wrapper's exit uses.
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 // What: The guard whose handlers a started child is published to, and the token that points them at it.
-use crate::process::signal_relay::SignalGuard;
-use crate::process::signal_relay_relayed_child::RelayedChild;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_child::RelayedChild;
 // What: The three readings this file's halves are finished by: the terminal the child writes to, the bytes relayed from it, and
 //       the descriptor flags the relay needs.
 // Why:  The wait, the terminal and the copy each keep their own file under the package's length limit (`rust/max-lines`).
@@ -283,7 +283,7 @@ pub fn start_relaying(
         // (await spawnRetrying(command), undefined)
         // ```
         None => (
-            crate::push::start_retry::RetryStart::spawn_retrying(&mut command)?,
+            monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(&mut command)?,
             None,
         ),
     };
@@ -469,8 +469,7 @@ fn finish(
     // ```ts
     // const outcome = status.code() !== null ? { exited: status.code() } : { signaled: status.signal() };
     // ```
-    let outcome: ChildOutcome =
-        crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::outcome_of(status);
+    let outcome: ChildOutcome = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::outcome_of(status);
     // What: `Ok(..)` is the success variant of the result, carrying what the caller reads.
     // Why:  A non-zero Git status is Git's answer and not an error of this function.
     //

@@ -3,10 +3,10 @@
 //! and that a reading survives a file name.
 
 use super::*;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::is_machine_id;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::is_machine_id;
 #[cfg(test)]
-use crate::process::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

@@ -36,7 +36,7 @@ use crate::merge::merge_isolation_editor_words::editor_words;
 /// The questions an isolated merge asks Git.
 use crate::merge::merge_isolation_git_reads::Session;
 /// The start that rides out a refused start of a child.
-use crate::push::start_retry::RetryStart;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// Real Git.
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 /// Owned operating-system text of raw bytes.

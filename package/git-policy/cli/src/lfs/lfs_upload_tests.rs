@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::lfs::lfs_pre_push::failed_message;
-use crate::push::stop_cause_and_words::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::{
     StopReport,
     StopWindow,
 };

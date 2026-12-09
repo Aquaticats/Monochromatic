@@ -24,7 +24,7 @@
 
 /// The kernel's name,
 /// state and processor time of one process.
-use crate::process::process_tree::ProcessUse;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::ProcessUse;
 /// What the record keeps of the programs below the step.
 use crate::service::service_timing_records::ScratchStepFacts;
 /// Time spans,

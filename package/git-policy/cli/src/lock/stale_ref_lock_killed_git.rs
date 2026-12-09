@@ -55,7 +55,7 @@ pub const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 /// const KILLED_GIT_DEADLINE = STOP_GRACE.multipliedBy(6);
 /// ```
 const KILLED_GIT_DEADLINE: Duration = Duration::from_secs(
-    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
 );
 
 /// A Git the control started and must end however the control ends.
@@ -106,7 +106,7 @@ impl Held {
             // ```ts
             // const reaped = waitWithin(child, KILLED_GIT_DEADLINE);
             // ```
-            crate::process::child_waited_for_within_a_ceiling::wait_within(
+            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 KILLED_GIT_DEADLINE,
             )
@@ -128,7 +128,7 @@ impl Drop for Held {
     fn drop(&mut self) {
         if let Some(mut child) = self.child.take() {
             let _killed = child.kill();
-            let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+            let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
                 child,
                 KILLED_GIT_DEADLINE,
             );
@@ -312,7 +312,7 @@ impl Drop for Helper {
             match self.0.try_wait() {
                 Ok(Some(_status)) => return,
                 Ok(None) => std::thread::sleep(
-                    crate::process::child_waited_for_within_a_ceiling::LOOK_INTERVAL,
+                    monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::LOOK_INTERVAL,
                 ),
                 Err(_error) => return,
             }

@@ -1,0 +1,107 @@
+[package]
+name = "monochromatic-starting-and-watching-programs"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools", "os"]
+documentation = "https://docs.rs/monochromatic-starting-and-watching-programs"
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/starting-and-watching-programs/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["process", "child", "signals", "watchdog", "pipes"]
+license = "LGPL-3.0-or-later"
+# No new crate name goes to the registry: the owner registers the four libraries together, after the last lift
+# (`doc/planning/cli-git-source-layout-target-tree.md`, section "Which libraries are lifted"). file-enforcer keeps
+# this key false because the manifest already holds it (`file-enforcer.config.jsonc`, rule `cargo-base`).
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Starts another program with its output kept in files, passes signals to it, tells which programs are running and since when and which hold a file open, and ends a program that shows no sign of work."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# The switch a build of a test target turns on and no release does: four modules carry the hooks a control uses to
+# record a stop on its own thread, to decide about a step, and to hold a run's limit, and they are behind
+# `cfg(any(test, feature = "test-only-switches"))`. A `#[cfg(test)]` module of a dependency is not compiled when the
+# depending crate builds its tests, so the program's test target turns this on from its dev-dependency line
+# (`package/git-policy/cli/Cargo.toml`), the way it turns on the job budget library's switch.
+[features]
+# The switch compiles the hooks a control of another crate calls: the stop recorded on a control's thread, the decision
+# a control states about a step, the limit a control holds for an ordering, and one window a control reads. It turns on
+# the test-folders library those hooks make their fixture children with, and on no release build.
+test-only-switches = ["dep:monochromatic-disposable-test-folders"]
+
+[lib]
+name = "monochromatic_starting_and_watching_programs"
+path = "src/lib.rs"
+
+[dependencies]
+# Every kernel call a started child, a signal relay and a process read needs and the standard library does not
+# expose: `sigaction` with signal details, `kill` and process-group facts, `waitpid`, the pid, socket and inotify
+# calls, and the `statx` numbers a descriptor's file is named by. A sibling would be a second unsafe layer over the
+# same constants.
+libc = { workspace = true }
+# The runtime a started child is awaited on: its pidfd registered with the reactor, its pipes read as streams, the
+# waits a ceiling bounds, and the channels a watcher's task is told to stop through. `net` is the descriptor the
+# runtime watches, `io-util` the reads of a kept output, `time` the waits and their ceilings, `sync` the channels,
+# `macros` for `select!` and `join!`, and `rt` for the current-thread runtime and its tasks. The children are started
+# with the standard library and awaited through a pidfd, so tokio's own `process` and `signal` features stay off: its
+# process type can report a failed start after the child has started, and its signal handling cannot read who sent a
+# signal.
+tokio = { workspace = true, features = ["rt", "net", "io-util", "time", "sync", "macros"] }
+# The file calls whose flags and answers the standard library does not expose: `open` with `OFlags`, `statx` and its
+# `StatxFlags`, the pidfd the relay sends through, and the signal a pidfd carries. `fs` is the file half and `process`
+# the pidfd, signal and process half; `rustix::io::read` is the crate's own read and needs no feature of its own.
+rustix = { workspace = true, features = ["process", "fs"] }
+# The run-progress record a killed holder leaves behind and the JSON a lock scan's answer is parsed as: the program
+# writes both with the same crate, and this library reads and writes the same bytes.
+serde_json = { workspace = true }
+# The one output a library's lines reach: a library names no file of the program that prints them, so it says its
+# lines through `tracing` and the program installs the output that builds and masks them
+# (`package/git-policy/cli/src/foundation/diagnostic_log.rs`; the owner's answer of 2026-11-07 on how a library writes
+# log lines). Two call sites, in the progress meter and in the quiet ledger.
+tracing = { workspace = true }
+# The job budget library the split lifted before this one: a watcher's task runs on the process's one runtime, a wait
+# gives up after a ceiling, and a signal relay and a stop wait for a place among the blocking jobs. Those are that
+# library's terms, so this crate names it and depends on it, which the order of the lifts allows (a library may use one
+# the order puts below it).
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
+
+# The test-folders library is an OPTIONAL dependency, turned on only by the `test-only-switches` feature, and a
+# dev-dependency for this package's own tests: no file outside a `_tests.rs` sidecar names it, and every sidecar mount
+# stays `cfg(test)`, so a release build of this crate links none of it (the session's ruling of 2026-12-09, the same as
+# for the job budget library). The program's release build names no test library at all.
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1", optional = true }
+
+# The plan gives every lifted package the test-folders library as a dev-dependency
+# (`doc/planning/cli-git-source-layout-target-tree.md`, "Standing alone"), and this crate names it too, because a
+# sidecar that makes a fixture child needs it whenever the switch that compiles the sidecar is on.
+[dev-dependencies]
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+# The parallel library's own test hooks: the sidecars here make a child of a whole-process control and run a task
+# beside a refusal, and those modules compile only when that library's switch is on.
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]
+
+# Generated by file-enforcer from rust-catalog.toml; edit the catalog, not this table (doc/decision/rust-dependency-catalog.md).
+[workspace.dependencies]
+libc = ">=0.2.191"
+rustix = ">=1.1.6"
+serde_json = ">=1.0.157"
+tokio = ">=1.54.1"
+tracing = ">=0.1.44"

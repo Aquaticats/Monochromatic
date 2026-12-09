@@ -43,12 +43,12 @@
 //! endings.killed; endings.callerGone;
 //! ```
 
-use crate::process::member_signalled_through_its_pidfd::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
     PinnedMember,
 };
-use crate::process::process_tree::{
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     member_of,
 };

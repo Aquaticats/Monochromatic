@@ -46,7 +46,7 @@ use crate::push::bounded_query::{
     run_bounded_git_awaiting,
 };
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 use crate::push::push_deadline_and_patience_settings::merge_ceiling;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;

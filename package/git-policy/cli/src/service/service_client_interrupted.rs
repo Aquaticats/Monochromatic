@@ -120,10 +120,14 @@ extern "C" fn note_the_stop(
     // ```ts
     // if (stop.swap(pack(signal, senderOf(info))) === 0) { wake(); return }
     // ```
+    // SAFETY: `info` is the `siginfo_t` the kernel handed this handler, which stays readable for the call.
+    let sender: Option<i32> = unsafe {
+        monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_report::sender_in_report(info)
+    };
     if STOP.swap(
-        crate::process::stop_word::packed(
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::packed(
             signal,
-            crate::process::signal_report::sender_in_report(info),
+            sender,
         ),
         Ordering::SeqCst,
     ) == 0
@@ -173,10 +177,10 @@ pub(crate) fn stop() -> Option<(i32, Option<i32>)> {
     // What: One read of the wait's own word, and then the relayed one if the wait's is empty.
     // Why:  Each read carries a stop whole, so no delivery can rename the sender of the stop this answers; the word is not
     //       cleared here, because the handler tells a second signal from a first by it.
-    if let Some(stopped) = crate::process::stop_word::unpacked(STOP.load(Ordering::SeqCst)) {
+    if let Some(stopped) = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::unpacked(STOP.load(Ordering::SeqCst)) {
         return Some(stopped);
     }
-    return crate::process::signal_relay_relayed_stop::take();
+    return monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_stop::take();
 }
 
 /// What:
@@ -326,7 +330,7 @@ pub(crate) fn stop_requested_for_test(
 ) {
     // One word, as the handler writes it: the seam stands for a delivery and never for half of one.
     STOP.store(
-        crate::process::stop_word::packed(signal, sender),
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_word::packed(signal, sender),
         Ordering::SeqCst,
     );
 }

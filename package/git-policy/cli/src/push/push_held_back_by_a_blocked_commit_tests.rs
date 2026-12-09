@@ -85,7 +85,7 @@ const HELD_BACK_FIXTURE_GIT_BOUND: std::time::Duration =
 /// const HELD_BACK_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
 /// ```
 const HELD_BACK_CONTROL_CHILD_DEADLINE: std::time::Duration = std::time::Duration::from_secs(
-    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+    monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
 );
 
 /// Environment of every Git child here.
@@ -218,7 +218,7 @@ fn remote_has(
     // ```ts
     // const asked = outputOfWithinBound(command, HELD_BACK_FIXTURE_GIT_BOUND);
     // ```
-    let asked = crate::process::captured_child_run_to_its_end::output_of_within_bound(
+    let asked = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
         HELD_BACK_FIXTURE_GIT_BOUND,
     )
@@ -730,7 +730,7 @@ fn a_command_that_has_ended() -> String {
     )
     .expect("a child starts");
     let pid: u32 = child.id();
-    let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
+    let birth: String = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
@@ -742,13 +742,13 @@ fn a_command_that_has_ended() -> String {
     // ```ts
     // const reaped = waitWithin(child, HELD_BACK_CONTROL_CHILD_DEADLINE);
     // ```
-    let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
         child,
         HELD_BACK_CONTROL_CHILD_DEADLINE,
     );
     return format!(
         "{}/{pid}/{birth}",
-        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
     );
 }
 

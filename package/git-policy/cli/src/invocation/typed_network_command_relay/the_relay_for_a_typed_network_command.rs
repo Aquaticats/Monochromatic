@@ -62,7 +62,7 @@ use crate::invocation::forwarding::git_command;
 // ```ts
 // type ChildOutcome = { exited: number } | { signaled: number };
 // ```
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 // What: `SignalGuard` owns this process's relaying handlers and puts them back when it drops.
 // Why:  A signal sent to the wrapper must reach the child, or the person's Ctrl-C stops the wrapper and leaves Git.
 //
@@ -70,7 +70,7 @@ use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildO
 // ```ts
 // const guard = SignalGuard.install(); // throws when a handler cannot be installed
 // ```
-use crate::process::signal_relay::SignalGuard;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 // What: `Target` is the host the person's remote names, and `target_of` builds it from the URL's own grammar.
 // Why:  The sentence printed after a refusal names the host, and a sentence without one names no next step.
 //

@@ -21,7 +21,7 @@
 ///  A library file may name no program file,
 ///  and this file is the program's,
 ///  so the direction of the use is the one the plan allows.
-use crate::push::push_progress::{
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::{
     Clock,
     Patience,
 };
@@ -30,7 +30,7 @@ use crate::push::push_progress::{
 ///  which the clock answers and the words describe.
 /// Why:
 ///  The control reads the ending the clock gave and hands it to the words.
-use crate::push::stop_cause_and_words::StopCause;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// What:
 ///  The one way a control starts a child that ends with the test thread.
 /// Why:

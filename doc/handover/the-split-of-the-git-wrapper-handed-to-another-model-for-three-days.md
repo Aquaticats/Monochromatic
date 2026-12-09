@@ -469,13 +469,13 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T17:01:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T17:55:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`eee2ab287a`)
+### `split:left` at checkpoint (`a3378f55b7`)
 
 `thirteen rounds: 8 read done, 5 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
@@ -493,15 +493,21 @@ Changes since `c45ea5d3d7`:
   **0** group loops (down from 1 holding 30),
   and **0** mutual target-folder pairs (down from 38);
   `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements.
+- Round 9:
+  `folder-rule.txt` fell from 940 to 898 tolerated findings;
+  all four lifted packages hold 0 tolerated findings.
 - Round 11:
-  3 of 5 libraries not lifted to 2 of 5
+  3 of 5 libraries not lifted to **1 of 5**
   (`parallel-work-within-a-budget`:
   places 31,
   standing 0;
-  `fix-packages-after-copying-a-folder`:
-  57 to 49 standing).
+  `starting-and-watching-programs`:
+  places 77,
+  standing 0;
+  only `fix-packages-after-copying-a-folder` remains,
+  49 standing).
 - Round 13:
-  2 of 5 libraries standing to 3 of 5 standing.
+  2 of 5 libraries standing to **4 of 5** standing.
 
 ### Merges landed (all signed `G` and on `origin/main`)
 
@@ -591,6 +597,16 @@ Changes since `c45ea5d3d7`:
   Round 5 now reads `done` (`8 read done, 5 not done`),
   `split:loops` exits 0 with 0 file/folder/group loops and 0 mutual pairs,
   and `split-lift-fix-packages-after-copying-a-folder` now waits only on `split-lift-starting-and-watching-programs`).
+- `05b8004e44`:
+  `refactor/git-policy-cli-split-lift-starting-and-watching-programs`
+  (run 4,
+  log `80027`;
+  lift #4 of 5 into `package/starting-and-watching-programs/core-rust` across eight target folders with 0 layout allow-list entries,
+  whole read in `keep/starting-and-watching-lift-read/whole-read.md`,
+  old-to-new table and stale-name pattern added to `patterns-of-paths-that-merges-of-main-retired.txt`).
+- `a3378f55b7`:
+  post-merge mechanical mend dropping the 520 duplicated program-side lines left in `worktree/shell_quote_tests.rs` by `05b8004e44`'s merge conflict resolution (both tests already stand in `worktree/a_real_git_removes_the_worktree_the_mark_names_tests.rs` and `foundation/every_real_shell_reads_every_kind_of_word_to_the_same_bytes_tests.rs`),
+  restoring Round 5 to `done`.
 
 ### Rounds sent back and currently running or queued
 
@@ -616,21 +632,16 @@ Changes since `c45ea5d3d7`:
   completed and merged as `44c655c97c`.
 - `refactor/git-policy-cli-split-lift-starting-and-watching-programs`
   (run 4,
-  order 42,
-  note `note-starting-and-watching-run-4.md`,
-  **running**):
-  run 3 (`ab7affabb7`) was held for six concrete items:
-  restore `rustdoc-owed-parallel-work-within-a-budget` in `monochromatic-lint.config.jsonc`,
-  drop the crate-name prefix from `PROGRAM_PROBE_NAME` in `push_patience_tests.rs` so the two disk-wait tests pass,
-  fix the standalone package's `include_str!` paths,
-  `read_proc_text_at` visibility,
-  two `clippy::duplicate_mod` mounts,
-  and `pub unsafe fn sender_in_report`,
-  update the package `README.md` to list eight folders without wrapper words,
-  and run the standalone package checks and `cargo tree` with `cargo` on `PATH` plus all six program targets on the final tip.
+  order 42):
+  completed and merged as `05b8004e44` (plus mechanical mend `a3378f55b7`).
 - `refactor/git-policy-cli-the-cargo-hand-over-runs-through-the-programs-own-part-so-round-five-reads-done`
   (order 812):
   completed and merged as `eee2ab287a`.
+- `refactor/git-policy-cli-split-lift-fix-packages-after-copying-a-folder`
+  (lift #5 of 5,
+  order 815,
+  **starting**):
+  added to `names-of-the-wrapper-splits-own-briefs.txt` and queued via `queue-each-held-brief-whose-waits-all-merged-split-first.py` once `05b8004e44` landed.
 - `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
   (new Round 7 brief,
   order 813,

@@ -357,7 +357,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     assert_eq!(result.outcome, AutoPushOutcome::Failed);
     assert_eq!(
         result.exit_code,
-        crate::push::stop_cause_and_words::STOPPED_EXIT_CODE
+        monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE
     );
     assert!(
         result.shown.contains("made no progress for 1 seconds"),
@@ -366,7 +366,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     );
     assert!(shown.contains(PUSH_FAILED_NOTE), "{shown}");
     assert!(
-        shown.contains(crate::push::stop_cause_and_words::PUSH_QUEUED_LINE),
+        shown.contains(monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PUSH_QUEUED_LINE),
         "the command's output says the push is queued: {shown}"
     );
     assert_eq!(read_log(&log), "", "the replaced hook logs nothing");

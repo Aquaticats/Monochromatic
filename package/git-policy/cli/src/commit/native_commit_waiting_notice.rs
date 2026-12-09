@@ -122,9 +122,9 @@ use crate::config::config_snapshot::ConfigSnapshot;
 use crate::landing::service_commit_args_editor_opening::opens_editor;
 /// The number of the step,
 /// published the moment it starts.
-use crate::process::child_number_told_at_start::ChildNumber;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_number_told_at_start::ChildNumber;
 /// The cadence of the lines.
-use crate::push::wait_progress::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 /// The notice's sink.
 use std::ffi::OsString;
 use std::io::Write;

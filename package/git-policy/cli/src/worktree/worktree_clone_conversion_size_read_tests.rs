@@ -7,7 +7,7 @@
 use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
@@ -1962,7 +1962,7 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
                 std::os::unix::fs::PermissionsExt::from_mode(0o755),
             )
             .expect("an executable");
-            let hold = crate::push::child_watch_one_shot_clear_hold::a_control_holds_the_clear();
+            let hold = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_clear_hold::a_control_holds_the_clear();
             let started: SizeReadBesideTheCheck = start_beside_the_check(
                 &a_context_whose_git_holds_the_read(fake.as_path()),
                 &main_identity(repo.as_path()),
@@ -1971,13 +1971,13 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             let cell: std::sync::Arc<std::sync::atomic::AtomicI32> =
                 started.child_cell_for_a_control();
             let deadline = std::time::Instant::now() + Duration::from_secs(5);
-            while !crate::push::child_watch_one_shot_clear_hold::the_clear_hold_was_reached()
+            while !monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_clear_hold::the_clear_hold_was_reached()
                 && std::time::Instant::now() < deadline
             {
                 std::thread::sleep(Duration::from_millis(5));
             }
             assert!(
-                crate::push::child_watch_one_shot_clear_hold::the_clear_hold_was_reached(),
+                monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_clear_hold::the_clear_hold_was_reached(),
                 "the runner reached the seam before its clear"
             );
             let published: i32 = cell.load(std::sync::atomic::Ordering::SeqCst);

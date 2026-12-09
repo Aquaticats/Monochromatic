@@ -26,7 +26,7 @@
 use crate::landing::service_captures::CaptureMemory;
 use crate::landing::service_index_prestage::start as start_prestage;
 use crate::landing::service_land_context::LandContext;
-use crate::process::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_busy_answers_and_name_checks::GroupAdmission;
 use crate::service::service_protocol_messages_and_name_checks::{

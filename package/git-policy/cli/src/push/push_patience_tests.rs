@@ -29,9 +29,8 @@ use crate::push::push_deadline_and_patience_settings::{
     push_patience,
 };
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
-use crate::push::push_progress::Patience;
-use crate::push::push_progress::tests::disk_wait_command;
-use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -43,6 +42,7 @@ use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::Command;
+use std::process::Stdio;
 use std::time::{
     Duration,
     Instant,
@@ -340,4 +340,199 @@ fn a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped() {
         started.elapsed()
     );
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
+}
+
+/// The name this binary's probe test answers to:
+/// the program's own test binary starts it with `--exact`,
+/// and the library's probe cannot be started from here, so this sidecar carries the probe.
+const PROGRAM_PROBE_NAME: &str = "push::push_patience_tests::disk_wait_probe";
+
+/// How long the probe's child sleeps before it creates its announcement,
+/// so the announcement is made from inside the hold.
+const ANNOUNCE_AFTER: Duration = Duration::from_millis(50);
+
+const PROBE_HOLD_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_HOLD_MILLISECONDS";
+
+/// The variable that says what the probe does when its hold is over:
+/// `exit`,
+/// or `idle` to sleep as a process waiting on a server.
+const PROBE_THEN_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_THEN";
+
+/// The variable that names a file the probe creates from inside its hold;
+/// without it the probe announces nothing.
+const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
+
+/// What the vfork child of a disk wait is told:
+/// how long to sleep,
+/// when to announce,
+/// and what to create as the announcement.
+///  It lives in the memory the child shares with the thread that started it,
+/// and that thread's frame outlives the child,
+/// so the child reads it and writes nothing.
+#[repr(C)]
+struct DiskWaitHold {
+    /// How long the child sleeps before it ends,
+    /// in milliseconds.
+    milliseconds: usize,
+    /// How long the child sleeps before it announces,
+    /// in milliseconds,
+    /// so the announcement is made from inside the hold.
+    announce_after_milliseconds: usize,
+    /// A NUL-terminated path the child creates once the thread that holds is suspended,
+    /// or null for no announcement.
+    announce: *const libc::c_char,
+}
+
+/// Sleep for `milliseconds` in a way that only the async-signal-safe calls of a vfork child may use:
+/// the child shares the memory of a suspended thread,
+/// so it may not allocate,
+/// take a lock or return.
+extern "C" fn sleep_for_the_hold(milliseconds: usize) {
+    let pause: libc::timespec = libc::timespec {
+        tv_sec: libc::time_t::try_from(milliseconds / 1000).unwrap_or(0),
+        tv_nsec: libc::c_long::try_from((milliseconds % 1000) * 1_000_000).unwrap_or(0),
+    };
+    // SAFETY: `nanosleep` touches only the `timespec` it is given and the thread that calls it.
+    unsafe {
+        libc::nanosleep(&pause, std::ptr::null_mut());
+    }
+}
+
+/// What the probe's child does for its hold:
+/// sleep in each of two phases,
+/// create the announcement between them,
+/// and end.
+/// The probe's thread is blocked in `clone` with
+///  `CLONE_VFORK`,
+/// which the kernel waits out in uninterruptible sleep (state `D`) without any disk,
+/// byte or processor time.
+///  The announcement is created in the second phase,
+/// so it says that the calling thread is suspended in that wait and not that it is on its way into it.
+extern "C" fn hold_in_vfork_child(note: *mut libc::c_void) -> libc::c_int {
+    // SAFETY: `note` points at the `DiskWaitHold` of the frame that called `clone`, which outlives this child (that frame
+    //  returns only after this child ended); the child calls only `nanosleep`, `open`, `close` and `_exit`, all
+    //  async-signal-safe and none of them allocating. The child shares the parent's memory until it ends, so it touches
+    //  nothing of the parent but the read-only note and the stack this child owns.
+    unsafe {
+        let hold: &DiskWaitHold = &*note.cast::<DiskWaitHold>();
+        sleep_for_the_hold(hold.announce_after_milliseconds);
+        if !hold.announce.is_null() {
+            let made: libc::c_int = libc::open(
+                hold.announce,
+                libc::O_WRONLY | libc::O_CREAT | libc::O_TRUNC | libc::O_CLOEXEC,
+                0o644 as libc::mode_t,
+            );
+            if made >= 0 {
+                let _closed: libc::c_int = libc::close(made);
+            }
+        }
+        sleep_for_the_hold(hold.milliseconds);
+        libc::_exit(0);
+    }
+}
+
+/// Hold the calling thread in uninterruptible sleep for `milliseconds`:
+/// no I/O,
+/// no processor time,
+/// no byte moved,
+/// which is
+///  what a wait for a slow disk looks like to `/proc` and what no file system,
+/// device or FUSE mount is needed to make.
+///  `announce` is created from inside the hold,
+/// so whoever waits for that file knows the thread is suspended.
+fn hold_in_disk_wait(
+    milliseconds: usize,
+    announce: Option<&std::path::Path>,
+) {
+    let path: Option<std::ffi::CString> = announce.map(|named: &std::path::Path| {
+        return std::ffi::CString::new(named.as_os_str().as_encoded_bytes())
+            .expect("a path without a nul byte");
+    });
+    let note: DiskWaitHold = DiskWaitHold {
+        milliseconds,
+        announce_after_milliseconds: usize::try_from(ANNOUNCE_AFTER.as_millis()).unwrap_or(0),
+        announce: path
+            .as_ref()
+            .map_or(std::ptr::null(), |held: &std::ffi::CString| {
+                return held.as_ptr();
+            }),
+    };
+    let mut stack: Vec<u8> = vec![0; 64 * 1024];
+    // SAFETY: the child gets its own stack (`stack` outlives the call, which returns only after the child ended) and runs
+    //  `hold_in_vfork_child`, which only sleeps, creates one file and exits; the parent waits for it with `waitpid` so no
+    //  zombie is left, and the note it reads lives in this frame, which is unmoved while the child runs.
+    unsafe {
+        let top: *mut libc::c_void = stack.as_mut_ptr().add(stack.len()).cast();
+        let held: *mut libc::c_void = std::ptr::from_ref(&note).cast_mut().cast();
+        let child: libc::pid_t = libc::clone(
+            hold_in_vfork_child,
+            top,
+            libc::CLONE_VM | libc::CLONE_VFORK | libc::SIGCHLD,
+            held,
+        );
+        assert!(
+            child > 0,
+            "clone failed: {}",
+            std::io::Error::last_os_error()
+        );
+        libc::waitpid(child, std::ptr::null_mut(), 0);
+    }
+}
+
+/// The process these controls start when they need a tree in disk wait:
+/// this test binary's own probe,
+/// it does nothing unless the
+///  variable names a hold,
+/// and then holds a thread in uninterruptible sleep for that long and either ends or sleeps on.
+///  It creates the file `PROBE_ANNOUNCE_VARIABLE` names from inside the hold,
+/// so a control that reads it knows the tree is
+/// suspended rather than still starting up.
+#[test]
+fn disk_wait_probe() {
+    let Some(hold) = std::env::var(PROBE_HOLD_VARIABLE).ok().and_then(|text| {
+        return text.parse::<usize>().ok();
+    }) else {
+        return;
+    };
+    let announce: Option<std::path::PathBuf> =
+        std::env::var_os(PROBE_ANNOUNCE_VARIABLE).map(std::path::PathBuf::from);
+    hold_in_disk_wait(hold, announce.as_deref());
+    if std::env::var(PROBE_THEN_VARIABLE).as_deref() == Ok("idle") {
+        std::thread::sleep(Duration::from_secs(600));
+    }
+}
+
+/// The command that runs the probe:
+/// this test binary,
+/// the probe only,
+/// holding for `hold`,
+/// then `then`,
+/// and creating `announce` from inside the hold when it names a path.
+fn disk_wait_command(
+    hold: Duration,
+    then: &str,
+    announce: Option<&std::path::Path>,
+) -> Command {
+    let hold_text: String = hold.as_millis().to_string();
+    let mut environment: Vec<(&str, &std::ffi::OsStr)> = vec![
+        (
+            PROBE_HOLD_VARIABLE,
+            std::ffi::OsStr::new(hold_text.as_str()),
+        ),
+        (PROBE_THEN_VARIABLE, std::ffi::OsStr::new(then)),
+    ];
+    if let Some(path) = announce {
+        environment.push((PROBE_ANNOUNCE_VARIABLE, path.as_os_str()));
+    }
+    // The words are the one place's; one control writes them into a shell line and one release-code run starts them
+    //  with bounds of its own, so the probe's streams stay the ones that run had before.
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::command_of(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test: PROGRAM_PROBE_NAME,
+            environment: environment.as_slice(),
+            standard_output: Stdio::inherit(),
+            standard_error: Stdio::inherit(),
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        },
+    );
 }

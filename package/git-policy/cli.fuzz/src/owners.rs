@@ -19,7 +19,7 @@
 //! ```
 
 /// The `/proc/<pid>/stat` reader under test.
-use git_policy_cli::process::process_identity::linux_identity_from_stat;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::linux_identity_from_stat;
 /// The transaction owner record codec under test.
 use git_policy_cli::transaction::transaction_owner::{
     TransactionOwner,

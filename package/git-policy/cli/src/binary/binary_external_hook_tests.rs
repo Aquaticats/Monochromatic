@@ -41,7 +41,7 @@ use std::time::Duration;
 
 /// The crate's command wait that keeps a ceiling,
 /// which is how every wait this file moves is bounded.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 
 /// How long one command this file starts may run before the control ends it.
 /// Why this value:
