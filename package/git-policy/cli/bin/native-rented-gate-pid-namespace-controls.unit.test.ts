@@ -5,6 +5,9 @@
  against the crate's own source so a rename in Rust fails here rather than leaving a step that filters for a test no binary
  holds. The place and the count are the two things a green gate rests on, and both are proved red as well as green.
 
+ A source file it reads is found through the module that declares it, by that module's own name, so the crate's source
+ split moves the file without turning this reading red.
+
  Unapproved and non-final: the owner declares completion.
  */
 import {
@@ -35,6 +38,7 @@ import {
   stepEnvironmentWords,
   theCallsOwnReason,
 } from './native-rented-gate-pid-namespace-controls.ts';
+import { rustSourceFileOfModule } from './rust-source-file-of-module.ts';
 import {
   pidNamespaceControlLinesOf,
   pidNamespaceControlsRan,
@@ -49,16 +53,17 @@ const packageDirectory = join(
 );
 
 /**
- The Rust file that holds the four names the suite's statement covers,
- which is this package's own test support: the library names no part of a program, so the four names stand
- where the program reads them.
+ What:
+  The Rust file that holds the four names the suite's statement covers, found through the module that declares them.
+ Why:
+  The statement is this package's own test support, because the library names no part of a program and the four names stand
+  where the program reads them; the crate's source split moves the folder that holds it, so the file is read through the
+  module's own name (`bin/rust-source-file-of-module.ts`).
  */
-const RUST_STATEMENT_FILE = join(
-  packageDirectory,
-  'src',
-  'testing',
-  'the_statements_of_the_run.rs',
-);
+const RUST_STATEMENT_FILE = (await rustSourceFileOfModule({
+  crateDirectory: packageDirectory,
+  module: 'the_statements_of_the_run',
+})).file;
 
 /**
  The Containerfile module, which is where the suite's image states that the four ran elsewhere.
