@@ -625,3 +625,103 @@ before it was rewrapped by hand.
 Both pages render with
 `pandoc --from=gfm --to=html --wrap=none` and hold **0** backticks outside a
 `<code>` or `<pre>` element (`keep/report-rendered.html`).
+
+## Resume, 2026-12-09 (the round's second run)
+
+The first run's tip was read by the fifty-fifth merge owner. This run's first
+step was `git fetch origin` and three plain merges: the parallel lift at
+`bb343b750d`, the two-controls round at `7f76c00fac`, and `origin/main` at
+`31b54585c8`. The first two met sixteen conflicts, every one of them the lift's
+own path against the path `main` took with `4102bb42d0`; each was settled with
+the library's path and `main`'s content kept. `main` then merged cleanly.
+
+What the twelve items of the selector's note asked, and what was done:
+
+1. **Seven program files importing the two items from `forwarding`.** Ten
+   program files named them, through `crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling`
+   after `main`'s merge; each now names
+   `monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended`.
+   `split:loops` reports 8 unfollowed uses, the base's own 8
+   (`keep/logs/81-split-loops-r2.log`).
+2. **One definition of `ChildOutcome` and `outcome_of`.** The library's
+   `how_a_child_program_ended.rs` holds the only one; the copy `main` put in
+   `child_awaited_until_it_exits_the_stop_or_the_ceiling.rs` is deleted and that
+   file names the module.
+3. **The two planning rows.** `main`'s merge deletes them; no row in
+   `doc/planning/cli-git-source-layout-groups.json` names them any more.
+4. **The published-name line.** `invocation::forwarding enum ChildOutcome` is
+   gone with `main`'s merge too.
+5. **The names the program's tests name.** Nine take `pub`:
+   `the_controls_window` and `AFTER_THE_STOP`, `test_machine` and
+   `machine_id_from`, `values_a_control_hands`, `note`, `parse_activity`,
+   `is_working`, and `measuring_progress_of_a_program_and_what_it_started::tests`.
+6. **The five names with no reader.** Back to their old reach:
+   `a_control_ends_the_step_here` and `limit_has_passed` are `pub(crate)`,
+   `reused_after_the_next_read` is `pub(crate)`, the watch clock's
+   `left_running_after` is `pub(crate)`, and the watcher's own is private.
+7. **The guard tables.** The orphan elements of the removed rows are deleted,
+   the two `MayHold` records whose `file:` line went are dropped whole, and the
+   two anchors that read a file the lift moved read it in the library's package
+   behind a const of their own.
+8. **The switch and the manifest.** Every `*_tests.rs` mount is `cfg(test)`, the
+   hooks stand behind one `cfg(any(test, feature = "test-only-switches"))`, the
+   doubled `any(any(...))` forms are gone, and the test-folders library is an
+   optional dependency turned on only by the feature, with the dev-dependency
+   the plan gives. `cargo tree --edges normal` of the program names no
+   test-folders library.
+9. **`positive_seconds`.** `main`'s silent one-value reader is
+   `seconds_of_one_value`, which the cadence keeps; the program's five callers
+   keep the two-value reader and the count reader. The moved reader's log line
+   goes from the program's `debug(TAG, ...)` to `tracing::debug!`.
+10. **The linter's findings on this round's lines.** The dead link
+    `worktree_clone_removal_cancel/uses/process` is deleted, the package README
+    is rewrapped (`keep/logs/71-lint-readme.log`, exit 0), and this page is
+    rewrapped by the linter's own `--fix` (`keep/logs/72-lint-report-fix.log`,
+    exit 0). `rust/folder-uses-links` reads 48 on the crate, the base's own
+    count (`keep/logs/82-lint-crate-r2.log`).
+11. and 12. the runs and the last merges: see the section below.
+
+### The runs on the second run's tip
+
+Each log's first line is the commit; each command ran once.
+
+- `native:rented:check`, every target with the fuzz sidecar:
+  **exit 0** (`keep/logs/93-rented-check-r2-7.log`). Eight earlier calls of
+  this run were red, each mended in a commit of its own: the import of the two
+  items in `landing/service_hold_retry.rs`, the records and fields the first
+  run's table script left half-written, the three types a control writes, the
+  fuzz sidecar's lock, and the fuzz sidecar's two moved modules
+  (`keep/logs/80-`, `83-`, `84-`, `86-`, `88-`, `91-`).
+- `native:rented:clippy`, warnings denied: **exit 0**
+  (`keep/logs/89-rented-clippy-r2-3.log`).
+- the whole library target, 12114 tests:
+  **12109 passed, 5 failed, 55 skipped**
+  (`keep/logs/96-rented-library-target-r2.log`). The five are named below.
+- the whole `source_guard` module, 320 tests: **317 passed, 3 failed**
+  (`keep/logs/95-rented-source-guard-r2-3.log`), and a fourth call of it after
+  the last list fix stands in `keep/logs/97-rented-source-guard-r2-4.log`.
+- the executable's target: **not run**, this run's time ran out.
+- the library standing alone in a throwaway copy with its own `mise` tasks, and
+  `cargo tree --depth 1`: **not run**. `cargo tree --edges normal` of the
+  program was run and names no test-folders library (item 8's control).
+- the format check on the tip: `keep/logs/98-format-check-r2.log`.
+
+### What is still red, and why
+
+- `push::push_patience_tests::a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped`
+  and `push::push_patience_tests::a_push_that_keeps_moving_data_past_the_stall_window_is_not_stopped`:
+  the known break the merge owner named. The control starts a probe by running
+  the program's own test binary with a test name the library holds
+  (`measuring_progress_of_a_program_and_what_it_started_tests.rs`), and a
+  depending crate cannot start a dependency's test binary. Two ways out are
+  open: move the control into the library, or hand the probe's body into the
+  program and define the probe there.
+- `source_guard::the_two_controls_that_named_a_program_test_helper_name_none_of_the_program_tests::the_two_controls_name_none_of_the_program`:
+  one code line of the library's `captured_child_run_to_its_end_tests.rs`
+  writes `crate::which_programs_are_running_and_since_when::...`, and the guard's
+  lookup reads that folder as one the placement data puts in the program. The
+  guard's premise is proved by the crate boundary now, and its lookup needs the
+  library's folders taught.
+- `source_guard::no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests`
+  (two tests): the list fix that answers them landed after the last whole run,
+  and the call in `keep/logs/97-rented-source-guard-r2-4.log` is the reading.
