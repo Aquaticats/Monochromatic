@@ -34,6 +34,7 @@ import {
   cp,
   mkdir,
   mkdtempDisposable,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -50,6 +51,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { lineOf, } from './the-crate-split-rounds-left-read-from-the-tree.ts';
+import { roundNine, } from './the-crate-split-rounds-left-file-readings.ts';
+import { entryLines, } from './the-crate-split-rounds-left-lines.ts';
+import { standingAt, } from './native-folder-rule-tree.ts';
 import {
   readEveryRound,
   type RoundReading,
@@ -2356,6 +2360,63 @@ async function readRoundsAndTheCommand(root: string,): Promise<{
   };
 }
 
+/**
+ The repository this test file stands in: the crate's `bin` folder sits four levels below the root, and the two controls
+ below read this checkout rather than a fixture, because what they prove is which files of it stand.
+ */
+const REPOSITORY_ROOT = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
+
+/**
+ The four `uses` links of the program crate that the folder rule reported and no loop of folders held, each written from
+ the repository root the way the allow list writes it.
+
+ Three point at `src/testing`, whose module `lib.rs` declares under a test gate, so it is no source folder of the crate;
+ the fourth points at `src/lock`, and no production module of `src/worktree_clone_removal_cancel` names that folder.
+ */
+const THE_FOUR_DEAD_LINKS = [
+  'package/git-policy/cli/src/checkout_boot_units/uses/testing',
+  'package/git-policy/cli/src/the_dataset_the_checkout_sits_on/uses/testing',
+  'package/git-policy/cli/src/worktree_clone_removal_cancel/uses/testing',
+  'package/git-policy/cli/src/worktree_clone_removal_cancel/uses/lock',
+] as const;
+
+/**
+ The four lines the folder rule's allow list held for those four links, each the exact key of the one finding it
+ tolerated, in the order the list wrote them.
+ */
+const THE_FOUR_DEAD_ALLOW_LIST_LINES = [
+  'link src/checkout_boot_units/uses/testing not-a-source-folder',
+  'link src/the_dataset_the_checkout_sits_on/uses/testing not-a-source-folder',
+  'link src/worktree_clone_removal_cancel/uses/testing not-a-source-folder',
+  'unused-link src/worktree_clone_removal_cancel/uses/lock',
+] as const;
+
+/**
+ How many findings round 9's line says the folder rule's allow list still tolerates.
+
+ @param reason - round 9's own sentence
+
+ @returns the count the sentence printed, and 0 for the sentence a list with no entry prints
+
+ @example
+ ```ts
+ const count = findingsStillTolerated({ reason: roundNineReading.reason });
+ ```
+ */
+function findingsStillTolerated({ reason, }: { readonly reason: string },): number {
+  /**
+   The count the sentence's first word spells, which is `no` for a list with no entry.
+   */
+  const said = Math.trunc(Number(reason.split(' ',)[0],),);
+  return Number.isNaN(said,) ? 0 : said;
+}
+
 await describe({
   name: '',
   concurrency: ONE_AT_A_TIME,
@@ -2941,5 +3002,85 @@ await describe({
     },),
 
     //endregion The line one reading prints
+
+    //region The four dead links this round deleted
+
+    // The folder rule reported four findings that no loop of folders held, and the allow list tolerated them: three
+    // links into a folder of test-only modules, which no production module may name, and one link into a folder its
+    // folder's code does not use. Deleting a link and the line that tolerates it is one act, so these two cases read
+    // this checkout: the first that neither stands any more, the second that round 9 counts four fewer findings than
+    // the same list with those four lines written back into it. Both are red on a tree that still holds them.
+
+    it({
+      name: 'the four dead uses/ links stand in no folder, and the allow list holds no line for them',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         What stands at those four paths, one answer each, read without following a link: an empty answer is the absence
+         the round that deletes the link leaves, and any other names what still stands.
+         */
+        const standing = await Promise.all(THE_FOUR_DEAD_LINKS.map(async function looksAt(link) {
+          /**
+           What the file system holds at that path.
+           */
+          const found = await standingAt(join(REPOSITORY_ROOT, link,),);
+          return found.kind === 'absent' ? '' : `${link} stands as ${found.kind}`;
+        },),);
+        expect(standing.filter(function stands(said) {
+          return said !== '';
+        },).join('\n',),).toBe('',);
+        /**
+         The allow list's entry lines, as round 9 reads them.
+         */
+        const entries = entryLines({
+          text: await readFile(join(
+            REPOSITORY_ROOT,
+            PROGRAM_FOLDER_RULE_LIST,
+          ), 'utf8',),
+        },);
+        expect(THE_FOUR_DEAD_ALLOW_LIST_LINES.filter(function isStillListed(line) {
+          return entries.includes(line,);
+        },).join('\n',),).toBe('',);
+      },
+    },),
+
+    it({
+      name: 'round 9 counts the data lines of the allow list, and four more with the four dead lines written back',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The allow list's whole text, which the copy below carries unchanged beside the four lines this round deleted.
+         */
+        const text = await readFile(join(
+          REPOSITORY_ROOT,
+          PROGRAM_FOLDER_RULE_LIST,
+        ), 'utf8',);
+        /**
+         What round 9 answers for this checkout.
+         */
+        const tip = await roundNine({ root: REPOSITORY_ROOT, },);
+        expect(findingsStillTolerated({ reason: tip.reason, },),).toBe(entryLines({ text, },).length,);
+        expect(tip.done,).toBe(false,);
+        /**
+         The one folder this case writes, holding that list and nothing else.
+         */
+        await using scratch = await scratchFolder({ name: 'split-left-four-dead-lines-', },);
+        await writeFixtureFile({
+          root: scratch.path,
+          path: PROGRAM_FOLDER_RULE_LIST,
+          text: `${text}\n${THE_FOUR_DEAD_ALLOW_LIST_LINES.join('\n',)}\n`,
+        },);
+        /**
+         What round 9 answers for the same list with the four lines written back, which is the tree before the change.
+         */
+        const restored = await roundNine({ root: scratch.path, },);
+        expect(
+          findingsStillTolerated({ reason: restored.reason, },)
+            - findingsStillTolerated({ reason: tip.reason, },),
+        ).toBe(THE_FOUR_DEAD_ALLOW_LIST_LINES.length,);
+      },
+    },),
+
+    //endregion The four dead links this round deleted
   ],
 },);
