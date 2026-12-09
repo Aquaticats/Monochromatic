@@ -59,11 +59,19 @@ const packageDirectory = join(
   The statement is this package's own test support, because the library names no part of a program and the four names stand
   where the program reads them; the crate's source split moves the folder that holds it, so the file is read through the
   module's own name (`bin/rust-source-file-of-module.ts`).
+ Read inside the case that needs it, not while this file loads, so a refusal is the failing case's own and a reader of the
+ run's log sees which case it was.
+
+ @returns the file's absolute path
+
+ @throws RustModuleFileError when no file declares that module, or more than one does
  */
-const RUST_STATEMENT_FILE = (await rustSourceFileOfModule({
-  crateDirectory: packageDirectory,
-  module: 'the_statements_of_the_run',
-})).file;
+async function theStatementFile(): Promise<string> {
+  return (await rustSourceFileOfModule({
+    crateDirectory: packageDirectory,
+    module: 'the_statements_of_the_run',
+  },)).file;
+}
 
 /**
  The Containerfile module, which is where the suite's image states that the four ran elsewhere.
@@ -152,7 +160,7 @@ await describe({
              The Rust file's own text, which holds each name once.
              */
             const rust = await readFile(
-              RUST_STATEMENT_FILE,
+              await theStatementFile(),
               'utf8',
             );
             for (const { control, } of PID_NAMESPACE_CONTROLS)
