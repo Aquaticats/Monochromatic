@@ -697,14 +697,21 @@ Each log's first line is the commit; each command ran once.
 - the whole library target, 12114 tests:
   **12109 passed, 5 failed, 55 skipped**
   (`keep/logs/96-rented-library-target-r2.log`). The five are named below.
-- the whole `source_guard` module, 320 tests: **317 passed, 3 failed**
-  (`keep/logs/95-rented-source-guard-r2-3.log`), and a fourth call of it after
-  the last list fix stands in `keep/logs/97-rented-source-guard-r2-4.log`.
+- the whole `source_guard` module, 320 tests: **318 passed, 2 failed** on the
+  last call (`keep/logs/99-rented-source-guard-r2-5.log`), from 313 passed and
+  7 failed on the first (`keep/logs/92-rented-source-guard-r2.log`).
 - the executable's target: **not run**, this run's time ran out.
 - the library standing alone in a throwaway copy with its own `mise` tasks, and
   `cargo tree --depth 1`: **not run**. `cargo tree --edges normal` of the
   program was run and names no test-folders library (item 8's control).
 - the format check on the tip: `keep/logs/98-format-check-r2.log`.
+
+STACKED ON `refactor/git-policy-cli-split-lift-parallel-work-within-a-budget` AT `af5edf5d07`
+AND ON `refactor/git-policy-cli-the-two-remaining-controls-of-the-test-half-stop-naming-a-test-helper-of-the-program`
+AT `7f76c00fac`, NEITHER OF WHICH HAS MERGED INTO `main` (`31b54585c8` at the
+last fetch). The runs below stand on the tree holding the parallel lift's
+`bb343b750d` and the controls round's `7f76c00fac`; the parallel lift moved to
+`af5edf5d07` after the last checks, and it is not merged.
 
 ### What is still red, and why
 
@@ -722,6 +729,13 @@ Each log's first line is the commit; each command ran once.
   lookup reads that folder as one the placement data puts in the program. The
   guard's premise is proved by the crate boundary now, and its lookup needs the
   library's folders taught.
-- `source_guard::no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests`
-  (two tests): the list fix that answers them landed after the last whole run,
-  and the call in `keep/logs/97-rented-source-guard-r2-4.log` is the reading.
+- `source_guard::no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests::no_file_of_the_library_names_a_program_stop_or_a_wait_bound`:
+  the guard's list of the library's files is now the 59 the placement data
+  places by a row, and this reading still finds a site the ban names. It is
+  open.
+
+### The machine
+
+`native:rented:destroy -- it-r1` answered "nothing of the prefix 'it-' is left
+standing: 1 ended, and the listing read again named none"
+(`keep/logs/100-destroy-r2.log`, exit 0).
