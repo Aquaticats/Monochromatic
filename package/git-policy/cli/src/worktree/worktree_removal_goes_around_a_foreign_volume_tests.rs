@@ -275,7 +275,7 @@ fn a_refusal_beside_a_volume_with_a_record_names_the_record() {
 ///  or as shell syntax,
 ///  and this one is a forced removal.
 ///  The words are read from the printed line by the parser a real shell was proved against
-///  (`testing::a_printed_command_and_its_words`),
+///  (`a_printed_command_and_its_words` in the test module of the test-folders library),
 ///  so the control judges the bytes a person copies rather than a string the printer built.
 #[test]
 fn every_way_on_a_refusal_offers_keeps_the_operand_as_one_word() {

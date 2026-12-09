@@ -77,7 +77,7 @@ const NAMESPACE_ROOT_UID: libc::uid_t = 0;
 #[test]
 fn a_program_started_from_the_any_name_root_holds_no_capability() {
     if !in_a_fixture_root_taking_any_name(
-        "crate::testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
+        "testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
     ) {
         return;
     }

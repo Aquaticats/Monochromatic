@@ -13,6 +13,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -483,11 +484,16 @@ async function makeFixture(): Promise<string> {
     },),);
   /**
    The copy every case reads, made before the scope's folder goes.
+
+   The folder stands at one path for every run, so it is emptied first: a fixture of an earlier version left `testing/`
+   files beside this version's `native/testing/` ones, and the mover refuses a sidecar two files declare by name, which a
+   run then met as a fault of the reading rather than of the tree it read.
    */
   const kept = join(
     scratchParent,
     'split-left-placement-tree',
   );
+  await rm(kept, { recursive: true, force: true, },);
   await mkdir(kept, { recursive: true, },);
   await Promise.all(fixtureFiles()
     .map(async function copied(file) {
