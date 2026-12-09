@@ -45,7 +45,7 @@ use crate::starting_programs_catching_signals_and_keeping_their_output::how_a_ch
 use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
 /// The library's own stop of a child this wait owns,
 /// which ends the step's tree and runs the caller's after-stop value once it is gone.
-use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
+use crate::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// Ending what the step started,
 /// each through a descriptor opened while its number still named it,
 /// and what that came to.

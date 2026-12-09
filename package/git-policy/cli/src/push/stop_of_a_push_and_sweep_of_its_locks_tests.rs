@@ -221,7 +221,7 @@ fn both_stops_of_a_child_s_tree_end_the_same_processes_within_the_same_grace() {
             if arm == "the program stop" {
                 stop_push(adopt(leader), grace, LockLedger::none()).await;
             } else {
-                monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
+                monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child(
                     adopt(leader),
                     None,
                 )
