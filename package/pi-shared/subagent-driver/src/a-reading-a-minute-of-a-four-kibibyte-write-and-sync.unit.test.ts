@@ -713,8 +713,13 @@ await describe({
               now: new Date('2026-12-08T13:39:00-05:00',),
             },);
             // The swap cap is read off the memory cap the same line carries, so the two never disagree and no second number of the
-            // probe's own exists.
-            const memory = /--property=MemoryMax=(\S+)/u.exec(line,)?.[1];
+            // probe's own exists. The line is one command's words, so the value is what stands between the setting's `=` and the
+            // space after it.
+            const memoryMarker = '--property=MemoryMax=';
+            const memoryAt = line.indexOf(memoryMarker,);
+            expect(memoryAt,).toBeGreaterThanOrEqual(0,);
+            const [memory,] = line.slice(memoryAt + memoryMarker.length,)
+              .split(' ',);
             expect(memory,).toBeDefined();
             expect(line,).toContain(`--property=MemorySwapMax=${String(memory,)}`,);
           },

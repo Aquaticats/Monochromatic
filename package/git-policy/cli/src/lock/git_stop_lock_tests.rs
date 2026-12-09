@@ -976,6 +976,7 @@ fn watched_step(
         "git update-ref --stdin",
         terms,
         StepBound::EndAt(OBJECT_STEP_CEILING),
+        None,
     );
     assert_eq!(
         ended.expect_err("the step is stopped at its bound").kind(),
@@ -1226,6 +1227,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         "a trapping shell",
         terms,
         StepBound::EndAt(OBJECT_STEP_CEILING),
+        None,
     );
     assert_eq!(
         ended.expect_err("stopped for being quiet").kind(),

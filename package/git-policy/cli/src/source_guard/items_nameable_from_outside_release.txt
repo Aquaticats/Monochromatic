@@ -34,6 +34,15 @@
 #       other, so it left `repo_read::repo_read_adapter` for `landing::landing_location`, which is the file that
 #       asks the question and the only writer of the name. Nothing outside this crate reads it and it was published
 #       before, so it keeps its reach and moves its line; the commit that moved the code is `5f6825f4b1`.
+# What changed on 2026-12-08, in the round that moves three items into the files of the folders that read them: three
+#       lines moved between modules and none joined or left the list. `LANDING_ATTEMPTS` left
+#       `landing::service_land_settings` for `service::service_client_the_failure_a_person_reads`, whose sentence for
+#       a branch that keeps changing names the count (`3e75f080f9`); `delete_subvolume_of` left
+#       `worktree::worktree_remove_hand_over_service_removal` for `landing::service_work_worktree_upkeep`, the one
+#       file that calls it (`e52265d3b7`); and `DELETE_REFERENCE` left
+#       `worktree::worktree_removal_leaves_a_subvolume_for_the_service` for `worktree::worktree_snapshot_ahead_asks`,
+#       which keeps the references the snapshot ahead asks with (`fa8b3bc1c0`). Each name was published before the
+#       move and is published after it, so each keeps its reach and moves its line, and this round published nothing.
 # What changed on 2026-11-27: this list keys every entry by its module path and member, and covers the shapes the
 #       first version of the reading could not see: a qualified function, a field, a method or an associated
 #       constant of a published type, a member whose declaration opens its body on a later line, and a re-export
@@ -1397,7 +1406,6 @@ command::rule_linked_worktree_nested_repository_messages field NotSaved::failure
 command::rule_linked_worktree_nested_repository_messages field NotSaved::repositories
 command::rule_linked_worktree_nested_repository_messages field NotSaved::saved_root
 command::rule_linked_worktree_nested_repository_messages field NotSaved::still_moved
-command::rule_linked_worktree_nested_repository_messages fn kept_out_of_an_interactive_menu_notice
 command::rule_linked_worktree_nested_repository_messages fn nested_repository_not_saved_message
 command::rule_linked_worktree_nested_repository_messages fn saved_nested_repository_notice
 command::rule_linked_worktree_nested_repository_messages struct NotSaved
@@ -1462,10 +1470,10 @@ commit::capture_invocation_head_and_conclusion fn resolve_conclusion_kind
 commit::capture_invocation_head_and_conclusion fn resolve_symbolic_head
 commit::capture_invocation_ref_storage_and_base fn resolve_ref_commit
 commit::capture_invocation_ref_storage_and_base fn resolve_ref_format_with
-commit::commit_accounting field Accounting::named
-commit::commit_accounting field Accounting::unnamed
-commit::commit_accounting fn Accounting::within
-commit::commit_accounting struct Accounting
+commit::commit_timing field Accounting::named
+commit::commit_timing field Accounting::unnamed
+commit::commit_timing fn Accounting::within
+commit::commit_timing struct Accounting
 commit::commit_args fn normalise_commit_args
 commit::commit_args fn private_explicit_commit_args
 commit::commit_args fn private_selection_commit_args
@@ -1523,7 +1531,7 @@ commit::commit_index_builds field IndexBuild::kind
 commit::commit_index_builds field IndexBuild::stat_data_kept
 commit::commit_index_builds fn IndexBuildKind::word
 commit::commit_index_builds fn drain_index_builds
-commit::commit_index_builds fn index_builds_json
+commit::commit_timing_record_line fn index_builds_json
 commit::commit_index_builds fn note_index_build
 commit::commit_index_builds struct IndexBuild
 commit::commit_index_bytes fn IndexBytes::bytes
@@ -1590,28 +1598,28 @@ commit::commit_preparation fn run_native_commit_within
 commit::commit_preparation struct PreparationRequest
 commit::commit_preparation struct PreparedCommit
 commit::commit_prepare_part_durations const MAX_PREPARE_PARTS
-commit::commit_prepare_part_durations field PreparePart::children
-commit::commit_prepare_part_durations field PreparePart::name
-commit::commit_prepare_part_durations field PreparePart::took
+service::service_timing_records field PreparePart::children
+service::service_timing_records field PreparePart::name
+service::service_timing_records field PreparePart::took
 commit::commit_prepare_part_durations fn PreparePartClock::begin
 commit::commit_prepare_part_durations fn PreparePartClock::next
 commit::commit_prepare_part_durations fn drain_prepare_parts
 commit::commit_prepare_part_durations fn note_prepare_part
-commit::commit_prepare_part_durations fn prepare_parts_json
-commit::commit_prepare_part_durations struct PreparePart
+service::service_timing_records fn prepare_parts_json
+service::service_timing_records struct PreparePart
 commit::commit_prepare_part_durations struct PreparePartClock
-commit::commit_reach_trace const UNANNOUNCED
-commit::commit_reach_trace field ReachTrace::answered_by
-commit::commit_reach_trace field ReachTrace::elapsed
-commit::commit_reach_trace field ReachTrace::refused
-commit::commit_reach_trace field ReachTrace::releases_seen
-commit::commit_reach_trace field ReachTrace::retires_sent
-commit::commit_reach_trace field ReachTrace::start_waited
-commit::commit_reach_trace field ReachTrace::tries
-commit::commit_reach_trace fn ReachTrace::saw_release
-commit::commit_reach_trace fn holder_kind_after
-commit::commit_reach_trace fn holder_kind_of
-commit::commit_reach_trace struct ReachTrace
+service::service_timing_records const UNANNOUNCED
+service::service_timing_records field ReachTrace::answered_by
+service::service_timing_records field ReachTrace::elapsed
+service::service_timing_records field ReachTrace::refused
+service::service_timing_records field ReachTrace::releases_seen
+service::service_timing_records field ReachTrace::retires_sent
+service::service_timing_records field ReachTrace::start_waited
+service::service_timing_records field ReachTrace::tries
+service::service_timing_records fn ReachTrace::saw_release
+service::service_client_wait_for_the_answer fn holder_kind_after
+service::service_client_wait_for_the_answer fn holder_kind_of
+service::service_timing_records struct ReachTrace
 commit::commit_selection_staging_failure enum SelectionStagingFailure
 commit::commit_staged_additions field StagedAddition::mode
 commit::commit_staged_additions field StagedAddition::oid
@@ -1643,7 +1651,7 @@ commit::commit_stop_reason fn CommitStopReason::policy
 commit::commit_stop_reason fn CommitStopReason::unidentified
 commit::commit_stop_reason fn reason_of_events
 commit::commit_stop_reason fn reason_of_stop
-commit::commit_stop_reason fn stop_json
+commit::commit_timing_record_line fn stop_json
 commit::commit_stop_reason struct CommitStopReason
 commit::commit_timing const TIMING_FILE
 commit::commit_timing const TIMING_SCHEMA_VERSION
@@ -1849,32 +1857,32 @@ commit::rule_commit_sequencer fn sequencer_state
 commit::rule_commit_sequencer fn sequencer_state_when_query_fails
 commit::rule_commit_sequencer struct SequencerFacts
 commit::rule_commit_sequencer struct SequencerOutputError
-commit::scratch_commit_step const MAX_BELOW_NAMES
-commit::scratch_commit_step field ScratchStepFacts::armed
-commit::scratch_commit_step field ScratchStepFacts::below
-commit::scratch_commit_step field ScratchStepFacts::below_cpu
-commit::scratch_commit_step field ScratchStepFacts::below_unended
-commit::scratch_commit_step field ScratchStepFacts::below_unlisted
-commit::scratch_commit_step field ScratchStepFacts::blind_looks
-commit::scratch_commit_step field ScratchStepFacts::blocked_looks
-commit::scratch_commit_step field ScratchStepFacts::ceiling
-commit::scratch_commit_step field ScratchStepFacts::held_after_ceiling
-commit::scratch_commit_step field ScratchStepFacts::lines_dropped
-commit::scratch_commit_step field ScratchStepFacts::looks
-commit::scratch_commit_step field ScratchStepFacts::looks_found
-commit::scratch_commit_step field ScratchStepFacts::notice
-commit::scratch_commit_step field ScratchStepFacts::stall_ceiling
-commit::scratch_commit_step field ScratchStepFacts::stopped_after
-commit::scratch_commit_step field ScratchStepFacts::wrote
-commit::scratch_commit_step field SeenProgram::name
-commit::scratch_commit_step field SeenProgram::seen
-commit::scratch_commit_step fn ScratchStepFacts::credit
-commit::scratch_commit_step fn ScratchStepFacts::unarmed
+service::service_timing_records const MAX_BELOW_NAMES
+service::service_timing_records field ScratchStepFacts::armed
+service::service_timing_records field ScratchStepFacts::below
+service::service_timing_records field ScratchStepFacts::below_cpu
+service::service_timing_records field ScratchStepFacts::below_unended
+service::service_timing_records field ScratchStepFacts::below_unlisted
+service::service_timing_records field ScratchStepFacts::blind_looks
+service::service_timing_records field ScratchStepFacts::blocked_looks
+service::service_timing_records field ScratchStepFacts::ceiling
+service::service_timing_records field ScratchStepFacts::held_after_ceiling
+service::service_timing_records field ScratchStepFacts::lines_dropped
+service::service_timing_records field ScratchStepFacts::looks
+service::service_timing_records field ScratchStepFacts::looks_found
+service::service_timing_records field ScratchStepFacts::notice
+service::service_timing_records field ScratchStepFacts::stall_ceiling
+service::service_timing_records field ScratchStepFacts::stopped_after
+service::service_timing_records field ScratchStepFacts::wrote
+service::service_timing_records field SeenProgram::name
+service::service_timing_records field SeenProgram::seen
+service::service_timing_records fn ScratchStepFacts::credit
+service::service_timing_records fn ScratchStepFacts::unarmed
 commit::scratch_commit_step fn drain_scratch_steps
 commit::scratch_commit_step fn note_scratch_step
-commit::scratch_commit_step fn scratch_steps_json
-commit::scratch_commit_step struct ScratchStepFacts
-commit::scratch_commit_step struct SeenProgram
+service::service_timing_records fn scratch_steps_json
+service::service_timing_records struct ScratchStepFacts
+service::service_timing_records struct SeenProgram
 commit::scratch_step_ceiling_stop enum CeilingCame
 commit::scratch_step_ceiling_stop field TheCeiling::below_listed
 commit::scratch_step_ceiling_stop field TheCeiling::below_unended
@@ -2259,7 +2267,10 @@ foundation::diagnostic_lines_off_the_calling_thread const QUEUED_LINES
 foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
+foundation::diagnostic_log fn install_the_output_layer
+foundation::diagnostic_log fn state_the_service_log_entry
 foundation::diagnostic_log fn warn
+foundation::diagnostic_log type EntryOfTheServiceLog
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn diagnostic_line
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn verbose_enabled
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn warnings_suppressed
@@ -3880,22 +3891,22 @@ landing::held_push_commit_on_the_remote field GitRemoteRecord::cwd
 landing::held_push_commit_on_the_remote struct GitRemoteRecord
 landing::held_push_commit_on_the_remote struct NothingAsked
 landing::held_push_commit_on_the_remote trait RemoteRecord
-landing::held_push_holder_and_verdict const HOLDER_FIELD
-landing::held_push_holder_and_verdict const REASON_FIELD
-landing::held_push_holder_and_verdict const VERDICT_FIELD
-landing::held_push_holder_and_verdict enum Verdict
-landing::held_push_holder_and_verdict field Holding::holder
-landing::held_push_holder_and_verdict field Holding::reason
-landing::held_push_holder_and_verdict field Holding::verdict
-landing::held_push_holder_and_verdict fn Holding::undecided
-landing::held_push_holder_and_verdict fn Verdict::name
-landing::held_push_holder_and_verdict fn Verdict::of
-landing::held_push_holder_and_verdict fn holding_in
-landing::held_push_holder_and_verdict fn pid_of
-landing::held_push_holder_and_verdict fn proven_gone
-landing::held_push_holder_and_verdict fn this_command
-landing::held_push_holder_and_verdict fn with_holding
-landing::held_push_holder_and_verdict struct Holding
+transaction::transaction_owner const HOLDER_FIELD
+transaction::transaction_owner const REASON_FIELD
+transaction::transaction_owner const VERDICT_FIELD
+transaction::transaction_owner enum Verdict
+transaction::transaction_owner field Holding::holder
+transaction::transaction_owner field Holding::reason
+transaction::transaction_owner field Holding::verdict
+transaction::transaction_owner fn Holding::undecided
+transaction::transaction_owner fn Verdict::name
+transaction::transaction_owner fn Verdict::of
+transaction::transaction_owner fn holding_in
+transaction::transaction_owner fn pid_of
+transaction::transaction_owner fn proven_gone
+transaction::transaction_owner fn this_command
+landing::work_item_holding_the_verdicts_and_the_promotion fn with_holding
+transaction::transaction_owner struct Holding
 landing::held_push_release_wakes_the_service field AskTheService::context
 landing::held_push_release_wakes_the_service struct AskTheService
 landing::held_push_release_wakes_the_service struct NothingWoken
@@ -4335,7 +4346,6 @@ landing::service_land_reflog fn Committed::action
 landing::service_land_reflog fn conclusion_copy
 landing::service_land_reflog fn kind
 landing::service_land_reflog fn message
-landing::service_land_settings const LANDING_ATTEMPTS
 landing::service_land_start enum IndexWitness
 landing::service_land_start fn decode
 landing::service_land_start fn encode
@@ -4475,7 +4485,7 @@ landing::service_replay_the_captured_change field MergeSite::object_directory
 landing::service_replay_the_captured_change field MergeSite::scratch
 landing::service_replay_the_captured_change field Retry::attempt
 landing::service_replay_the_captured_change field Retry::captured
-landing::service_replay_the_captured_change fn capture_stamp
+transaction::transaction_journal fn capture_stamp
 landing::service_replay_the_captured_change fn captured_tree
 landing::service_replay_the_captured_change fn retry_of
 landing::service_replay_the_captured_change fn retry_of_a_prepared_tree
@@ -4581,6 +4591,7 @@ landing::service_work_run_round fn run_round_on
 landing::service_work_slow_lane fn SlowLane::ask
 landing::service_work_slow_lane fn SlowLane::start
 landing::service_work_slow_lane struct SlowLane
+landing::service_work_worktree_upkeep fn delete_subvolume_of
 landing::the_memory_one_round_keeps const MEASURED_REPOSITORY_PEAK
 landing::the_memory_one_round_keeps const REPOSITORY_MEMORY
 landing::the_names_of_the_index_lock const NOTICE_EVERY
@@ -5227,12 +5238,9 @@ merge::merge_isolation_git_reads field Session::context
 merge::merge_isolation_git_reads fn Session::run
 merge::merge_isolation_git_reads fn Session::run_with_input
 merge::merge_isolation_git_reads fn Session::text
-merge::merge_isolation_git_reads fn editor_would_open
 merge::merge_isolation_git_reads fn lines_of
-merge::merge_isolation_git_reads fn parse_maybe_bool
 merge::merge_isolation_git_reads fn read_config
 merge::merge_isolation_git_reads fn read_fetch_head
-merge::merge_isolation_git_reads fn stdin_and_stdout_are_one_terminal
 merge::merge_isolation_git_reads fn unsaved_paths
 merge::merge_isolation_git_reads struct Session
 merge::merge_isolation_index_reading fn entries_by_path
@@ -5409,6 +5417,9 @@ merge::merge_second_pass_conflicts fn is_nul_byte
 merge::merge_second_pass_conflicts fn split_once
 merge::merge_second_pass_conflicts struct Conflict
 merge::merge_second_pass_conflicts struct Stage
+merge::merge_second_pass_finish fn editor_would_open
+merge::merge_second_pass_finish fn parse_maybe_bool
+merge::merge_second_pass_finish fn stdin_and_stdout_are_one_terminal
 merge::merge_second_pass_finish struct Finish
 merge::merge_second_pass_finish_stops const HARMLESS_MERGE_OPTIONS
 merge::merge_second_pass_finish_stops const HARMLESS_PICK_OPTIONS
@@ -5790,6 +5801,7 @@ running_every_check_in_order::running_policies_and_settling_their_corrections::f
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command field TransformResult::events
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command field TransformResult::notices
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command fn apply_fixed_transforms
+running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command fn kept_out_of_an_interactive_menu_notice
 running_every_check_in_order::running_policies_and_settling_their_corrections::fixed_changes_to_a_command struct TransformResult
 running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run fn policy_runs_on
 running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run fn policy_triggers
@@ -7144,6 +7156,7 @@ service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
 service::service_client_shadow_hand_out const DRAWN_ANSWER_DEADLINE
 service::service_client_shadow_hand_out fn ask_for_a_drawn_shadow
+service::service_client_the_failure_a_person_reads const LANDING_ATTEMPTS
 service::service_client_the_failure_a_person_reads fn failure_for
 service::service_client_the_failure_a_person_reads fn read_only_failure
 service::service_client_wake fn forget_programs
@@ -7461,6 +7474,7 @@ service::service_timing_log_entry fn in_service
 service::service_timing_log_entry fn log
 service::service_timing_log_entry fn log_entry
 service::service_timing_log_entry fn set_context
+service::service_timing_log_entry fn say_it_as_the_service_log_says_it
 service::service_timing_log_entry fn sink
 service::service_timing_log_entry macro_rules service_error
 service::service_timing_log_entry macro_rules service_log
@@ -9351,7 +9365,6 @@ worktree::worktree_removal_interrupted_destroy fn record_destroy
 worktree::worktree_removal_interrupted_destroy fn record_destroy_with_owner
 worktree::worktree_removal_interrupted_destroy fn record_destroyed
 worktree::worktree_removal_interrupted_destroy fn record_leaving
-worktree::worktree_removal_leaves_a_subvolume_for_the_service const DELETE_REFERENCE
 worktree::worktree_removal_leaves_a_subvolume_for_the_service const DELETING_PREFIX
 worktree::worktree_removal_leaves_a_subvolume_for_the_service fn deleting_name
 worktree::worktree_removal_leaves_a_subvolume_for_the_service fn removal_item
@@ -9396,7 +9409,6 @@ worktree::worktree_remove_hand_over_records_beside_the_registration const COMPAR
 worktree::worktree_remove_hand_over_records_beside_the_registration const IDENTITY_RECORD_NAME
 worktree::worktree_remove_hand_over_records_beside_the_registration fn path_bytes
 worktree::worktree_remove_hand_over_records_beside_the_registration fn removal_named_by
-worktree::worktree_remove_hand_over_service_removal fn delete_subvolume_of
 worktree::worktree_remove_notices const DESTROY_FORCED_HERE_NOTICE
 worktree::worktree_remove_notices const DESTROY_FORCED_NOTICE
 worktree::worktree_remove_notices const DESTROY_HERE_NOTICE
@@ -9453,6 +9465,7 @@ worktree::worktree_snapshot_ahead fn hand_over_to_the_service
 worktree::worktree_snapshot_ahead fn hand_over_with
 worktree::worktree_snapshot_ahead fn pool_folder
 worktree::worktree_snapshot_ahead_asks const AHEAD_REFERENCE
+worktree::worktree_snapshot_ahead_asks const DELETE_REFERENCE
 worktree::worktree_snapshot_ahead_asks field AheadService::ask
 worktree::worktree_snapshot_ahead_asks field AheadService::ceiling
 worktree::worktree_snapshot_ahead_asks field AheadService::hand_over
@@ -13656,3 +13669,10 @@ lock::index_lock_evidence fn the_holder_scan
 lock::index_lock_holders const THE_TARGET_PLACEHOLDER
 repair::package_repair_command_answers field ToolLimits::connected_window
 repair::package_repair_request field RepairEnvironment::connected_window
+# New code of the round `git-policy-cli-the-watchers-take-a-value-that-notes-the-child-they-start-beside-the-after-stop-value`,
+# published because the round's own code is, one reason per name:
+#   publishes the value a caller hands a watched run, so that the note of the child it started is written between the
+#   start and the publication of that child's number, which is where the record of started children needs it; the faces
+#   of the watched run take that value. `TheNoteOfAStartedChild`, the program's own value, takes `pub(crate)`, because
+#   nothing outside this crate writes a note.
+push::child_watch_clock_marks_and_stopping trait NoteTheChildStarted

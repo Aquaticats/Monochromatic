@@ -22,6 +22,8 @@
 use super::*;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
+#[cfg(test)]
+use crate::landing::service_work_worktree_upkeep::delete_subvolume_of;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_state_directories_and_claim_names::{
@@ -64,8 +66,6 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_pa
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
-#[cfg(test)]
-use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with;
 use crate::worktree::worktree_remove_operations::RemoveOperations;

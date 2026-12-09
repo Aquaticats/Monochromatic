@@ -27,6 +27,7 @@ import {
   machineListing,
   type MachineListing,
 } from './native-rented-machine-listing.ts';
+import { prefixOfTheMachinesName, } from './native-rented-machine-machines-of-a-round.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 import {
   createMvmStandIn,
@@ -93,10 +94,209 @@ const ANOTHER_MACHINE = 'zh-r2';
 const A_NAME_OUTSIDE_A_ROUND = 'r1';
 
 /**
+ A machine name whose first three characters are a round's prefix in another case, which the tool refuses because a
+ round's prefix is two lowercase Latin letters and a hyphen and no backend's own case rule is known here.
+ */
+const AN_UPPERCASE_PREFIX_MACHINE = 'ZH-r1';
+
+/**
+ A machine whose name begins the prefix `zh-` and is no machine at all, so a listing case reads the hyphen after the two
+ letters and not the two letters alone.
+ */
+const A_THIRD_MACHINE = 'zh-r3';
+
+/**
+ The rows a fixture's listing holds beside this round's machines, each of which the tool's own cut of the listing has to
+ drop: another round's prefix that shares one letter, the round's two letters and then a letter where the hyphen belongs,
+ the two letters later in a name, the same letters in another case, and a row of another shape.
+
+ These shapes are this fixture's own and no claim about what a real `mvm list` prints rests on them: the stand-in `mvm`
+ answers a `list` with whatever rows a case hands it and ignores the `--prefix` word it was given
+ (`bin/stand-in-mvm-for-tests.ts`), so what drops them is the tool's own cut and nothing else. The row of another shape
+ is made up: it stands for a line of a listing that is not a machine's row at all.
+ */
+const ROWS_UNDER_OTHER_PREFIXES_AND_SHAPES: readonly string[] = [
+  'za-r1',
+  'oh-r1',
+  'zhx-r1',
+  'xzh-r1',
+  'mvm-zh-r1',
+  'ZH-r1',
+  'zh_r1',
+  'zh',
+  'total 2 machines of the provider',
+];
+
+/**
  The two letters and the hyphen both machines of this file's listings begin with, which is the round's prefix the tool
  reads from a machine's own name.
  */
 const THE_ROUNDS_PREFIX = 'zh-';
+
+/**
+ The machine the pages of this package show in their command lines, which the tool refuses.
+
+ A page a person copies a command line from may not hand out a name the tool accepts: two lowercase Latin letters can be a
+ running round's prefix, and a destroy ends every machine of the prefix it reads from the machine's own name, so a pasted
+ example would end another round's machines. This name is no round's prefix: it is four letters and no hyphen where the
+ round's two letters and the hyphen belong, which `prefixOfTheMachinesName` refuses before anything reaches a provider, and
+ it reads as a sample beside the commands it stands in.
+ */
+const SAMPLE_MACHINE = 'sample-r1';
+
+/**
+ The characters a machine's name is written with in a page: the letters and digits of a name, the hyphen of the round's
+ prefix and of the counter before it, the underscore a word of a page may carry, and the angle brackets a page writes a
+ placeholder in.
+
+ A page's prose, its fenced examples and its module doc stand in the same text, so a name is read as the run of these
+ characters around it, which ends at a space, a quote, a comma, a colon, a slash or an equals sign.
+ */
+const A_MACHINE_NAME_CHARACTERS = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_<>-',);
+
+/**
+ The two characters a machine's name carries before the counter a call adds: the hyphen and the `r` of `-r1`.
+
+ A word is a machine's name when it ends those two characters and a counter, which is what `mvm` writes for every machine
+ of a round (`package/mvm/cli/src/machines-of-round.ts`).
+ */
+const A_MACHINE_COUNTER_START = '-r';
+
+/**
+ The digit a machine's counter begins at.
+ */
+const COUNTER_FIRST_DIGIT = '0';
+
+/**
+ The digit a machine's counter ends at.
+ */
+const COUNTER_LAST_DIGIT = '9';
+
+/**
+ Whether one character is a decimal digit.
+
+ @param character - the character to judge, which is empty text where a word holds none at that place
+
+ @returns whether that character is a digit
+
+ @example
+ ```ts
+ isADigit({ character: '1' }); // true
+ isADigit({ character: 'r' }); // false
+ ```
+ */
+function isADigit({ character, }: { readonly character: string; },): boolean {
+  return (character >= COUNTER_FIRST_DIGIT) && (character <= COUNTER_LAST_DIGIT);
+}
+
+/**
+ The word a page shows a machine by, as the run of name characters around it.
+
+ @param word - one run of a page's name characters
+
+ @returns whether that run ends the hyphen, the `r` and the counter of a machine's name
+
+ @example
+ ```ts
+ carriesAMachineCounter({ word: 'sample-r1' }); // true
+ carriesAMachineCounter({ word: 'sample' }); // false
+ ```
+ */
+function carriesAMachineCounter({ word, }: { readonly word: string; },): boolean {
+  /**
+   The word's characters from its end back to its start, which is the order the counter is read in.
+   */
+  const fromTheEnd = Array.from(word,).toReversed();
+  /**
+   How many digits stand at the word's end, which is the counter's own length.
+   */
+  const counterLength = fromTheEnd.findIndex(function notADigit(character: string,): boolean {
+    return !isADigit({ character, },);
+  },);
+  /**
+   Whether every character of the word is a digit, where {@link counterLength} found no other character at all.
+   */
+  const allDigits = counterLength === (-1);
+  if (allDigits)
+    return false;
+  if (counterLength === 0)
+    return false;
+  /**
+   Where the counter starts, which is what the two characters before it are read from.
+   */
+  const counterStart = word.length - counterLength;
+  return word.slice(counterStart - A_MACHINE_COUNTER_START.length, counterStart,) === A_MACHINE_COUNTER_START;
+}
+
+/**
+ Every word of one page that is shaped as a machine's name.
+
+ The page is scanned once, from left to right, and each run of name characters is judged where it ends: no pattern is
+ matched against the whole text, so a page of any length costs one pass.
+
+ @param text - what one page holds
+
+ @returns the words shaped as machine names, in the order the page shows them
+
+ @example
+ ```ts
+ machineNamesInAPage({ text: "mise run ... -- --prefix sample destroy sample-r1" }); // ['sample-r1']
+ ```
+ */
+function machineNamesInAPage({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The names the page shows.
+   */
+  const names: string[] = [];
+  // The scan stands at the character it reads next, and each iteration reads one run of name characters and moves past
+  // it: the loop's own binding keeps the position out of this function's root, where a `let` would reach every statement
+  // after it.
+  for (let index = 0; index < text.length;) {
+    if (!A_MACHINE_NAME_CHARACTERS.has(text.charAt(index,),)) {
+      index += 1;
+      continue;
+    }
+    /**
+     Where the run of name characters starts, which is where this iteration's word is read from.
+     */
+    const start = index;
+    while ((index < text.length) && A_MACHINE_NAME_CHARACTERS.has(text.charAt(index,),))
+      index += 1;
+    /**
+     The run of name characters itself.
+     */
+    const word = text.slice(start, index,);
+    if (carriesAMachineCounter({ word, },))
+      names.push(word,);
+  }
+  return names;
+}
+
+/**
+ The pages that show a person a command line of a rented machine: this package's README, the guide to its code and its
+ tests, the tool's own module doc, the gate's option text, and the gate's module doc.
+
+ The brief names four of them, the README, the guide, the tool's docs and the gate's option text; the gate's module doc is
+ read beside them because its example is the one a person running a gate copies first.
+ */
+const PAGES_A_PERSON_TYPES_FROM: readonly string[] = [
+  'package/git-policy/cli/README.md',
+  'package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md',
+  'package/git-policy/cli/bin/native-rented-machine.ts',
+  'package/git-policy/cli/bin/native-rented-gate-options.ts',
+  'package/git-policy/cli/bin/native-rented-gate.ts',
+];
+
+/**
+ The repository root this file stands in, four folders below the file itself.
+ */
+const REPOSITORY_ROOT = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+);
 
 /**
  The column `mvm list` pads each name to, which is `NAME_COL_WIDTH` in `package/mvm/cli/src/cli.ts:275`.
@@ -303,6 +503,29 @@ async function recordedVerbs({ path }: { readonly path: string; }): Promise<read
   return (await standInCalls({ path })).map(function verbOf(line: string): string {
     return (JSON.parse(line) as { readonly verb: string }).verb;
   });
+}
+
+/**
+ The machine each recorded recipe step was given, in the order the steps ran.
+
+ The recipe's own driver reads the machine from `--name` (`bin/mvm-guest-recipe-step.ts`), so the word after that flag is
+ the machine a step ended, and a case about which machines a call reached reads no other word.
+
+ @param calls - the entries one stand-in `node` recorded, one JSON array of words per step
+
+ @returns each step's machine, empty text for a step that named none
+
+ @example
+ ```ts
+expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath }) })).toEqual(['zh-r1']);
+ ```
+ */
+function recipeStepNames({ calls, }: { readonly calls: readonly string[]; },): readonly string[] {
+  return calls.map(function nameOf(line: string,): string {
+    const words = JSON.parse(line,) as readonly string[];
+    const at = words.indexOf('--name',);
+    return (at === (-1)) ? '' : (words[at + 1] ?? '');
+  },);
 }
 
 /**
@@ -1198,7 +1421,88 @@ await describe({
           },
         }),
         it({
-          name: 'ends nonzero, naming the prefix and the count left, when a machine of the prefix survives its destroys',
+          name: 'ends exactly the machines of the round\'s prefix when the listing also holds rows of other rounds and other shapes',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        ...ROWS_UNDER_OTHER_PREFIXES_AND_SHAPES,
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  { status: 0, stdout: '', },
+                ],
+              },
+            });
+            /**
+             What the case read of one whole destroy call whose listing holds rows of other rounds beside this one's.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(0,);
+            // The stand-in `mvm` answers this `list` with the rows above whatever `--prefix` word it was given, so exactly
+            // two names survive only if the tool's own cut of the listing dropped every other row.
+            expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath, }), }),).toEqual([
+              LISTED_MACHINE,
+              ANOTHER_MACHINE,
+            ],);
+            expect(await recordedVerbs({ path: standIn.callsPath, }),).toEqual(['list', 'list',],);
+          },
+        }),
+        it({
+          name: 'ends every other machine of the prefix when the listing names none of the call\'s own name',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                        listingRowOf({ name: A_THIRD_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  { status: 0, stdout: '', },
+                ],
+              },
+            });
+            /**
+             What the case read of one whole destroy call whose own machine the listing does not name.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(0,);
+            // The call's own name is not listed, so no destroy names it, and the two names that are listed are ended.
+            expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath, }), }),).toEqual([
+              ANOTHER_MACHINE,
+              A_THIRD_MACHINE,
+            ],);
+            expect(run.stderr,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing: 2 ended`,);
+            expect(run.stderr,).not.toContain(`ending '${LISTED_MACHINE}'`,);
+          },
+        }),
+        it({
+          name: 'names the machine that still stands, and the command that ends it, when the second name\'s destroy step failed',
           fn: async () => {
             await using standIn = await createMvmStandIn({
               answers: {
@@ -1215,6 +1519,7 @@ await describe({
                   { status: 0, stdout: listingOf({ rows: [listingRowOf({ name: ANOTHER_MACHINE, }),], }), },
                 ],
               },
+              recipeFailures: { [`destroy ${ANOTHER_MACHINE}`]: 1, },
             });
             /**
              What the case read of one whole destroy call.
@@ -1229,15 +1534,203 @@ await describe({
             });
             expect(run.status,).toBe(1,);
             expect(run.stderr,).toContain(`the round's prefix '${THE_ROUNDS_PREFIX}'`,);
-            expect(run.stderr,).toContain('still holds 1 machine',);
-            expect(run.stderr,).toContain(`mvm --backend ovh destroy ${LISTED_MACHINE}`,);
+            expect(run.stderr,).toContain('still holds 1 machine after 1 ended',);
+            // The survivor's own command, and never the machine the call was given: a destroy of that name ends nothing
+            // the listing still holds, so the person running it would leave the survivor billing.
+            expect(run.stderr,).toContain(`end it with: mvm --backend ovh destroy ${ANOTHER_MACHINE}`,);
+            expect(run.stderr,).not.toContain(`destroy ${LISTED_MACHINE}`,);
             // The last line a person reads may claim nothing of the prefix is left only after a second listing that
             // named none. This call's second listing named one, so that claim is nowhere in the call's output.
-            expect(run.stderr,).not.toContain('nothing of the prefix',);
+            expect(run.stderr,).not.toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
           },
         }),
         it({
-          name: 'ends nonzero and names the provider when the listing it reads after the destroys could not be read',
+          name: 'names both machines that still stand, each with its own command, when two survive their destroys',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                ],
+              },
+              // Both destroy steps fail, so the line a person reads has to name two machines and give each its own
+              // command: `mvm destroy` ends one name and reaches no other.
+              recipeFailures: {
+                [`destroy ${LISTED_MACHINE}`]: 1,
+                [`destroy ${ANOTHER_MACHINE}`]: 1,
+              },
+            });
+            /**
+             What the case read of one whole destroy call that ended neither of two machines.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('still holds 2 machines after 0 ended',);
+            expect(run.stderr,).toContain(
+              `end them with: mvm --backend ovh destroy ${LISTED_MACHINE}, mvm --backend ovh destroy ${ANOTHER_MACHINE}`,
+            );
+          },
+        }),
+        it({
+          name: 'goes on to the names after a destroy step that failed, and ends nonzero naming the machine that failed',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  { status: 0, stdout: '', },
+                ],
+              },
+              // The first name's own destroy step fails, which is the state a person meets when the provider refuses one
+              // removal: the stand-in `node` answers the recipe's step with this status and the second step still runs.
+              recipeFailures: { [`destroy ${LISTED_MACHINE}`]: 1, },
+            });
+            /**
+             What the case read of one whole destroy call whose first destroy step failed.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(1,);
+            // Both steps ran, so the name after the one that failed was not left standing by a stop.
+            expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath, }), }),).toEqual([
+              LISTED_MACHINE,
+              ANOTHER_MACHINE,
+            ],);
+            expect(run.stderr,).toContain(
+              `ending '${LISTED_MACHINE}' failed and said: the guest recipe's destroy step exited 1`,
+            );
+            // The failure line gives no command of its own: the listing read after the steps says which machines stand and
+            // prints the one line a round acts on, so a machine the listing no longer names is never given an end command.
+            expect(run.stderr,).toContain(
+              'the listing it reads after them says which machines of the prefix stand and the command that ends each',
+            );
+            expect(run.stderr,).not.toContain(`end it with: mvm --backend ovh destroy ${LISTED_MACHINE}`,);
+            // The listing read again named none, so the last line says the machine whose step failed is gone.
+            expect(run.stderr,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
+          },
+        }),
+        it({
+          name: 'says a machine whose step failed is gone, and no reason to run the call again, when the listing reads none after it',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  { status: 0, stdout: '', },
+                ],
+              },
+              // The recipe's own listing, read after the first machine's destroy, answered an error: the machine went,
+              // and the step that failed is no step to run again. This is the state a whole call met on a stand-in, whose
+              // call ended 1 with the failure line and no last line at all.
+              recipeFailures: { [`destroy ${LISTED_MACHINE}`]: 1, },
+            });
+            /**
+             What the case read of one whole destroy call whose failed step left no machine behind.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(1,);
+            // Both steps ran, and the listing read after them named no machine of the prefix.
+            expect(recipeStepNames({ calls: await standInCalls({ path: standIn.recipeCallsPath, }), }),).toEqual([
+              LISTED_MACHINE,
+              ANOTHER_MACHINE,
+            ],);
+            /**
+             The call's last line, which is the one a round reads and acts on.
+             */
+            const lastLine = run.stderr.trimEnd().split('\n').at(-1,) ?? '';
+            expect(lastLine,).toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
+            expect(lastLine,).toContain('the listing read again named none',);
+            expect(lastLine,).toContain(`'${LISTED_MACHINE}'`,);
+            expect(lastLine,).toContain('is gone',);
+            expect(lastLine,).toContain('no reason to run this call again',);
+            // No machine stands, so no line of this call tells a person to end one.
+            expect(run.stderr,).not.toContain('still holds',);
+          },
+        }),
+        it({
+          name: 'refuses in a destroy\'s own words when the listing it reads first could not be read',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: { list: [UNREADABLE_LISTING,], },
+            });
+            /**
+             What the case read of one whole destroy call whose first listing failed.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain(`could not read the machines of the round's prefix '${THE_ROUNDS_PREFIX}'`,);
+            expect(run.stderr,).toContain('nothing is known about which of them stand',);
+            expect(run.stderr,).toContain(PROVIDER_500_LINE,);
+            expect(run.stderr,).toContain('Run the same call again when that listing answers',);
+            // A create's wording is no destroy's: this call made nothing and says so nowhere.
+            expect(run.stderr,).not.toContain('could not read whether',);
+            expect(run.stderr,).not.toContain('created nothing',);
+            expect(run.stderr,).not.toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
+            expect(await standInCalls({ path: standIn.recipeCallsPath, }),).toEqual([],);
+          },
+        }),
+        it({
+          name: 'refuses in a destroy\'s own words when the listing it reads after the destroys could not be read',
           fn: async () => {
             await using standIn = await createMvmStandIn({
               answers: {
@@ -1259,11 +1752,57 @@ await describe({
               },
             });
             expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain(`could not read the machines of the round's prefix '${THE_ROUNDS_PREFIX}'`,);
+            expect(run.stderr,).toContain('nothing is known about which of them stand',);
             expect(run.stderr,).toContain(PROVIDER_500_LINE,);
+            expect(run.stderr,).toContain('Run the same call again when that listing answers',);
+            expect(run.stderr,).not.toContain('created nothing',);
             // A listing that failed is no listing that named none, so this call claims nothing is left.
-            expect(run.stderr,).not.toContain('nothing of the prefix',);
+            expect(run.stderr,).not.toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
             // The machine the first listing named was ended before the second listing was asked.
             expect(await standInCalls({ path: standIn.recipeCallsPath, }),).toHaveLength(1,);
+          },
+        }),
+        it({
+          name: 'refuses an uppercase prefix, reaching no provider',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({ answers: {}, });
+            /**
+             What the case read of one whole destroy call that named a machine whose prefix is in another case.
+             */
+            const destroyRun = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${AN_UPPERCASE_PREFIX_MACHINE}`,
+              },
+              programName: 'destroy-uppercase.mts',
+            });
+            expect(destroyRun.status,).toBe(1,);
+            expect(destroyRun.stderr,).toContain(
+              `'${AN_UPPERCASE_PREFIX_MACHINE}' does not begin with two lowercase Latin letters and a hyphen`,
+            );
+            /**
+             What the case read of one whole create question about such a machine.
+             */
+            const createRun = await runAStandInDriver({
+              program: makeTheMachineDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_NAME: AN_UPPERCASE_PREFIX_MACHINE,
+                LOG_DIR: standIn.directory,
+              },
+              programName: 'create-uppercase.mts',
+            });
+            expect(createRun.status,).toBe(1,);
+            expect(createRun.stderr,).toContain(
+              `'${AN_UPPERCASE_PREFIX_MACHINE}' does not begin with two lowercase Latin letters and a hyphen`,
+            );
+            // The name is judged before anything is asked of a backend: no listing and no recipe step.
+            expect(await recordedVerbs({ path: standIn.callsPath, }),).toEqual([],);
+            expect(await standInCalls({ path: standIn.recipeCallsPath, }),).toEqual([],);
           },
         }),
         it({
@@ -1324,7 +1863,7 @@ await describe({
           },
         }),
         it({
-          name: 'refuses a name that begins with no two letters and a hyphen, reaching no provider',
+          name: 'refuses a name that begins with no two lowercase Latin letters and a hyphen, reaching no provider',
           fn: async () => {
             await using standIn = await createMvmStandIn({ answers: {}, });
             /**
@@ -1341,7 +1880,7 @@ await describe({
             });
             expect(destroyRun.status,).toBe(1,);
             expect(destroyRun.stderr,).toContain(
-              `'${A_NAME_OUTSIDE_A_ROUND}' does not begin with two letters and a hyphen`,
+              `'${A_NAME_OUTSIDE_A_ROUND}' does not begin with two lowercase Latin letters and a hyphen`,
             );
             /**
              What the case read of one whole create question about such a machine.
@@ -1358,7 +1897,7 @@ await describe({
             });
             expect(createRun.status,).toBe(1,);
             expect(createRun.stderr,).toContain(
-              `'${A_NAME_OUTSIDE_A_ROUND}' does not begin with two letters and a hyphen`,
+              `'${A_NAME_OUTSIDE_A_ROUND}' does not begin with two lowercase Latin letters and a hyphen`,
             );
             // Nothing reached a provider and no recipe step ran: neither a listing nor a create was asked for.
             expect(await recordedVerbs({ path: standIn.callsPath, }),).toEqual([],);
@@ -1368,5 +1907,66 @@ await describe({
       ],
     }),
     //endregion The machines of one round's prefix
+
+    //region The sample names the pages show
+
+    describe({
+      name: 'the sample machine names the pages show',
+      children: [
+        it({
+          name: 'are refused by the tool\'s own prefix check, so a pasted example reaches no provider',
+          fn: async () => {
+            /**
+             What each page of this package holds, read in one go so no page waits on the one before it.
+             */
+            const texts = await Promise.all(PAGES_A_PERSON_TYPES_FROM.map(function readOnePage(page: string,): Promise<string> {
+              return readFile(
+                join(
+                  REPOSITORY_ROOT,
+                  page,
+                ),
+                'utf8',
+              );
+            },),);
+            /**
+             The names the pages of this package show, each of which a person could paste into a command line.
+             */
+            const shown = new Set<string>();
+            /**
+             What each page's own extraction found, which every page reads against its own text below.
+             */
+            const namesOfEachPage = texts.map(function namesOfPage(text: string,): readonly string[] {
+              return machineNamesInAPage({ text, },);
+            },);
+            namesOfEachPage.forEach(function collect(namesOfPage: readonly string[],): void {
+              // A page whose extraction found nothing would pass the check below by saying nothing, so every page has to
+              // show the sample its command lines use.
+              expect(namesOfPage,).toContain(SAMPLE_MACHINE,);
+              for (const name of namesOfPage)
+                shown.add(name);
+            },);
+            // The one name the pages show is the sample, and no page keeps an older example beside it.
+            expect([...shown,].toSorted(),).toEqual([SAMPLE_MACHINE,],);
+            /**
+             The names the tool's own check would let reach a provider, which have to be none of them.
+             */
+            const accepted = [...shown,].filter(function acceptedName(name: string,): boolean {
+              try {
+                prefixOfTheMachinesName({ name, },);
+                return true;
+              }
+              catch (error) {
+                // The refusal the check throws is the answer this case wants, and any other error is no refusal at all.
+                expect(error,).toBeInstanceOf(RentedMachineError,);
+                return false;
+              }
+            },);
+            expect(accepted,).toEqual([],);
+          },
+        }),
+      ],
+    }),
+
+    //endregion The sample names the pages show
   ],
 },);

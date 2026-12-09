@@ -21,9 +21,8 @@
 /// the steps and the stop reason,
 /// each written as its own JSON field.
 use crate::commit::commit_build_part_durations::build_parts_json;
-use crate::commit::commit_index_builds::index_builds_json;
-use crate::commit::commit_prepare_part_durations::prepare_parts_json;
-use crate::commit::commit_stop_reason::stop_json;
+use crate::commit::commit_index_builds::IndexBuild;
+use crate::commit::commit_stop_reason::CommitStopReason;
 /// The record this line is written from.
 use crate::commit::commit_timing::{
     CommitTiming,
@@ -35,7 +34,6 @@ use crate::commit::commit_timing_json_words::{
 };
 use crate::commit::commit_timing_place::Place;
 use crate::commit::prepare_work_spans::spans_json;
-use crate::commit::scratch_commit_step::scratch_steps_json;
 use crate::foundation::iso_time::now_iso;
 /// The quote and the string-array word the line's names are written with.
 use crate::foundation::json_record::{
@@ -48,9 +46,64 @@ use crate::process::quiet_ledger::{
 };
 /// The release this record names.
 use crate::service::service_protocol_messages_and_name_checks::RELEASE;
+use crate::service::service_timing_records::prepare_parts_json;
+use crate::service::service_timing_records::scratch_steps_json;
 use crate::transaction::transaction_step_durations::steps_json;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
+
+/// What:
+///  The reason as the record states it,
+/// or the JSON word for no value.
+/// Why:
+///  A commit that landed has no reason,
+/// and the record says null rather than leaving the field out,
+/// so a reader never tells an old record from a landed one by a missing key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopJson = (reason) => reason === null ? 'null' : JSON.stringify(reason);
+/// ```
+pub fn stop_json(reason: Option<&CommitStopReason>) -> String {
+    let Some(stated) = reason else {
+        return String::from("null");
+    };
+    return stated.json();
+}
+
+/// What:
+///  One build as a JSON object:
+/// `{"kind":"first","statDataKept":true}`.
+/// Why:
+///   `index_builds_json` joins them into the record's list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify({ kind, statDataKept })
+/// ```
+fn build_json(build: &IndexBuild) -> String {
+    return format!(
+        "{{\"kind\":{},\"statDataKept\":{}}}",
+        quote(build.kind.word()),
+        build.stat_data_kept
+    );
+}
+
+/// What:
+///  The builds as a JSON array,
+/// in the order given.
+/// Why:
+///   The client's timing record carries it under `indexBuilds`,
+/// which is empty for a commit that never built an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(builds)
+/// ```
+pub fn index_builds_json(builds: &[IndexBuild]) -> String {
+    let members: Vec<String> = builds.iter().map(build_json).collect();
+    return format!("[{}]", members.join(","));
+}
 
 impl CommitTiming {
     /// What:

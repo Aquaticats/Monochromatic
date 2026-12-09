@@ -180,12 +180,12 @@ fn a_process_a_test_starts_may_not_write_a_core_dump() {
 ///  looks this thread took.
 #[test]
 fn a_wait_whose_event_has_happened_returns_at_once() {
-    let before: u64 = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::looks_taken_by_this_thread();
+    let before: u64 = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::watchdog::looks_taken_by_this_thread();
     assert!(wait_until(&|| {
         return true;
     }));
     assert_eq!(
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::looks_taken_by_this_thread(),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::watchdog::looks_taken_by_this_thread(),
         before,
         "the wait looked at the run although its event had already happened"
     );

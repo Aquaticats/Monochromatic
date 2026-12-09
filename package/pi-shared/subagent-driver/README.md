@@ -556,7 +556,7 @@ What each step asks instead:
   That is the one question about a unit that does not load it:
   `systemctl show` loads the file it finds and answers about the copy it just made.
   A manager that holds neither is then given `enable --no-reload --now pi-plugins-refresh.path`,
-  which writes the symlink a login reads and starts the watch,
+  which writes the enablement symlink a manager starting at a login or at a boot reads and starts the watch,
   and the start is where the manager reads the file it has just been given (systemd.unit(5),
   "UNIT GARBAGE COLLECTION").
 - A manager that holds either unit is holding the words it read before,
@@ -572,16 +572,34 @@ What each step asks instead:
   systemd 262.2-1-arch on 2026-11-30:
   the manager listed neither unit 68 to 152 ms after the stop,
   and the next start ran the file's own words 10.9 to 17.9 ms after a real commit moved `main`.
-- What cannot let go is a rebuild that is going:
-  its unit stays loaded,
-  and 41 questions over five seconds still named it.
-  The install then starts nothing with the words the manager holds,
-  prints the manager's own lines for what it holds,
-  and names the two steps that are a person's own:
-  run the install again once that run has ended,
-  or reload the manager yourself with `systemctl --user daemon-reload`,
+- A manager that will not let go is one whose copy another loaded unit references:
+  a rebuild that is going keeps its unit loaded,
+  and so does a manager that started with the path unit enabled,
+  whose `paths.target` references the copy for as long as that manager lives.
+  Measured in a container whose user manager was its own on 2026-12-08:
+  the manager that started without the unit let go at the first question,
+  5 ms after the stop,
+  and the one that started with it enabled listed both units at 48 questions over five seconds,
+  twice,
+  and ran the older words at the next move after a `disable --no-reload --now` and an
+  `enable --no-reload --now` as well.
+  No step of the task makes that manager read a file it already holds.
+  So the install starts the path unit again,
+  which runs the words the manager holds,
+  ends one,
+  and says in one sentence that the watch runs on those older words and that the file it wrote is
+  read at the manager's next read of its files,
+  which is the next boot,
+  or a reload a person runs with `systemctl --user daemon-reload`,
+  on an account that lingers,
+  and on an account that does not linger the next login after every session of it has ended too
+  (a lingering account's manager is spawned at boot,
+  as `loginctl(1)` says,
+  and kept around after logouts,
+  so a login reads no unit file again),
   with the record of what a reload did here beside it.
-  The reload is never a step the task runs.
+  The reload is never a step the task runs,
+  and the watch is never left stopped where the install found it running.
 - `--remove` asks `is-enabled` (a unit file that is not there is never disabled),
   runs `disable --no-reload --now`,
   removes both files,
@@ -591,11 +609,32 @@ What each step asks instead:
   with the same two steps a person can take.
 - `--check` asks `is-enabled`,
   `is-active` and the service's last `Result`,
-  and every mend it prints is the install command,
-  because the install is the step that makes the manager let go and read the files.
-  It says nothing about which words a running unit runs:
-  that is the one thing the manager does not answer,
-  as the record's "`NeedDaemonReload` is not a question about the file's text" measures.
+  and then asks the manager for the settings it holds for each unit,
+  which it compares with the settings the files on disk make.
+  Those settings are the ones that decide what a move runs and what it may use:
+  `Description`,
+  `ExecStart`,
+  `MemoryMax`,
+  `MemorySwapMax`,
+  `OOMPolicy` and `TasksMax` of the service,
+  and `Description`,
+  `PathChanged` and `Unit` of the path unit,
+  with a size read as the bytes the manager answers,
+  and a program as the `argv[]` of its `ExecStart` struct.
+  It says which of three states the watch is in:
+  it runs with the words on disk,
+  naming the settings it compared;
+  it runs with older words than the file on disk,
+  naming each setting that differs and saying that only the manager's next read of its files,
+  the next boot or a reload a person runs on an account that lingers and the next login after every session of it has ended on one
+  that does not,
+  changes which words those are;
+  or it does not run,
+  and there the mend it names is the install command.
+  `Description` alone would not do,
+  because the file the 2026-12-08 merge changed kept its description,
+  and a setting outside the list is not compared.
+  It asks the manager for no reload.
 
 What a person sees inside a session:
 nothing.
@@ -629,7 +668,8 @@ and each is explained beside its value in `src/the-pi-plugins-rebuild-unit.ts`:
   the same value as `MemoryMax`,
   so the pass's whole allowance is twice what the measurement sized,
   and a build that ran away cannot page the machine out:
-  on 2026-12-08 two rounds' units with a memory cap and no swap cap held 77.4 and 87.6 GiB of swap,
+  on 2026-12-08 two rounds' units with a memory cap and no swap cap held a swap peak of `90G` and `77.4G`,
+  each as its unit's own closing line in the user manager's journal printed it,
   and `systemd-oomd` killed both whole
   (`doc/troubleshooting/systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md`).
 - `OOMPolicy=continue`,
@@ -1791,8 +1831,15 @@ plus these:
   and start nothing.
   It needs no name and never refuses because a run is already going.
 - `--session-of`:
-  a finished run's folder,
-  whose session this run resumes.
+  a run folder of this runs folder,
+  whose session this run continues.
+  The run may have ended,
+  which is what `summary.json` says,
+  or its unit may have been killed before it ended,
+  which is the state the out-of-memory daemon,
+  a `systemctl --user stop`,
+  a unit's `RuntimeMaxSec` and a reboot each leave
+  (the section "Continuing a run whose unit was killed").
   The value is the folder's own name
   as `copy-route-4`,
   or its path inside the runs folder,
@@ -1806,6 +1853,10 @@ plus these:
   the runs folder itself,
   a folder below a run folder,
   or an empty one.
+  A run folder that names no session file this start can hand Pi,
+  and one whose unit still runs,
+  are each refused in one line naming what the start looked for
+  (the same section).
 
 Every other word is the launcher's and is passed on untouched.
 
@@ -2183,9 +2234,13 @@ as `--property=` words of `systemd-run`:
   and no second number exists
   (`swapCapOf` in `src/unit-command-of-a-run.ts`).
   A memory cap with no swap cap is no cap:
-  on 2026-12-08 at 13:39 two rounds' units capped at 8 GiB held 77.4 and 87.6 GiB of swap,
+  on 2026-12-08 at 13:39 two rounds' units capped at 8 GiB reached a swap peak of `90G` and `77.4G`,
+  each as its unit's own closing line in the user manager's journal printed it
+  (`journalctl --user --output=cat --since "2026-12-08 13:30" --until "2026-12-08 13:45"`),
   and `systemd-oomd` killed both units whole,
   each a run of more than two hours.
+  The machine's own lines of that moment name a memory total of 66,219,859,968 bytes (61.7 GiB)
+  and a swap total of 203,658,616,832 bytes (189.7 GiB).
   The same moment's fifteen healthy rounds' units held 0.0 to 0.3 GiB of swap each.
 - `--property=OOMPolicy=continue`,
   so the kernel's kill of one process of the unit,
@@ -2200,6 +2255,11 @@ as `--property=` words of `systemd-run`:
 - `--property=CPUQuota=<the run's --cpu, in percent>`,
   `--property=TasksMax=<the run's --tasks>`,
   and `--property=IOWeight=10`.
+
+The scopes the run's agent starts are cgroups of their own,
+which the unit's words never reach,
+so the frames tell it to give each one `MemorySwapMax` at its `MemoryMax` value
+(the troubleshooting record's section "A scope a round makes caps its swap too").
 
 No `OOMScoreAdjust=` is set:
 the kernel picks the process holding the most memory,
@@ -2344,6 +2404,92 @@ and every other ending keeps it and prints why.
 A worktree something of the run still works in is kept too:
 a removal would take the folder of a build or a reproduction the run left working,
 and a wake would have nothing to return to.
+
+### Continuing a run whose unit was killed
+
+A run folder outlives the run that wrote it,
+and the conversation that run held is the one thing a second run can continue.
+The state has two shapes.
+A start reads the one that stands.
+
+A run that ended wrote `summary.json`,
+whose `sessionStats.sessionFile` names the Pi session file it kept.
+
+A run whose unit was killed never writes that file:
+the out-of-memory daemon,
+a `systemctl --user stop`,
+the unit's `RuntimeMaxSec` and a reboot each end the unit without the driver reaching its last step.
+On 2026-12-08 at 13:39 the daemon killed two rounds' units whole,
+each holding about 80 GiB of swap;
+at 13:43 and 13:44 the session started each again with `sessionOf` naming the killed run,
+and both starts ended with `SessionFileUnreadableError` whose cause was `ENOENT ... summary.json`,
+so a conversation of more than two hours was lost.
+
+Such a run leaves `session.json` instead,
+written as soon as Pi's own `get_state` answer names the session file,
+which is before the prompt and before any work a kill could take.
+The path is not derived from the run folder,
+because Pi names its own session file itself:
+`${fileTimestamp}_${sessionId}.jsonl` inside its `sessions/` folder for the working folder,
+with an identifier it draws itself
+(`@earendil-works/pi-coding-agent` 1.8.0,
+`dist/core/session-manager.js:735` and `:291`).
+Deriving it would mean copying Pi's naming rule,
+or forcing `--session` on a fresh run,
+which would turn "Pi makes a session" into "Pi resumes a file that is not there".
+
+A start reads the summary first and the record second,
+and refuses in one line when neither names a session file it can hand Pi,
+naming the run and both paths it looked at,
+with no trace and exit status `1`.
+The path one of them names must then be an ordinary file.
+Pi opens a path that is not there as a session with no message in it,
+with no error and a `messageCount` of zero.
+So a start handing one on would silently begin a new conversation
+where the reader expected the old one
+(`doc/troubleshooting/pi-opens-a-session-path-that-is-not-there-as-a-new-empty-session.md`
+holds Pi's own code path and the probe that shows it).
+
+A start also refuses to continue a run whose unit still runs,
+naming the unit it read,
+and exits `4`,
+which is what the retrying start reads as a run still going:
+a second process would write the session file the first is still writing.
+
+What a continued run keeps,
+and what it drops:
+
+- Every message the killed run's session file holds,
+  which is what Pi builds its first request from.
+  The file itself is left exactly as it was:
+  the run masks a copy of it into its own folder as `resumed-session.jsonl`,
+  and Pi resumes that copy.
+- Not the turn the kill landed in.
+  A session file can end with an assistant message whose tool call no result answers,
+  or with a line the writer had not finished.
+  Pi skips a line it cannot parse.
+  For the unanswered call Pi's own request builder would do the repair itself,
+  by inserting a result reading `No result provided` at the next user message and at the end of the conversation
+  (`@earendil-works/pi-ai` 1.8.0,
+  `dist/api/transform-messages.js:138-210`,
+  an installed copy that sits beside `pi-coding-agent` in the package store),
+  so the cut of that message is this package's choice and not a need.
+  What it buys is a transcript that ends on a whole turn by this package's own decision,
+  so the continued agent makes that step again rather than being told by a result no tool produced that no result came.
+  What it costs is that message's text and the calls it asked for,
+  which the continued conversation does not see,
+  while the killed run's own session file keeps them.
+  The copy is cut at the last whole entry
+  (`src/the-tail-of-a-session-a-run-resumes.ts`),
+  and the run's own `feed.jsonl` says what the cut left behind,
+  in the `dropped` field of its `session_resumed` line.
+- Not what the kill took besides the conversation:
+  a command it started,
+  and the state of its worktree.
+  The continued run works in a worktree of its own.
+  The killed run's folder keeps its feed,
+  its standard error and its inbox,
+  unchanged.
 
 ### The scratch folder of a run
 
@@ -2601,10 +2747,12 @@ with a message naming the field and the entry,
 so a field is never dropped silently.
 A `prompt` that is not a path is read under the runs folder,
 and an entry with none reads `<name>-prompt.md` there.
-A `sessionOf` names the finished run's folder the way `--session-of` does:
+A `sessionOf` names the run folder whose session this entry continues,
 by the folder's own name,
 or by its path inside the runs folder,
 and the two name the same folder.
+The run it names may have ended or had its unit killed before it ended;
+the gate's `--session-of` section says what a start reads to continue either one.
 Any other value is refused in one line naming the entry,
 the value and those two forms,
 and that entry's line carries the refusal,
@@ -5352,6 +5500,21 @@ before it makes anything
   From the merge `8a5b19f582` on 2026-11-30 until `ff81032163` the check counted it,
   and every start whose refresh owed a line was refused before Pi started
   (issue 6746).
+- `session.json`:
+  the record of the Pi session file this run keeps,
+  written as soon as Pi's own `get_state` answer names it,
+  which is before the prompt and before any work a kill could take.
+  It is a small JSON object.
+  Its one field is the path of that session file:
+  `{"sessionFile": "<path>"}`.
+  It is written under a random name and created rather than opened,
+  then renamed into place,
+  so a reader sees a whole record or none.
+  A run whose unit was killed wrote no `summary.json`,
+  and this is what a later start reads to continue that run's conversation
+  (the section "Continuing a run whose unit was killed").
+  A run's second Pi start makes a session file of its own and the record takes that one's place,
+  because the run folder belongs to that run alone.
 - `summary.json`:
   appears whole and last,
   so its presence means the driver has finished.
@@ -5804,6 +5967,21 @@ or in the provider's own store.
 `wall-clock`,
 `driver-failed`,
 `model-error` and `pi-not-stopped` exit non-zero after writing the summary.
+
+A Pi that leaves by a signal in the middle of a run ends it as `pi-exited`,
+with the signal in the summary's `piExit.signal` and no `code`,
+because a killed process has no exit code.
+The watch is what reads it:
+`connection.hasExited()` in `progressAgainstLimits` (`src/watch-pi-run.ts`) ends the run as `pi-exited`,
+and `src/what-a-run-leaves-behind-when-it-ends.ts` carries `connection.exitDetails()` into the summary.
+The kernel ends one process that way when the unit is at both caps,
+and it picks the one holding the most memory,
+resident and swapped,
+which is the command that ran away rather than the driver or Pi.
+No test kills a real Pi by a signal:
+the package's own stand-in host has the scenario `ends-by-a-signal`,
+whose Pi starts its turn and then ends itself by `SIGKILL`,
+and `drive-pi-subagent.unit.test.ts` reads the summary it leaves.
 
 `empty-answer` is that same turn with a last assistant message that held no words:
 a model that answers with no text,

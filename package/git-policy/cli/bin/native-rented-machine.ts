@@ -9,12 +9,13 @@
  them:
 
  ```sh
- # package/git-policy/cli: one command per action, with the machine's name after it
- mise run //package/git-policy/cli:native:rented:check -- zh-r1
- mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
- mise run //package/git-policy/cli:native:rented:test -- zh-r1 <test name filter>
- mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 <test name filter>
- mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
+ # package/git-policy/cli: one command per action, with the machine's name after it; the sample name is refused on
+ # purpose, so a pasted example reaches no provider
+ mise run //package/git-policy/cli:native:rented:check -- sample-r1
+ mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
+ mise run //package/git-policy/cli:native:rented:test -- sample-r1 <test name filter>
+ mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1 <test name filter>
+ mise run //package/git-policy/cli:native:rented:destroy -- sample-r1
  ```
 
  A call makes the machine when the listing holds no machine of the round's prefix, prepares it once, pushes this
@@ -22,8 +23,10 @@
  arrives and ending with the action's exit status. The machine's build folder outlives the call, so a second call
  compiles only what changed. A create refuses to stand beside another machine of the round's prefix, because one round
  keeps one machine at a time, and `destroy` ends every machine of that prefix: it lists the prefix, ends one name at a
- time, and lists it again before it says nothing is left, so a round that typed two names leaves neither behind. A call
- that is interrupted says which machine stands and the line that deletes it.
+ time, says which machine a failed step left and goes on to the names after it, and lists the prefix again before it says
+ nothing is left, so a round that typed two names leaves neither behind. A listing that fails ends the call nonzero in
+ the words of the step that asked it, which names the listing and what a person runs next. A call that is interrupted
+ says which machine stands and the line that deletes it.
 
  The machine is made and taken away by the guest recipe this package already borrows for its guest arms
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`): its `create` refuses a name a listing already
@@ -221,7 +224,7 @@ function isRentedStep(word: string,): word is RentedStep {
 
  @example
  ```ts
- withoutTheBackendWord({ words: ['--backend', 'ovh', 'zh-r1'] }); // ['zh-r1']
+ withoutTheBackendWord({ words: ['--backend', 'ovh', 'sample-r1'] }); // ['sample-r1']
  ```
  */
 function withoutTheBackendWord({ words, }: { readonly words: readonly string[]; },): readonly string[] {
@@ -254,7 +257,7 @@ function withoutTheBackendWord({ words, }: { readonly words: readonly string[]; 
 
  @example
  ```ts
- rentedOptionsOf({ argv: ['check', '--backend', 'ovh', 'zh-r1'] }); // { step: 'check', name: 'zh-r1', filterWords: [] }
+ rentedOptionsOf({ argv: ['check', '--backend', 'ovh', 'sample-r1'] }); // { step: 'check', name: 'sample-r1', filterWords: [] }
  ```
  */
 export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; },): RentedOptions {
@@ -528,7 +531,8 @@ export async function runTheAction({
 
  @example
  ```ts
- const status = await main({ argv: ['check', 'zh-r1'] });
+ // The page's sample name is refused before any machine is asked about, so a pasted example rents nothing.
+ const status = await main({ argv: ['check', 'sample-r1'] });
  ```
  */
 export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {

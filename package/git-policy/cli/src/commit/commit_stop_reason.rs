@@ -299,7 +299,7 @@ impl CommitStopReason {
     /// ```ts
     /// stopJson(reason) // '{"kind":"policy","policy":"final-newline"}'
     /// ```
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         let mut members: Vec<String> = vec![format!("\"kind\":{}", quote(self.kind))];
         if let Some(policy) = self.policy.as_ref() {
             members.push(format!("\"policy\":{}", quote(policy.as_str())));
@@ -346,25 +346,6 @@ impl CommitStopReason {
 /// ```
 fn quote_route(route: &&'static str) -> String {
     return quote(route);
-}
-
-/// What:
-///  The reason as the record states it,
-/// or the JSON word for no value.
-/// Why:
-///  A commit that landed has no reason,
-/// and the record says null rather than leaving the field out,
-/// so a reader never tells an old record from a landed one by a missing key.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stopJson = (reason) => reason === null ? 'null' : JSON.stringify(reason);
-/// ```
-pub fn stop_json(reason: Option<&CommitStopReason>) -> String {
-    let Some(stated) = reason else {
-        return String::from("null");
-    };
-    return stated.json();
 }
 
 /// What:
