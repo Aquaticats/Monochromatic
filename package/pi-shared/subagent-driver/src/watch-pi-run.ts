@@ -41,6 +41,7 @@ import {
   type WorkWaitedFor,
 } from './kept-while-work-runs.ts';
 import type { WatchRequest, } from './watch-request.ts';
+import { whatASettledRunEndsWith, } from './what-a-settled-run-ends-with.ts';
 import { mayEndIdle, } from './when-a-run-may-end.ts';
 
 /**
@@ -454,10 +455,18 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       if (asked !== 'nothing') {
         continue;
       }
-      // An agent that ended its turn having said nothing has not answered, so the run is no run that came back: its reason says so
-      // rather than the `idle` a coordinator reads as an agent whose work is done and readable.
-      return watch.record
-        .lastAnswerWasEmpty() ? 'empty-answer' : 'idle';
+      /**
+       What the run ends with, or that its agent was sent back to a call it wrote out as text and the run goes on: an agent that
+       ended its turn having said nothing, or having only written a call as text twice, is no run that came back.
+       */
+      const ending = await whatASettledRunEndsWith({
+        watch,
+        waited,
+      },);
+      if (ending === 'go-on') {
+        continue;
+      }
+      return ending;
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
