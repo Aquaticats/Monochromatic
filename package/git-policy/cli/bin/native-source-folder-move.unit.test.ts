@@ -4634,6 +4634,56 @@ mod tests {
     },),
 
     it({
+      name: 'writes no link of a folder to the folder it becomes, which an earlier move left in its uses folder',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The entry an earlier move wrote into the moved folder's `uses/`, named for the folder this move makes it.
+         */
+        await symlink(
+          join(
+            '..',
+            '..',
+            'target_folder',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'uses',
+            'target_folder',
+          ),
+          'dir',
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture folder an earlier move left its own name in moves',
+        },),);
+        /**
+         The target folder's `uses/` folder, which holds no link named for the folder itself.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+          'uses',
+          'target_folder',
+        ),),).toBe(false,);
+        expect(await readlink(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+          'uses',
+          'testing',
+        ),),).toBe('../../testing',);
+      },
+    },),
+
+    it({
       name: 'keeps a link that already points where the move would write it, so the folder that needs it still moves',
       fn: async () => {
         const fixture = await makeFixture();
