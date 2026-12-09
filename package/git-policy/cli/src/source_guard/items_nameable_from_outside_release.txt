@@ -28,6 +28,17 @@
 # A member of a type a `pub use` publishes at a facade path is listed at that facade's path and under the name the
 #       facade gives it, because the type's own declaration sits in a module no `pub mod` chain reaches.
 #
+# What changed on 2026-12-08, in the round that joins the scratch sweep's decision to the sweep and ends the loop of
+#       its four files: six lines moved between modules and none joined or left the list.
+#       `SCRATCH_TREE_ABANDONED_AFTER`,
+#       `SCRATCH_TREES_REMOVED_PER_COMMAND`,
+#       `may_go`,
+#       `SERVICE_SCRATCH_PREFIX` and
+#       `is_identity_byte` moved into `foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes`,
+#       the file whose sweep asks which entry may go and whose `names_a_trees_file` reads the two names;
+#       `is_held` moved into `service::service_scratch_trees_of_queued_requests`, the record of the trees a request
+#       still holds, which that sweep asks. Nothing outside this crate reads any of the six and each was published
+#       before, so each keeps its reach and moves its line. The commit that moved the code is `5f042a2df8`.
 # What changed on 2026-12-08, in the round that ends the loop between the landing location and the repository read
 #       adapter: one line moved between modules and none joined or left the list. `landing_of` turned a layout into
 #       the landing location an index writer waits on, and it was the only use one of those two files made of the
