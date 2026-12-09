@@ -36,9 +36,10 @@ import {
 /**
  Editor programs whose start under this tool was measured to wait for ever, measured on 2026-12-09.
 
- `vim` answers to `ex`, `view`, `vimdiff`, `rvim` and `edit` on this machine,
- and `vi` is a script that starts the same program.
- The two other editors this machine installs were measured in the same state and end by themselves,
+ `vim` answers to `ex`, `view`, `vimdiff`, `rvim`, `edit`, `rview` and `vedit` on this machine,
+ `vi` is a script that starts the same program,
+ and `vimtutor` is a script that starts it on a copy of the tutor file.
+ The other editors this machine installs were measured in the same state and end by themselves,
  so `nano` and `helix` are not refused: the rule is for the state, not against a program.
  What each name did is the package README's table.
 
@@ -52,11 +53,14 @@ const EDITOR_PROGRAM_NAMES: ReadonlySet<string> = new Set([
   'edit',
   'ex',
   'nvim',
+  'rview',
   'rvim',
+  'vedit',
   'vi',
   'view',
   'vim',
   'vimdiff',
+  'vimtutor',
 ],);
 
 /**
@@ -281,6 +285,12 @@ function programWordOfRun(words: readonly string[],): string | typeof NO_PROGRAM
 /**
  Reads the editor one program word names, whatever path spells it.
 
+ A name the shell looks up is the system's program of that name, so it is read as that program.
+ An absolute path is read by its last segment too: `/usr/bin/vim` is the editor itself.
+ A relative path is not: `./view`, `bin/edit` and `tools/vi` are a project's own programs,
+ which start no editor by carrying an editor's name,
+ so they name no editor this guard refuses.
+
  @param word - word a command would run as its program
 
  @returns the editor's name, or {@link NO_EDITOR} when the word names no editor this guard refuses
@@ -288,6 +298,7 @@ function programWordOfRun(words: readonly string[],): string | typeof NO_PROGRAM
  @example
  ```typescript
  editorNameOf('/usr/bin/vim'); // 'vim'
+ editorNameOf('tools/vi'); // NO_EDITOR, a project's own program
  editorNameOf('echo'); // NO_EDITOR
  ```
  */
@@ -296,9 +307,56 @@ function editorNameOf(word: string,): string | typeof NO_EDITOR {
    Last path segment of the word, which is the name the shell would look up.
    */
   const name = lastPathSegment(word,);
-  return EDITOR_PROGRAM_NAMES.has(name,)
-    ? name
-    : NO_EDITOR;
+  if (!EDITOR_PROGRAM_NAMES.has(name,))
+    return NO_EDITOR;
+  /**
+   Whether the word spells a path rather than a name looked up on the search path.
+   */
+  const spellsAPath = word !== name;
+  if (spellsAPath && (!word.startsWith('/',)))
+    return NO_EDITOR;
+  return name;
+}
+
+/**
+ Joins the editor names a refusal names into one list.
+
+ One name stands alone.
+ Two are joined by `and`, and three or more by commas and a final `and`,
+ because a sentence that reads `` `nvim`, `ex`, and a call `` misstates which editors it names.
+
+ @param editors - editor names the command starts, in source order
+
+ @returns the names, each in backticks, as the refusal's sentence spells them
+
+ @example
+ ```typescript
+ namedEditorList({ editors: ['nvim'] }); // '`nvim`'
+ namedEditorList({ editors: ['nvim', 'ex'] }); // '`nvim` and `ex`'
+ namedEditorList({ editors: ['vim', 'ex', 'view'] }); // '`vim`, `ex` and `view`'
+ ```
+ */
+function namedEditorList({ editors, }: { readonly editors: readonly string[]; },): string {
+  return (function joinNames(): string {
+    /**
+     Names joined so far.
+     */
+    let joined = '';
+    for (const [index, editor,] of editors.entries()) {
+      /**
+       The editor's name in backticks, as the sentence spells it.
+       */
+      const name = `\`${editor}\``;
+      if (index === 0) {
+        joined = name;
+        continue;
+      }
+      joined = ((index === (editors.length - 1))
+        ? `${joined} and ${name}`
+        : `${joined}, ${name}`);
+    }
+    return joined;
+  })();
 }
 
 //endregion Program word reads
@@ -489,13 +547,15 @@ function editorThatWaitsRefusal({ editors, }: { readonly editors: readonly strin
   /**
    The editor names the command starts, each in backticks, so the agent sees which program it asked for.
    */
-  const named = editors
-    .map(function nameInBackticks(editor,): string {
-      return `\`${editor}\``;
-    },)
-    .join(', ',);
+  const named = namedEditorList({ editors, },);
+  /**
+   Whether the sentence names one editor or several, which its nouns follow.
+   */
+  const namesOne = editors.length === 1;
   return [
-    `Blocked: this command starts the interactive editor ${named}, and a call that starts one under this tool never ends.`,
+    `Blocked: this command starts ${namesOne
+      ? 'the interactive editor'
+      : 'the interactive editors'} ${named}, and a call that starts one under this tool never ends.`,
     'The tool gives every command the null device as its standard input, so the editor\'s input has already ended before it reads a key;',
     'an editor that reaches the end of its input reads its standard error instead, the tool never writes a byte there,',
     'so the editor waits for ever, no answer reaches you, and that call stands open until someone ends the run.',
@@ -503,7 +563,9 @@ function editorThatWaitsRefusal({ editors, }: { readonly editors: readonly strin
     'The `read` tool shows a file\'s lines, the `edit` tool replaces the exact text you name, and the `write` tool writes a whole file.',
     "For a change a command should make, run a program that ends by itself, such as `sed --in-place='' 's/<pattern>/<replacement>/g' <file>`.",
     'To give a commit its message, pass it on the command line (`git commit --message "<message>"`) or from a file (`git commit --file <path>`).',
-    'Every form of this name is refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor\'s own options and commands.',
+    `${namesOne
+      ? 'Every form of this name is'
+      : 'Every form of these names is'} refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor\'s own options and commands.`,
   ]
     .join(' ',);
 }

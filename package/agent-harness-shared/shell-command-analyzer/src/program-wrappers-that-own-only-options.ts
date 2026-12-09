@@ -55,6 +55,9 @@ const PROGRAM_WRAPPERS_THAT_OWN_ONLY_OPTIONS: readonly CommandWrapper[] = [
     commandStringOptions: NO_OPTIONS,
     setenvOptions: NO_OPTIONS,
     defaultSearchPathFlags: new Set(['-p',],),
+    // `command -v name` and `command -V name` report how a name would be found and run nothing,
+    // so the names after such an option are no program this wrapper launches.
+    nameLookupOptionLetters: new Set(['v', 'V',],),
     unsetVariableOptions: NO_OPTIONS,
     leadingWordsToSkip: 0,
   },

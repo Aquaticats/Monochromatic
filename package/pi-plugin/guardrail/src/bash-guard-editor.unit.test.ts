@@ -104,6 +104,7 @@ const ALLOWED_COMMANDS: readonly CommandFixture[] = [
   { label: 'a lookup in an if condition', command: 'if command -v vim >/dev/null; then echo yes; fi', },
   { label: 'a lookup inside a test', command: '[ -x "$(command -v vim)" ] && echo yes', },
   { label: 'a lookup inside a shell -c string', command: "sh -c 'command -v vim'", },
+  { label: 'a lookup in a command the parser rejects', command: 'command -v vi "unterminated', },
   //endregion A lookup with `command` asks where a name is found and runs nothing
 
   //region A relative path is a project's own program, not the system's editor
@@ -126,7 +127,32 @@ const REFUSED_NAMES: readonly CommandFixture[] = [
   { label: 'vi', command: 'vi notes.txt', },
   { label: 'edit', command: 'edit notes.txt', },
   { label: 'nvim', command: 'nvim notes.txt', },
+  { label: 'rview', command: 'rview notes.txt', },
+  { label: 'vedit', command: 'vedit notes.txt', },
+  { label: 'vimtutor', command: 'vimtutor', },
 ];
+
+//region The refusal's words, copied from a real call
+
+/**
+ The whole refusal the built guard printed for `vim notes.txt`, copied from
+ `keep/logs/the-refusals-for-one-two-and-three-editors.log` of the round that measured it.
+
+ It is one line because it is a quotation: a broken line would be other words.
+ */
+const ONE_EDITOR_REFUSAL = "Blocked: this command starts the interactive editor `vim`, and a call that starts one under this tool never ends. The tool gives every command the null device as its standard input, so the editor's input has already ended before it reads a key; an editor that reaches the end of its input reads its standard error instead, the tool never writes a byte there, so the editor waits for ever, no answer reaches you, and that call stands open until someone ends the run. An agent has no use for an interactive editor: change files with your own tools. The `read` tool shows a file's lines, the `edit` tool replaces the exact text you name, and the `write` tool writes a whole file. For a change a command should make, run a program that ends by itself, such as `sed --in-place='' 's/<pattern>/<replacement>/g' <file>`. To give a commit its message, pass it on the command line (`git commit --message \"<message>\"`) or from a file (`git commit --file <path>`). Every form of this name is refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor's own options and commands.";
+
+/**
+ The same refusal for `vim a.txt && nvim b.txt`, which starts two editors.
+ */
+const TWO_EDITOR_REFUSAL = "Blocked: this command starts the interactive editors `vim` and `nvim`, and a call that starts one under this tool never ends. The tool gives every command the null device as its standard input, so the editor's input has already ended before it reads a key; an editor that reaches the end of its input reads its standard error instead, the tool never writes a byte there, so the editor waits for ever, no answer reaches you, and that call stands open until someone ends the run. An agent has no use for an interactive editor: change files with your own tools. The `read` tool shows a file's lines, the `edit` tool replaces the exact text you name, and the `write` tool writes a whole file. For a change a command should make, run a program that ends by itself, such as `sed --in-place='' 's/<pattern>/<replacement>/g' <file>`. To give a commit its message, pass it on the command line (`git commit --message \"<message>\"`) or from a file (`git commit --file <path>`). Every form of these names is refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor's own options and commands.";
+
+/**
+ The same refusal for `vim a.txt; ex b.txt; view c.txt`, which starts three.
+ */
+const THREE_EDITOR_REFUSAL = "Blocked: this command starts the interactive editors `vim`, `ex` and `view`, and a call that starts one under this tool never ends. The tool gives every command the null device as its standard input, so the editor's input has already ended before it reads a key; an editor that reaches the end of its input reads its standard error instead, the tool never writes a byte there, so the editor waits for ever, no answer reaches you, and that call stands open until someone ends the run. An agent has no use for an interactive editor: change files with your own tools. The `read` tool shows a file's lines, the `edit` tool replaces the exact text you name, and the `write` tool writes a whole file. For a change a command should make, run a program that ends by itself, such as `sed --in-place='' 's/<pattern>/<replacement>/g' <file>`. To give a commit its message, pass it on the command line (`git commit --message \"<message>\"`) or from a file (`git commit --file <path>`). Every form of these names is refused, scripted forms included, because a form that ends and one that waits are told apart only by reading that editor's own options and commands.";
+
+//endregion The refusal's words, copied from a real call
 
 //endregion Fixtures
 
@@ -197,13 +223,33 @@ await describe({
           },);
         },),
         it({
-          name: 'names both editors when a command starts two',
-          fn: async function testNamesBothEditors() {
+          name: 'refuses one editor with the whole sentence that names it',
+          fn: async function testOneNameWhole() {
+            /**
+             Refusal of a command that starts one editor.
+             */
+            const reason = await refusalOf('vim notes.txt',);
+            expect(reason,).toBe(ONE_EDITOR_REFUSAL,);
+          },
+        },),
+        it({
+          name: 'refuses two editors with the whole sentence that names both',
+          fn: async function testTwoNamesWhole() {
             /**
              Refusal of a command that starts one editor and then another.
              */
             const reason = await refusalOf('vim a.txt && nvim b.txt',);
-            expect(reason.includes('`vim`, `nvim`',),).toBe(true,);
+            expect(reason,).toBe(TWO_EDITOR_REFUSAL,);
+          },
+        },),
+        it({
+          name: 'refuses three editors with the whole sentence that names all three',
+          fn: async function testThreeNamesWhole() {
+            /**
+             Refusal of a command that starts three editors in turn.
+             */
+            const reason = await refusalOf('vim a.txt; ex b.txt; view c.txt',);
+            expect(reason,).toBe(THREE_EDITOR_REFUSAL,);
           },
         },),
         //endregion Every name measured to wait

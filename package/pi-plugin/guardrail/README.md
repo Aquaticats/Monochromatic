@@ -149,6 +149,17 @@ A word that names an editor where no program runs stays allowed:
 `ls plugin/vim/`,
 `cat vimrc`,
 and a here-document whose body spells `vim x`.
+A name lookup is one of those:
+`command -v vim`,
+`command -V view` and
+`command -pv vi` ask where a name is found and start nothing,
+so they pass,
+while `command vim x` and `command -p vim x` start the editor and are refused.
+A program run by a relative path is a project's own program of that name,
+so `./view`, `bin/edit` and `tools/vi` pass;
+an absolute path to an editor, such as `/usr/bin/vim x`, is the system's editor and is refused.
+A relative path that happens to be the real editor is therefore not caught,
+and a project that keeps its own `vim` on a relative path is why.
 
 The refusal names the editor,
 says why the call would never end,
@@ -191,6 +202,29 @@ nvim      waits                       waits
 nano      ends, status 1, 12 ms       ends, status 1, 8 ms
 helix     ends, status 101, 87 ms     ends, status 101, 37 ms
 ```
+
+A second run the same day measured the three further names this machine installs,
+each in the same shape and under the same bound:
+
+```text
+rview     waits, aborted at 6023 ms   waits, aborted at 6022 ms
+vedit     waits, aborted at 6021 ms   waits, aborted at 6022 ms
+vimtutor  waits, aborted at 6011 ms   ends, status 1, 11 ms
+```
+
+`vimtutor` reads its word as a language rather than as a file,
+so a word that names no bundled language prints its usage and ends:
+`vimtutor probe-file.txt` is that case.
+A bundled language starts the tutor and waits (`vimtutor es`),
+and so does the ordinary form with no word at all,
+which is why the name is refused.
+A listing of every name on this machine's `PATH` that is the same file as one of the refused programs
+(`readlink --canonicalize` of each name in the `PATH` folders against theirs)
+reads ten names:
+`edit`, `ex`, `rview`, `rvim`, `vedit`, `view`, `vim` and `vimdiff` are links to `/usr/bin/vim`,
+`vi` is the script that starts it,
+and `nvim` is a link to the Neovim binary.
+Every one of them has a row above.
 
 `nano`'s words are `Standard output is not a terminal`,
 and Helix's are a panic from its terminal library,
@@ -250,7 +284,12 @@ not shapes it chases:
 - an editor this table did not measure,
   such as `emacs`,
   `gvim`,
-  `subl` or `code`.
+  `subl`,
+  `code`,
+  `sudoedit` or `sudo -e`,
+- a script a program runs from its own configuration rather than from the command line,
+- an alias that names an editor, which passes and is read nowhere else,
+  while a function whose body starts an editor is refused even where nothing calls it.
 
 Like the absolute real-Git guard,
 this one has no config switch:
@@ -486,9 +525,12 @@ mise run //package/pi-plugin/guardrail:verify:pi-runtime
  and no process naming that file may stand afterwards;
  the arm aborts its own prompt at a bound,
  because the state it tests is a call that never ends.
+
 Pi loads the built file its manifest names,
  so a change to this package's source reaches the next Pi run only after
  `mise run //package/pi-plugin/guardrail:build`.
+
+
  The session asks its Bash tool to run `/usr/bin/git commit`,
  which is refused with the remedy text,
  and then `/usr/bin/git status`,
