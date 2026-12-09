@@ -207,7 +207,7 @@ pub(crate) struct RegisteredSlot {
 /// const made = aRegisteredSlot(name);
 /// ```
 pub(crate) fn a_registered_slot(name: &str) -> RegisteredSlot {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let repository: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
         root.as_path(),
         "repository",

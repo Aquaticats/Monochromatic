@@ -55,8 +55,8 @@ use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_o
 use crate::service::service_unit_manager_recorder_test_support::Recorder;
 use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
 use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::git_context;
@@ -1101,7 +1101,7 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
     let over_runtime: PathBuf = runtime.clone();
     let over_git_dir: PathBuf = git_dir.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return record_worktree(over_runtime.as_path(), instance, over_git_dir.as_path())
                 .map_err(|error| return error.to_string());
         });

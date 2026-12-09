@@ -10,8 +10,8 @@ use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
 use crate::lfs::lfs_upload_settings::PlanError;
 use crate::lfs::lfs_upload_settings::Settings;
 use crate::lfs::lfs_upload_settings::read_settings;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::REAL_GIT;
@@ -1263,7 +1263,7 @@ const LFS_SETTINGS_QUERY_BOUND: std::time::Duration =
 #[test]
 fn the_query_pattern_selects_every_key_the_plan_reads() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("lfs-upload-settings-pattern");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("lfs-upload-settings-pattern");
     let file: PathBuf = root.join("settings.gitconfig");
     std::fs::write(
         file.as_path(),
@@ -1367,7 +1367,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "the snapshot filter takes {key}"
         );
     }
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The snapshot's keys are filtered to the ones the plan reads,
@@ -1470,7 +1470,7 @@ fn plan_in_awaiting(
         asked: 0,
     };
     let (planned, _ticks): (Result<Option<UploadPlan>, PlanError>, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(plan_upload_awaiting(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(plan_upload_awaiting(
             words(global_prefix).as_slice(),
             words(region).as_slice(),
             environment,

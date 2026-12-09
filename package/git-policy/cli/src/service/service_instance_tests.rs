@@ -6,8 +6,8 @@ use crate::service::the_name_a_worktrees_service_instance_answers_to::{
     INSTANCE_LENGTH,
     try_instance_of,
 };
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 
@@ -145,7 +145,7 @@ fn one_socket_address_holds_a_name_of_the_longest_length_and_no_more() {
         .join("temp/agent")
         .join(format!("sq{}", std::process::id()));
     std::fs::create_dir_all(&root).expect("the short scratch directory");
-    crate::testing::disposable_test_folders::track_for_this_thread(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(root.as_path());
     let fits: PathBuf = root.join("x".repeat(LONGEST_SOCKET_PATH - root.as_os_str().len() - 1));
     assert_eq!(
         fits.as_os_str().len(),

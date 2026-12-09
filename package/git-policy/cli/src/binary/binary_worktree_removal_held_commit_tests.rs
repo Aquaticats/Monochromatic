@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     started,
 };
@@ -2297,10 +2297,18 @@ fn the_child_hides_itself(
 /// Why:
 ///   This is the state the whole run of 2026-12-08 met,
 ///  made here on purpose:
-///  a child of this test thread,
-///  started after the fixture's worktree was made,
-///  becomes non-dumpable and stands while the merge runs,
-///  so the sweep keeps the worktree for it and hands nothing over.
+///  two children of this test thread,
+///  each started after the fixture's worktree was made,
+///  each of which becomes non-dumpable and stands while the merge runs,
+///  so the sweep keeps the worktree for one of them and hands nothing over.
+///  The sweep reads the kernel's own listing of `/proc`,
+///  and it stops at the first process that may be working in the worktree,
+///  so the line names the child started first,
+///  and never the one started after it:
+///  a whole run of 2026-12-08 was red three times because a login session of this account started between the
+///  fixture and the control's own child,
+///  and was named instead of the child,
+///  and this control makes that order itself rather than waiting for the machine's `sshd` to make it.
 ///  The control then takes its accept arm,
 ///  which is what a reader of a whole run could not see before:
 ///  the merge's line,
@@ -2312,11 +2320,43 @@ fn the_child_hides_itself(
 fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     let scene: HeldScene =
         a_held_commit_a_merge_lands("binary-removal-held-kept-for-a-hidden-process");
+    // What: the child started first, which is the one the kernel's own listing of `/proc` hands the sweep first.
+    // Why:  the sweep stops at the first process that may be working in the worktree, so this is the order that makes
+    //       a process other than the control's own child the one the merge's line names, as the reds met it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const earlierReady = path.join(scene.fixture.root, 'a-child-that-hides-itself-earlier.ready');
+    // const earlierChild = startAChildThatHidesItself(earlierReady);
+    // ```
+    let earlier_ready: PathBuf = scene
+        .fixture
+        .root
+        .join("a-child-that-hides-itself-earlier.ready");
+    let mut earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    assert!(
+        the_child_hides_itself(i64::from(earlier_child.id()), earlier_ready.as_path()),
+        "the child started first must be alive, and the kernel must hide its working folder from this account"
+    );
     let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
     let mut child: Child = start_a_child_that_hides_itself(ready.as_path());
     assert!(
         the_child_hides_itself(i64::from(child.id()), ready.as_path()),
         "the child must be alive, and the kernel must hide its working folder from this account"
+    );
+    // What: that the child started first has the lower process number of the two.
+    // Why:  the kernel's listing of `/proc` is ascending and the sweep stops at the first process that may be working
+    //       there, so the numbers are what decide which of the two the merge's line names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!(earlierChild.pid < child.pid)) throw new Error('the process started first has the lower number');
+    // ```
+    assert!(
+        earlier_child.id() < child.id(),
+        "the process started first has the lower number of the two: {} and {}",
+        earlier_child.id(),
+        child.id()
     );
     let said: String = the_landing_merge_control(&scene, HANDOVER_PATIENCE);
     assert!(
@@ -2329,9 +2369,18 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     );
     let line: String = the_line_the_merge_kept_it_with(said.as_str())
         .expect("the merge printed the line it kept the worktree with");
+    // What: the merge's line names the child started first, which is the process the sweep met first.
+    // Why:  the product names one process and stops at the first one that may be working in the worktree, so with two
+    //       hidden children alive the line names the one with the lower number: that is the state the reds met, and it
+    //       is what the line owes a reader of a whole run, whether the machine's own login sessions are there or not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!line.includes(`process ${earlierChild.pid}`)) throw new Error("the merge's line names the child started first");
+    // ```
     assert!(
-        line.contains(format!("process {}", child.id()).as_str()),
-        "the merge's line names the child that kept it: {line}"
+        line.contains(format!("process {}", earlier_child.id()).as_str()),
+        "the merge's line names the child started first, which the kernel's listing hands the sweep first: {line}"
     );
     let record: String = the_process_the_merge_named(said.as_str())
         .expect("the child is alive, so `ps` answers for it");
@@ -2371,6 +2420,13 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     assert!(
         _ended.is_ok(),
         "the child this control started must end when it is killed"
+    );
+    let _earlier_killed = earlier_child.kill();
+    let _earlier_ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(earlier_child, A_CHILD_END_CEILING);
+    assert!(
+        _earlier_ended.is_ok(),
+        "the child this control started first must end when it is killed"
     );
     remove(&scene.fixture);
 }

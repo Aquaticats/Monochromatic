@@ -20,7 +20,7 @@
 
 use crate::subvolume::fs_btrfs_test_support::FixtureRootVariables;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture as a_btrfs_root_the_library_makes;
-use crate::testing::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
+use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use std::path::PathBuf;
 
 /// What:
@@ -49,6 +49,17 @@ pub(crate) const BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_BTRFS_ABSEN
 /// const btrfsFixture = (name) => fixtureRootOnBtrfs(name, { acknowledged: BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE, fixtureRoot: FIXTURE_ROOT_VARIABLE });
 /// ```
 pub(crate) fn btrfs_fixture(name: &str) -> Option<PathBuf> {
+    // What: `the_run_states_this()` hands the library this run's statements once: the fixture root
+    //       the run named, which folders it keeps, and which absences it acknowledges.
+    // Why: The library answers its own default root under the build folder until a program states
+    //      the run, and a btrfs control that asked first would need btrfs under that default and
+    //      fail although the run named a root on btrfs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theRunStatesThis(); // idempotent: the library keeps the first statement it is handed
+    // ```
+    crate::testing::the_statements_of_the_run::the_run_states_this();
     return a_btrfs_root_the_library_makes(
         name,
         FixtureRootVariables {

@@ -93,6 +93,14 @@ the plan's rule for a test that needs the program holds,
 and the test moves to the program's folder for that subject.
 A test-only module has a row like any other,
 and its `why` says that it is test-only.
+A row whose file a lift moved out of the program crate stands at neither end the crate's own `src` holds:
+its key is the path the file came from and its place is the one it was sent to,
+and the file now stands in a package of its own.
+`bin/the-crate-split-rounds-left-placement-faults.ts` reads such a row as one at neither end,
+and no line of the split's command prints that list yet,
+so a library lifted by round 10 keeps its rows as the record of the move they name and the fault list holds
+them until a round widens that reading to the packages.
+Round 10's own report names the thirty-two rows it left that way.
 
 ## Which crate names are lifted
 
@@ -224,6 +232,32 @@ the shelves that use each other,
 and the uses that would have to go before the shelves stand in one order,
 are measured in
 `package/git-policy/cli/doc/the-shelves-of-the-target-folders-and-the-uses-between-them-measured-2026-12-07.md`.
+
+## A row that changes after its folder moved
+
+A folder's move is keyed by the folder a file stood in,
+so it cannot carry a row that changes afterwards:
+the folder is gone,
+and a command naming it answers that it is not in this crate.
+A move keyed by the file reads the target folder from the file's own row in this data,
+never from a word typed at the command,
+so a move can disagree with no row.
+The task is `native:move:source-file`,
+and `bin/native-move-source-file.ts` is the tool behind it:
+`--file <path under src/>` names the files of one folder,
+and `--every-file` moves every file that does not stand in the folder its row names,
+which is what a person runs after rows merge.
+The move takes the file and the sidecars that follow it,
+takes that module's `mod` line,
+its `pub use` items and its list entry out of the index of the folder it leaves,
+gives the index of the folder it lands in those lines and the file's list entry in the order the top-doc rule reads,
+and makes a target folder this data names and the tree does not hold yet as a folder's first move makes one:
+its index,
+its `uses/` links and the declaration of the shelf or the crate root it stands under.
+A folder left with no file at all goes with its index,
+and a link no file of the folder uses any more goes with it.
+Every run makes one commit per folder,
+and a second run over the same rows moves nothing and says so.
 
 ## What reads these files
 

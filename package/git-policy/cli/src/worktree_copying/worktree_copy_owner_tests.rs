@@ -137,7 +137,7 @@ fn only_a_proven_dead_or_nameless_owner_is_dead() {
 /// it stays alive while its item is recent.
 #[test]
 fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("owner-foreign");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("owner-foreign");
     let item: PathBuf = root.join("item");
     std::fs::write(item.as_path(), b"x").expect("item");
     let foreign: CopyOwner = CopyOwner {
@@ -146,7 +146,7 @@ fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
         pid_namespace: Some(String::from("pid:[1]")),
     };
     let judged: Result<bool, WorktreeCopyError> = foreign.is_alive(item.as_path());
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert!(judged.expect("answer"));
 }
 
@@ -163,7 +163,7 @@ fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
 /// and the item is not touched.
 #[test]
 fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("owner-foreign-expired");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("owner-foreign-expired");
     let item: PathBuf = root.join("item");
     std::fs::write(item.as_path(), b"x").expect("item");
     std::fs::File::options()
@@ -198,7 +198,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
         "{text}"
     );
     assert!(item.exists(), "the item is untouched");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// One decision is made from one reading of the item's age (sol-1 round 3,
@@ -209,7 +209,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
 #[test]
 fn an_owner_of_another_namespace_is_judged_from_one_reading_of_its_item() {
     let item: PathBuf =
-        crate::testing::disposable_test_folders::fixture("copy-owner-one-reading").join("item");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("copy-owner-one-reading").join("item");
     std::fs::write(item.as_path(), b"x").expect("item");
     let foreign = CopyOwner {
         pid: 31337,

@@ -150,7 +150,7 @@ fn git(
 /// Optional --color does not consume a separated branch name in the selected native release.
 #[test]
 fn native_optional_color_flag_still_creates_a_named_branch() {
-    let directory = crate::testing::disposable_test_folders::fixture("native-color-classification");
+    let directory = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("native-color-classification");
     git(&directory, &["init", "--initial-branch=main"]);
     git(
         &directory,
