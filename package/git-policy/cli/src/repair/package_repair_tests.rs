@@ -950,7 +950,9 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
                 noted: std::sync::Arc::clone(&self.taken_back),
             })),
         };
-        return Box::pin(async move { answer });
+        return Box::pin(async move {
+            return answer;
+        });
     }
 
     /// Say that the words were written,

@@ -359,10 +359,9 @@ pub(crate) fn findings_in(
                     continue;
                 }
                 let chain: String = base.join("::");
-                if EXCUSED
-                    .iter()
-                    .any(|(file, excused)| return *file == relative && *excused == chain)
-                {
+                if EXCUSED.iter().any(|(excused_file, excused)| {
+                    return *excused_file == relative && *excused == chain;
+                }) {
                     continue;
                 }
                 found.push(format!("{relative}:{} names `{chain}`", index + 1));
