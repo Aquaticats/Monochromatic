@@ -17,25 +17,6 @@
 //! const filled = await fillOne(fill, entry);
 //! ```
 
-/// Import the log tag and the names one filling works in.
-use crate::repair::package_repair_prewarm_job_names::{
-    TAG,
-    TheNames,
-};
-/// Import how one workspace's names are taken and given back.
-use crate::repair::package_repair_prewarm_job_names::{
-    give_back,
-    give_back_what_a_killed_filling_left,
-    make_the_destinations_own_directory,
-    names_for,
-    remove_if_any,
-};
-/// Import the names of the worktree's own staged state,
-/// when the add moved it.
-use crate::repair::package_repair_prewarm_job_staged_state::staged_names;
-/// Import the entry one workspace's filling is asked for,
-/// which the library the split gives the repair owns.
-use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the clean arguments and the command a person runs instead.
 use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,
@@ -60,6 +41,9 @@ use crate::repair::package_repair_command_answers::{
     ToolEnd,
     ToolRun,
 };
+/// Import the entry one workspace's filling is asked for,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the two variables a clean is given,
 /// which the names one filling works in are read beside.
 use crate::repair::package_repair_prewarm_job_names::{
@@ -68,6 +52,22 @@ use crate::repair::package_repair_prewarm_job_names::{
     no_rename_without_replacing,
     rename_only_where_the_name_is_free,
 };
+/// Import the log tag and the names one filling works in.
+use crate::repair::package_repair_prewarm_job_names::{
+    TAG,
+    TheNames,
+};
+/// Import how one workspace's names are taken and given back.
+use crate::repair::package_repair_prewarm_job_names::{
+    give_back,
+    give_back_what_a_killed_filling_left,
+    make_the_destinations_own_directory,
+    names_for,
+    remove_if_any,
+};
+/// Import the names of the worktree's own staged state,
+/// when the add moved it.
+use crate::repair::package_repair_prewarm_job_staged_state::staged_names;
 use crate::repair::package_repair_tree_clone::clone_tree_awaiting;
 /// Import the clone of a directory tree with its modes,
 /// times and links.

@@ -47,6 +47,20 @@
 //! so what stands here is the one part of the filling that speaks to the commit service:
 //! the record's drain and the environment a repair is handed.
 
+/// Import the one diagnostic log this crate writes.
+use crate::foundation::diagnostic_log::debug;
+/// Import what one work item came to.
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
+/// Import the one item a record of the service holds.
+use crate::landing::work_item_record::WorkItem;
+/// Import the lookup of the program a filling runs.
+use crate::repair::package_repair_command_finding_the_program::find_program;
+/// Import the record's entries and the reading of them,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::{
+    PrewarmEntry,
+    decode,
+};
 /// Import the filling work one entry is handed and the one workspace it fills.
 use crate::repair::package_repair_prewarm_job_filling::{
     Fill,
@@ -55,20 +69,6 @@ use crate::repair::package_repair_prewarm_job_filling::{
 };
 /// Import the tag every line of the filling's own log carries.
 use crate::repair::package_repair_prewarm_job_names::TAG;
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
-/// Import what one work item came to.
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-/// Import the record's entries and the reading of them,
-/// which the library the split gives the repair owns.
-use crate::repair::package_repair_prewarm_entry::{
-    PrewarmEntry,
-    decode,
-};
-/// Import the one item a record of the service holds.
-use crate::landing::work_item_record::WorkItem;
-/// Import the lookup of the program a filling runs.
-use crate::repair::package_repair_command_finding_the_program::find_program;
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::repair::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.

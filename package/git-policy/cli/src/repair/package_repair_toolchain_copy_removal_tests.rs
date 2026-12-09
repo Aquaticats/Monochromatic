@@ -532,7 +532,8 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
 /// ```ts
 /// const theProgram = () => theRepairServedByThisProgram();
 /// ```
-fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
-{
+fn the_program() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }

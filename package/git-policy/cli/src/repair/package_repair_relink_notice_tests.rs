@@ -19,7 +19,6 @@ use super::*;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_relink_here::RelinkTool;
-use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,
@@ -28,6 +27,7 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

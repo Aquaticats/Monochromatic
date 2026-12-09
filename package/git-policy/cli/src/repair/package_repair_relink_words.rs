@@ -33,17 +33,6 @@
 /// ```
 use crate::repair::package_repair_pnpm::manual_command;
 /// What:
-///  The repository's own task that rebuilds a worktree's toolchain links.
-/// Why:
-///  The toolchain repair names it once,
-///  and the notice offers the same command the repair would.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MANUAL_COMMAND } from './the_commands_a_repair_prints';
-/// ```
-use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
-/// What:
 ///  One tool whose copied state the record asked the service to relink.
 /// Why:
 ///  The commands are one per tool,
@@ -54,6 +43,17 @@ use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// import type { RelinkTool } from './package_repair_relink_here';
 /// ```
 use crate::repair::package_repair_relink_here::RelinkTool;
+/// What:
+///  The repository's own task that rebuilds a worktree's toolchain links.
+/// Why:
+///  The toolchain repair names it once,
+///  and the notice offers the same command the repair would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MANUAL_COMMAND } from './the_commands_a_repair_prints';
+/// ```
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// What:
 ///  A path quoted for a shell, whose sibling is the bare path a person copies by hand.
 /// Why:

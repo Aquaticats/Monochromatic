@@ -63,7 +63,6 @@ const TAG: &str = "packageRepairPrewarm";
 /// and a Git reference is only what the queue's record format asks every kind for.
 pub const PREWARM_REFERENCE: &str = "refs/monochromatic/cargo-prewarm";
 
-
 /// What:
 ///  The record's object name for one hand-over:
 /// a digest of the worktree's path and the moment the add asked for the filling.

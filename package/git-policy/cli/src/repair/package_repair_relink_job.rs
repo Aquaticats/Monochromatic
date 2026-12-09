@@ -29,12 +29,12 @@ use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;
+use crate::repair::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
     verdict_for_a_refusal,
 };
-use crate::repair::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
@@ -71,9 +71,7 @@ async fn relink_one(
 ) -> Option<Finding> {
     return match tool {
         RelinkTool::Pnpm => repair_pnpm_awaiting(root, environment).await,
-        RelinkTool::Toolchain => {
-            repair_toolchain_awaiting(root, environment, the_program).await
-        }
+        RelinkTool::Toolchain => repair_toolchain_awaiting(root, environment, the_program).await,
     };
 }
 

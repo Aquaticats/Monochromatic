@@ -169,8 +169,9 @@ fn repair_created(
         // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
         //       relink are asked of.
         // Why:  one repair has one program's part, and the library names no file of the program.
-        let the_program: std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair> =
-            crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+        let the_program: std::sync::Arc<
+            dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+        > = crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
         note_the_steps_the_repair_measured(repair_copied_folder(&request, stderr, &the_program));
     }
 }

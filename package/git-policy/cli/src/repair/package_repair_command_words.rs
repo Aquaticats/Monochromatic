@@ -81,9 +81,9 @@ impl std::io::Write for ThePersonsStandardError {
             unsafe { std::os::fd::BorrowedFd::borrow_raw(2) };
         return match rustix::io::write(standard_error, bytes) {
             Ok(written) => Ok(written),
-            Err(rustix::io::Errno::INTR) => Err(std::io::Error::from(
-                std::io::ErrorKind::Interrupted,
-            )),
+            Err(rustix::io::Errno::INTR) => {
+                Err(std::io::Error::from(std::io::ErrorKind::Interrupted))
+            }
             Err(error) => Err(std::io::Error::from(error)),
         };
     }

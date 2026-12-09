@@ -175,12 +175,7 @@ impl TheTree {
             chain_at: std::collections::BTreeMap::new(),
         };
         for crate_root in &roots {
-            tree.follow(
-                root,
-                crate_root.path.as_str(),
-                true,
-                &mut Vec::new(),
-            )?;
+            tree.follow(root, crate_root.path.as_str(), true, &mut Vec::new())?;
         }
         return Ok(tree);
     }
@@ -220,8 +215,7 @@ impl TheTree {
                     &declaration,
                 )?;
             chain.push(declaration.name);
-            let followed: Result<(), String> =
-                self.follow(root, child.as_str(), child_owns, chain);
+            let followed: Result<(), String> = self.follow(root, child.as_str(), child_owns, chain);
             chain.pop();
             followed?;
         }
@@ -479,12 +473,7 @@ fn no_release_file_the_library_is_placed_in_names_a_file_of_the_program() {
                 continue;
             }
         }
-        lines.extend(findings_in(
-            relative.as_str(),
-            text.as_str(),
-            &tree,
-            &plan,
-        ));
+        lines.extend(findings_in(relative.as_str(), text.as_str(), &tree, &plan));
     }
     // The one line this check prints, so a passing run says what it read and not only that it passed.
     println!(
@@ -558,7 +547,10 @@ fn the_module_tree_reads_the_program_files_this_round_kept() {
             "the tree reaches no file for {kept}, which this round leaves in the program"
         );
         assert!(
-            is_a_program_file(plan.place(file.map_or("", |path| return path.as_str())).as_deref()),
+            is_a_program_file(
+                plan.place(file.map_or("", |path| return path.as_str()))
+                    .as_deref()
+            ),
             "{kept} reaches {:?}, which the placement data does not put in the program",
             file
         );

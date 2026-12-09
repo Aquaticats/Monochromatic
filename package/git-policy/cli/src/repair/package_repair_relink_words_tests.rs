@@ -41,10 +41,7 @@ fn the_words_name_the_worktree_what_failed_and_every_command() {
     let worktree: PathBuf = root.join("the worktree");
     let words: String = words_for(
         worktree.as_path(),
-        &[
-            RelinkTool::Pnpm,
-            RelinkTool::Toolchain,
-        ],
+        &[RelinkTool::Pnpm, RelinkTool::Toolchain],
         3,
         Some("pnpm: exit status 1: ERR_PNPM_META_FETCH_FAIL"),
     );
@@ -95,10 +92,7 @@ fn the_words_of_a_record_with_no_kept_answer_point_at_the_journal() {
     let worktree: PathBuf = root.join("the worktree");
     let words: String = words_for(
         worktree.as_path(),
-        &[
-            RelinkTool::Pnpm,
-            RelinkTool::Toolchain,
-        ],
+        &[RelinkTool::Pnpm, RelinkTool::Toolchain],
         3,
         None,
     );

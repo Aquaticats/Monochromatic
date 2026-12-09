@@ -25,23 +25,6 @@
 //! ```
 
 /// What:
-///  The work the commit service holds for a record,
-///  and the value that records one notice,
-///  which the program's own part of the repair answers with and builds.
-/// Why:
-///  The library decides which tools a worktree needs,
-///  and the program hands the record to the service and words the line for it;
-///  the two answers travel between them as this one type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TheProgramsOwnPartOfARepair, WhatTheCommitServiceAnswered } from './package_repair_the_programs_own_part';
-/// ```
-use crate::repair::package_repair_the_programs_own_part::{
-    TheProgramsOwnPartOfARepair,
-    WhatTheCommitServiceAnswered,
-};
-/// What:
 ///  The pnpm repair, whether the worktree needs it and the repair itself.
 /// Why:
 ///  One tool's need is decided by the same module that runs it,
@@ -93,6 +76,23 @@ use crate::repair::package_repair_request::RepairRequest;
 /// import type { StepTimesMeasured } from './package_repair_step_times';
 /// ```
 use crate::repair::package_repair_step_times::StepTimesMeasured;
+/// What:
+///  The work the commit service holds for a record,
+///  and the value that records one notice,
+///  which the program's own part of the repair answers with and builds.
+/// Why:
+///  The library decides which tools a worktree needs,
+///  and the program hands the record to the service and words the line for it;
+///  the two answers travel between them as this one type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TheProgramsOwnPartOfARepair, WhatTheCommitServiceAnswered } from './package_repair_the_programs_own_part';
+/// ```
+use crate::repair::package_repair_the_programs_own_part::{
+    TheProgramsOwnPartOfARepair,
+    WhatTheCommitServiceAnswered,
+};
 /// What:
 ///  Whether the worktree needs its toolchain links rebuilt,
 ///  the repair itself,
@@ -342,7 +342,8 @@ pub(super) async fn hand_the_links_over(
                 )
                 .as_str(),
             );
-            let here: LinksHandedOver = relink_here(request, tools.as_slice(), steps, the_program).await;
+            let here: LinksHandedOver =
+                relink_here(request, tools.as_slice(), steps, the_program).await;
             // The record goes only now: a kill before this run finished leaves it queued, and a service then relinks the
             //  worktree this record names rather than nothing at all.
             if let Some(still_queued) = queued {

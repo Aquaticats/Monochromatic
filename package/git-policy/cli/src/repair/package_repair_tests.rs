@@ -893,8 +893,9 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
 /// ```ts
 /// const theProgram = () => theRepairServedByThisProgram();
 /// ```
-fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
-{
+fn the_program() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
 
@@ -939,9 +940,8 @@ impl crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfAR
                 > + Send
                 + 'a,
         >,
-    > {
-        self.asked
-            .store(true, std::sync::atomic::Ordering::SeqCst);
+    >{
+        self.asked.store(true, std::sync::atomic::Ordering::SeqCst);
         // The record notes the taking back in the cell this control reads after the repair, so the record it leaves
         //  queued is the control's own and no queue file is written.
         let answer = crate::repair::package_repair_the_programs_own_part::WhatTheCommitServiceAnswered::NotHeld {
@@ -987,8 +987,7 @@ impl crate::repair::package_repair_the_programs_own_part::TakingBackTheRecord
     /// Take the record back,
     /// which the control reads as the add having done the work itself.
     fn take_back(&self) {
-        self.noted
-            .store(true, std::sync::atomic::Ordering::SeqCst);
+        self.noted.store(true, std::sync::atomic::Ordering::SeqCst);
     }
 }
 
@@ -1021,9 +1020,7 @@ fn the_repair_relinks_a_worktree_itself_when_no_service_took_the_record() {
         did.findings
     );
     assert!(
-        served
-            .taken_back
-            .load(std::sync::atomic::Ordering::SeqCst),
+        served.taken_back.load(std::sync::atomic::Ordering::SeqCst),
         "the record the add did the work for was never taken back: {:?}",
         did.findings
     );

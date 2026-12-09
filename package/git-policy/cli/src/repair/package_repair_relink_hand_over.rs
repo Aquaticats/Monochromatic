@@ -35,16 +35,20 @@ use crate::repair::package_repair_relink::{
     WrittenRecord,
     hand_over_in_a_job,
 };
-use crate::repair::package_repair_relink_record::{
-    RelinkEntry,
-    SearchPathOfTheAdd,
-};
+/// Import the tool a relink asks for,
+/// the value the library asks the program through,
+/// and the two shapes its answer takes.
+use crate::repair::package_repair_relink_here::RelinkTool;
 /// Import the directory a notice waits in,
 /// the one its writer names it by,
 /// and the words of a notice.
 use crate::repair::package_repair_relink_notice::{
     git_dir_of_a_worktree,
     record_notice,
+};
+use crate::repair::package_repair_relink_record::{
+    RelinkEntry,
+    SearchPathOfTheAdd,
 };
 /// Import what a repair reports and the tool each line is about.
 use crate::repair::package_repair_report::{
@@ -57,24 +61,20 @@ use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
-/// Import the tool a relink asks for,
-/// the value the library asks the program through,
-/// and the two shapes its answer takes.
-use crate::repair::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_the_programs_own_part::{
     TakingBackTheRecord,
     TheProgramsOwnPartOfARepair,
     WhatTheCommitServiceAnswered,
 };
+/// Import the type a wait has before it is polled,
+/// the pointer that keeps it where it was put,
+/// and the shared pointer the program's part travels as.
+use std::future::Future;
 /// Import the borrowed and owned filesystem paths a record, a line and a notice name.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import the type a wait has before it is polled,
-/// the pointer that keeps it where it was put,
-/// and the shared pointer the program's part travels as.
-use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 /// Import the clock that times each hand-over.

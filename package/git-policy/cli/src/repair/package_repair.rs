@@ -63,9 +63,6 @@ use crate::repair::package_repair_relink_here::{
     TAG,
     hand_the_links_over,
 };
-/// Import the program's own part of the repair,
-/// which its caller hands it: the commit service's hand-over, and the notice a given-up relink leaves.
-use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import what a repair reports and the words it prints,
 /// and the report value it answers its caller with.
 use crate::repair::package_repair_report::{
@@ -80,6 +77,9 @@ use crate::repair::package_repair_request::RepairSwitch;
 /// Import the steps one repair measures,
 /// which travel back in the report the repair answers with.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
+/// Import the program's own part of the repair,
+/// which its caller hands it: the commit service's hand-over, and the notice a given-up relink leaves.
+use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the toolchain repair,
 /// both faces of it.
 use crate::repair::package_repair_toolchain::install::repair_toolchain;
@@ -395,11 +395,7 @@ pub fn repair_copied_folder(
             steps: Vec::new(),
         };
     }
-    return match run_on_runtime(repair_copied_folder_awaiting(
-        request,
-        notices,
-        the_program,
-    )) {
+    return match run_on_runtime(repair_copied_folder_awaiting(request, notices, the_program)) {
         Ok(did) => did,
         // No runtime could be built, so the tools run in turn and each says in its own words that it could not run.
         Err(refusal) => {

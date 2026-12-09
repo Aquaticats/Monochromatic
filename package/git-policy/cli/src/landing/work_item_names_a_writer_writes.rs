@@ -74,7 +74,6 @@ use std::path::{
     Path,
 };
 
-
 /// What:
 ///  The names one item's record says its writer writes at the top of the worktree it names,
 ///  or nothing when the record names no path.

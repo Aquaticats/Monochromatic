@@ -4,18 +4,18 @@
 //! and what it never replaces.
 
 use super::*;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repair::package_repair_prewarm_job::cargo_for;
 use crate::repair::package_repair_prewarm_job::fill_one_in_a_control;
 use crate::repair::package_repair_prewarm_job::prewarm_awaiting_with;
 use crate::repair::package_repair_prewarm_job::the_environment_of_this_process;
-use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_prewarm_job_names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job_names::target_of;
 use crate::repair::package_repair_prewarm_job_staged_state::Staged;
+use crate::repair::package_repair_request::RepairEnvironment;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -228,8 +228,8 @@ fn a_build_directory_that_exists_is_never_replaced() {
     let entry: PrewarmEntry = entry_of(root.as_path());
     std::fs::create_dir_all(entry.to.as_path()).expect("the build directory a build made");
     std::fs::write(entry.to.join("kept"), b"a build's own artifact").expect("the file");
-    let filled: Filled = fill_one_in_a_control(&fill_of_nowhere(), &entry)
-        .expect("a filled destination is kept");
+    let filled: Filled =
+        fill_one_in_a_control(&fill_of_nowhere(), &entry).expect("a filled destination is kept");
     assert_eq!(filled, Filled::Kept, "the worktree keeps what it made");
     assert_eq!(
         std::fs::read(entry.to.join("kept")).expect("the file"),
@@ -327,8 +327,8 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
         crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
     )
     .expect("the marker the killed filling wrote first");
-    let filled: Filled = fill_one_in_a_control(&fill_of_nowhere(), &entry)
-        .expect("a filled destination is kept");
+    let filled: Filled =
+        fill_one_in_a_control(&fill_of_nowhere(), &entry).expect("a filled destination is kept");
     assert_eq!(
         filled,
         Filled::Kept,
@@ -419,8 +419,8 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         kept_in: None,
         write: the_programs_write(),
     };
-    let filled: Filled = fill_one_in_a_control(&fill, &working)
-        .expect("the staged state is cleaned and published");
+    let filled: Filled =
+        fill_one_in_a_control(&fill, &working).expect("the staged state is cleaned and published");
     assert_eq!(filled, Filled::Published);
     assert!(
         entry.to.join("debug/copied").is_file(),
@@ -845,8 +845,7 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
             "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n"
         );
         std::fs::write(workspace.join("Cargo.toml"), manifest).expect("the manifest");
-        std::fs::write(workspace.join("Cargo.lock"), a_fixture_lock(MEMBER))
-            .expect("the lock");
+        std::fs::write(workspace.join("Cargo.lock"), a_fixture_lock(MEMBER)).expect("the lock");
         std::fs::write(
             workspace.join("src/lib.rs"),
             format!("pub fn {MEMBER}() -> &'static str {{ \"{MEMBER}\" }}\n"),
@@ -1188,8 +1187,7 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
             kept_in: Some(root.join("git-dir")),
             write: the_programs_write(),
         };
-        let filled: Filled =
-            fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
+        let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
         assert_eq!(
             filled,
             Filled::Published,
@@ -1371,8 +1369,7 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             kept_in: None,
             write: the_programs_write(),
         };
-        let filled: Filled =
-            fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
+        let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
         assert_eq!(
             filled,
             Filled::Published,
@@ -1530,8 +1527,7 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
         kept_in: None,
         write: the_programs_write(),
     };
-    let filled: Filled =
-        fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
+    let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
     assert_eq!(
         filled,
         Filled::Published,
@@ -1616,9 +1612,10 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     // The record names a worktree this repository registers, as the add's own record does.
     register_the_worktree(root.as_path(), worktree.as_path(), "nested");
     let item: WorkItem = item_for(root.as_path(), worktree.as_path(), &entry);
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-        prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
-    )
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
+        &item,
+        &an_environment_with_no_programs(),
+    ))
     .expect("the filling runs");
     assert_eq!(
         verdict,
@@ -1787,10 +1784,9 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         write: the_programs_write(),
     };
     let filled: Result<Filled, String> = fill_one_in_a_control(&fill, &entry);
-    crate::repair::package_repair_prewarm_job_names::WHEN_THE_MARKER_IS_CLAIMED
-        .with(|hook| {
-            *hook.borrow_mut() = None;
-        });
+    crate::repair::package_repair_prewarm_job_names::WHEN_THE_MARKER_IS_CLAIMED.with(|hook| {
+        *hook.borrow_mut() = None;
+    });
     assert_eq!(
         filled,
         Ok(Filled::Published),
@@ -2003,9 +1999,10 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
         !scene.worktree.exists(),
         "the removal took the worktree and its build directory"
     );
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-        prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
-    )
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
+        &scene.item,
+        &the_services_environment(scene.root.as_path()),
+    ))
     .expect("the job answers");
     assert!(
         !scene.entry.to.exists(),
@@ -2040,9 +2037,10 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
 #[test]
 fn a_prewarm_whose_worktree_still_stands_fills_it() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-standing");
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-        prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
-    )
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(prewarm_awaiting_with(
+        &scene.item,
+        &the_services_environment(scene.root.as_path()),
+    ))
     .expect("the job answers");
     assert_eq!(
         verdict,

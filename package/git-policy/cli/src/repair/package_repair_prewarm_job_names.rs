@@ -520,8 +520,9 @@ pub(super) fn give_back(names: &TheNames) {
         //  workspace clears it.
         tracing::debug!(
             tag = TAG,
-            message = format!("{reason}; the filling is done and the directory stays for the next one")
-                .as_str(),
+            message =
+                format!("{reason}; the filling is done and the directory stays for the next one")
+                    .as_str(),
         );
     }
     let Some(marker) = names.marker.as_ref() else {
@@ -595,8 +596,9 @@ pub(super) fn give_back_what_a_killed_filling_left(entry: &PrewarmEntry) {
         // Nothing of the worktree depends on this directory; the next filling of the same workspace tries again.
         tracing::debug!(
             tag = TAG,
-            message = format!("{reason}; a staging copy a killed filling left stays for the next one")
-                .as_str(),
+            message =
+                format!("{reason}; a staging copy a killed filling left stays for the next one")
+                    .as_str(),
         );
     }
     give_back(&names);

@@ -822,7 +822,8 @@ fn a_refusal_names_the_worktree_the_record_carries() {
 /// ```ts
 /// const theProgram = () => theRepairServedByThisProgram();
 /// ```
-fn the_program() -> std::sync::Arc<dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair>
-{
+fn the_program() -> std::sync::Arc<
+    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+> {
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }

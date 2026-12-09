@@ -59,9 +59,6 @@ use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the process's runtime,
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
-/// Import what the commit service is asked to fill,
-/// which the library the split gives the repair owns.
-use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the label of an item and the runner that does one job for every item.
 use crate::repair::package_repair_cargo_concurrent::{
     ItemLabel,
@@ -73,6 +70,9 @@ use crate::repair::package_repair_cargo_workspaces::{
     Workspace,
     distinct_workspaces,
 };
+/// Import what the commit service is asked to fill,
+/// which the library the split gives the repair owns.
+use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
 /// Import what a repair reports and the line of a tool that is not there.
 use crate::repair::package_repair_report::{
     Finding,
