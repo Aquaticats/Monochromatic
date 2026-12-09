@@ -663,7 +663,6 @@ uses src/mount_namespace_scan -> src/foundation
 uses src/mount_namespace_scan -> src/subvolume
 uses src/mount_namespace_scan -> src/worktree_clone_mount
 uses src/process -> src/foundation
-uses src/process -> src/invocation
 uses src/process -> src/lock
 uses src/process -> src/push
 uses src/process -> src/service
