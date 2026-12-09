@@ -191,10 +191,7 @@ pub fn a_filling_that_did_not_run_to_its_end_within(
     worktree: &Path,
     patience: Duration,
 ) -> Option<String> {
-    let work: PathBuf =
-        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir,
-        );
+    let work: PathBuf = git_policy_cli::landing::work_item_record::work_directory(git_dir);
     let standing: Standing = the_standing_the_wait_found(work.as_path(), worktree, patience);
     if matches!(standing, Standing::Done) {
         return None;

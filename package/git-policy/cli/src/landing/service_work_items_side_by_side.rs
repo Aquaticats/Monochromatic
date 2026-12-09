@@ -48,11 +48,9 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     AnswersAsTheyCome,
 };
 use crate::landing::service_claim_renewal::HeldClaims;
-use crate::landing::service_work_handlers_and_verdicts::{
-    Verdict,
-    WorkHandlers,
-};
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_settling_with_words::settle_with_the_words;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::{
     Claimed,
     WorkItem,

@@ -353,10 +353,7 @@ impl TheRecordsPresent<'_> {
         &self,
         target: &Path,
     ) -> Option<AWriterOfOurs> {
-        let work: PathBuf =
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(
-                self.common_dir,
-            );
+        let work: PathBuf = crate::landing::work_item_record::work_directory(self.common_dir);
         for state in [
             crate::landing::work_item_state_directories_and_claim_names::PENDING,
             crate::landing::work_item_state_directories_and_claim_names::CLAIMED,
