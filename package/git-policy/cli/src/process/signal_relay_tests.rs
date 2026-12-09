@@ -539,12 +539,12 @@ fn hold_the_relay_statics() -> std::sync::MutexGuard<'static, ()> {
 /// The step this control starts is refused when the service's stop was recorded in this process,
 /// and that stop belongs to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::testing::process_wide_state_child_test_support`),
+/// (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// as issue 6531 found.
 #[cfg(unix)]
 #[test]
 fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published",
         || {
@@ -853,12 +853,12 @@ fn an_inherited_ignore_is_not_replaced_by_the_guard() {
 /// The step this control starts is refused when the service's stop was recorded in this process,
 /// and that stop belongs to the whole process,
 /// so this control runs its body in a child of its own
-/// (`crate::testing::process_wide_state_child_test_support`),
+/// (`monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support`),
 /// as issue 6531 found.
 #[cfg(target_os = "linux")]
 #[test]
 fn waiting_ends_at_the_childs_exit_and_reports_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "waiting_ends_at_the_childs_exit_and_reports_it",
         || {

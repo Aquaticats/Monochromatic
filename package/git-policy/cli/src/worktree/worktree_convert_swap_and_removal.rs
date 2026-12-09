@@ -23,7 +23,6 @@
 //! finish(job);
 //! ```
 
-use crate::foundation::line_sink::LineSink;
 use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,
@@ -73,6 +72,7 @@ use crate::worktree::worktree_convert_remove::{
     remove_recorded_old_tree,
 };
 use crate::worktree::worktree_convert_stage_identity::identity_of_path;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 use std::path::{
     Path,
     PathBuf,

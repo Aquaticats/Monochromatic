@@ -29,7 +29,8 @@ use crate::command::command_test_support::fixture;
 use crate::commit::commit_stop_reason::CommitStopReason;
 use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::conflict::discard_audit::AUDIT_FILE;
-use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
@@ -41,7 +42,6 @@ use crate::service::service_timing_records::{
     ReachTrace,
     UNANNOUNCED,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,
@@ -750,7 +750,7 @@ fn the_record_carries_the_quiet_gaps_of_the_steps() {
 /// and both are in the record without verbose mode.
 #[test]
 fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_record_states_every_index_build_with_whether_it_kept_the_stat_data",
         || {
@@ -832,7 +832,7 @@ fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
 /// measured as four steps of a neighbour in this control's record (issue 6507).
 #[test]
 fn the_record_states_the_preparations_own_work_by_name() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_record_states_the_preparations_own_work_by_name",
         || {

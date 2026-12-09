@@ -212,9 +212,9 @@ fn collecting_a_pushed_scope_looks_at_each_name_once() {
         scopes.push(UpdateScope::Commits(trees));
     }
     let names: usize = 4 * width + 2;
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let scope = pushed_scope(&scopes).expect("scope");
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         scope.commits.len(),
         2 * width,

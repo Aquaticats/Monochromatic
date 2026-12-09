@@ -37,7 +37,7 @@
 //! if (inTheWay) return refused(1, theLine(reference, inTheWay));
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Whether the files below a directory standing where the merge puts a file are the branch's own.
 use crate::merge::merge_isolation_a_directory_the_branch_explains::the_directory_holds_only_what_the_merge_deletes;
 use crate::merge::merge_isolation_carry_reads::{

@@ -269,7 +269,7 @@ fn a_line_the_stream_did_not_take_is_an_error_of_the_flush_that_handed_it_over()
 ///  and the answer is what `Notice::show` reads to keep its record.
 #[test]
 fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream",
         || {
@@ -293,7 +293,7 @@ fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
 ///  from one that does not.
 #[test]
 fn a_line_the_thread_of_this_process_took_is_no_error_of_the_stream() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_the_thread_of_this_process_took_is_no_error_of_the_stream",
         || {

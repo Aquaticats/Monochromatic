@@ -103,7 +103,7 @@ const MAIN_CODE: &[&str] = &[
     "git_policy_cli::foundation::diagnostic_log::state_the_service_log_entry(",
     "git_policy_cli::service::service_timing_log_entry::say_it_as_the_service_log_says_it,",
     ");",
-    "git_policy_cli::foundation::the_build_of_the_process_runtime::state_the_pause(",
+    "monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(",
     "git_policy_cli::invocation::entry::the_pause_a_control_states(),",
     ");",
     "#[allow(clippy::disallowed_methods)]",

@@ -1048,7 +1048,7 @@ fn a_folder_the_wrapper_did_not_name_stays() {
 /// `note_refusal`).
 #[test]
 fn a_refused_member_is_named_in_the_build_parts() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_refused_member_is_named_in_the_build_parts",
         || {

@@ -458,7 +458,7 @@ const FULL_BATCHES_OF_FILES: usize = 2;
 /// issue 6477).
 #[test]
 fn the_install_slices_take_places_of_the_processs_bound() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_install_slices_take_places_of_the_processs_bound",
         || {
@@ -470,11 +470,11 @@ fn the_install_slices_take_places_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::testing::parallel_test_support::hold_the_only_place();
+            ) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("install-the-bound");
             let stage: PathBuf = root.join("stage");
             std::fs::create_dir_all(stage.join("cache")).expect("stage tree");
-            for index in 0..crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES + 40 {
+            for index in 0..monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES + 40 {
                 std::fs::write(stage.join(format!("cache/file-{index:05}")), b"payload")
                     .expect("file");
             }
@@ -499,7 +499,7 @@ fn the_install_slices_take_places_of_the_processs_bound() {
             .expect("installed");
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  install's slices reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so no slice of the install took a place of the process's bound"
@@ -710,7 +710,7 @@ fn retained_paths_are_named_in_the_failure() {
 fn the_install_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_INSTALL_MIN_LEAVES,
-        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 

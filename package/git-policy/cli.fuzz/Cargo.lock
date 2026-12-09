@@ -1435,6 +1435,7 @@ dependencies = [
  "monochromatic-dependent-version-bump-check",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
+ "monochromatic-parallel-work-within-a-budget",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "rustix",
  "rustls",
@@ -1442,7 +1443,6 @@ dependencies = [
  "sha1",
  "sha2",
  "similar",
- "sysinfo",
  "tempfile",
  "tokio",
  "tower-service",
@@ -1471,6 +1471,17 @@ dependencies = [
  "serde_json",
  "unicode-ident",
  "unicode-properties",
+]
+
+[[package]]
+name = "monochromatic-parallel-work-within-a-budget"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "rustix",
+ "sysinfo",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

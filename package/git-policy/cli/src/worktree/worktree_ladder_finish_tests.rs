@@ -1946,7 +1946,7 @@ fn btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies() 
     // What: the body runs in a child of its own (`process_wide_state_child_test_support`). Why: the hold that makes the
     //  unused read unable to answer is a seam every read of this process waits at, and its setter refuses outside that
     //  child, so this control failed at its own first line on every btrfs fixture root until 2026-11-30.
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies",
         || {

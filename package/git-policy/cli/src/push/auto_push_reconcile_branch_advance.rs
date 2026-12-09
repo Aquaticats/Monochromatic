@@ -227,7 +227,7 @@ pub(crate) fn advance_local_branch(
     local: &str,
     merge_oid: &str,
 ) -> Result<Result<bool, String>, SingleFlightError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
+    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
         git, branch_ref, local, merge_oid,
     )) {
         Ok(moved) => moved,

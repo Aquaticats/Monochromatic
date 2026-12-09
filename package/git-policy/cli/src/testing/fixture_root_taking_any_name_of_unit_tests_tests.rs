@@ -29,7 +29,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::in_a_fixture_root_taking_any_name;
-use crate::foundation::call_catching_panics::call_catching_panics;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::call_catching_panics;
 /// What:
 ///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
 ///  `FIXTURE_GIT_BOUND` is the program's own span for one command a control builds,

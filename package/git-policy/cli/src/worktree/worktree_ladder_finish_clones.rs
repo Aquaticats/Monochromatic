@@ -16,7 +16,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::warn;
-use crate::foundation::parallel_budget::HostResources;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing_steps::{
     begin_step,

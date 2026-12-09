@@ -39,7 +39,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::foundation::parallel_budget::HostResources;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 #[cfg(test)]
 use crate::transaction::transaction_git::run_git;

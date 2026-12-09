@@ -23,7 +23,7 @@ use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_roo
 /// The one way a control runs its body in a child of its own,
 /// with an environment of the fixture's naming.
 #[cfg(target_os = "linux")]
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -1276,7 +1276,7 @@ fn a_destination_that_stood_before_the_add_and_was_made_again_is_left_alone() {
 #[cfg(unix)]
 #[test]
 fn a_refused_add_leaves_no_record_for_the_worktree_another_command_completed() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_refused_add_leaves_no_record_for_the_worktree_another_command_completed",
         || {
@@ -1431,7 +1431,7 @@ fn an_unreadable_destination_keeps_the_record_of_the_worktree_that_was_not_fille
 #[cfg(unix)]
 #[test]
 fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache",
         || {
@@ -2445,7 +2445,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
 #[cfg(unix)]
 #[test]
 fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_creation_in_the_worktree_recovers_its_dead_journal_first",
         || {
@@ -2556,7 +2556,7 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
 #[cfg(unix)]
 #[test]
 fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it",
         || {
@@ -2639,7 +2639,7 @@ fn a_creation_reports_another_worktrees_owed_copy_and_does_not_wait_for_it() {
 #[cfg(unix)]
 #[test]
 fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes_it",
         || {

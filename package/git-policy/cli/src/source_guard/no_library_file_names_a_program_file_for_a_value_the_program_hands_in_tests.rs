@@ -164,6 +164,16 @@ pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
     // ```ts
     // expect(held).toContain('foundation/the_queue_and_its_thread.rs');
     // ```
+    // What: only the files that still stand in this crate, which a lift has taken the others out of.
+    // Why:  a row stays in the placement data as the record of the move it names once a lift has run, so a
+    //       file the data places in a library and no longer holds here is a lifted file and not a misplacement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // held = held.filter((file) => existsSync(join(manifestDir(), 'src', file)));
+    // ```
+    let source: std::path::PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    held.retain(|file| return source.join(file).exists());
     assert!(
         held.iter()
             .any(|file| return file == "foundation/the_queue_and_its_thread.rs"),

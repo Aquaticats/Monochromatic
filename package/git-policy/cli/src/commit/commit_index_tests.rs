@@ -337,7 +337,7 @@ fn a_staging_that_lands_after_the_read_reaches_neither_private_copy() {
 /// ```
 #[test]
 fn every_selection_mode_states_its_one_read_and_its_seed_walk() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "every_selection_mode_states_its_one_read_and_its_seed_walk",
         || {
@@ -1030,7 +1030,7 @@ fn pathspec_file_trees_match_the_incumbent() {
 /// ```
 #[test]
 fn interactive_selection_reports_a_failed_git_add() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "interactive_selection_reports_a_failed_git_add",
         || {
@@ -1078,7 +1078,7 @@ fn interactive_selection_reports_a_failed_git_add() {
 /// ```
 #[test]
 fn interactive_selection_succeeds_without_changes() {
-    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "interactive_selection_succeeds_without_changes",
         || {

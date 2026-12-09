@@ -75,11 +75,11 @@ fn a_standing_for_each_changed_path_reads_the_staged_records_once() {
         "every path is staged against the commit"
     );
     // Measuring the records first is what makes the count below the standings' own work: `index_standings` reads them again.
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let standings: Vec<Standing> =
         index_standings(&place, repo.as_path(), old_oid.as_str(), staged.as_slice())
             .expect("the standings");
-    let counted: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let counted: u64 = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         standings.len(),
         width,

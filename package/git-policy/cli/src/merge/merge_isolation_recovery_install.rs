@@ -16,7 +16,7 @@
 //! const installed = await installEntries({ place, root, changes, judgements, stderr });
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
