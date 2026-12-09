@@ -121,6 +121,17 @@ fn a_repository_with_a_worktree_and_ignore_rules(
     name: &str,
     rules: &str,
 ) -> Landed {
+    // What: `the_run_states_this()` hands the library this run's statements before its first fixture is made:
+    //       the root the run named, which folders it keeps, and which absences it acknowledges.
+    // Why: The library answers its own default root under the build folder until a program states the run, and a
+    //      fixture made below that default is on no btrfs, so the three controls of a volume under a landed worktree
+    //      would fail although the run named a root on btrfs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theRunStatesThis(); // idempotent: the first statement wins
+    // ```
+    crate::testing::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
