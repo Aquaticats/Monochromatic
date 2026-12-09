@@ -324,8 +324,10 @@ mod standards_review_boundary_tests;
 #[cfg(test)]
 pub(crate) mod source_scan_tests;
 
-/// The one-shot Git questions of `repo_read/` and `invocation/` are asked through the captured run,
-/// and no release file of either blocks a thread on `Command::output`;
+/// The one-shot Git questions this crate asks are asked through the captured run,
+/// and no release file that asks one blocks a thread on `Command::output`;
+/// the files are found by the words such a file writes rather than by the folder it stands in,
+/// because the layout rounds carry a folder's files into the target folders their modules belong to;
 /// it reads the crate's sources through `source_scan_tests`,
 /// which a folder of a lifted library may not name,
 /// so it stands here with the program's own scans;

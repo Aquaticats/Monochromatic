@@ -1,45 +1,45 @@
 //! What:
-//!  The one-shot Git questions of `repo_read/` and `invocation/` are asked through the captured run,
-//!  and no release file of either module blocks a thread on `Command::output`.
+//!  The one-shot Git questions of this crate are asked through the captured run,
+//!  and no release file that asks one blocks a thread on `Command::output`.
 //! Why:
 //!  This is a check of the program's own release files,
-//!  found across a module's files rather than in one named file,
-//!  because a split moves such a call into a sibling file and leaves behind the file it left;
+//!  found by the words such a file writes rather than by the folder it stands in,
+//!  because a split moves such a call into a sibling file and leaves behind the file it left,
+//!  and the folder move of the layout rounds scatters a folder's files into the target folders their
+//!  modules belong to;
 //!  it reads the crate's sources through the program's source scan,
 //!  and a folder of a lifted library may name no file of the program,
 //!  so it stands here rather than beside `process/captured_child_run_to_its_end.rs`,
 //!  which it names no file of.
-//!  The round for issue 6540 moved `output_of_within_bound` out of `repo_read/git_system_config.rs`
-//!  into `repo_read/git_system_config_asking.rs` on 2026-11-27 (`e58254244d`),
+//!  The round for issue 6540 moved `output_of_within_bound` out of `git_system_config`
+//!  into `git_system_config_asking` on 2026-11-27 (`e58254244d`),
 //!  and a control that named the file it left asserted a line that file no longer held (issue 6573).
+//!  What this reading does not cover is said where the lane is:
+//!  a file that asks Git one-shot through another crate's call writes neither word below and is no file
+//!  this reading takes,
+//!  and the crate's blocking-wait ban (`source_guard/blocking_code_off_the_runtime_tests.rs`) is what
+//!  reads a blocking wait in release code that no file of this lane holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const sources = classifiedSources(sourceRoot(), realRoots());
-//! for (const module of QUESTION_MODULES) assert(sources.filter((f) => !f.testOnly && f.path.startsWith(module)).every((f) => !codeLines(f.text).includes('.output()')));
+//! const lane = releaseSourcesHolding(THE_ASKING_WORDS);
+//! expect(modulesTheScopeNoLongerReads(lane, THE_TREE_MODULES)).toEqual([]);
+//! expect(lane.filter(([, text]) => codeLines(text).includes(BLOCKING_ON_OUTPUT))).toEqual([]);
+//! expect(lane.some(([, text]) => codeLines(text).includes(THE_CAPTURED_RUN))).toBe(true);
 //! ```
 
-/// What:
-///  `QUESTION_MODULES` names the two folders under `src/` whose files ask Git a one-shot question:
-///  each folder plus its `/`,
-///  which is how a source's identity is written.
-/// Why:
-///  The call the control below requires is found across a module's files rather than in one named file,
-///  because a split moves such a call into a sibling file and leaves behind the file it left.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const QUESTION_MODULES = ['repo_read/', 'invocation/'];
-/// ```
-const QUESTION_MODULES: &[&str] = &["repo_read/", "invocation/"];
+use crate::source_guard::{
+    modules_the_scope_no_longer_reads,
+    release_sources_holding,
+};
 
 /// What:
-///  `THE_CAPTURED_RUN` is the call a one-shot Git question of those modules is asked through:
+///  `THE_CAPTURED_RUN` is the call a one-shot Git question is asked through:
 ///  a child awaited to its own end,
 ///  with its output read from files rather than through a pipe.
 /// Why:
 ///  A question asked any other way waits for its child with no bound,
-///  which is the failure both modules' questions were changed to lose.
+///  which is the failure the questions of this crate were changed to lose.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,87 +59,130 @@ const THE_CAPTURED_RUN: &str = "output_of_within_bound";
 /// ```
 const BLOCKING_ON_OUTPUT: &str = ".output()";
 
-/// The one-shot Git questions of the two modules are asked through the captured run,
-/// and no release file of either module blocks a thread on `Command::output`.
+/// What:
+///  `THE_ASKING_WORDS` is the lane the control below reads:
+///  the captured run a one-shot Git question is asked through,
+///  and the blocking wait such a question is asked with when a file goes back to it.
+/// Why:
+///  A folder name is what the folder move changes,
+///  so the scope is stated as the words a file writes to ask a question or to block on one,
+///  and a file of either kind is read wherever a move puts it.
+///  The blocking word is in the lane for the sake of the reading itself:
+///  a file that went back to `Command::output` holds that word and is read,
+///  so the ban below fails on it rather than missing it for holding none of the captured run's name.
+///  A file that asks Git one-shot through another crate's call writes neither word,
+///  and this reading does not take it;
+///  the crate's blocking-wait ban
+///  (`source_guard/blocking_code_off_the_runtime_tests.rs`) is what reads such a file's waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ASKING_WORDS = [THE_CAPTURED_RUN, BLOCKING_ON_OUTPUT];
+/// ```
+const THE_ASKING_WORDS: &[&str] = &[THE_CAPTURED_RUN, BLOCKING_ON_OUTPUT];
+
+/// What:
+///  `THE_TREE_MODULES` is every release module that asks a one-shot Git question today,
+///  which the lane above must still answer for.
+/// Why:
+///  A lane that matched no file would pass every tree,
+///  and a rename of one of these files leaves the lane reading fewer files than the claim is about;
+///  the round that renames one writes the new name here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TREE_MODULES = ['git_system_config_asking', 'management_service_repository_selection', 'the_remote_a_typed_command_names'];
+/// ```
+const THE_TREE_MODULES: &[&str] = &[
+    "git_system_config_asking",
+    "management_service_repository_selection",
+    "the_remote_a_typed_command_names",
+];
+
+/// The one-shot Git questions are asked through the captured run,
+/// and no release file that asks one blocks a thread on `Command::output`.
 ///
 /// What:
-///  The call is required of a module's files rather than of one named file of it,
-///  and the failure names every file that was read.
+///  The call is required of the lane of files that ask a one-shot question,
+///  and the failure names every file of the lane that blocks or none that asks.
 /// Why:
 ///  A split moves a call into a sibling file:
-///  `repo_read/git_system_config.rs` lost
-///  `output_of_within_bound` to `repo_read/git_system_config_asking.rs` on 2026-11-27,
+///  `git_system_config.rs` lost `output_of_within_bound` to `git_system_config_asking.rs` on 2026-11-27,
 ///  so a control that named the file it left failed on `main` for a move that changed nothing
 ///  about the question it guards (issue 6573).
 ///  A module is what the claim is about:
-///  the question is still asked in `repo_read/`,
-///  and a caller that goes back to `Command::output` in any file of either module still fails here.
+///  the question is still asked by the same three modules,
+///  and a caller that goes back to `Command::output` is read wherever it stands.
 /// Gotcha:
 ///  The scan reads the tree's module declarations,
 ///  so a file no `mod` declaration reaches is an error,
 ///  rather than a file this control silently skips.
 #[test]
 fn the_one_shot_git_questions_no_longer_block_a_thread_on_command_output() {
-    // What: `source_root()` is this crate's `src`, and `real_roots()` is what `Cargo.toml` starts
-    //       the build from; `classified_sources` follows those roots' declarations to every file.
-    // Why:  The list is the build's own tree, so a module that moved into a subfolder is still read.
+    // What: `release_sources_holding` is every release source that names one of the lane's words,
+    //       each with its text, read one file at a time through the crate's one walk.
+    // Why:  The lane is the scope, so a file that moved into another folder is still read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const root = sourceRoot();
-    // const sources = classifiedSources(root, realRoots());
+    // const lane = releaseSourcesHolding(THE_ASKING_WORDS);
     // ```
-    let root: std::path::PathBuf = super::source_scan_tests::source_root();
-    let roots = super::source_scan_tests::real_roots();
-    let sources =
-        super::source_scan_tests::tree::classified_sources(root.as_path(), roots.as_slice())
-            .expect("the crate's own sources");
-    for module in QUESTION_MODULES {
-        // What: `read` is every file of the module that was looked at, so a failure can name them all.
-        // Why:  A module whose files could not be read would otherwise pass by having nothing to check.
+    let lane: Vec<(String, String)> =
+        release_sources_holding(THE_ASKING_WORDS).expect("the crate's release sources");
+    // What: `unread` is every module of the claim that no file of the lane answers to.
+    // Why:  A lane of nothing passes every tree, so the modules the claim is about fail here instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unread = modulesTheScopeNoLongerReads(lane, THE_TREE_MODULES);
+    // ```
+    let unread: Vec<String> = modules_the_scope_no_longer_reads(lane.as_slice(), THE_TREE_MODULES);
+    assert!(
+        unread.is_empty(),
+        "these modules that ask Git a one-shot question answer to no release file, so this ban reaches \
+         less than it says:\n{}",
+        unread.join("\n")
+    );
+    assert!(
+        !lane.is_empty(),
+        "no release file of this crate names `{THE_CAPTURED_RUN}` or `{BLOCKING_ON_OUTPUT}`, so this \
+         control reads nothing"
+    );
+    // What: `asking` is the files of the lane that reach the captured run, and `blocking` is the files
+    //       that call `Command::output`.
+    // Why:  The two lists are the two halves of the claim, and each failure names its own list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asking: string[] = [];
+    // const blocking: string[] = [];
+    // ```
+    let mut asking: Vec<&str> = Vec::new();
+    let mut blocking: Vec<&str> = Vec::new();
+    for (relative, text) in lane.iter() {
+        // What: `code` is the file's code lines, so a doc comment that names a call is no finding.
+        // Why:  A ban on a call reads the lines that write it and never the prose about it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const read: string[] = [];
+        // const code = codeLines(text);
         // ```
-        let mut read: Vec<&str> = Vec::new();
-        // What: `asking` is the files of the module that reach the captured run, and `blocking` is the
-        //       files that call `Command::output`.
-        // Why:  The two lists are the two halves of the claim, and each failure names its own list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const asking: string[] = [];
-        // const blocking: string[] = [];
-        // ```
-        let mut asking: Vec<&str> = Vec::new();
-        let mut blocking: Vec<&str> = Vec::new();
-        for file in sources.iter().filter(|file| {
-            return !file.test_only && file.path.starts_with(module);
-        }) {
-            let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-                .expect("a source file of this crate");
-            let code: String = super::source_scan_tests::code_lines(text.as_str());
-            if code.contains(THE_CAPTURED_RUN) {
-                asking.push(file.path.as_str());
-            }
-            if code.contains(BLOCKING_ON_OUTPUT) {
-                blocking.push(file.path.as_str());
-            }
-            read.push(file.path.as_str());
+        let code: String = super::source_scan_tests::code_lines(text.as_str());
+        if code.contains(THE_CAPTURED_RUN) {
+            asking.push(relative.as_str());
         }
-        assert!(
-            !read.is_empty(),
-            "no release file under {module} was read, so this control guards nothing there"
-        );
-        assert!(
-            blocking.is_empty(),
-            "{module} blocks a thread on `Command::output`, which no ceiling ends, in: {blocking:?}"
-        );
-        assert!(
-            !asking.is_empty(),
-            "no release file under {module} asks Git through `{THE_CAPTURED_RUN}` any more, so the \
-             question that module asks is waited for with no bound; the files read are: {read:?}"
-        );
+        if code.contains(BLOCKING_ON_OUTPUT) {
+            blocking.push(relative.as_str());
+        }
     }
+    assert!(
+        blocking.is_empty(),
+        "these release files block a thread on `Command::output`, which no ceiling ends; each asks its \
+         question through `{THE_CAPTURED_RUN}`: {blocking:?}"
+    );
+    assert!(
+        !asking.is_empty(),
+        "no release file of the lane asks Git through `{THE_CAPTURED_RUN}` any more, so a one-shot \
+         question is waited for with no bound"
+    );
 }
