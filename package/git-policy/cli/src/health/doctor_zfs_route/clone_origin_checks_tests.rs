@@ -22,7 +22,7 @@ use super::{
     RecordedOrigin,
     check_clone_origin,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_removal_deferred_origin_check::origin_mark::{
     OriginMark,

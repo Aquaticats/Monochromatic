@@ -434,7 +434,7 @@ async function makeFixture({
 const NO_ROW_SENTENCE = `no row of ${PLACEMENT_DATA} names it, so the plan gives it no file`;
 
 await describe({
-  name: '',
+  name: 'the planted control of a library the plan\'s data gives no file',
   children: [
     //region A library the plan's data gives no file
 

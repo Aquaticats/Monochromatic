@@ -682,7 +682,7 @@ fn what_the_wait_took(between: impl FnOnce()) -> Option<(i32, Option<i32>)> {
 /// ```ts
 /// // the parent starts this test binary on one mode and reads its verdict file
 /// ```
-use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::ChildOutcome;
 use crate::process::signal_relay::SignalGuard;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;

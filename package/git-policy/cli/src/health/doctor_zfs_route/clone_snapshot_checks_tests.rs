@@ -23,7 +23,7 @@ use super::{
     CloneSnapshotFacts,
     check_clone_snapshots,
 };
-use crate::health::doctor_zfs_route::CheckOutcome;
+use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::removal_plan_checks::RecordedSnapshot;
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
