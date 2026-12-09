@@ -45,7 +45,7 @@ export const CALL_WRITTEN_AS_TEXT_LINE_KIND = 'call_written_as_text';
  */
 export const LINE_THAT_ASKS_FOR_THE_CALL_AGAIN: string =
   'Your last message was a tool call written out as plain text, so no call was made and nothing ran. '
-  + 'Make that call again as a real tool call, and go on with your task.';
+    + 'Make that call again as a real tool call, and go on with your task.';
 
 /**
  What a settled run goes on to: one of the reasons it ends with, or that its agent was sent back to its task and the run goes on.

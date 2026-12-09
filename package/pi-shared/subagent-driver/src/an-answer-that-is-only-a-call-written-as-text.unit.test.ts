@@ -82,6 +82,21 @@ function callWithArgument(argument: string,): string {
 }
 
 /**
+ A call whose argument is the text, cut where its parameter would close, so the argument is never closed.
+
+ @param argument - what the parameter holds
+
+ @returns the call's text up to the end of the argument
+ */
+function argumentThatNeverCloses(argument: string,): string {
+  /**
+   The whole call, which closes its parameter after the argument.
+   */
+  const whole = callWithArgument(argument,);
+  return whole.slice(0, whole.indexOf(elementClosing('parameter',),),);
+}
+
+/**
  The captured messages, each with the name its cases carry.
  */
 const CAPTURED_CALLS: readonly (readonly [name: string, text: string])[] = [
@@ -142,10 +157,61 @@ const TEXTS_WHOSE_MARKUP_IS_NO_WHOLE_CALL: readonly (readonly [name: string, tex
     `${elementOpening({ element: 'invoke', attributes: ' name="a"', },)}${elementOpening({ element: 'invoke', attributes: ' name="b"', },)}`,
   ],
   ['a tag of an element no call has', `${elementOpening({ element: 'thinking', },)}${elementClosing('thinking',)}`,],
-  ['a tag whose marker is never closed', `<${MARKER.slice(0, MARKER.length - 1,)} invoke name="bash">`,],
-  ['an attribute whose value is never closed', `${elementOpening({ element: 'invoke', attributes: ' name="bash', },)}`,],
-  ['an attribute with no value', `${elementOpening({ element: 'invoke', attributes: ' name', },)}`,],
+  ['a tag whose marker is never closed', `<${MARKER.slice(0, -1,)} invoke name="bash">`,],
+  ['an attribute whose value is never closed', elementOpening({ element: 'invoke', attributes: ' name="bash', },),],
+  ['an attribute with no value', elementOpening({ element: 'invoke', attributes: ' name', },),],
   ['a closing tag that holds an attribute', `${elementOpening({ element: 'invoke', attributes: ' name="a"', },)}</${MARKER} invoke x="1">`,],
+  [
+    'an argument of two hundred thousand broken closing tags, which never closes',
+    argumentThatNeverCloses(`</${MARKER} param`.repeat(LONG_TEXT_ELEMENTS,),),
+  ],
+  ['a marker word two hundred thousand characters long, which never closes', `<｜${'x'.repeat(LONG_TEXT_ELEMENTS,)}`,],
+];
+
+/**
+ Texts that are whole calls written as text, each with the name its case carries: the shapes a reading that stopped at the first
+ closing tag, at the first greater-than sign or at a gap would take for the end of a call, and texts long enough that a reading which
+ went back over what it had read for each tag it met would not end.
+ */
+const WHOLE_CALLS_WRITTEN_AS_TEXT: readonly (readonly [name: string, text: string])[] = [
+  ['both captured calls one after the other, with nothing between them', `${THE_BASH_CALL_WRITTEN_AS_TEXT}\n${THE_EDIT_CALL_WRITTEN_AS_TEXT}`,],
+  [
+    'a captured call whose closing element that holds the calls was never written, as the captures show',
+    THE_BASH_CALL_WRITTEN_AS_TEXT.slice(0, THE_BASH_CALL_WRITTEN_AS_TEXT.lastIndexOf('</',),),
+  ],
+  [
+    'calls opened and closed under the element\'s own name',
+    [
+      elementOpening({ element: 'function_calls', },),
+      callWithArgument('ls',).replace(elementClosing('calls',), elementClosing('function_calls',),),
+    ].join('\n',),
+  ],
+  [
+    'a call that holds no parameter',
+    [
+      elementOpening({ element: 'invoke', attributes: ' name="bash"', },),
+      elementClosing('invoke',),
+    ].join('\n',),
+  ],
+  ['a call whose argument is empty', callWithArgument('',),],
+  ['a call whose argument holds a greater-than sign', callWithArgument('echo a > b && echo c',),],
+  ['a call whose attributes are in single quotes and whose value holds a greater-than sign', callWithArgument('ls',).replace('name="bash"', 'name=\'ba>sh\'',),],
+  [
+    'a call whose argument holds the closing tags of other elements, which end nothing',
+    callWithArgument(`${elementClosing('invoke',)}${elementClosing('calls',)}`,),
+  ],
+  [
+    'a call whose argument holds a plain closing tag of a parameter, which has no marker and so is no tag of the call',
+    callWithArgument('git status --short</parameter>',),
+  ],
+  [
+    'a call whose argument is two hundred thousand closing tags of another element',
+    callWithArgument(elementClosing('invoke',).repeat(LONG_TEXT_ELEMENTS,),),
+  ],
+  [
+    'two calls with two hundred thousand gaps between them',
+    `${callWithArgument('a',)}${' '.repeat(LONG_TEXT_ELEMENTS,)}${callWithArgument('b',)}`,
+  ],
 ];
 
 await describe({
@@ -256,57 +322,13 @@ await describe({
             },),
           ];
         },),
-        it({
-          name: 'is true for both captured calls one after the other, with nothing between them',
-          fn: async () => {
-            expect(isOnlyCallMarkup(`${THE_BASH_CALL_WRITTEN_AS_TEXT}\n${THE_EDIT_CALL_WRITTEN_AS_TEXT}`,),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'is true when the closing element that holds the calls was never closed, as the captures show',
-          fn: async () => {
-            expect(isOnlyCallMarkup(THE_BASH_CALL_WRITTEN_AS_TEXT.slice(0, THE_BASH_CALL_WRITTEN_AS_TEXT.lastIndexOf('</',),),),)
-              .toBe(true,);
-          },
-        },),
-        it({
-          name: 'is true when the element that holds the calls is opened and closed under its own name',
-          fn: async () => {
-            expect(isOnlyCallMarkup([
-              elementOpening({ element: 'function_calls', },),
-              callWithArgument('ls',).replace(elementClosing('calls',), elementClosing('function_calls',),),
-            ].join('\n',),),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'is true for a call that holds no parameter',
-          fn: async () => {
-            expect(isOnlyCallMarkup([
-              elementOpening({ element: 'invoke', attributes: ' name="bash"', },),
-              elementClosing('invoke',),
-            ].join('\n',),),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'is true for an argument that is empty, and for an argument that holds a greater-than sign',
-          fn: async () => {
-            expect(isOnlyCallMarkup(callWithArgument('',),),).toBe(true,);
-            expect(isOnlyCallMarkup(callWithArgument('echo a > b && echo c',),),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'is true for attributes in single quotes, and for a value that holds a greater-than sign',
-          fn: async () => {
-            expect(isOnlyCallMarkup(callWithArgument('ls',).replace('name="bash"', 'name=\'ba>sh\'',),),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'ends an argument at the first closing tag of a parameter, whatever other closing tags it holds',
-          fn: async () => {
-            expect(isOnlyCallMarkup(callWithArgument(`${elementClosing('invoke',)}${elementClosing('calls',)}`,),),).toBe(true,);
-            // A plain closing tag of a parameter, with no marker, is no tag of the call: the argument goes on past it.
-            expect(isOnlyCallMarkup(callWithArgument('git status --short</parameter>',),),).toBe(true,);
-          },
+        ...WHOLE_CALLS_WRITTEN_AS_TEXT.map(function caseOfAWholeCall([name, text,],) {
+          return it({
+            name: `is true for ${name}`,
+            fn: async () => {
+              expect(isOnlyCallMarkup(text,),).toBe(true,);
+            },
+          },);
         },),
         ...TEXTS_THAT_SAY_SOMETHING_OF_THEIR_OWN.map(function caseOfATextThatSaysSomething([name, text,],) {
           return it({
@@ -323,34 +345,6 @@ await describe({
               expect(isOnlyCallMarkup(text,),).toBe(false,);
             },
           },);
-        },),
-        it({
-          name: 'reads an argument of two hundred thousand closing tags in one pass, and answers true when its parameter closes',
-          fn: async () => {
-            expect(isOnlyCallMarkup(callWithArgument(elementClosing('invoke',).repeat(LONG_TEXT_ELEMENTS,),),),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'reads an argument of two hundred thousand broken closing tags in one pass, and answers false when it never closes',
-          fn: async () => {
-            /**
-             The call, cut where its parameter would close, so every closing tag the argument holds is broken and none ends it.
-             */
-            const open = callWithArgument(`</${MARKER} param`.repeat(LONG_TEXT_ELEMENTS,),);
-            expect(isOnlyCallMarkup(open.slice(0, open.indexOf(elementClosing('parameter',),),),),).toBe(false,);
-          },
-        },),
-        it({
-          name: 'reads a long run of gaps between two calls in one pass',
-          fn: async () => {
-            expect(isOnlyCallMarkup(`${callWithArgument('a',)}${' '.repeat(LONG_TEXT_ELEMENTS,)}${callWithArgument('b',)}`,),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'reads a marker word that is two hundred thousand characters long and never closes in one pass, and answers false',
-          fn: async () => {
-            expect(isOnlyCallMarkup(`<｜${'x'.repeat(LONG_TEXT_ELEMENTS,)}`,),).toBe(false,);
-          },
         },),
       ],
     },),

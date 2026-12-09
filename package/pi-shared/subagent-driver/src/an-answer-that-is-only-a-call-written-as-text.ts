@@ -27,6 +27,22 @@ import type { PiRecord, } from './driver-types.ts';
 const MARKER_BAR = '｜';
 
 /**
+ The characters the name of an element or of an attribute is made of.
+ */
+const NAME_CHARACTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
+
+/**
+ What a read of the text answers when the markup does not go on where it was asked to: no marker, no tag, no attributes, no end of
+ an argument. Each such answer ends the reading with the text found to be no call.
+ */
+const NOT_CALL_MARKUP: unique symbol = Symbol('the text is not a call written as markup at this point',);
+
+/**
+ A place in the text, or that the markup does not go on there.
+ */
+type Position = number | typeof NOT_CALL_MARKUP;
+
+/**
  The elements a call written as text is made of, by the name each stands under in its tag.
  */
 type Element =
@@ -57,42 +73,74 @@ type Tag = {
 };
 
 /**
+ An element's name as a tag spells it, with the element it names.
+ */
+type ElementNamed = {
+  readonly element: Element;
+
+  /**
+   Where the character after the name stands.
+   */
+  readonly end: number;
+};
+
+/**
+ Where a reading of a text stands: the next place a tag may begin, whether a call is open, and how many calls have closed.
+ */
+type Reading = {
+  position: number;
+  inCall: boolean;
+  calls: number;
+};
+
+/**
  The names a tag may give an element, each with the element it names. The model's own name for the one that holds the calls is
  `function_calls`, and the captures show its tail only, so both are read.
  */
-const ELEMENT_NAMES: readonly (readonly [name: string, element: Element])[] = [
-  ['invoke', 'invoke',],
-  ['parameter', 'parameter',],
-  ['function_calls', 'calls',],
-  ['calls', 'calls',],
+const ELEMENT_NAMES: readonly {
+  readonly name: string;
+  readonly element: Element
+}[] = [
+  {
+    name: 'invoke',
+    element: 'invoke',
+  },
+  {
+    name: 'parameter',
+    element: 'parameter',
+  },
+  {
+    name: 'function_calls',
+    element: 'calls',
+  },
+  {
+    name: 'calls',
+    element: 'calls',
+  },
 ];
 
 /**
  Tells whether a character may stand between the elements of a call, which is a space, a tab or a line break.
 
- @param character - the character, or nothing past the end of the text
+ @param character - the character, or empty text past the end of the text
 
  @returns whether it is such a gap
  */
-function isGap(character: string | undefined,): boolean {
-  return (character === ' ') || (character === '\t') || (character === '\n') || (character === '\r');
+function isGap(character: string,): boolean {
+  return (character === ' ') || (character === '\t')
+    || (character === '\n')
+    || (character === '\r');
 }
 
 /**
  Tells whether a character may stand in the name of an element or of an attribute.
 
- @param character - the character, or nothing past the end of the text
+ @param character - the character, or empty text past the end of the text
 
  @returns whether it is a letter, a digit, an underscore or a hyphen
  */
-function isNameCharacter(character: string | undefined,): boolean {
-  return (character !== undefined) && (
-    ((character >= 'a') && (character <= 'z'))
-    || ((character >= 'A') && (character <= 'Z'))
-    || ((character >= '0') && (character <= '9'))
-    || (character === '_')
-    || (character === '-')
-  );
+function isNameCharacter(character: string,): boolean {
+  return (character !== '') && NAME_CHARACTERS.includes(character,);
 }
 
 /**
@@ -111,14 +159,34 @@ function endOfGap({
   readonly text: string;
   readonly from: number
 },): number {
-  /**
-   Where the first character that is no gap stands, found by moving on from where the gap may begin.
-   */
-  let position = from;
-  while (isGap(text[position],)) {
-    position += 1;
+  for (let position = from; ; position += 1) {
+    if (!isGap(text.charAt(position,),)) {
+      return position;
+    }
   }
-  return position;
+}
+
+/**
+ Finds where a name made of name characters ends.
+
+ @param text - the text read
+
+ @param from - where the name may begin
+
+ @returns the position of the first character that is no name character, which is `from` when the name is empty
+ */
+function endOfName({
+  text,
+  from,
+}: {
+  readonly text: string;
+  readonly from: number
+},): number {
+  for (let position = from; ; position += 1) {
+    if (!isNameCharacter(text.charAt(position,),)) {
+      return position;
+    }
+  }
 }
 
 /**
@@ -128,7 +196,7 @@ function endOfGap({
 
  @param from - where the marker may begin
 
- @returns the position after its closing bar, or `-1` when no marker begins there
+ @returns the position after its closing bar, or that no marker begins there
  */
 function endOfMarker({
   text,
@@ -136,20 +204,25 @@ function endOfMarker({
 }: {
   readonly text: string;
   readonly from: number
-},): number {
-  if (text[from] !== MARKER_BAR) {
-    return -1;
+},): Position {
+  if (text.charAt(from,) !== MARKER_BAR) {
+    return NOT_CALL_MARKUP;
   }
-  /**
-   Where the word between the bars ends, found by moving on from its first character.
-   */
-  let position = from + 1;
-  while ((text[position] !== undefined) && (text[position] !== MARKER_BAR) && (!isGap(text[position],))
-    && (text[position] !== '<') && (text[position] !== '>')) {
-    position += 1;
+  for (let position = from + 1; ; position += 1) {
+    /**
+     The character of the word, or the bar that ends it.
+     */
+    const character = text.charAt(position,);
+    if (character === MARKER_BAR) {
+      // A marker holds a word, so two bars side by side are no marker.
+      return (position > (from + 1)) ? (position + 1) : NOT_CALL_MARKUP;
+    }
+    if ((character === '') || isGap(character,)
+      || (character === '<')
+      || (character === '>')) {
+      return NOT_CALL_MARKUP;
+    }
   }
-  // A marker holds a word, and ends at its second bar.
-  return ((position > (from + 1)) && (text[position] === MARKER_BAR)) ? (position + 1) : -1;
 }
 
 /**
@@ -159,7 +232,7 @@ function endOfMarker({
 
  @param from - where the name may begin
 
- @returns the element and the position after its name, or nothing when no known name stands there
+ @returns the element and the position after its name, or that no known name stands there
  */
 function elementNamedAt({
   text,
@@ -167,16 +240,22 @@ function elementNamedAt({
 }: {
   readonly text: string;
   readonly from: number
-},): { readonly element: Element; readonly end: number } | undefined {
-  for (const [name, element,] of ELEMENT_NAMES) {
-    if (text.startsWith(name, from,) && (!isNameCharacter(text[from + name.length],))) {
+},): ElementNamed | typeof NOT_CALL_MARKUP {
+  for (const {
+    name,
+    element,
+  } of ELEMENT_NAMES) {
+    if (text.startsWith(
+      name,
+      from,
+    ) && (!isNameCharacter(text.charAt(from + name.length,),))) {
       return {
         element,
         end: from + name.length,
       };
     }
   }
-  return undefined;
+  return NOT_CALL_MARKUP;
 }
 
 /**
@@ -189,7 +268,7 @@ function elementNamedAt({
 
  @param from - where the attributes may begin
 
- @returns the position of the `>` that closes the tag, or `-1` when what stands there is no attributes and a `>`
+ @returns the position of the `>` that closes the tag, or that what stands there is no attributes and a `>`
  */
 function endOfAttributes({
   text,
@@ -197,53 +276,60 @@ function endOfAttributes({
 }: {
   readonly text: string;
   readonly from: number
-},): number {
-  /**
-   Where the next attribute, or the `>` that closes the tag, may stand.
-   */
-  let position = endOfGap({
+},): Position {
+  for (let position = endOfGap({
     text,
     from,
-  },);
-  while (text[position] !== '>') {
-    /**
-     Where the name of this attribute begins.
-     */
-    const nameStart = position;
-    while (isNameCharacter(text[position],)) {
-      position += 1;
+  },); ;) {
+    if (text.charAt(position,) === '>') {
+      return position;
     }
-    position = endOfGap({
+    /**
+     Where the name of this attribute ends.
+     */
+    const nameEnd = endOfName({
       text,
       from: position,
     },);
-    if ((position === nameStart) || (text[position] !== '=')) {
-      return -1;
-    }
-    position = endOfGap({
+    /**
+     Where the equals sign after the name stands.
+     */
+    const equalsAt = endOfGap({
       text,
-      from: position + 1,
+      from: nameEnd,
+    },);
+    if ((nameEnd === position) || (text.charAt(equalsAt,) !== '=')) {
+      return NOT_CALL_MARKUP;
+    }
+    /**
+     Where the value's opening quote stands, which is the character that closes it.
+     */
+    const quoteAt = endOfGap({
+      text,
+      from: equalsAt + 1,
     },);
     /**
-     The quote the value opens with, which is the one that closes it.
+     The quote the value opens with.
      */
-    const quote = text[position];
+    const quote = text.charAt(quoteAt,);
     if ((quote !== '"') && (quote !== '\'')) {
-      return -1;
+      return NOT_CALL_MARKUP;
     }
     /**
-     Where the value ends.
+     Where the value ends, or that it never does.
      */
-    const closing = text.indexOf(quote, position + 1,);
-    if (closing === -1) {
-      return -1;
+    const valueEnd = text.indexOf(
+      quote,
+      quoteAt + 1,
+    );
+    if (valueEnd === (-1)) {
+      return NOT_CALL_MARKUP;
     }
     position = endOfGap({
       text,
-      from: closing + 1,
+      from: valueEnd + 1,
     },);
   }
-  return position;
 }
 
 /**
@@ -257,7 +343,7 @@ function endOfAttributes({
 
  @param at - where the tag may begin
 
- @returns the tag, or nothing when what stands there is no tag of a call
+ @returns the tag, or that what stands there is no tag of a call
  */
 function tagAt({
   text,
@@ -265,40 +351,31 @@ function tagAt({
 }: {
   readonly text: string;
   readonly at: number
-},): Tag | undefined {
-  if (text[at] !== '<') {
-    return undefined;
+},): Tag | typeof NOT_CALL_MARKUP {
+  if (text.charAt(at,) !== '<') {
+    return NOT_CALL_MARKUP;
   }
-  /**
-   Where the tag goes on, found by moving past each part of it that stands.
-   */
-  let position = at + 1;
   /**
    Whether the tag closes the element it names.
    */
-  const closing = text[position] === '/';
-  if (closing) {
-    position += 1;
-  }
+  const closing = text.charAt(at + 1,) === '/';
+  /**
+   Where the marker, or the bracket that opens a marker with brackets of its own, may begin.
+   */
+  const afterSlash = closing ? (at + 2) : (at + 1);
   /**
    Whether the marker has brackets of its own, which stand around it and end with a `>` before the element's name.
    */
-  const bracketed = text[position] === '<';
-  if (bracketed) {
-    position += 1;
-  }
-  position = endOfMarker({
+  const bracketed = text.charAt(afterSlash,) === '<';
+  /**
+   Where the marker ends.
+   */
+  const markerEnd = endOfMarker({
     text,
-    from: position,
+    from: bracketed ? (afterSlash + 1) : afterSlash,
   },);
-  if (position === -1) {
-    return undefined;
-  }
-  if (bracketed) {
-    if (text[position] !== '>') {
-      return undefined;
-    }
-    position += 1;
+  if (((typeof markerEnd) === 'symbol') || (bracketed && (text.charAt(markerEnd,) !== '>'))) {
+    return NOT_CALL_MARKUP;
   }
   /**
    The element the tag names.
@@ -307,11 +384,11 @@ function tagAt({
     text,
     from: endOfGap({
       text,
-      from: position,
+      from: bracketed ? (markerEnd + 1) : markerEnd,
     },),
   },);
-  if (named === undefined) {
-    return undefined;
+  if ((typeof named) === 'symbol') {
+    return NOT_CALL_MARKUP;
   }
   /**
    Where the `>` that closes the tag stands: an opening tag of a call or of a parameter holds attributes before it.
@@ -325,8 +402,8 @@ function tagAt({
       text,
       from: named.end,
     },);
-  if ((bracket === -1) || (text[bracket] !== '>')) {
-    return undefined;
+  if (((typeof bracket) === 'symbol') || (text.charAt(bracket,) !== '>')) {
+    return NOT_CALL_MARKUP;
   }
   return {
     element: named.element,
@@ -345,7 +422,7 @@ function tagAt({
 
  @param from - where the argument begins, which is the character after the opening tag
 
- @returns the position after the closing tag, or `-1` when the text ends first
+ @returns the position after the closing tag, or that the text ends first
  */
 function endOfArgument({
   text,
@@ -353,18 +430,17 @@ function endOfArgument({
 }: {
   readonly text: string;
   readonly from: number
-},): number {
-  /**
-   Where the next `</` may stand, which every closing tag begins with.
-   */
-  let search = from;
-  for (;;) {
+},): Position {
+  for (let search = from; ;) {
     /**
-     Where a closing tag may begin.
+     Where a closing tag may begin, which every closing tag does with `</`.
      */
-    const at = text.indexOf('</', search,);
-    if (at === -1) {
-      return -1;
+    const at = text.indexOf(
+      '</',
+      search,
+    );
+    if (at === (-1)) {
+      return NOT_CALL_MARKUP;
     }
     /**
      What stands there, which is a closing tag of a `parameter` element or something the argument holds.
@@ -373,7 +449,8 @@ function endOfArgument({
       text,
       at,
     },);
-    if ((tag !== undefined) && tag.closing && (tag.element === 'parameter')) {
+    if (((typeof tag) !== 'symbol') && tag.closing
+      && (tag.element === 'parameter')) {
       return tag.end;
     }
     search = at + 2;
@@ -381,11 +458,70 @@ function endOfArgument({
 }
 
 /**
+ Moves a reading past the one tag that stands at its position, and past what the tag holds when it opens a parameter.
+
+ @param text - the text read
+
+ @param reading - where the reading stands, which this moves
+
+ @returns whether the text goes on as a call, which is false where it holds anything else
+ */
+function readOneTag({
+  text,
+  reading,
+}: {
+  readonly text: string;
+  readonly reading: Reading
+},): boolean {
+  /**
+   The tag that stands here, when a tag does.
+   */
+  const tag = tagAt({
+    text,
+    at: reading.position,
+  },);
+  if ((typeof tag) === 'symbol') {
+    return false;
+  }
+  reading.position = tag.end;
+  if (tag.element === 'parameter') {
+    // A parameter opens inside a call, and its argument runs to its own closing tag.
+    if (tag.closing || (!reading.inCall)) {
+      return false;
+    }
+    /**
+     Where the argument ends.
+     */
+    const argumentEnd = endOfArgument({
+      text,
+      from: reading.position,
+    },);
+    if ((typeof argumentEnd) === 'symbol') {
+      return false;
+    }
+    reading.position = argumentEnd;
+    return true;
+  }
+  if (tag.element === 'invoke') {
+    // A call opens when none is open, and closes when one is.
+    if (tag.closing === (!reading.inCall)) {
+      return false;
+    }
+    reading.inCall = !tag.closing;
+    reading.calls += tag.closing ? 1 : 0;
+    return true;
+  }
+  // The element that holds the calls is closed with no opening one, so it stands anywhere outside a call.
+  return !reading.inCall;
+}
+
+/**
  Tells whether a text is nothing but a tool call written out as call markup.
 
- One pass moves a position from the start of the text to its end, and never back: each tag, gap and argument is read once, a search
- for the end of an argument resumes where the last one stopped, and no step reads a character twice, so the time is linear in the
- text and the space is a handful of positions, whatever the text holds. A call opens, holds its parameters, and closes; the elements
+ One pass moves a position from the start of the text to its end, and never back: each tag and gap is read once, and a search for
+ the end of an argument resumes where the last one stopped. A tag read that such a search starts covers characters no other tag read
+ covers, so each character is read at most twice, once by a search and once by the read of the tag it stands in, and the time is
+ linear in the text whatever the text holds. The space is a handful of positions: nothing recurses and nothing is copied. A call opens, holds its parameters, and closes; the elements
  that hold calls may be closed with no opening one, as the captures show; and nothing but gaps stands outside a tag or an argument.
 
  @param text - the text of a message
@@ -399,61 +535,29 @@ function endOfArgument({
  */
 export function isOnlyCallMarkup(text: string,): boolean {
   /**
-   Where the next tag may begin.
+   Where the reading stands, which each tag moves on.
    */
-  let position = endOfGap({
-    text,
-    from: 0,
-  },);
-  /**
-   Whether a call has opened and not yet closed.
-   */
-  let inCall = false;
-  /**
-   How many calls have closed.
-   */
-  let calls = 0;
-  while (position < text.length) {
-    /**
-     The tag that stands here, when a tag does.
-     */
-    const tag = tagAt({
+  const reading: Reading = {
+    position: endOfGap({
       text,
-      at: position,
-    },);
-    if (tag === undefined) {
+      from: 0,
+    },),
+    inCall: false,
+    calls: 0,
+  };
+  while (reading.position < text.length) {
+    if (!readOneTag({
+      text,
+      reading,
+    },)) {
       return false;
     }
-    position = tag.end;
-    if (tag.element === 'parameter') {
-      // A parameter opens inside a call, and its argument runs to its own closing tag.
-      if (tag.closing || (!inCall)) {
-        return false;
-      }
-      position = endOfArgument({
-        text,
-        from: position,
-      },);
-      if (position === -1) {
-        return false;
-      }
-    }
-    else if (tag.element === 'invoke') {
-      if (tag.closing === (!inCall)) {
-        return false;
-      }
-      inCall = !tag.closing;
-      calls += tag.closing ? 1 : 0;
-    }
-    else if (inCall) {
-      return false;
-    }
-    position = endOfGap({
+    reading.position = endOfGap({
       text,
-      from: position,
+      from: reading.position,
     },);
   }
-  return (!inCall) && (calls > 0);
+  return (!reading.inCall) && (reading.calls > 0);
 }
 
 /**
