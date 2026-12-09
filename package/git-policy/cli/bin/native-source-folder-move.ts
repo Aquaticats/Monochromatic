@@ -76,8 +76,8 @@ import {
 import {
   carriedItemsOf,
 } from './native-one-index-per-target-folder-carrying-the-lines.ts';
-import {
-  type DeclaredModulePlacement,
+import type {
+  DeclaredModulePlacement,
 } from './native-one-index-per-target-folder-parts.ts';
 import {
   parseOldIndex,
@@ -4111,6 +4111,7 @@ function bracedUseRewritesOf({ text, source, oldFolder, placements, theFolderGoe
   /**
    Every braced item whose path spells the old folder before its brace, with the leaves it names.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- the folder's own name is read from the row, so the pattern is built at run time; it matches one line of one file, `[^}]*` cannot cross a brace and the text is bounded by the file's size
   const braced: RegExp = new RegExp(
     `(?<prefix>crate(?:::[A-Za-z_][A-Za-z0-9_]*)*::${escapeForRegExp({ text: oldFolder, },)}::\\{)(?<leaves>[^}]*)\\}`,
     'gu',

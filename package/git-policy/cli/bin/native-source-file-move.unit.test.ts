@@ -888,7 +888,7 @@ await describe({
           },)
           .flatMap(function pathsOf(args): readonly string[] {
             const at: number = args.indexOf('--',);
-            return at < 0 ? [] : args.slice(at + 1,);
+            return at === -1 ? [] : args.slice(at + 1,);
           },);
         expect(commit,).toContain('src/native/first_folder/alpha.rs',);
         expect(commit,).toContain('src/native/second_folder/alpha.rs',);

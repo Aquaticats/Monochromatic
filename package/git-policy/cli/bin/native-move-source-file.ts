@@ -137,7 +137,7 @@ if (named.length > 0 && options.values['every-file']) {
  */
 const namedFolder: string | undefined = named.length === 0
   ? undefined
-  : dirname(named[0] as string,);
+  : dirname(named[0] ?? '',);
 for (const path of named) {
   if (dirname(path,) === namedFolder) continue;
   console.error(
@@ -185,7 +185,7 @@ try {
    sweep reads.
    */
   const folders: readonly string[] = namedFolder === undefined
-    ? await foldersThatHoldRust({ crateRoot: options.values['crate-root'], sourceRoot: layout.sourceFolder, },)
+    ? await foldersThatHoldRust({ root: options.values['crate-root'], sourceRoot: layout.sourceFolder, },)
     : [namedFolder,];
   /**
    Every folder this run moved something out of, in the order it moved them.
@@ -252,8 +252,8 @@ catch (error) {
  await foldersThatHoldRust({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native' });
  ```
  */
-async function foldersThatHoldRust({ crateRoot, sourceRoot, }: {
-  readonly crateRoot: string;
+async function foldersThatHoldRust({ root, sourceRoot, }: {
+  readonly root: string;
   readonly sourceRoot: string;
 },): Promise<readonly string[]> {
   /**
@@ -261,14 +261,14 @@ async function foldersThatHoldRust({ crateRoot, sourceRoot, }: {
    */
   const folders: Set<string> = new Set();
   for (const path of await sourceTreeFiles({ root: join(
-    crateRoot,
+    root,
     'src',
     sourceRoot,
   ), },)) {
     if (!path.endsWith('.rs',)) continue;
-    const folder: string = relativeTo(
+    const folder: string = relative(
       join(
-        crateRoot,
+        root,
         'src',
       ),
       dirname(path,),
@@ -277,27 +277,6 @@ async function foldersThatHoldRust({ crateRoot, sourceRoot, }: {
     folders.add(folder,);
   }
   return [...folders,].toSorted();
-}
-
-/**
- One path's text under another, with `/` between the folder names.
-
- @param root - the folder the path stands under
-
- @param path - the path
-
- @returns the path's own text under the root
-
- @example
- ```ts
- relativeTo('/repo/src', '/repo/src/native/lock'); // 'native/lock'
- ```
- */
-function relativeTo(root: string, path: string,): string {
-  return relative(
-    root,
-    path,
-  );
 }
 
 /**
