@@ -74,10 +74,10 @@ use crate::push::one_push_attempt_and_its_failure::{
 /// in the words of the program that runs it.
 use crate::push::push_deadline_advice::extend_clause;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
-use crate::push::push_deadline_and_patience_settings::Patience;
 use crate::push::push_deadline_and_patience_settings::connected_window;
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use crate::push::push_minimum_rate::push_minimum_rate_bytes;
+use crate::push::push_progress::Patience;
 /// The clock that stops a push on a stall,
 /// and the wait it lets pass instead.
 use crate::push::push_progress_meter::WaitReport;

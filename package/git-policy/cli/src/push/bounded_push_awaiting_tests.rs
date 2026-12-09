@@ -2,7 +2,7 @@
 //!  a task beside the wait keeps running while the child runs and while a stop ends it.
 
 use super::*;
-use crate::push::push_deadline_and_patience_settings::Patience;
+use crate::push::push_progress::Patience;
 use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;

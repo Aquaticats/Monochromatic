@@ -36,7 +36,7 @@ use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::push::push_deadline_and_patience_settings::Patience;
+use crate::push::push_progress::Patience;
 use crate::repo_read::git_directory_roots::roots_of_command;
 use std::ffi::OsString;
 use std::process::Command;

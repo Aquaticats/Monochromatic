@@ -20,8 +20,8 @@
 //! ```
 #![cfg(unix)]
 
-use crate::push::push_deadline_and_patience_settings::Patience;
 use crate::push::push_progress::Clock;
+use crate::push::push_progress::Patience;
 use crate::push::push_progress_meter::{
     Meter,
     SAMPLE_INTERVAL,

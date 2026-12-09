@@ -33,9 +33,6 @@
 //!   as the cause its hint is chosen by.
 //! - `manual_push_porcelain.rs`:
 //!   authoritative manual-push updates discovered by a private dry-run push and confirmed with ls-remote.
-//! - `push_deadline_and_patience_settings.rs`:
-//!   the deadline a push may show nothing for,
-//!   its default and the patience a push runs under.
 //! - `child_class.rs`:
 //!   the classes of Git step a commit starts for itself,
 //!   with the bound and the notice grace of each.
@@ -150,6 +147,9 @@
 //! - `push_progress.rs`:
 //!   the clock that stops a push on a stall,
 //!   over what one look at its tree finds.
+//! - `push_deadline_and_patience_settings.rs`:
+//!   the deadline a push may show nothing for,
+//!   its default and the patience a push runs under.
 //! - `push_wait_until_done.rs`:
 //!   the wait of a bounded run:
 //!   it ends when the run does,
@@ -462,11 +462,6 @@ pub mod child_watch;
 /// and the refusal a control arms.
 pub mod child_watch_running_task;
 
-/// The deadline a push may show nothing for,
-/// its default and the patience a push runs under,
-///  which the program reads and hands to the clock in `push_progress.rs`.
-pub mod push_deadline_and_patience_settings;
-
 /// The classes of Git step a commit starts for itself,
 /// with the bound and the notice grace of each.
 pub mod child_class;
@@ -517,6 +512,11 @@ pub mod push_progress_meter;
 /// The clock that stops a push on a stall,
 /// over what one look at its tree finds.
 pub mod push_progress;
+
+/// The deadline a push may show nothing for,
+/// its default and the patience a push runs under,
+///  which the program reads and hands to the clock above.
+pub mod push_deadline_and_patience_settings;
 
 /// The least traffic a push's connection must carry in one window and still count as progress,
 /// the variable that sets it and its measured default.
