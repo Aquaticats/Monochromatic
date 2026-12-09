@@ -212,10 +212,6 @@ const TEXTS_THAT_DO_NOT_END_IN_A_CALL: readonly (readonly [name: string, text: s
   ['a tag whose marker is never closed', `<${MARKER.slice(0, -1,)} invoke name="bash">`,],
   ['an attribute whose value is never closed', elementOpening({ element: 'invoke', attributes: ' name="bash', },),],
   ['an attribute with no value', elementOpening({ element: 'invoke', attributes: ' name', },),],
-  [
-    'a call whose argument holds a closing tag of its own parameter, which ends the argument there (a limit of the reading)',
-    callWithArgument(`${elementClosing('parameter',)} and the argument goes on`,),
-  ],
   ['a closing tag that holds an attribute', `${elementOpening({ element: 'invoke', attributes: ' name="a"', },)}</${MARKER} invoke x="1">`,],
   [
     'an argument of two hundred thousand broken closing tags, which never closes',
@@ -277,6 +273,26 @@ const TEXTS_THAT_END_IN_A_WHOLE_CALL: readonly (readonly [name: string, text: st
     `${callWithArgument('a',)}${' '.repeat(LONG_TEXT_ELEMENTS,)}${callWithArgument('b',)}`,
   ],
   ['twenty thousand whole calls', callWithArgument('a',).repeat(MANY_CALLS,),],
+  [
+    'a call whose argument holds a closing tag of its own parameter and goes on',
+    callWithArgument(`${elementClosing('parameter',)} and the argument goes on`,),
+  ],
+  [
+    'a call whose argument holds a whole captured call, which is what editing the fixture by a call written as text produces',
+    callWithArgument(THE_BASH_CALL_WRITTEN_AS_TEXT,),
+  ],
+  [
+    'a call whose argument holds a whole captured edit call and words, which is what editing a test of the reading produces',
+    callWithArgument(`${THE_EDIT_CALL_WRITTEN_AS_TEXT}\nthe call above is a stand-in`,),
+  ],
+  [
+    'a call whose argument holds twenty thousand closing tags of its own parameter before the real one',
+    callWithArgument(elementClosing('parameter',).repeat(MANY_CALLS,),),
+  ],
+  [
+    'twenty thousand calls that each hold a closing tag of their own parameter in their argument',
+    callWithArgument(`${elementClosing('parameter',)} x`,).repeat(MANY_CALLS,),
+  ],
 ];
 
 await describe({
