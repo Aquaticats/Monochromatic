@@ -284,6 +284,34 @@ ${THE_BASH_CALL_WRITTEN_AS_TEXT}`;
  */
 const WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS = 2 * HOLD_MILLISECONDS;
 
+/**
+ What a run that truly finished answers the line with, when the call its report ends on was only quoted: the way out the line gives
+ it, said in its own words.
+
+ A stand-in written by hand: no run has answered the line with a report of its own yet, so no capture stands for this text, and no
+ claim about a real model's answer rests on it.
+ */
+const AN_ANSWER_THAT_ITS_WORK_IS_FINISHED = 'The work of this round is finished, and the call above was only quoted: no call is to be made.';
+
+/**
+ The last sentence of the line that asks for the call again, which is where a run that only quoted the call and has finished its work
+ is told its way out: it makes no call, and answers in words that it is finished.
+
+ Read out of the line rather than copied from it, so a control of the way out points at whatever sentence the line ends with: a line
+ whose ending only asks for the call again fails the control, and a line reworded keeps the control on its own ending.
+
+ @returns the sentence of the line that gives the way out
+ */
+function theWayOutSentence(): string {
+  /**
+   What separates one sentence of the line from the next.
+   */
+  const sentenceBreak = '. ';
+  return LINE_THAT_ASKS_FOR_THE_CALL_AGAIN.slice(
+    LINE_THAT_ASKS_FOR_THE_CALL_AGAIN.lastIndexOf(sentenceBreak,) + sentenceBreak.length,
+  );
+}
+
 type DisposableFolder = {
   readonly path: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
@@ -779,6 +807,105 @@ function connectionWhosePiAnswersWith({
       return {
         ending: 'answered',
         record: { success: true, },
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
+ A connection whose Pi answers the wait for a message with silence at once: the answer the driver's own wait gives when Pi says
+ nothing inside the silence it allows, with that silence's own length left out here.
+
+ The silence is the driver's bound on a run that says nothing (`COMMAND_ANSWER_MILLISECONDS`, thirty seconds), and the text is the
+ one that wait writes (`src/wait-for-an-answer.ts`), so a control of what an unanswered line ends as spends no half minute of the
+ suite to learn it.
+
+ @param sent - where the messages the watch sends are recorded
+
+ @returns the connection a watch reads
+ */
+function connectionWhosePiStaysSilent({ sent, }: { readonly sent: string[]; },): ConnectionToPi {
+  return {
+    hasExited: () => false,
+    exitDetails: () => ({}),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command, }: CommandRequest,) {
+      const { message } = command;
+      sent.push((typeof message) === 'string' ? message : '',);
+      return {
+        ending: 'silence',
+        problem: `no answer in ${String(COMMAND_ANSWER_MILLISECONDS,)} ms`,
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
+ A connection whose Pi answers a message only once the run's own deadline has passed: a line whose turn never settles before the run
+ must be over.
+
+ Its answer is the deadline the driver's own wait gives (`src/connection-to-pi.ts`), which is what a real wait reports when the bound
+ arrives before Pi's answer does.
+
+ @param sent - where the messages the watch sends are recorded
+
+ @returns the connection a watch reads
+ */
+function connectionWhosePiAnswersAtTheDeadline({ sent, }: { readonly sent: string[]; },): ConnectionToPi {
+  return {
+    hasExited: () => false,
+    exitDetails: () => ({}),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command, deadline, }: CommandRequest,) {
+      const { message } = command;
+      sent.push((typeof message) === 'string' ? message : '',);
+      await wait(Math.max(0, deadline - Date.now(),),);
+      return {
+        ending: 'deadline',
+        problem: 'no answer before the deadline',
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
+ A connection whose Pi leaves while a message waits for its answer: the send answers that Pi exited, and every look after it reads
+ `hasExited`, which is how the driver learns the agent program went (`progressAgainstLimits` in `src/watch-pi-run.ts`).
+
+ Its answer is the one a real wait gives when Pi goes (`src/connection-to-pi.ts`).
+
+ @param sent - where the messages the watch sends are recorded
+
+ @returns the connection a watch reads
+ */
+function connectionWhosePiExitsWithTheLine({ sent, }: { readonly sent: string[]; },): ConnectionToPi {
+  /**
+   Whether Pi has left, which the wait for the line marks and every later look reads.
+
+   The flag is an object's field rather than a binding the function body reassigns, which this package's lint refuses at a
+   function's own root: the same shape `clockOfTheTest` uses for the clock its reads move.
+   */
+  const piHasLeft: { exited: boolean } = { exited: false, };
+  return {
+    hasExited: () => piHasLeft.exited,
+    exitDetails: () => ({ code: 0, }),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command, }: CommandRequest,) {
+      const { message } = command;
+      sent.push((typeof message) === 'string' ? message : '',);
+      piHasLeft.exited = true;
+      return {
+        ending: 'pi-exited',
+        problem: 'pi exited',
       };
     },
     shutDown: async () => ({ stopped: true, }),
@@ -2978,6 +3105,137 @@ await describe({
         expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
         expect(endReason,).toBe('idle',);
         expect((await wholeFeedOf(run,)).filter((entry,) => entry.kind === CALL_WRITTEN_AS_TEXT_LINE_KIND).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'sends one line once, ends the run idle when it is answered in words that the work is finished, and gives the way out in'
+        + ' the sentence that line ends with, when its last answer is a report that ends by quoting a call written as text',
+      fn: async () => {
+        await using run = await startRunThatAnswered(A_REPORT_THAT_ENDS_BY_QUOTING_A_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          // A run that truly finished was sent the line because its report ended by quoting a call: it answers in words that its work
+          // is finished, which is the way out the line gives it, and makes no call.
+          connection: connectionWhosePiAnswersWith({
+            sent,
+            record: run.record,
+            text: AN_ANSWER_THAT_ITS_WORK_IS_FINISHED,
+          },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        // One line went, and the answer in words ended the run the way any answer does rather than holding it to its wall clock.
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(endReason,).toBe('idle',);
+        expect(sent[0],).toBe(LINE_THAT_ASKS_FOR_THE_CALL_AGAIN,);
+        /**
+         The sentence of the line that gives a run whose work is finished its way out, which is the line the run was sent.
+         */
+        const wayOut = theWayOutSentence();
+        expect(sent[0],).toContain(wayOut,);
+        // The sentence tells the run to make no call, which is what keeps a model from running a call it only quoted ...
+        expect(wayOut,).toContain('no call',);
+        // ... and to answer in words that it is finished, which is the answer this run gave.
+        expect(wayOut,).toContain('finish',);
+        /**
+         What the run's summary says, which names the answer the line got.
+         */
+        const summary = run.record.summarize({
+          endReason: 'idle',
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(summary.lastAssistantText,).toBe(AN_ANSWER_THAT_ITS_WORK_IS_FINISHED,);
+      },
+    },),
+    it({
+      name: 'ends the run empty-answer, with the line counted once, when Pi answers nothing after the line',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          // The line went and Pi said nothing: the run's next look finds no answer to it, and no words of the run's own since.
+          connection: connectionWhosePiStaysSilent({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(run.record.continuationsAfterACallWrittenAsText(),).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(endReason,).toBe('empty-answer',);
+        // Silence is no run that finished its task, whatever the run before the silence was doing.
+        expect(endReason,).not.toBe('idle',);
+      },
+    },),
+    it({
+      name: 'ends the run wall-clock, with the line counted once, when the deadline passes while the line waits for its answer',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const endReason = await watchUntilEnded({
+          // The line's turn never settles: its answer arrives only when the run's own deadline has passed.
+          connection: connectionWhosePiAnswersAtTheDeadline({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + WALL_CLOCK_AFTER_THE_LINE_MILLISECONDS,
+        },);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(run.record.continuationsAfterACallWrittenAsText(),).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(endReason,).toBe('wall-clock',);
+        // A run that ran out of time is no run that finished, however long it waited for the answer to its line.
+        expect(endReason,).not.toBe('idle',);
+      },
+    },),
+    it({
+      name: 'ends the run pi-exited, with the line counted once, when the agent program exits after the line',
+      fn: async () => {
+        await using run = await startRunThatAnswered(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+        /**
+         The messages the watch sent, which is the one line that asks for the call again.
+         */
+        const sent: string[] = [];
+        const bound = patienceOf({ looks: 3, },);
+        const endReason = await watchUntilEnded({
+          // Pi leaves while the line waits for its answer, so no turn of the run's own is left to end it as one that finished.
+          connection: connectionWhosePiExitsWithTheLine({ sent, },),
+          record: run.record,
+          options: optionsOf({
+            runFolder: run.runFolder,
+            milliseconds: bound,
+          },),
+          inbox: run.inbox,
+          deadline: Date.now() + bound,
+        },);
+        expect(sent.length,).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(run.record.continuationsAfterACallWrittenAsText(),).toBe(CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT,);
+        expect(endReason,).toBe('pi-exited',);
+        // Pi's exit is no answer to the line, so the run cannot read as one whose agent finished its task.
+        expect(endReason,).not.toBe('idle',);
       },
     },),
     it({
