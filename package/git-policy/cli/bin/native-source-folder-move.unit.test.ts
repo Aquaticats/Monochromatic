@@ -4960,6 +4960,164 @@ await describe({
     },),
 
     it({
+      name: 'names an item a nested folder\'s own index declares by the folder chain it stands behind, not by a module called mod',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The data: one parent folder whose nested folder lands in one target folder, and the reader folder, which stays.
+         */
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                child_module: ['cli', 'target_folder', 'child_module',],
+              },
+              folder_placement: {
+                'native/parent_folder/child_folder': [{ target: 'cli/target_folder', files: 1, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+          }, null, 2,)}\n`,
+        );
+        /**
+         The parent folder, whose index declares the folder the move carries, and that nested folder.
+         */
+        const root: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'parent_folder',
+        );
+        await mkdir(
+          join(
+            root,
+            'child_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            root,
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder whose one declared folder carries the item a folder beside it uses.',
+            '//! Why:',
+            '//!  A parent folder the move carries no file of its own from.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `mod.rs`:',
+            '//!   the folder the declaration below names.',
+            '',
+            'pub mod child_folder;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'child_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder inside the parent folder.',
+            '//! Why:',
+            '//!  Its own index declares the item the reader folder names, so the item stands behind the folder chain alone.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `child_module.rs`:',
+            '//!   the one module of the nested folder.',
+            '',
+            '/// The item the nested folder index declares.',
+            'pub fn from_the_index() {}',
+            '',
+            'pub mod child_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'child_folder',
+            'child_module.rs',
+          ),
+          '//! The one module of the nested folder.\npub fn child() {}\n',
+        );
+        /**
+         The reader folder, whose one file names the item the nested folder index declares.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'reader_index.rs',
+          ),
+          [
+            '//! The file that uses an item a nested folder index declares.',
+            'use crate::parent_folder::child_folder::from_the_index;',
+            '/// Uses the item, so the ledger line that tolerates the pair has its proof.',
+            'pub fn read_index() { from_the_index(); }',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The ledger line the folder rule writes for the pair, whose right end names the nested folder.
+         */
+        await appendAllowLines({
+          fixture,
+          lines: ['missing-link src/native/reader_folder -> src/native/parent_folder/child_folder',],
+        },);
+        /**
+         The refusal the move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder moves the index an item stands behind',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        /**
+         The ledger after the move, whose line names the target folder the nested folder became.
+         */
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(allowList,).toContain('missing-link src/native/reader_folder -> src/native/target_folder',);
+        expect(allowList,).not.toContain('src/native/parent_folder/child_folder',);
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
