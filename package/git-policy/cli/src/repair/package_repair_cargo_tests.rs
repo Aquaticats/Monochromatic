@@ -9,6 +9,9 @@ use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
 use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
 use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;
 use crate::repair::package_repair_cargo_clean_arguments::clean_arguments;
+/// Import the encoded name of a path a control hands the repair,
+/// which stands in for the program's own encoder here.
+use crate::repair::package_repair_cargo_lock::tests::the_controls_encoder;
 use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
@@ -450,7 +453,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         worktree.as_path(),
         source.as_path(),
         None,
-        crate::foundation::path_bytes_in_records::hex_of_path,
+        the_controls_encoder,
         &steps,
         crate::foundation::private_storage::write_exclusive_synced,
     ))
@@ -543,7 +546,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         worktree.as_path(),
         source.as_path(),
         Some(git_directory.as_path()),
-        crate::foundation::path_bytes_in_records::hex_of_path,
+        the_controls_encoder,
         &steps,
         crate::foundation::private_storage::write_exclusive_synced,
     ))

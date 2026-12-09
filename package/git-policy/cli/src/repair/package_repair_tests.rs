@@ -7,6 +7,9 @@
 
 use super::*;
 use crate::landing::work_item_record::work_directory;
+/// Import the encoded name of a path a control hands the repair,
+/// which stands in for the program's own encoder here.
+use crate::repair::package_repair_cargo_lock::tests::the_controls_encoder;
 use crate::repair::package_repair_report::{
     Outcome,
     Tool,
@@ -351,7 +354,7 @@ pub(crate) fn the_repair_of_with(
         switch,
         environment: &scene.environment,
         exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
-        encoded_name_of_a_path: crate::foundation::path_bytes_in_records::hex_of_path,
+        encoded_name_of_a_path: the_controls_encoder,
     };
     return repair_copied_folder(&request, sink, the_program);
 }

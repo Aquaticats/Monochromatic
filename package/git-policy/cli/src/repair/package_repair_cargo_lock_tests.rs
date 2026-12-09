@@ -141,12 +141,13 @@ fn paths_written_here() -> Vec<PathBuf> {
 ///  It is a copy of the program's own spelling rather than a call to it,
 ///  because a library test file names no file of the program;
 ///  the executable's own control walks the copies under the Git directory and pins the real spelling end to end.
+///  The repair's other library controls hand it in too, so the same stand-in serves them from here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const theControlsEncoder = (path: string) => Buffer.from(path).toString('hex');
 /// ```
-fn the_controls_encoder(path: &Path) -> String {
+pub(crate) fn the_controls_encoder(path: &Path) -> String {
     let mut written: String = String::with_capacity(path.as_os_str().as_bytes().len() * 2);
     for byte in path.as_os_str().as_bytes() {
         written.push_str(format!("{byte:02x}").as_str());
