@@ -2737,20 +2737,49 @@ await describe({
     },),
 
     it({
-      name: 'writes no fanned-out line whose use stands only in a test-only item, so the folder still moves',
+      name: 'writes no fanned-out `link` line whose use stands only under a test-only item, so the folder still moves',
       fn: async () => {
         const fixture = await makeFixture();
         /**
-         A use of the group folder that stands in production code, in the first target folder's file.
+         The moved folder's own link, which fans out into one line for each target folder whose files use its entry.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'uses',
+          ),
+          { recursive: true, },
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+            'testing',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'uses',
+            'testing',
+          ),
+          'dir',
+        );
+        /**
+         A use of the link's entry that stands in production code, in the first target folder's file.
          */
         await addUseTo({
           fixture,
           file: 'split_folder/alpha.rs',
-          use: 'crate::the_group::a_module::Named',
+          use: 'crate::testing::test_support::fixture',
         });
         /**
-         A use of the same folder that stands under `#[cfg(test)]`, in the second target folder's file, which the layout
-         rules read as no use at all.
+         A use of the same entry that stands under `#[cfg(test)]`, in the second target folder's file, which the layout rules
+         read as no use at all.
          */
         const beta: string = join(
           fixture.root,
@@ -2766,22 +2795,21 @@ await describe({
             'utf8',
           )}#[cfg(test)]
 mod tests {
-    use crate::the_group::a_module::Named;
+    use crate::testing::test_support::fixture;
 
     #[test]
     fn a_control() {
-        let _ = Named;
+        let _ = fixture;
     }
 }
 `,
         );
         /**
-         The ledger line the moved folder's use of the group folder owes, which fans out into one line per target folder
-         whose files name it.
+         The ledger line the moved folder's link is written as, which fans out by target folder.
          */
         await appendAllowLines({
           fixture,
-          lines: ['missing-link src/native/split_folder -> src/native/the_group',],
+          lines: ['link src/native/split_folder/uses/testing not-a-source-folder',],
         },);
         /**
          The refusal the move gave, which is the empty text when it moved.
@@ -2791,14 +2819,14 @@ mod tests {
           await moveSourceFolder(moveOptions({
             fixture,
             sourceFolder: 'native/split_folder',
-            message: 'refactor(cli): the fixture split folder fans a line out over a test-only use',
+            message: 'refactor(cli): the fixture split folder fans a link line over a test-only use',
           },),);
         }
         catch (error) {
           refusal = (error as Error).message;
         }
         /**
-         The ledger after the move, whose one line names the target folder whose production code makes the use.
+         The ledger after the move, whose one line names the target folder whose production code uses the entry.
          */
         const allowList: string = await readFile(
           join(
@@ -2809,8 +2837,8 @@ mod tests {
           'utf8',
         );
         expect(refusal,).toBe('',);
-        expect(allowList,).toContain('missing-link src/native/target_one -> src/native/the_group',);
-        expect(allowList,).not.toContain('missing-link src/native/target_two -> src/native/the_group',);
+        expect(allowList,).toContain('link src/native/target_one/uses/testing not-a-source-folder',);
+        expect(allowList,).not.toContain('link src/native/target_two/uses/testing not-a-source-folder',);
       },
     },),
 
