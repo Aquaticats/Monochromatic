@@ -545,17 +545,26 @@ impl ChildWatch {
 //  The thread is started by the thread that runs the step, so the control is of that thread.
 
 /// Watch controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "watching_a_child_program_tests.rs"]
 mod tests;
 
 /// One-shot run controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "child_watch_one_shot_through_pipes_tests.rs"]
 mod one_shot_through_pipes_tests;
 
 /// The measurement of how long dropping a watch takes,
 /// kept out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "child_watch_drop_time_measurement_tests.rs"]
 mod drop_time_measurement_tests;

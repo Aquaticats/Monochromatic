@@ -71,10 +71,10 @@ pub struct StopReport {
     /// The bytes the connection carried in the stretch that was judged,
     /// both directions;
     /// what was weighed against the floor.
-    pub carried: u64,
+    carried: u64,
     /// The least traffic the connection had to carry in one connected window to count as progress,
     /// and zero for a run whose transport bytes count by themselves.
-    pub minimum: u64,
+    minimum: u64,
 }
 
 /// Which quiet window a stopped run was ended by.

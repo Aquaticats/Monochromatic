@@ -32,7 +32,7 @@ use crate::watching_a_started_program_until_it_stops_making_progress::watching_a
 use crate::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 /// The seam where a control holds this run before its clear,
 /// which the run waits at in a test build.
-#[cfg(test)]
+#[cfg(any(any(test, feature = "test-only-switches"), feature = "test-only-switches"))]
 use crate::watching_a_started_program_until_it_stops_making_progress::child_watch_one_shot_clear_hold::hold_the_clear_where_a_control_asked;
 use crate::watching_a_started_program_until_it_stops_making_progress::child_watch_running_task::a_waiter_thread_is_refused_now;
 use crate::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
@@ -435,7 +435,10 @@ pub fn output_watched_within_for_a_stop(
                 //  caller parses nothing before this line, which closed the wider window of Low 1. The value is
                 //  cleared only when it is still this child's: an abandon that came earlier wrote the caller's marker,
                 //  and a store would erase that marker (latent today, because `git ls-tree` is not rerunnable).
-                #[cfg(test)]
+                #[cfg(any(
+                    any(test, feature = "test-only-switches"),
+                    feature = "test-only-switches"
+                ))]
                 hold_the_clear_where_a_control_asked();
                 if let (Some(cell), Some(published)) = (started_child.as_ref(), published_child) {
                     let _ = cell.cell.compare_exchange(

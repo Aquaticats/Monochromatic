@@ -39,7 +39,10 @@ use std::time::{
 // Why:
 //   No test on this host can hold a process in an uninterruptible call,
 //   and the state that matters to this wait is a child that is not ended by its signal.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 thread_local! {
     /// Whether the next kill is refused.
     static A_KILL_IS_REFUSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -47,7 +50,10 @@ thread_local! {
 
 /// Refuse the next kill of a child,
 /// which is how a child the kernel will not let end looks from a wait's side.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 pub(crate) fn a_control_refuses_the_next_kill() {
     A_KILL_IS_REFUSED.with(|refused| {
         refused.set(true);
@@ -57,7 +63,10 @@ pub(crate) fn a_control_refuses_the_next_kill() {
 /// Ask a child to end,
 /// unless a control refuses the signal.
 pub(crate) fn kill(child: &mut Child) -> std::io::Result<()> {
-    #[cfg(test)]
+    #[cfg(any(
+        any(test, feature = "test-only-switches"),
+        feature = "test-only-switches"
+    ))]
     if A_KILL_IS_REFUSED.with(|refused| {
         return refused.replace(false);
     }) {
@@ -233,6 +242,9 @@ pub fn wait_within(
 }
 
 /// Controls for a child its own thread waits for stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "child_waited_for_within_a_ceiling_tests.rs"]
 mod tests;

@@ -584,7 +584,7 @@ use std::cell::RefCell;
 /// The ordering a run's limit is held for,
 /// and how long the hold may last.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub(crate) struct LimitHeldForAnOrdering {
+pub struct LimitHeldForAnOrdering {
     /// Whether the ordering the control needs has happened.
     pub(crate) reached: fn() -> bool,
     /// How long the limit is held back at most.
@@ -617,7 +617,7 @@ pub(crate) fn hold_limit_for_an_ordering(held: LimitHeldForAnOrdering) -> LimitH
 
 /// Ends the hold of this thread's limit when dropped.
 #[cfg(any(test, feature = "test-only-switches"))]
-pub(crate) struct LimitHoldGuard;
+pub struct LimitHoldGuard;
 
 #[cfg(any(test, feature = "test-only-switches"))]
 impl Drop for LimitHoldGuard {

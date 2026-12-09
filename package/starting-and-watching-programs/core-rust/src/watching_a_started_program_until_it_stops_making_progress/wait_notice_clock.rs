@@ -321,10 +321,10 @@ pub struct ChildWaitFacts<'facts> {
     pub repeat: bool,
     /// Whether a child with no sign of work for the limit is ended;
     /// a step that may not be run twice is only waited for.
-    pub ends_when_quiet: bool,
+    ends_when_quiet: bool,
     /// How long the command waits for a step it never ends before it stops waiting and leaves it running,
     /// or nothing when it waits for as long as the step lives.
-    pub left_running_after: Option<Duration>,
+    left_running_after: Option<Duration>,
 }
 
 /// What:
@@ -473,6 +473,9 @@ impl<'sink> WaitReporter<'sink> {
 
 /// Cadence,
 /// ticker and line controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "wait_notice_clock_tests.rs"]
 mod tests;

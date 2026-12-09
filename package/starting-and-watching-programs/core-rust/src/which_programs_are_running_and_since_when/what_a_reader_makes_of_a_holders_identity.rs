@@ -205,6 +205,9 @@ pub fn holder_is_elsewhere_in(
     };
 }
 
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "what_a_reader_makes_of_a_holders_identity_tests.rs"]
 mod tests;

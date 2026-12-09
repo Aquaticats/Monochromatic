@@ -433,6 +433,9 @@ impl Drop for SignalGuard {
 }
 
 /// Signal controls live beside the guard.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "passing_signals_to_the_child_tests.rs"]
 mod tests;

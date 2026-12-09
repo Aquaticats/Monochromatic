@@ -29,7 +29,10 @@
 /// ```ts
 /// let THE_CLEAR_IS_HELD = false;
 /// ```
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 static THE_CLEAR_IS_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// What:
@@ -42,7 +45,10 @@ static THE_CLEAR_IS_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 /// ```ts
 /// let THE_CLEAR_WAS_REACHED = false;
 /// ```
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 static THE_CLEAR_WAS_REACHED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -56,7 +62,10 @@ static THE_CLEAR_WAS_REACHED: std::sync::atomic::AtomicBool =
 /// ```ts
 /// const THE_HELD_CLEAR = new Mutex();
 /// ```
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 static THE_HELD_CLEAR: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// What:
@@ -69,7 +78,10 @@ static THE_HELD_CLEAR: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// ```ts
 /// const THE_HELD_CLEAR_LETS_GO = new Condvar();
 /// ```
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 static THE_HELD_CLEAR_LETS_GO: std::sync::Condvar = std::sync::Condvar::new();
 
 /// What:
@@ -83,7 +95,10 @@ static THE_HELD_CLEAR_LETS_GO: std::sync::Condvar = std::sync::Condvar::new();
 /// ```ts
 /// if (THE_CLEAR_IS_HELD) await new Promise(() => {}); // the runner waits here until a control lets go
 /// ```
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 pub(crate) fn hold_the_clear_where_a_control_asked() {
     if !THE_CLEAR_IS_HELD.load(std::sync::atomic::Ordering::SeqCst) {
         return;
@@ -111,8 +126,11 @@ pub(crate) fn hold_the_clear_where_a_control_asked() {
 /// ```ts
 /// const hold = aControlHoldsTheClear(); // the runner waits there until hold is dropped
 /// ```
-#[cfg(test)]
-pub(crate) fn a_control_holds_the_clear() -> TheHeldClearForTheControl {
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
+pub fn a_control_holds_the_clear() -> TheHeldClearForTheControl {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::refuse_outside_the_child(
         "THE_CLEAR_IS_HELD, the hold every watched run of this process waits at before its clear",
     );
@@ -123,11 +141,17 @@ pub(crate) fn a_control_holds_the_clear() -> TheHeldClearForTheControl {
 
 /// The hold of `a_control_holds_the_clear`,
 /// released when it is dropped.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 pub(crate) struct TheHeldClearForTheControl;
 
 /// Lets the held runner go.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 impl Drop for TheHeldClearForTheControl {
     fn drop(&mut self) {
         THE_CLEAR_IS_HELD.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -146,7 +170,10 @@ impl Drop for TheHeldClearForTheControl {
 /// ```ts
 /// const reached = () => THE_CLEAR_WAS_REACHED;
 /// ```
-#[cfg(test)]
-pub(crate) fn the_clear_hold_was_reached() -> bool {
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
+pub fn the_clear_hold_was_reached() -> bool {
     return THE_CLEAR_WAS_REACHED.load(std::sync::atomic::Ordering::SeqCst);
 }

@@ -533,6 +533,9 @@ pub fn exec_retrying(command: &mut Command) -> Error {
 }
 
 /// Retry controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "starting_a_program_again_when_processes_run_out_tests.rs"]
 mod tests;

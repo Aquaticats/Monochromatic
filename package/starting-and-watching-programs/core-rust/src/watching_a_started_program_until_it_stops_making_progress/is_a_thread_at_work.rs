@@ -366,6 +366,9 @@ impl QuietMeasurement {
 const MEASURE_PAUSE: Duration = Duration::from_millis(20);
 
 /// The thread's signs are controlled in the test module.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "is_a_thread_at_work_tests.rs"]
 mod tests;

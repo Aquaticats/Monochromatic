@@ -326,7 +326,10 @@ pub enum MemberRead {
 /// or which of the two ways it is not one.
 #[cfg(target_os = "linux")]
 pub fn member_read(pid: i32) -> MemberRead {
-    #[cfg(test)]
+    #[cfg(any(
+        any(test, feature = "test-only-switches"),
+        feature = "test-only-switches"
+    ))]
     if claim_an_unreadable_for(pid) {
         return MemberRead::Unreadable;
     }
@@ -374,11 +377,17 @@ pub fn member_read(_pid: i32) -> MemberRead {
 /// ```
 #[cfg(target_os = "linux")]
 pub(crate) fn identity_of(pid: i32) -> Option<(u64, bool)> {
-    #[cfg(test)]
+    #[cfg(any(
+        any(test, feature = "test-only-switches"),
+        feature = "test-only-switches"
+    ))]
     if claim_an_unreadable_for(pid) {
         return None;
     }
-    #[cfg(test)]
+    #[cfg(any(
+        any(test, feature = "test-only-switches"),
+        feature = "test-only-switches"
+    ))]
     if let Some(claimed) = claim_a_reuse_for(pid) {
         return Some((claimed, false));
     }
@@ -395,7 +404,7 @@ pub(crate) fn identity_of(pid: i32) -> Option<(u64, bool)> {
 // so the interval between reading a process's identity and signalling it is reachable only by injection.
 //  A control of this process's own thread:
 // the notice's own thread reads identities too.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 thread_local! {
     // The armed reuse,
     // taken by the first identity read of the number it names.
@@ -405,7 +414,7 @@ thread_local! {
 /// Put a reuse of `pid` behind its next identity read:
 /// the read answers `started`,
 /// and every read after it finds whatever the number names then.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 pub(crate) fn reused_after_the_next_read(
     pid: i32,
     started: u64,
@@ -423,7 +432,7 @@ pub(crate) fn reused_after_the_next_read(
 // so the kernel's answer is injected.
 //  A control of this process's own thread:
 // the notice's own thread reads identities too.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 thread_local! {
     // The number whose read fails,
     // and how many of its reads answer normally first.
@@ -435,8 +444,8 @@ thread_local! {
 ///   A control that must reach the read inside the pin,
 /// past the one the caller makes before it,
 /// says how many reads are answered first.
-#[cfg(all(test, target_os = "linux"))]
-pub(crate) fn unreadable_after_the_next_reads(
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+pub fn unreadable_after_the_next_reads(
     pid: i32,
     answered_first: usize,
 ) {
@@ -447,7 +456,7 @@ pub(crate) fn unreadable_after_the_next_reads(
 
 /// Take the control's refusal for `pid`,
 /// when one is armed for it and its normal reads are used up.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 fn claim_an_unreadable_for(pid: i32) -> bool {
     let armed: Option<(i32, usize)> = UNREADABLE_AFTER_THE_NEXT_READ.with(std::cell::Cell::get);
     let Some((armed_pid, answered_first)) = armed else {
@@ -470,7 +479,7 @@ fn claim_an_unreadable_for(pid: i32) -> bool {
 
 /// The control's answer for `pid`,
 /// when one is armed for that number.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 fn claim_a_reuse_for(pid: i32) -> Option<u64> {
     let armed: Option<(i32, u64)> = REUSED_AFTER_THE_NEXT_READ.with(std::cell::Cell::get);
     let (armed_pid, started) = armed?;
@@ -549,12 +558,15 @@ pub fn still_running(_member: &TreeMember) -> bool {
 }
 
 /// Process-tree controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "a_process_and_the_programs_below_it_tests.rs"]
 mod tests;
 
 /// Controls for platforms without `/proc`,
 /// whose branches the Linux build does not compile.
-#[cfg(all(test, not(target_os = "linux")))]
+#[cfg(all(any(test, feature = "test-only-switches"), not(target_os = "linux")))]
 #[path = "process_tree_other_tests.rs"]
 mod other_tests;

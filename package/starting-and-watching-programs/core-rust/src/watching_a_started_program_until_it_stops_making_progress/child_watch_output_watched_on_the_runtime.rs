@@ -365,6 +365,9 @@ pub async fn output_watched_within_for_a_stop_awaiting(
 }
 
 /// Watched-run controls for a caller that is a task stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "child_watch_output_watched_on_the_runtime_tests.rs"]
 mod tests;

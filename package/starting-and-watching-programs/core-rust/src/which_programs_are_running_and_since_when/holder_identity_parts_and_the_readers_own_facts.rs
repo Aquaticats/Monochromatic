@@ -192,7 +192,10 @@ pub(crate) fn machine_id_from(paths: &[&Path]) -> String {
 /// read once,
 /// or nothing when it cannot be read.
 pub fn current_machine_id() -> &'static str {
-    #[cfg(test)]
+    #[cfg(any(
+        any(test, feature = "test-only-switches"),
+        feature = "test-only-switches"
+    ))]
     if let Some(injected) = test_machine::injected() {
         return injected;
     }
@@ -202,7 +205,10 @@ pub fn current_machine_id() -> &'static str {
 
 /// A machine ID a control gives this thread in place of the host's,
 /// so that a control does not depend on the host having one.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "holder_identity_parts_machine_id_test_support.rs"]
 pub(crate) mod test_machine;
 
@@ -345,16 +351,16 @@ fn read_procfs_agreement() -> bool {
 pub struct HolderParts<'a> {
     /// The birth identity,
     /// which is the platform's own spelling of a start tick.
-    pub(crate) birth: &'a str,
+    pub birth: &'a str,
     /// The boot the identity was read in,
     /// when its writer could name one.
-    pub(crate) boot: Option<&'a str>,
+    pub boot: Option<&'a str>,
     /// The PID namespace the identity was read in,
     /// when its writer could name one.
-    pub(crate) scope: Option<&'a str>,
+    pub scope: Option<&'a str>,
     /// The machine the identity was read on,
     /// when its writer could name one.
-    pub(crate) machine: Option<&'a str>,
+    pub machine: Option<&'a str>,
 }
 
 /// What:
@@ -400,16 +406,16 @@ pub(crate) fn has_a_birth_of_this_platform(parts: &HolderParts<'_>) -> bool {
 pub struct ReaderView<'a> {
     /// The boot ID of the host now,
     /// empty where it cannot be read.
-    pub(crate) boot: &'a str,
+    pub boot: &'a str,
     /// The PID namespace of the reader,
     /// where it can be read.
-    pub(crate) scope: Option<&'a str>,
+    pub scope: Option<&'a str>,
     /// The machine ID of the reader's host (32 lowercase hexadecimal digits,
     /// not all zero),
     /// where it can be read.
-    pub(crate) machine: Option<&'a str>,
+    pub machine: Option<&'a str>,
     /// Whether the reader's `/proc` numbers the reader as the operating system does.
-    pub(crate) procfs_agrees: bool,
+    pub procfs_agrees: bool,
 }
 
 /// What this process can say now,
@@ -443,6 +449,9 @@ pub fn non_empty(text: &str) -> Option<&str> {
     return if text.is_empty() { None } else { Some(text) };
 }
 
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "holder_identity_parts_and_the_readers_own_facts_tests.rs"]
 mod tests;

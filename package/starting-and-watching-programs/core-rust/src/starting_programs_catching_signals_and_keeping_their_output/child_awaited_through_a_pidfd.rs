@@ -300,7 +300,7 @@ impl OwnedChild {
     ///  and the status has to be there for the reap that follows.
     ///  A wait the timer drives cannot answer this without reaping,
     ///  so it never says the child ended.
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
     pub fn has_ended_without_reaping(&self) -> bool {
         return match self.watch.as_ref() {
             Some(watch) => {
@@ -337,11 +337,17 @@ impl Drop for OwnedChild {
 }
 
 /// Helper controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "child_awaited_through_a_pidfd_tests.rs"]
 mod tests;
 
 /// Descriptor-limit controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "child_awaited_through_a_pidfd_descriptor_limit_tests.rs"]
 mod descriptor_limit_tests;

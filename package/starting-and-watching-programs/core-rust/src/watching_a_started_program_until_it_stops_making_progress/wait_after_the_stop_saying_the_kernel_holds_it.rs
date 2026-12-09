@@ -158,12 +158,12 @@ pub(crate) async fn until_reaped(
 /// const status = await reaped(owned);
 /// ```
 async fn reaped(owned: &mut OwnedChild) -> std::io::Result<ExitStatus> {
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
     the_controls_window::until_the_control_lets_the_reap_go().await;
     return owned.wait().await;
 }
 
 /// A control's hold on the reap of a step the kernel is said to hold.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 #[path = "wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs"]
 pub(crate) mod the_controls_window;

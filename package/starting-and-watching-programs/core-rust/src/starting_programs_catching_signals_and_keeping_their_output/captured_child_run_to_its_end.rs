@@ -119,6 +119,9 @@ pub fn output_of_within_bound(
 }
 
 /// Captured-run controls stay out of the release executable.
-#[cfg(test)]
+#[cfg(any(
+    any(test, feature = "test-only-switches"),
+    feature = "test-only-switches"
+))]
 #[path = "captured_child_run_to_its_end_tests.rs"]
 mod tests;
