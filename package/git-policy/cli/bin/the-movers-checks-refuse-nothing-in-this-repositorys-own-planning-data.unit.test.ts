@@ -227,22 +227,26 @@ async function readTheRepository({ repository, }: {
     targetFolders: named,
   },);
   /**
-   How many files the folders' placements send to a target, which every folder is asked for in turn.
+   What each folder's placement answered: the mover's own reading of one folder, which places files and writes nothing.
+   One folder is read at a time because the readings are handed one crate's data and decided rows each: seventy of
+   them at once took 77.4 s here where the same reading one at a time took 7.8 s (measured 2026-12-08, each run in a
+   scope of its own at 400% CPU, one test file).
    */
-  let placements = 0;
+  const answers: PlacementAnswer[] = [];
   for (const folder of queued) {
-    // oxlint-disable-next-line no-await-in-loop -- the run asks one folder's placement at a time, and so does this reading
-    const answer: PlacementAnswer = await readPlacement({
+    // oxlint-disable-next-line no-await-in-loop -- one folder's reading at a time, which measured 7.8 s against the 77.4 s of seventy at once
+    answers.push(await readPlacement({
       crateRoot,
       sourceFolder: folder,
       dataPath,
       decidedPath,
-    },);
-    placements += answer.placements.length;
+    },),);
   }
   return {
     folders: queued,
-    placements,
+    placements: answers.reduce(function placed(sum, answer): number {
+      return sum + answer.placements.length;
+    }, 0,),
     unnamed: unnamedFolders({
       standing,
       named: foldersNamed({
@@ -256,24 +260,6 @@ async function readTheRepository({ repository, }: {
   };
 }
 
-/**
- The one reading of this repository, made the first time a case asks for it and awaited by every case after: placing
- every folder reads the whole crate's sources, and no case pays for that twice.
- */
-let theRepositoryReading: Promise<TheReading> | undefined;
-
-/**
- This repository, read once for the whole file.
-
- @returns the reading every case asserts on
-
- @throws the mover's own refusal, unchanged, when a check of its data refuses this repository
- */
-function readThisRepositoryOnce(): Promise<TheReading> {
-  theRepositoryReading ??= readTheRepository({ repository: REPOSITORY, },);
-  return theRepositoryReading;
-}
-
 //endregion The reading the every-folder run makes before its first move
 
 await describe({
@@ -285,7 +271,7 @@ await describe({
         /**
          What this repository's own data and sources answered.
          */
-        const reading: TheReading = await readThisRepositoryOnce();
+        const reading: TheReading = await readTheRepository({ repository: REPOSITORY, },);
         expect(reading.itemRows,).toBeGreaterThan(0,);
         expect(reading.decidedRows,).toBeGreaterThan(0,);
         expect(reading.folders.length,).toBeGreaterThan(0,);
@@ -297,7 +283,7 @@ await describe({
         /**
          What this repository's own data and sources answered, which no refusal interrupted.
          */
-        const reading: TheReading = await readThisRepositoryOnce();
+        const reading: TheReading = await readTheRepository({ repository: REPOSITORY, },);
         expect(reading.placements,).toBeGreaterThan(0,);
       },
     },),
@@ -307,7 +293,7 @@ await describe({
         /**
          What this repository's own data and sources answered.
          */
-        const reading: TheReading = await readThisRepositoryOnce();
+        const reading: TheReading = await readTheRepository({ repository: REPOSITORY, },);
         expect(reading.unnamed,).toEqual([],);
       },
     },),
