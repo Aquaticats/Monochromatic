@@ -811,3 +811,60 @@ runs, settled one conflict in `worktree/shell_quote_tests.rs` the same way.
 Every log above names `0c6d0a35ca`, the last commit that changes code. The
 branch's tip is one commit after it, which this page's own edit makes; no
 target reads a page.
+
+## Resume, 2026-12-09 (the round's fourth run)
+
+`origin/main` was merged at `44c655c97c` with no conflict.
+
+1. **The rustdoc exemption.** `monochromatic-lint.config.jsonc` holds both
+   blocks again: `layout-parallel-work-within-a-budget` (and its
+   `rustdoc-owed-parallel-work-within-a-budget` exemption) beside
+   `layout-starting-and-watching-programs`.
+2. **The two `push::push_patience_tests`.** The probe's name lost the crate
+   prefix, which the harness's `--exact` does not carry:
+   `PROGRAM_PROBE_NAME = "push::push_patience_tests::disk_wait_probe"`. Both
+   controls pass in the whole library run (**12137 of 12137**, 55 skipped,
+   `keep/logs/134-library.log`).
+3. **The package's own build and clippy.** Three `include_str!` paths name the
+   eight folders; `read_proc_text_at` is `pub(crate)`; the control window and
+   the machine-id support are `use`s of the modules their rows place, with every
+   caller naming the module and never the alias; `sender_in_report` is
+   `pub unsafe fn` with `# Safety` and both callers wrap it; the two control
+   modules compile only when a control asks for them; the platform controls
+   compile only off Linux. The package's own `cargo check --all-targets`,
+   `cargo clippy --all-targets -- -D warnings`, `cargo nextest run` (**324 run,
+   324 passed, 1 skipped**) and `cargo tree --depth 1` all **EXIT 0**
+   (`keep/logs/117-`, `124-`, `138-`, `139-`, `120-`).
+4. **The README.** It lists the eight folders, and a search of it for
+   `git-policy`, `git_policy`, `wrapper`, `worktree`, `commit`, `push`, `merge`
+   and `branch` reads **0**; `monochromatic-lint` exits 0 on it
+   (`keep/logs/110-lint-readme-r4.log`).
+5. **The package's own runs on the rented machine** are the four in item 3,
+   with `PATH=/home/ubuntu/.cargo/bin:$PATH` as the note asks.
+6. **The program's runs on the final tip** (`bdf74a1e0f`): `check` **EXIT 0**
+   (`130-`), `clippy` **EXIT 0** (`131-`), `format:rust -- --check` **EXIT 0**
+   (`132-`), the whole `source_guard` module **326/326 EXIT 0** (`133-`), the
+   whole library target **12137/12137 EXIT 0** (`134-`), the executable's whole
+   target **1571/1571 EXIT 0** (`135-`). `split:left` reads this library as
+   lifted with 0 files standing in the program and 0 paths missing (`113-`),
+   `split:loops --json` reads 1 mutual pair (another round's), 0 file loops and
+   8 unfollowed uses, the base's own (`114-`), and the four `bin` unit tests
+   PASS (`115-`).
+
+### The last tip, the machine and the scan
+
+The merge of `origin/main` before the last checks made `1474f2f5c6`, and the
+check on it reads **EXIT 0** (`keep/logs/148-check-after-merge.log`). Before
+that merge, the six runs on `48231da728` read: `clippy` **EXIT 0** (`140-`),
+`source_guard` **326/326 EXIT 0** (`141-`), the whole library target
+**12137/12137, 55 skipped, EXIT 0** (`142-`), the executable's target
+**1571/1571, 4 skipped, EXIT 0** (`143-`), `check` **EXIT 0** (`144-`) and
+`format:rust -- --check` **EXIT 0** (`145-`); `check` and the four others were
+taken again on `bdf74a1e0f` and `48231da728`, and the two commits between them
+are one test-name string and a platform gate.
+
+`native:rented:destroy -- it-r1` answered "nothing of the prefix 'it-' is left
+standing" twice, the second time after the check that followed the merge
+(`146-`, `149-`), and `mvm --backend ovh list --prefix it-` answers "no VM
+begins this round's prefix". `scan:branch --base origin/main --head HEAD
+--backend ovh` reads **EXIT 0**, "nothing of a refusing class" (`147-`).
