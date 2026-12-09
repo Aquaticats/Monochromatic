@@ -1143,7 +1143,7 @@ fn m6_interruption_and_cleanup() {
         )
         .expect("the identity"),
     };
-    git_policy_cli::worktree_clone_unmount::staging_claim::write_claim(&claims, &claim)
+    git_policy_cli::worktree_clone_unmount::staging_claim_file::write_claim(&claims, &claim)
         .expect("the claim is written");
     let claim_path = claim_dir.join(
         git_policy_cli::worktree_clone_unmount::staging_folder_name::staging_claim_name(

@@ -1,0 +1,76 @@
+commit 4e10fb66d187766c4543081c3cb4cf18f353bb4d (the tree had the plant taken out for this run alone)
+[//package/git-policy/cli:native:rented:test] $ node bin/native-rented-machine.ts test <the round's label> subvolume::subvolume_index_files::parallel_tests::a_boundary_with_no_settling_moves_the_report
+git-policy rented machine: '<the round's label>' is listed already, so this call uses it
+git-policy rented machine: preparing '<the round's label>', whose log of this call is /mnt/shared/rented-prepare-bdbf35151c46fbb01e5371fbbae6d2cb.log
+RENTED-MACHINE: the packages this crate needs are installed
+git version 2.56.1
+git version 2.56.1
+git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.3; git a662a6db)
+12.26.0
+OpenSSH_10.6p2, OpenSSL 3.0.13 30 Jan 2024
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
+info: syncing channel updates for nightly-2026-12-08-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-08 for version 1.102.0-nightly (0d885462f 2026-12-07)
+info: component clippy is up to date
+
+  nightly-2026-12-08-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (0d885462f 2026-12-07)
+
+info: using existing install for nightly-2026-12-08-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-12-08-x86_64-unknown-linux-gnu
+
+  nightly-2026-12-08-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (0d885462f 2026-12-07)
+
+cargo 1.102.0-nightly (17f7fa48a 2026-12-05)
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+RENTED-MACHINE: prepared
+git-policy rented machine: pushing the worktree's snapshot
+git-policy rented machine: running test on '<the round's label>', whose log of this call is /mnt/shared/rented-action-test-bdbf35151c46fbb01e5371fbbae6d2cb.log
+RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
+   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/core)
+   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/repository/package/jsonc-edit/core-rust)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/repository/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/repository/package/linter/monochromatic-lint)
+   Compiling monochromatic-dependent-version-bump-check v0.1.0 (/home/ubuntu/git-policy-cli-rented/repository/package/dependent-version-bump-check/core-rust)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/repository/package/catalog-specifier/core-rust)
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.67 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 1m 40s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12622 tests skipped)
+        FAIL [   0.059s] (1/1) monochromatic-git-policy-cli subvolume::subvolume_index_files::parallel_tests::a_boundary_with_no_settling_moves_the_report
+  stdout ───
+
+    running 1 test
+    test subvolume::subvolume_index_files::parallel_tests::a_boundary_with_no_settling_moves_the_report ... FAILED
+
+    failures:
+
+    failures:
+        subvolume::subvolume_index_files::parallel_tests::a_boundary_with_no_settling_moves_the_report
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12622 filtered out; finished in 0.05s
+
+  stderr ───
+
+    thread 'subvolume::subvolume_index_files::parallel_tests::a_boundary_with_no_settling_moves_the_report' (33250) panicked at src/subvolume/subvolume_index_parallel_tests.rs:745:9:
+    a worktree's line carries the count the planted boundary leaves: [
+        "index /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-33249/native-unit-33249-0-index-parallel-lines-with-no-settling/checkout/.git/index: 6 of 7 entries refreshed",
+        "index /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-33249/native-unit-33249-0-index-parallel-lines-with-no-settling/checkout/.git/worktrees/w0/index: 0 of 7 entries refreshed",
+        "index /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-33249/native-unit-33249-0-index-parallel-lines-with-no-settling/checkout/.git/worktrees/w1/index: 0 of 7 entries refreshed",
+        "index /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-33249/native-unit-33249-0-index-parallel-lines-with-no-settling/checkout/.git/worktrees/w2/index: 0 of 7 entries refreshed",
+    ]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [   0.074s] 1 test run: 0 passed, 1 failed, 12622 skipped
+        FAIL [   0.059s] (1/1) monochromatic-git-policy-cli subvolume::subvolume_index_files::parallel_tests::a_boundary_with_no_settling_moves_the_report
+error: test run failed
+git-policy rented machine: '<the round's label>' had 8939 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: '<the round's label>' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy <the round's label>
+[//package/git-policy/cli:native:rented:test] ERROR task failed
+exit 100
