@@ -1691,13 +1691,13 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   /**
    The path rewrites a line naming a moved file or the moved folder needs, longest old path first.
    */
-  const paths: readonly PathRewrite[] = rewritePaths({
+  const paths: PathRewrite[] = [...rewritePaths({
     placements,
     oldFolder,
     sourceFolder,
     sourceRoot,
     levelTake,
-  },);
+  },),];
   /**
    The rewrites a line naming an item through the old index's re-exports needs, which names the folder that now carries the
    re-export in the old folder's place.
