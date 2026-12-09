@@ -116,14 +116,14 @@ pub enum Pinned {
 //   a limit that refuses `pidfd_open` refuses the reads of `/proc` too,
 //   so the kernel's answer is injected instead
 //   (`child_awaited_through_a_pidfd.rs` injects the same failure the same way).
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 thread_local! {
     /// How many descriptors the next opens are refused.
     static DESCRIPTOR_REFUSALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Refuse the next `count` descriptors the kernel would make.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 pub(crate) fn refuse_the_next_descriptors(count: usize) {
     DESCRIPTOR_REFUSALS.with(|left| {
         left.set(count);
@@ -132,7 +132,7 @@ pub(crate) fn refuse_the_next_descriptors(count: usize) {
 
 /// Take one refusal,
 /// when one is armed.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 fn a_descriptor_is_refused() -> bool {
     let left: usize = DESCRIPTOR_REFUSALS.with(std::cell::Cell::get);
     if left == 0 {
@@ -149,7 +149,7 @@ fn a_descriptor_is_refused() -> bool {
 // Why:
 //   A sandbox that permits `pidfd_open` and denies `pidfd_send_signal` cannot be built here,
 // so the kernel's answer is injected (finding 3 of the third review).
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 thread_local! {
     // The refusal the next signal answers,
     // or nothing to let the kernel answer.
@@ -157,7 +157,7 @@ thread_local! {
 }
 
 /// Make the next signal answer `errno`.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 pub fn refuse_the_next_signal_with(errno: i32) {
     SIGNAL_REFUSALS.with(|armed| {
         armed.set(Some(errno));
@@ -166,7 +166,7 @@ pub fn refuse_the_next_signal_with(errno: i32) {
 
 /// Take the control's refusal,
 /// when one is armed.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 fn a_signal_is_refused() -> Option<i32> {
     return SIGNAL_REFUSALS.with(std::cell::Cell::take);
 }
@@ -182,7 +182,7 @@ fn a_signal_is_refused() -> Option<i32> {
 //   A control of the signal stage's `survived` line states that answer instead,
 //   as `commit/scratch_step_look_below_control_window.rs` states the kernel's `D` for the same reason.
 //   It is one window for the thread, and a release build reads no cell here.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 thread_local! {
     /// Whether the next looks on this thread answer that the task still lives.
     static THE_TASK_LIVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -190,7 +190,7 @@ thread_local! {
 
 /// State that the task a pin names has not ended,
 /// as no control can make the kernel withhold a notification.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 pub fn state_the_task_has_not_ended() {
     THE_TASK_LIVES.with(|held| {
         held.set(true);
@@ -199,7 +199,7 @@ pub fn state_the_task_has_not_ended() {
 
 /// Let the kernel's own answer through again,
 /// which every control does before it returns.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 pub fn let_the_task_end_be_noticed() {
     THE_TASK_LIVES.with(|held| {
         held.set(false);

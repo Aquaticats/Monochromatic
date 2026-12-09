@@ -651,7 +651,7 @@ pub(crate) fn limit_has_passed(
 }
 
 /// Whether `limit` has passed since the run started.
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-only-switches")))]
 pub(crate) fn limit_has_passed(
     elapsed: Duration,
     limit: Duration,
