@@ -2459,15 +2459,7 @@ fn the_line_names_the_child(
 /// ```ts
 /// endAHiddenChild(child); // kill, then wait within A_CHILD_END_CEILING
 /// ```
-fn end_a_hidden_child(child: Child) {
-    // What: the same child, owned here so it can be asked to end.
-    // Why:  the caller hands the child over, and nothing else of the caller reads it after this.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let one = child;
-    // ```
-    let mut child: Child = child;
+fn end_a_hidden_child(mut child: Child) {
     // What: the kill, whose refusal (a child already gone) this control does not act on.
     // Why:  the wait below is what the assertion reads, and a kill is only the request.
     //
