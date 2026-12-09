@@ -1,0 +1,73 @@
+[tasks.build]
+extends = "build"
+
+[tasks."build:js"]
+extends = "build:js"
+
+[tasks."build:js:node"]
+extends = "build:js:node"
+
+[tasks.lint]
+extends = "lint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks.install]
+description = "Symlink the plasmoid into ~/.local/share/plasma/plasmoids and add it to the System Tray panel"
+shell = "node --input-type=module-typescript -e"
+run = """
+import { execFileSync, } from 'node:child_process';
+import { installPlasmoid, } from './src/index.ts';
+
+const home = process.env.HOME;
+if (!home) {
+  throw new Error('HOME is not set',);
+}
+await installPlasmoid({
+  homeDirectory: home,
+  packageDirectory: process.cwd(),
+  evaluatePlasmaScript({ script, },) {
+    return execFileSync(
+      'qdbus6',
+      ['org.kde.plasmashell', '/PlasmaShell', 'org.kde.PlasmaShell.evaluateScript', script,],
+      { encoding: 'utf8', },
+    );
+  },
+},);
+"""
+
+[tasks.uninstall]
+description = "Remove the plasmoid from Plasma panels and delete its symlink"
+shell = "node --input-type=module-typescript -e"
+run = """
+import { execFileSync, } from 'node:child_process';
+import { uninstallPlasmoid, } from './src/index.ts';
+
+const home = process.env.HOME;
+if (!home) {
+  throw new Error('HOME is not set',);
+}
+await uninstallPlasmoid({
+  homeDirectory: home,
+  evaluatePlasmaScript({ script, },) {
+    return execFileSync(
+      'qdbus6',
+      ['org.kde.plasmashell', '/PlasmaShell', 'org.kde.PlasmaShell.evaluateScript', script,],
+      { encoding: 'utf8', },
+    );
+  },
+},);
+"""
