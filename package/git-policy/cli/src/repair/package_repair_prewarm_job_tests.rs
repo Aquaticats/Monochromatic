@@ -19,6 +19,7 @@ use crate::repair::package_repair_cargo_clean_arguments::manual_command;
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_prewarm_job_filling::Fill;
 use crate::repair::package_repair_prewarm_job_filling::Filled;
+use crate::repair::package_repair_prewarm_job_names::TheNames;
 use crate::repair::package_repair_prewarm_job_names::staging_of;
 use crate::repair::package_repair_prewarm_job_names::target_of;
 use crate::repair::package_repair_prewarm_job_names::{
@@ -368,6 +369,7 @@ fn a_failed_clean_leaves_no_staging_directory_and_no_destination() {
         .expect("a staging directory an earlier run left");
     crate::repair::package_repair_prewarm_job_names::write_marker(
         crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
+        the_programs_write(),
     )
     .expect("the marker an earlier run left");
     let failed: Result<Filled, String> = fill_one_in_a_control(&fill_of_nowhere(), &entry);
@@ -417,6 +419,7 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
         .expect("the staging directory the publish left empty");
     crate::repair::package_repair_prewarm_job_names::write_marker(
         crate::repair::package_repair_prewarm_job_names::marker_of(staged.as_path()).as_path(),
+        the_programs_write(),
     )
     .expect("the marker the killed filling wrote first");
     let filled: Filled =
@@ -472,6 +475,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         )
         .expect("the state is moved aside");
     let Staged::Staged(staged_in) = staged else {
@@ -549,6 +553,7 @@ fn a_build_that_got_there_first_keeps_its_own_and_the_staged_state_is_given_back
         crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         )
         .expect("the state is moved aside")
     else {
@@ -600,6 +605,7 @@ fn a_staging_name_another_writer_holds_is_never_renamed_over() {
         crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         );
     assert!(
         refused.is_err(),
@@ -632,6 +638,7 @@ fn a_worktree_with_no_build_state_has_nothing_to_move_aside() {
         crate::repair::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state(
             entry.to.as_path(),
             Some(git_directory.as_path()),
+            the_programs_write(),
         )
         .expect("nothing is nothing");
     assert_eq!(staged, Staged::Nothing);
@@ -2233,4 +2240,79 @@ fn a_prewarm_whose_worktree_still_stands_fills_it() {
         "the copy of the source's build directory stands under the worktree's name"
     );
     remove(scene.root.as_path());
+}
+
+/// What:
+///  The one exclusive write this control hands the marker's claim,
+///  using the program's own third way to publish:
+///  the file is staged under a name of this run's own and moved there with a rename that refuses a name already taken.
+///  A stand-in for the program's `publish_by_checked_rename`, which a file system that answers neither a rename that
+///  refuses to replace nor a hard link takes instead.
+/// Why:
+///  A file system can refuse both of the program's first two ways,
+///  and the project decided to keep the third (`doc/planning/cli-git-full-tokio.md`, "Keep the fallback (Recommended)").
+///  The marker's claim takes the write a caller hands in,
+///  so this control proves the library asks that write and is answered by it,
+///  rather than carrying two ways of its own that can drift from the program's three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writer = (path, bytes) => { const staged = `${path}.staged`; writeFileSync(staged, bytes, { flag: 'wx', mode: 0o600 }); if (existsSync(path)) { unlinkSync(staged); throw EEXIST; } renameSync(staged, path); };
+/// ```
+fn a_write_that_publishes_by_a_checked_rename(
+    path: &Path,
+    bytes: &[u8],
+) -> std::io::Result<()> {
+    use std::io::Write as _;
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let staged: PathBuf = PathBuf::from(format!("{}.staged", path.display()));
+    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
+    options.write(true).create_new(true).mode(0o600);
+    let mut file: std::fs::File = options.open(staged.as_path())?;
+    file.write_all(bytes)?;
+    drop(file);
+    if path.exists() {
+        let _removed = std::fs::remove_file(staged.as_path());
+        return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists));
+    }
+    let published: std::io::Result<()> = std::fs::rename(staged.as_path(), path);
+    let _removed = std::fs::remove_file(staged.as_path());
+    return published;
+}
+
+/// What:
+///  A file system that refuses both of the program's first two ways of publishing is answered by the third,
+///  because the marker's claim asks the write its caller hands in.
+/// Why:
+///  The library kept two of the program's three ways, and on a disk that answers neither of them the marker was never
+///  written and the filling reported a failure where it filled before.
+///  The write a caller hands in is the program's own,
+///  which holds the name and publishes by a checked rename when the file system answers neither the rename that refuses
+///  to replace nor a hard link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = namesFor(destination, aWriteThatPublishesByACheckedRename); assert(markerClaims(markerOf(names.staging)))
+/// ```
+#[test]
+fn a_marker_is_written_by_the_write_its_caller_hands_in() {
+    let root: PathBuf = fixture("prewarm-marker-third-way");
+    let destination: PathBuf = root.join("worktree-build");
+    let names: TheNames = crate::repair::package_repair_prewarm_job_names::names_for(
+        destination.as_path(),
+        a_write_that_publishes_by_a_checked_rename,
+    )
+    .expect("the marker is written by the write the caller handed in");
+    let marker: PathBuf =
+        crate::repair::package_repair_prewarm_job_names::marker_of(names.staging.as_path());
+    assert_eq!(
+        std::fs::read(marker.as_path()).expect("the marker the caller's write published"),
+        crate::repair::package_repair_prewarm_job_names::MARKER_TEXT,
+        "the marker holds the text this job writes"
+    );
+    assert!(
+        crate::repair::package_repair_prewarm_job_names::marker_claims(marker.as_path()),
+        "the marker a third-way write published is this job's own"
+    );
+    remove(root.as_path());
 }

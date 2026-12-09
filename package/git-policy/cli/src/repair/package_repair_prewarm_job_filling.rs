@@ -313,7 +313,7 @@ pub(super) async fn fill_one(
             Some(names) => names,
             None => return Ok(Filled::Kept),
         },
-        None => names_for(entry.to.as_path())?,
+        None => names_for(entry.to.as_path(), fill.write)?,
     };
     let filled: Result<Filled, String> = fill_the_staging(fill, entry, &names).await;
     give_back(&names);

@@ -18,6 +18,10 @@
 //! const stagingOf = (destination: string) => `${destination}${STAGING_SUFFIX}`;
 //! ```
 
+/// Import the one exclusive,
+/// synced write the program makes for a record this repair keeps,
+/// which the marker is published with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the entry one workspace's filling is asked for,
 /// which the library the split gives the repair owns.
 use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
@@ -142,75 +146,6 @@ fn read_a_regular_file_without_waiting(
         return Err(std::io::Error::from(std::io::ErrorKind::InvalidData));
     }
     return Ok(bytes);
-}
-
-/// What:
-///  Write `bytes` to `path` under a name of this run's own,
-///  and publish it there only when nothing holds that name,
-///  with the mode only the account that made it may read and write.
-/// Why:
-///   The marker claims two names,
-///   and its text is what proves a directory beside them is this job's,
-///   so a reader must find the whole text or no file at all:
-///   the bytes are written beside the name and published in one step,
-///   and a name another writer took is `AlreadyExists` and leaves their file as it was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const staging = `${marker}.staging-${process.pid}-${nanos}`; writeFileSync(staging, MARKER_TEXT, { mode: 0o600 }); renameateNoReplace(staging, marker);
-/// ```
-fn write_a_private_file_exclusively(
-    path: &Path,
-    bytes: &[u8],
-) -> std::io::Result<()> {
-    use std::io::Write as _;
-    use std::os::unix::fs::OpenOptionsExt as _;
-    let staging: PathBuf = a_name_of_this_runs_own(path);
-    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
-    options.write(true).create_new(true).mode(0o600);
-    let mut staged: std::fs::File = options.open(staging.as_path())?;
-    staged.write_all(bytes)?;
-    drop(staged);
-    // A control's own writer, at the one instruction this run's claim waits for: whatever it writes at the name is
-    //  another command's file, and the publish below must leave it whole. Taken out, so it runs once; only a control
-    //  build has it.
-    #[cfg(test)]
-    if let Some(write) = WHEN_THE_MARKER_IS_CLAIMED.with(|slot| return slot.borrow_mut().take()) {
-        write()?;
-    }
-    let published: std::io::Result<()> = publish_a_file_without_replacing(staging.as_path(), path);
-    // The staging name is this run's own, so it goes whether the publish took or not.
-    let _removed = std::fs::remove_file(staging.as_path());
-    return published;
-}
-
-/// What:
-///  Publish the file at `staging` under `path`,
-///  or fail with `AlreadyExists` when something holds that name already,
-///  or with the filesystem's own answer.
-/// Why:
-///   A name another writer took is theirs,
-///   and a filesystem that cannot rename without replacing takes the hard link that keeps the same promise,
-///   so the caller never reads a replaced file as its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// renameat2(AT_FDCWD, staging, AT_FDCWD, path, RENAME_NOREPLACE)
-/// ```
-fn publish_a_file_without_replacing(
-    staging: &Path,
-    path: &Path,
-) -> std::io::Result<()> {
-    return match rename_only_where_the_name_is_free(staging, path) {
-        Ok(()) => Ok(()),
-        // A filesystem this kernel cannot ask takes the hard link, which publishes the same bytes under the name
-        //  without replacing anything, and the staging name goes after it.
-        Err(error) if no_rename_without_replacing(&error) => {
-            std::fs::hard_link(staging, path)?;
-            Ok(())
-        }
-        Err(error) => Err(error),
-    };
 }
 
 /// What:
@@ -405,7 +340,10 @@ pub(super) struct TheNames {
 ///
 /// Leftovers this job's marker claims that cannot be removed,
 /// and a marker that cannot be written.
-pub(super) fn names_for(destination: &Path) -> Result<TheNames, String> {
+pub(super) fn names_for(
+    destination: &Path,
+    write: ExclusiveWrite,
+) -> Result<TheNames, String> {
     let usual: PathBuf = staging_of(destination);
     let usual_target: PathBuf = target_of(usual.as_path());
     let marker: PathBuf = marker_of(usual.as_path());
@@ -423,7 +361,7 @@ pub(super) fn names_for(destination: &Path) -> Result<TheNames, String> {
         // Somebody else's file or directory holds one of the names, so this run stages under names of its own.
         return Ok(names_of_this_runs_own(usual.as_path()));
     }
-    return match write_marker(marker.as_path())? {
+    return match write_marker(marker.as_path(), write)? {
         TheMarkersAnswer::WrittenByThisRun => Ok(TheNames {
             staging: usual,
             target: usual_target,
@@ -477,9 +415,15 @@ pub(crate) enum TheMarkersAnswer {
 }
 
 /// What:
-///  Write the marker that claims the two names of one workspace,
+///  Write the marker that claims the two names of one workspace with the write a caller hands in,
 /// and say whether it is this run's.
 /// Why:
+///   The write is the program's own (`exclusive_write` of a repair's request),
+///   which publishes by a rename that refuses to replace,
+///   then a hard link,
+///   and then, on a file system that answers neither, a checked rename under a held name:
+///   the three ways the project kept (`doc/planning/cli-git-full-tokio.md`, "Keep the fallback"),
+///   so a library file keeps no copy of them and none can drift from the program's.
 ///   An exclusive write makes two fillings of one workspace agree on one marker instead of replacing
 /// each other's,
 /// and the answer says which of them made it:
@@ -491,8 +435,11 @@ pub(crate) enum TheMarkersAnswer {
 ///
 /// A marker that cannot be written,
 /// because what the names might hold can then no longer be told from somebody's work.
-pub(crate) fn write_marker(marker: &Path) -> Result<TheMarkersAnswer, String> {
-    return match write_a_private_file_exclusively(marker, MARKER_TEXT) {
+pub(crate) fn write_marker(
+    marker: &Path,
+    write: ExclusiveWrite,
+) -> Result<TheMarkersAnswer, String> {
+    return match write(marker, MARKER_TEXT) {
         Ok(()) => Ok(TheMarkersAnswer::WrittenByThisRun),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
             Ok(TheMarkersAnswer::WrittenByAnother)

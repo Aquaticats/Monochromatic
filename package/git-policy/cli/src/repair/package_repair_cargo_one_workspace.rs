@@ -248,7 +248,9 @@ pub(super) async fn repair_workspace_awaiting(
                 crate::repair::package_repair_prewarm_job_staged_state::Staged,
                 String,
             > = match staging_root.as_ref() {
-                Some(root) => stage_the_worktrees_own_state(to.as_path(), Some(root.as_path())),
+                Some(root) => {
+                    stage_the_worktrees_own_state(to.as_path(), Some(root.as_path()), write)
+                }
                 None => Err(String::from(
                     "the repair was handed no Git directory to stage the copied build state in",
                 )),

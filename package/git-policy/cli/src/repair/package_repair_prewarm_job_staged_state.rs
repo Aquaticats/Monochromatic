@@ -15,6 +15,10 @@
 //! const staged = stageTheWorktreesOwnState(destination, gitDir);
 //! ```
 
+/// Import the one exclusive,
+/// synced write the program hands the repair,
+/// which the marker is published with.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the three names and what a writing of the marker came to.
 use crate::repair::package_repair_prewarm_job_names::{
     TheMarkersAnswer,
@@ -101,6 +105,7 @@ pub(super) fn staged_names(staging: &Path) -> Result<Option<TheNames>, String> {
 pub(crate) fn stage_the_worktrees_own_state(
     destination: &Path,
     git_dir: Option<&Path>,
+    write: ExclusiveWrite,
 ) -> Result<Staged, String> {
     if !destination.exists() {
         return Ok(Staged::Nothing);
@@ -133,7 +138,7 @@ pub(crate) fn stage_the_worktrees_own_state(
             "{reason}, so the copied build state stays where it is; run `cargo clean --offline --package <member>` in the worktree instead"
         ));
     }
-    match write_marker(marker.as_path())? {
+    match write_marker(marker.as_path(), write)? {
         TheMarkersAnswer::WrittenByThisRun => {}
         TheMarkersAnswer::WrittenByAnother => {
             return Err(format!(

@@ -62,11 +62,11 @@ use std::sync::Arc;
 /// ```ts
 /// const copy = (source, destination) => { const out = openSync(destination, 'wx'); try { ioctl(out, FICLONE, openSync(source, 'r')); } catch { copyFileBytes(source, destination); } };
 /// ```
-fn copy_a_file_exclusively(
+pub(crate) fn copy_a_file_exclusively(
     source: &Path,
     destination: &Path,
 ) -> std::io::Result<()> {
-    let mut input: std::fs::File = std::fs::File::open(source)?;
+    let mut input: std::fs::File = open_a_regular_file_without_waiting(source)?;
     let mut output: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -77,6 +77,32 @@ fn copy_a_file_exclusively(
     // A filesystem that answers no clone took none of the bytes, so the whole file is copied from its start.
     std::io::copy(&mut input, &mut output)?;
     return Ok(());
+}
+
+/// What:
+///  Open a file the clone copies,
+///  refusing to follow a final link and never waiting for a writer when the name holds a named pipe,
+///  and refusing anything that is no regular file.
+/// Why:
+///   The walk names a file and the copy opens it a moment later,
+///   and a name a dev server swapped for a pipe between them would hold this job for a writer that never comes;
+///   the program's own copy opens its source through `foundation/plain_file.rs`, which takes these same three lines,
+///   and this library's copy keeps them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = openSync(name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK); if (!statSync(file).isFile()) throw new Error('not a regular file');
+/// ```
+fn open_a_regular_file_without_waiting(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
+    options.read(true);
+    options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    let file: std::fs::File = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::from(std::io::ErrorKind::InvalidData));
+    }
+    return Ok(file);
 }
 
 /// What:
