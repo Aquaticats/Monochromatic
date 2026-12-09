@@ -215,6 +215,58 @@ and a message whose text ends in a call made of them.
 It does not cover another model's way of writing a call as text,
 because no run has shown one.
 
+## The controls that hold the line
+
+Four controls stand in the region "A last answer that is only a call written as text" of
+`src/watch-pi-run.unit.test.ts`,
+each of them sending the line to a run whose last answer ends in a call written as text:
+
+- The way-out control answers the line in words that the work is finished,
+  reads the end as `idle`,
+  and reads the sentence the line ends with out of `LINE_THAT_ASKS_FOR_THE_CALL_AGAIN`:
+  that sentence must say the run makes no call and that its work is finished.
+- The silence control lets Pi answer nothing after the line,
+  and reads `empty-answer` at the next look.
+- The deadline control lets the run's own deadline pass while the line's turn has not settled,
+  and reads `wall-clock`.
+- The exit control lets the agent program leave while the line waits,
+  and reads `pi-exited`.
+
+Each of the last three reads the line as sent once and counted once,
+and each refuses `idle`.
+They passed on the code as it stood before the way out was written,
+which is what makes them guards of behaviour that code already had;
+each was shown able to fail by one plant,
+taken out again:
+
+- For the silence control,
+  the idle arm answered `idle` where `whatASettledRunEndsWith` answered `empty-answer`.
+- For the deadline control,
+  the deadline arm answered `idle` where `progressAgainstLimits` answered `wall-clock`.
+- For the exit control,
+  the exit arm answered `still-running` where `progressAgainstLimits` answered `pi-exited`.
+
+The deadline plant first answered `still-running`,
+and a run that no bound the watch reads can end never ends:
+the suite had to be killed at its own fifteen-minute bound,
+so that plant was replaced by the one above.
+
+## What was run on the merged tip
+
+The whole unit suite of the package on the tip this page's last merge makes:
+exit 0,
+532 PASS lines,
+no FAIL line,
+467.51 s.
+Its type check exits 0,
+and exits 1 with `error TS2322: Type 'string' is not assignable to type 'number'.` on a line planted for it.
+Its oxlint run reads 0 warnings and 0 errors,
+beside one parse warning about `task.ts`,
+which this round did not touch.
+The check that a round still starts after a merge to the driver's source exits 0,
+printing a round that started with `endReason` `idle` over one turn.
+No real model read the line.
+
 ## The searches that found no issue
 
 Each was run against this repository on 2026-12-08,
