@@ -39,9 +39,8 @@ export type PiExit = {
  about its task, so nothing in the run says its task was done, and it is no run that came back. A last message that is only such a
  call is first answered by one line that asks for the call again as a call, and the run ends `empty-answer` when it answers that
  line the same way again. `model-error` means Pi settled on a last assistant message that ended in an error nothing recovered
- from, `pi-not-stopped`
- means Pi was still alive when every bound on ending it ran out, `compaction-failed` means a compaction Pi reported failing left
- it silent instead of taking the prompt, and `driver-failed` covers the driver's own failures.
+ from, `pi-not-stopped` means Pi was still alive when every bound on ending it ran out, `compaction-failed` means a compaction Pi
+ reported failing left it silent instead of taking the prompt, and `driver-failed` covers the driver's own failures.
 
  `pi-exited` is Pi leaving a run that had taken its prompt, so work may have been done. `pi-exited-before-prompt` is Pi leaving
  every start the driver made before any of them took the prompt: nothing of the run's work happened, and the summary names what Pi
