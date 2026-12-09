@@ -124,7 +124,6 @@ use crate::landing::service_land_finish::{
 };
 /// The log of the service.
 use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_instance::instance_of;
 use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
@@ -133,6 +132,7 @@ use crate::service::service_journal_file_names::{
 use crate::service::service_journal_records_read_from_the_journal::landed_commits_read_only;
 use crate::service::service_journal_records_read_from_the_journal::list_intents_read_only;
 use crate::service::service_timing_log_entry::log_entry;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// How long that look may take.
 use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

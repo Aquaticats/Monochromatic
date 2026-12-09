@@ -336,8 +336,7 @@ fn a_refusal_whose_verdict_is_already_there_gives_the_held_record_up() {
 #[test]
 fn a_held_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("held-named-pipe");
-    let work: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(root.as_path());
+    let work: PathBuf = crate::landing::work_item_record::work_directory(root.as_path());
     let held: PathBuf = state_directory(work.as_path(), HELD);
     create_private_directory_all(held.as_path()).expect("held");
     let record: PathBuf = held.join(format!(

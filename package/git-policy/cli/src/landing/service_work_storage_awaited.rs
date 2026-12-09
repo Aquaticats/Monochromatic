@@ -427,14 +427,17 @@ pub(crate) async fn requeue_expired_awaiting(
 /// ```
 pub(crate) async fn instance_of_awaiting(
     git_dir: &Path
-) -> Result<String, crate::service::service_instance::GitDirUnreachable> {
+) -> Result<
+    String,
+    crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable,
+> {
     let directory: PathBuf = git_dir.to_path_buf();
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the look for this directory's instance record",
         "it is not read",
         move || {
-            return crate::service::service_instance::try_instance_of(directory.as_path());
+            return crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of(directory.as_path());
         },
     )
     .await
@@ -442,7 +445,7 @@ pub(crate) async fn instance_of_awaiting(
         Ok(answer) => answer,
         Err(said) => {
             refused(said.as_str());
-            Err(crate::service::service_instance::GitDirUnreachable {
+            Err(crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable {
                 path: git_dir.to_path_buf(),
                 reason: said,
             })
