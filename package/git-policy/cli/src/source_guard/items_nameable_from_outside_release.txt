@@ -9180,12 +9180,18 @@ worktree::worktree_path_failure_message fn subject_failure
 # The two types a caller of the removal's process question names stayed at this path when the answers moved
 #      into `worktree/worktree_process_inside_answers.rs` (commit 0eeb1ca42c, the split the line ceiling asked for):
 #      the re-export is what keeps every caller of the published path working.
+# What changed on 2026-12-09, in the round that makes the line name every process that keeps a worktree: one name
+#      joined the list and one left it. The walk now answers several processes rather than the first alone, so the
+#      reason a person reads is the answer's own `WorkingProcesses::why` and not `WorkingProcess::why`: the one type
+#      a caller decides by is unchanged, and the type that holds what the walk found is new. `process_working_inside`
+#      keeps its name and its reach and answers that new type.
 worktree::worktree_process_inside_answers enum WorkingFolder
 worktree::worktree_process_inside_answers field WorkingProcess::folder
 worktree::worktree_process_inside_answers field WorkingProcess::pid
-worktree::worktree_process_inside_answers fn WorkingProcess::why
+worktree::worktree_process_inside_answers fn WorkingProcesses::why
 worktree::worktree_process_inside fn process_working_inside
 worktree::worktree_process_inside_answers struct WorkingProcess
+worktree::worktree_process_inside_answers struct WorkingProcesses
 worktree::worktree_removal_around_begun const BEGUN_FOLDER
 worktree::worktree_removal_around_begun field WhichRemoval::admin
 worktree::worktree_removal_around_begun field WhichRemoval::id
