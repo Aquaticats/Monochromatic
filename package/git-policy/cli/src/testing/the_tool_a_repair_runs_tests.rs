@@ -8,7 +8,7 @@
 //! stopped at the limit,
 //! run in the named directory with the added variables.
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::process::output_capture::Capture;
 use crate::push::push_progress::Patience;
 use crate::repair::package_repair_command::patience_of;

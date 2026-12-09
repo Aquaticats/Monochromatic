@@ -7,7 +7,7 @@
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! section "Tests that name a higher crate").
 
-use crate::foundation::lazy_runtime::run_on_runtime;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::repair::package_repair_cargo_one_workspace::CargoTool;
 use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
