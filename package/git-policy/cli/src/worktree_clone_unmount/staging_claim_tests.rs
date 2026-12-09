@@ -14,13 +14,15 @@
 use super::{
     CLAIM_FOLDER,
     StagingClaim,
-    claim_from_text,
-    read_claim,
     staging_claim_path,
-    write_claim,
 };
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staging_claim_file::{
+    read_claim,
+    write_claim,
+};
+use crate::worktree_clone_unmount::staging_claim_text::claim_from_text;
 use std::path::{
     Path,
     PathBuf,
