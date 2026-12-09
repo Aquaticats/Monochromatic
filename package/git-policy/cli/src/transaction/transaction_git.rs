@@ -446,7 +446,7 @@ fn run_git_watched(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, request.startedChild);
+    // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, after, note, request.startedChild);
     // ```
     // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
     //           sweep inside its own task once a stop has ended the child.
@@ -458,6 +458,20 @@ fn run_git_watched(
             &step.command,
         ),
     ));
+    // What:     the note of the child this step starts, written into this process's record of the children it started
+    //           before the child's number can reach a client that ends it.
+    // Why:      a lock a killed Git leaves behind is explained by that record, and the run writes the note in the one
+    //           moment between the child's start and the publication an abandon signals.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = new TheNoteOfAStartedChild();
+    // ```
+    let note: Option<
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
+    > = Some(std::sync::Arc::new(
+        crate::push::bounded_push::TheNoteOfAStartedChild,
+    ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
         &mut step.command,
         step.subject.as_str(),
@@ -467,6 +481,7 @@ fn run_git_watched(
         step.bound,
         step.a_stop_lets_it_finish,
         after,
+        note,
         // What: The cell this read publishes its child into, with the word the caller's abandon writes there.
         // Why:  The runner ends a child the moment it is published when that word stands in the cell, so the one
         //       marker word a step is abandoned with is the program's and arrives at the library from here.

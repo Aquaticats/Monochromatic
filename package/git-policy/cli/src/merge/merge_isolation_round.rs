@@ -43,14 +43,12 @@ use crate::merge::merge_isolation_a_special_file_the_merge_changes::{
 };
 /// The paths a merge that writes or deletes them would discard.
 use crate::merge::merge_isolation_dirty_paths::dirty_paths;
-/// The questions an isolated merge asks Git and the terminal.
+/// The questions an isolated merge asks Git.
 use crate::merge::merge_isolation_git_reads::{
     Session,
-    editor_would_open,
     lines_of,
     read_config,
     read_fetch_head,
-    stdin_and_stdout_are_one_terminal,
 };
 /// The paths a merge changes whose edit Git's status does not show.
 use crate::merge::merge_isolation_marks_the_status_hides::paths_the_status_hides;
@@ -92,6 +90,11 @@ use crate::merge::merge_options::{
     parse_merge_shape,
     runs_no_merge_of_its_own,
     the_command_as_typed,
+};
+/// The two questions a finish asks about the terminal before it ends an operation Git left stopped.
+use crate::merge::merge_second_pass_finish::{
+    editor_would_open,
+    stdin_and_stdout_are_one_terminal,
 };
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the files it merged.

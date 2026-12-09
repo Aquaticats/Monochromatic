@@ -105,6 +105,7 @@ fn a_step_the_watch_ends_runs_the_action_its_caller_handed_it() {
         false,
         after,
         None,
+        None,
     );
     assert!(
         watched.is_err(),
@@ -128,6 +129,7 @@ fn a_step_the_watch_ends_runs_the_action_its_caller_handed_it() {
         true,
         StepBound::EndAt(ceiling),
         false,
+        None,
         None,
         None,
     );

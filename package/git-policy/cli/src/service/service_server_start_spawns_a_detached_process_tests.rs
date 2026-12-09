@@ -13,25 +13,146 @@ fn folder(name: &str) -> PathBuf {
     return root;
 }
 
-/// The field of `/proc/<pid>/stat` that names a process's session (field 6,
-/// index 3 after the command name).
+/// What:
+///  The four fields of `/proc/<pid>/stat` this control reads:
+///  the process group the process is in (field 5),
+///  the session it is in (field 6),
+///  the number of the process that forked it (field 4),
+///  and the clock ticks after boot at which it started (field 22).
+/// Why:
+///  A red of this control printed one session number against another and said nothing about either process,
+///  so a reader could not tell a server that had not made its session yet from a number the kernel had given out again;
+///  the four are read together,
+///  from the one file,
+///  so a red's sentence describes one look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sessionOf(pid) // Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[3])
+/// type TheProcessAsTheKernelGivesIt = { group: number; session: number; parent: number; startedAfterBoot: number }
 /// ```
-fn session_of(pid: i32) -> Option<u32> {
-    let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let after: &str = stat.get(stat.rfind(')')? + 2..)?;
-    return after.split(' ').nth(3)?.parse().ok();
+#[derive(Clone, Copy)]
+struct TheProcessAsTheKernelGivesIt {
+    /// Field 5:
+    /// the process group the process is in.
+    group: u32,
+    /// Field 6:
+    /// the session the process is in.
+    session: u32,
+    /// Field 4:
+    /// the number of the process that forked it.
+    parent: u32,
+    /// Field 22:
+    /// the clock ticks after boot at which it started.
+    started_after_boot: u64,
 }
 
-/// The field of `/proc/<pid>/stat` that names a process's process group (field 5,
-/// index 2).
-fn group_of(pid: i32) -> Option<u32> {
+/// What:
+///  `the_process_as_the_kernel_gives_it(pid)` reads those four fields of `/proc/<pid>/stat`,
+///  or nothing when the kernel shows no process of that number.
+/// Why:
+///  The command name sits in parentheses and may hold spaces and parentheses of its own,
+///  so the fields are read after the last closing parenthesis,
+///  as `process/process_tree.rs` reads the same file;
+///  a process that has ended is a fact a red has to state,
+///  so its absence is nothing and never a panic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theProcessAsTheKernelGivesIt(pid: number): TheProcessAsTheKernelGivesIt | undefined
+/// ```
+fn the_process_as_the_kernel_gives_it(pid: i32) -> Option<TheProcessAsTheKernelGivesIt> {
     let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let after: &str = stat.get(stat.rfind(')')? + 2..)?;
-    return after.split(' ').nth(2)?.parse().ok();
+    let fields: Vec<&str> = after.split(' ').collect();
+    // After the name: index 1 is the parent (field 4), 2 the group (5), 3 the session (6), 19 the start (22).
+    let parent: u32 = fields.get(1)?.parse().ok()?;
+    let group: u32 = fields.get(2)?.parse().ok()?;
+    let session: u32 = fields.get(3)?.parse().ok()?;
+    let started_after_boot: u64 = fields.get(19)?.parse().ok()?;
+    return Some(TheProcessAsTheKernelGivesIt {
+        group,
+        session,
+        parent,
+        started_after_boot,
+    });
+}
+
+/// What:
+///  The same four fields of this test process.
+/// Why:
+///  A red's sentence names the session the server would be in if it had made none of its own,
+///  which is this process's session,
+///  and a reader has no other way to tell the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thisTestProcess = () => theProcessAsTheKernelGivesIt(process.pid)!
+/// ```
+fn this_test_process() -> TheProcessAsTheKernelGivesIt {
+    let number: i32 = i32::try_from(std::process::id()).expect("a process number");
+    return the_process_as_the_kernel_gives_it(number).expect("this test process is in /proc");
+}
+
+/// What:
+///  The facts a reader of a red needs in one sentence:
+///  the number this control asked about and where it took that number from,
+///  the session,
+///  process group,
+///  parent and start time the kernel gives that process,
+///  and the session and start time the kernel gives this test process.
+/// Why:
+///  The red of 2026-12-08 printed `left: Some(1026184)` against `right: Some(1195650)` and nothing else,
+///  so a reader could not tell a server still in the command's session from a number given out again;
+///  every fact here is the kernel's own record of this control's own two processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe(pid) // 'the server is process 1195650, the number the middle process wrote to the pipe of the start: ...'
+/// ```
+fn what_the_kernel_says_about(pid: i32) -> String {
+    let mine: TheProcessAsTheKernelGivesIt = this_test_process();
+    let about_it: String = match the_process_as_the_kernel_gives_it(pid) {
+        Some(its) => format!(
+            "the kernel gives it session {}, process group {}, parent {} and the start {} clock ticks after boot",
+            its.session, its.group, its.parent, its.started_after_boot
+        ),
+        // The absence is a fact a red must state: the number named a process the kernel no longer shows.
+        None => String::from("the kernel shows no process of that number now"),
+    };
+    return format!(
+        "the server is process {pid}, the number the middle process wrote to the pipe of the start, and {about_it}; this \
+         test process is {} and the kernel gives it session {} from {} clock ticks after boot",
+        std::process::id(),
+        mine.session,
+        mine.started_after_boot
+    );
+}
+
+/// What:
+///  The server's fields once it has made a session of its own,
+///  or the fields it has when the run's own patience is spent.
+/// Why:
+///  The start answers once the middle process is gone,
+///  and the session is made after that,
+///  by the server itself:
+///  `setsid()` stands in `become_the_server`,
+///  so a read taken the instant `spawn` answers can still see the session the server inherited from this control.
+///  The wait is the crate's own bounded one,
+///  and the fields are read once more after it,
+///  so a failed assertion prints what the wait ended on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// waitUntil(() => theProcessAsTheKernelGivesIt(pid)?.session === pid); return theProcessAsTheKernelGivesIt(pid)
+/// ```
+fn the_server_once_it_has_a_session_of_its_own(pid: i32) -> Option<TheProcessAsTheKernelGivesIt> {
+    let number: u32 = u32::try_from(pid).expect("a process number");
+    // The wait's own answer is not read: the fields below are the claim, and they print what the wait ended on.
+    let _waited: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+        return the_process_as_the_kernel_gives_it(pid)
+            .is_some_and(|its| return its.session == number);
+    });
+    return the_process_as_the_kernel_gives_it(pid);
 }
 
 /// What:
@@ -56,20 +177,25 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
     })
     .expect("the start happens");
     let pid: i32 = started.expect("the middle process names the server");
+    let server: Option<TheProcessAsTheKernelGivesIt> =
+        the_server_once_it_has_a_session_of_its_own(pid);
+    // The one sentence every assertion below prints, so a red names both processes and where the number came from.
+    let sentence: String = what_the_kernel_says_about(pid);
+    let number: u32 = u32::try_from(pid).expect("a process number");
     assert_eq!(
-        session_of(pid),
-        Some(u32::try_from(pid).expect("a process number")),
-        "the server leads its own session"
+        server.map(|its| return its.session),
+        Some(number),
+        "the server leads its own session: {sentence}"
     );
     assert_eq!(
-        group_of(pid),
-        Some(u32::try_from(pid).expect("a process number")),
-        "and its own process group"
+        server.map(|its| return its.group),
+        Some(number),
+        "and its own process group: {sentence}"
     );
     assert_ne!(
-        session_of(pid),
-        session_of(i32::try_from(std::process::id()).expect("a process number")),
-        "the session of the control that started it is not the server's"
+        server.map(|its| return its.session),
+        Some(this_test_process().session),
+        "the session of the control that started it is not the server's: {sentence}"
     );
     std::thread::sleep(std::time::Duration::from_millis(200));
     let written: String = std::fs::read_to_string(log.as_path()).expect("the output file is there");

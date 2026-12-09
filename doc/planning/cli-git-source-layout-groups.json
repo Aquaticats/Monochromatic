@@ -200,8 +200,6 @@
     "action::Action": "(removed)",
     "action::PushForward": "push_stacking",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
-    "merge_isolation_git_reads::editor_would_open": "merge_second_pass_git_runner",
-    "merge_isolation_git_reads::stdin_and_stdout_are_one_terminal": "merge_second_pass_git_runner",
     "conflict_sides::SavedCopy": "conflict_side_notice",
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
@@ -4668,7 +4666,7 @@
       ],
       "alias_value": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "running_git_for_a_transaction",
         "alias_value"
       ],
       "announced_query": [
@@ -5028,7 +5026,7 @@
       ],
       "chain_starts_record": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "finding_the_real_git_program",
         "chain_starts_record"
       ],
       "check_outcome": [
@@ -6368,7 +6366,7 @@
       ],
       "guarded_forwarded_command": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "rules_about_where_a_command_may_run",
         "guarded_forwarded_command"
       ],
       "handler_checks": [
@@ -6753,7 +6751,7 @@
       ],
       "kept_reference_command": [
         "cli",
-        "the_references_kept_for_unlanded_commits",
+        "what_happens_when_you_type_a_command",
         "kept_reference_command"
       ],
       "kept_reference_limits": [
@@ -7063,7 +7061,7 @@
       ],
       "management_arguments": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "the_words_meant_for_this_wrapper",
         "management_arguments"
       ],
       "management_direct_commands": [
@@ -8393,7 +8391,7 @@
       ],
       "pull_isolation": [
         "cli",
-        "merging_without_touching_your_files",
+        "what_happens_when_you_type_a_command",
         "pull_isolation"
       ],
       "pull_untracked_paths_in_the_way": [
@@ -8515,6 +8513,11 @@
         "cli",
         "working_out_what_a_typed_push_would_send",
         "typed_push_that_lost_a_race"
+      ],
+      "push_stacking_the_command_itself": [
+        "cli",
+        "what_happens_when_you_type_a_command",
+        "push_stacking_the_command_itself"
       ],
       "push_tracking_ref_repair": [
         "cli",
@@ -9053,7 +9056,7 @@
       ],
       "repository_selection": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "the_words_meant_for_this_wrapper",
         "repository_selection"
       ],
       "request_budget": [
@@ -10707,8 +10710,8 @@
         "clearing_all_stale_reference_locks"
       ],
       "standard_error_descriptor": [
-        "fix-packages-after-copying-a-folder",
-        "repairing_installed_packages",
+        "text-time-and-log-line-formats",
+        "lines_printed_for_the_person",
         "standard_error_descriptor"
       ],
       "standard_error_off_the_calling_thread": [
@@ -10773,7 +10776,7 @@
       ],
       "start_marker": [
         "cli",
-        "what_happens_when_you_type_a_command",
+        "finding_the_real_git_program",
         "start_marker"
       ],
       "start_retry": [
