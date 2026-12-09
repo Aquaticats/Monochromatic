@@ -20,6 +20,7 @@ import type {
   PiRetryGaveUp,
   RunFailure,
 } from './driver-types.ts';
+import { endsInACallWrittenAsText, } from './an-answer-that-ends-in-a-call-written-as-text.ts';
 import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
@@ -115,6 +116,11 @@ export function startObservingPiRun({
     lastAnswerWasEmpty: boolean;
 
     /**
+     Whether the last assistant message ended in a tool call written out as text, which is a call that was not made.
+     */
+    lastAnswerEndedInACallWrittenAsText: boolean;
+
+    /**
      The error of the last assistant message, which is a model error only if nothing after it succeeds.
      */
     pendingModelError?: string;
@@ -150,6 +156,7 @@ export function startObservingPiRun({
     turns: 0,
     lastAssistantText: '',
     lastAnswerWasEmpty: false,
+    lastAnswerEndedInACallWrittenAsText: false,
     compaction: { compacting: false, },
   };
 
@@ -172,6 +179,13 @@ export function startObservingPiRun({
     // The text kept above is the last message that held any, because a reader of the summary wants the run's last words; whether the
     // very last message held any words is asked apart from it, and it is what tells a run that answered with nothing.
     state.lastAnswerWasEmpty = (message.text === '');
+    // A message that holds words may still be no answer: the model may have written the call it meant to make as the characters of
+    // its own call markup, after words of its own or with none, so nothing ran. That is read here, where the message's parts and its
+    // whole text are both in hand, and only the last message's reading is kept.
+    state.lastAnswerEndedInACallWrittenAsText = endsInACallWrittenAsText({
+      text: message.text,
+      parts: message.parts,
+    },);
     /**
      Whether the message ended in an error, which is a model error only when nothing after it recovers.
      */
@@ -380,6 +394,9 @@ export function startObservingPiRun({
     },
     lastAnswerWasEmpty: function lastAnswerWasEmpty(): boolean {
       return state.lastAnswerWasEmpty;
+    },
+    lastAnswerEndedInACallWrittenAsText: function lastAnswerEndedInACallWrittenAsText(): boolean {
+      return state.lastAnswerEndedInACallWrittenAsText;
     },
     unrecoveredModelError: function unrecoveredModelError(): RunFailure {
       return (state.unrecoveredModelError === undefined) ? NO_RUN_FAILURE : {

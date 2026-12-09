@@ -14,6 +14,7 @@ import {
   FEED_PREVIEW_CHARACTERS,
   POLL_MILLISECONDS,
 } from '../dist/final/node/index.mjs';
+import { THE_BASH_CALL_WRITTEN_AS_TEXT, } from './a-call-written-as-text-fixture.ts';
 import {
   seen,
   writeLogLine,
@@ -107,6 +108,23 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
       // A model that answers with no text, as a turn cut by the provider leaves it: the run's last assistant message says nothing.
       answer({ id, },);
       finishRun('',);
+    },
+  ],
+  [
+    'call-written-as-text',
+    function answerWithACallWrittenAsTextAndThenWithAReport(id,): void {
+      // The turn of the first prompt ends on a call the model wrote out as characters, which made none. The line that asks for it
+      // again as a call is answered by a report, which is what a model that then does its work ends with.
+      answer({ id, },);
+      finishRun((seen.prompts === 1) ? THE_BASH_CALL_WRITTEN_AS_TEXT : 'the report',);
+    },
+  ],
+  [
+    'call-written-as-text-every-time',
+    function answerWithACallWrittenAsTextEveryTime(id,): void {
+      // A model that writes its call out as characters again after the line that asks for it as a call.
+      answer({ id, },);
+      finishRun(THE_BASH_CALL_WRITTEN_AS_TEXT,);
     },
   ],
   [
