@@ -14,8 +14,8 @@ use crate::commit::capture_invocation::{
 use crate::service::service_protocol_encode_service_messages::encode_service;
 use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::shadow::shadow_drawn::drawn_root;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -72,7 +72,7 @@ fn a_stand_in(
         .join(format!("ask{}", std::process::id()))
         .join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::testing::disposable_test_folders::track_for_this_thread(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(
         folder
             .parent()
             .expect("the folder's parent")

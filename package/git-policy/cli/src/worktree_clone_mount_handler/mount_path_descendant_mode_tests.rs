@@ -314,7 +314,7 @@ impl Fixture {
     /// A fixture with a record the kernel agrees with,
     /// whose checkout is a folder inside it.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf = crate::testing::disposable_test_folders::fixture(
+        let folder: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
             format!("mount-descendant-{name}").as_str(),
         );
         let _checkout: std::io::Result<()> = std::fs::create_dir_all(folder.join("checkout"));

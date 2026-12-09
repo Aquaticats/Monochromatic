@@ -26,7 +26,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     WhatTheRemovalChangedBeforeTheRefusal,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
@@ -1658,7 +1658,7 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
 ///  Its own working directory is the folder
 ///  so the read that shows it holding is the kernel's own.
 fn a_holder_the_scan_names(name: &str) -> (Child, HolderScan) {
-    let mount: PathBuf = crate::testing::disposable_test_folders::fixture(name).join("the-clone");
+    let mount: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120");

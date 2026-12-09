@@ -47,7 +47,7 @@ fn folder(name: &str) -> PathBuf {
         .join(format!("er-{}-{name}", std::process::id()));
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("a folder short enough for a socket path");
-    crate::testing::disposable_test_folders::track_for_this_thread(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(directory.as_path());
     return directory;
 }
 
@@ -179,7 +179,7 @@ fn a_stand_in_client(
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\n{body}",
         record.display()
     );
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         text.as_bytes(),
     );

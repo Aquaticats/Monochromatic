@@ -19,8 +19,8 @@
 use super::*;
 use crate::lock::stale_ref_lock_names::PID_LOCK_SUFFIX;
 use crate::process::process_tree::TreeMember;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use std::path::{
@@ -114,7 +114,7 @@ fn ended_member() -> TreeMember {
     command.arg("0.3");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start sleep");
     let member: TreeMember =
         crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");
@@ -138,7 +138,7 @@ fn ended_member() -> TreeMember {
 /// and its child to end afterwards.
 fn running_member() -> (TreeMember, Child) {
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("start sleep");
     let member: TreeMember =
         crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))

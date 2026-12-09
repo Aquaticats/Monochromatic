@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::testing::no_threads_child_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::{
     let_threads_start_again,
     refuse_threads_again,
     run_the_body_where_no_thread_can_start,

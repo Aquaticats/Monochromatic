@@ -18,7 +18,7 @@ use crate::foundation::plain_file::open_plain_file;
 use crate::lock::holder_scan_evidence::Holder;
 use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders_until;
 use crate::merge::merge_isolation_kept_copies::KeptCopy;
-use crate::testing::helper_process_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::{
     helper_directory,
     in_a_helper,
     verdict_in_a_helper,
