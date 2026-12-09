@@ -1,20 +1,21 @@
 /**
- Telling a last assistant message that is only a tool call written out as text from one that merely quotes call markup in what it
- says.
+ Telling a last assistant message that ends in a tool call written out as text from one that merely quotes call markup in what it says.
 
  Some models, now and then, write the call they mean to make as the characters of their own call markup, with no call beside them:
  nothing runs, Pi settles, and a driver that read the end of that turn as the end of the run ended the run as finished in the middle
- of its work. The markup is the one two runs of 2026-12-08 ended on, kept whole in
+ of its work. The markup is the one four runs of 2026-12-08 ended on, kept whole in `a-call-written-as-text-fixture.ts` and named in
  `doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`: an `invoke` element that names the call and holds one
  `parameter` element for each argument, every element's name behind a marker made of two full-width vertical bars around a word
- (`DSML` in both runs), and a closing `calls` element that no opening one stands in front of. In the first run the marker of one
+ (`DSML` in all of them), and a closing `calls` element that no opening one stands in front of. In the first run the marker of one
  `parameter` opening was printed as a special token with brackets of its own, so that opening stands as two `<` and a `>` before the
  word.
 
- A message is only such a call when it holds no tool call of its own and every character of its text is part of that markup: the
- elements, their attributes, the gaps between them, and what a `parameter` element holds, which is the argument and may be anything
- at all, markup included. A message whose text holds a word of its own before the markup, after it, or between two calls says
- something, so it is no call that was not made, and a report that quotes a call inside its prose is the case this tells apart.
+ A message ends in such a call when it holds no tool call of its own and its text, from some position to its last character, is call
+ markup: the elements, their attributes, the gaps between them, and what a `parameter` element holds, which is the argument and may be
+ anything at all, markup included. What stands before that position does not matter, because a model that wrote a sentence and then
+ its call as text has made no call either, and the second run of this round ended that way. Words after a call, or between a call and
+ the end, are the message's own: a report that quotes a call and goes on is no call that was not made. A report whose last words are a
+ quoted call is read as one, which the README states as the price.
 
  @module
  */
@@ -85,12 +86,51 @@ type ElementNamed = {
 };
 
 /**
- Where a reading of a text stands: the next place a tag may begin, whether a call is open, and how many calls have closed.
+ What the reading holds of a call that began at some earlier tag and has not gone wrong: nothing, or the place its next tag must begin
+ and where it stands.
+ */
+type Chain =
+  | { readonly mode: 'none' }
+    | {
+      /**
+       Between the tags of one call, or of two calls: a call has opened and not yet closed (`in-call`), or a call has closed and the
+       text may end here (`between-calls`).
+       */
+      readonly mode: 'in-call' | 'between-calls';
+
+      /**
+       Where the next tag must begin, which is the first character after the gap that follows the last tag read.
+       */
+      readonly next: number;
+    };
+
+/**
+ Where the reading of a text stands after the tags it has gone over: where it looks for the next `<`, the call that is standing
+ between tags, and whether a call is inside an argument waiting for the closing tag of its parameter.
+
+ The reading never looks for where the tail begins. A tail may begin at any tag that opens a call, and the readings that began at
+ two such tags and stand at the same place in the same state go on as one, because what they read from there is the same. So no more
+ than two stand at once: one between tags, which dies at the first character that is no tag of a call, and one inside an argument,
+ which waits for a closing tag of its parameter, and every call that opens inside that argument starts a reading of its own.
  */
 type Reading = {
-  position: number;
-  inCall: boolean;
-  calls: number;
+  readonly cursor: number;
+  readonly inArgument: boolean;
+  readonly chain: Chain;
+};
+
+/**
+ The reading with no call standing anywhere, which is where a text begins.
+ */
+const NO_CHAIN: Chain = { mode: 'none', };
+
+/**
+ Where the reading of every text starts.
+ */
+const START_OF_READING: Reading = {
+  cursor: 0,
+  inArgument: false,
+  chain: NO_CHAIN,
 };
 
 /**
@@ -413,172 +453,197 @@ function tagAt({
 }
 
 /**
- Finds where the argument a `parameter` element holds ends, which is after the first closing tag of a `parameter` element.
+ Where the call that was standing between tags stands after the tag at a place, or that it died.
 
- The argument may be anything at all: a payload that holds call markup of its own, closing tags of other elements included, is the
- case of the second captured message. Only the closing tag of a `parameter` ends it.
+ @param chain - the call that was standing between tags before this tag
 
- @param text - the text read
+ @param at - where the tag begins
 
- @param from - where the argument begins, which is the character after the opening tag
+ @param tag - the tag that begins there
 
- @returns the position after the closing tag, or that the text ends first
+ @param next - where the next tag of the call must begin if this tag belongs to it
+
+ @returns the call after the tag, or none when the tag does not go on from where the call stood
  */
-function endOfArgument({
-  text,
-  from,
+function chainContinuedBy({
+  chain,
+  at,
+  tag,
+  next,
 }: {
-  readonly text: string;
-  readonly from: number
-},): Position {
-  for (let search = from; ;) {
-    /**
-     Where a closing tag may begin, which every closing tag does with `</`.
-     */
-    const at = text.indexOf(
-      '</',
-      search,
-    );
-    if (at === (-1)) {
-      return NOT_CALL_MARKUP;
-    }
-    /**
-     What stands there, which is a closing tag of a `parameter` element or something the argument holds.
-     */
-    const tag = tagAt({
-      text,
-      at,
-    },);
-    if (((typeof tag) !== 'symbol') && tag.closing
-      && (tag.element === 'parameter')) {
-      return tag.end;
-    }
-    search = at + 2;
+  readonly chain: Chain;
+  readonly at: number;
+  readonly tag: Tag;
+  readonly next: number
+},): Chain {
+  if ((chain.mode === 'none') || (chain.next !== at)) {
+    return NO_CHAIN;
   }
+  if ((chain.mode === 'between-calls') && (tag.element === 'invoke') && (!tag.closing)) {
+    return {
+      mode: 'in-call',
+      next,
+    };
+  }
+  // The element that holds the calls is closed with no opening one, so it stands anywhere between two calls.
+  if ((chain.mode === 'between-calls') && (tag.element === 'calls')) {
+    return {
+      mode: 'between-calls',
+      next,
+    };
+  }
+  if ((chain.mode === 'in-call') && (tag.element === 'invoke') && tag.closing) {
+    return {
+      mode: 'between-calls',
+      next,
+    };
+  }
+  return NO_CHAIN;
 }
 
 /**
- Moves a reading past the one tag that stands at its position, and past what the tag holds when it opens a parameter.
+ Moves a reading past the one candidate for a tag it found, and past the tag when it is one.
+
+ A tag that is no more than a `<` with words after it breaks the call that was standing, and an argument goes on over it. A tag that is
+ one goes on from a call that was due at it, closes the argument that was waiting when it closes a parameter, opens an argument when
+ it opens a parameter of a call that was due at it, and starts a call of its own when it opens one.
 
  @param text - the text read
 
- @param reading - where the reading stands, which this moves
+ @param reading - where the reading stands
 
- @returns whether the text goes on as a call, which is false where it holds anything else
+ @param at - where the `<` it found stands
+
+ @param tag - the tag that begins there, or that none does
+
+ @returns where the reading stands after it
  */
-function readOneTag({
+function readingAfter({
   text,
   reading,
+  at,
+  tag,
 }: {
   readonly text: string;
-  readonly reading: Reading
-},): boolean {
+  readonly reading: Reading;
+  readonly at: number;
+  readonly tag: Tag | typeof NOT_CALL_MARKUP
+},): Reading {
+  if (typeof tag === 'symbol') {
+    return {
+      cursor: at + 1,
+      inArgument: reading.inArgument,
+      chain: NO_CHAIN,
+    };
+  }
   /**
-   The tag that stands here, when a tag does.
+   Where the next tag of a call this tag belongs to must begin.
    */
-  const tag = tagAt({
+  const next = endOfGap({
     text,
-    at: reading.position,
+    from: tag.end,
   },);
-  if ((typeof tag) === 'symbol') {
-    return false;
-  }
-  reading.position = tag.end;
-  if (tag.element === 'parameter') {
-    // A parameter opens inside a call, and its argument runs to its own closing tag.
-    if (tag.closing || (!reading.inCall)) {
-      return false;
-    }
-    /**
-     Where the argument ends.
-     */
-    const argumentEnd = endOfArgument({
-      text,
-      from: reading.position,
-    },);
-    if ((typeof argumentEnd) === 'symbol') {
-      return false;
-    }
-    reading.position = argumentEnd;
-    return true;
-  }
-  if (tag.element === 'invoke') {
-    // A call opens when none is open, and closes when one is.
-    if (tag.closing === (!reading.inCall)) {
-      return false;
-    }
-    reading.inCall = !tag.closing;
-    reading.calls += tag.closing ? 1 : 0;
-    return true;
-  }
-  // The element that holds the calls is closed with no opening one, so it stands anywhere outside a call.
-  return !reading.inCall;
+  /**
+   Whether this tag is the closing tag of the parameter whose argument a call is waiting inside.
+   */
+  const closesTheArgument = reading.inArgument && tag.closing && (tag.element === 'parameter');
+  /**
+   Whether this tag opens the parameter of a call that was standing between tags and due at it.
+   */
+  const opensAnArgument = (!tag.closing) && (tag.element === 'parameter') && (reading.chain.mode === 'in-call')
+    && (reading.chain.next === at);
+  /**
+   The call standing between tags after this tag: one that waited for the closing tag now has it, one that was due at this tag goes
+   on, and a tag that opens a call starts one, whatever stands before it.
+   */
+  const continued = chainContinuedBy({
+    chain: reading.chain,
+    at,
+    tag,
+    next,
+  },);
+  /**
+   The call standing between tags when none goes on and none was waiting.
+   */
+  const started: Chain = ((tag.element === 'invoke') && (!tag.closing)) ? {
+    mode: 'in-call',
+    next,
+  } : NO_CHAIN;
+  return {
+    cursor: tag.end,
+    inArgument: (reading.inArgument && (!closesTheArgument)) || opensAnArgument,
+    chain: closesTheArgument ? {
+      mode: 'in-call',
+      next,
+    } : ((continued.mode === 'none') ? started : continued),
+  };
 }
 
 /**
- Tells whether a text is nothing but a tool call written out as call markup.
+ Tells whether a text ends in tool call markup: some position, which may be anywhere, to its last character is one or more whole
+ calls, with gaps allowed at the end.
 
- One pass moves a position from the start of the text to its end, and never back: each tag and gap is read once, and a search for
- the end of an argument resumes where the last one stopped. A tag read that such a search starts covers characters no other tag read
- covers, so each character is read at most twice, once by a search and once by the read of the tag it stands in, and the time is
- linear in the text whatever the text holds. The space is a handful of positions: nothing recurses and nothing is copied. A call opens, holds its parameters, and closes; the elements
- that hold calls may be closed with no opening one, as the captures show; and nothing but gaps stands outside a tag or an argument.
+ One pass moves a cursor from the start of the text to its end and never back. It finds each `<` with one search that resumes where
+ the last tag ended, reads the tag that stands there once, and keeps in `Reading` at most one call standing between tags and one inside
+ an argument, which is all that has to be remembered of the tails that may begin anywhere before the cursor. So the pass does not look
+ for where the tail begins and does not read a text from each place a tail might: a long report with one call at its very end is read
+ once from the start, and the call is taken for the tail when the cursor reaches it. A character is read a bounded number of times: by
+ the search for `<`, by the read of the tag it stands in, and by the scan of a quoted value that opens at the nearest tag before it (at
+ most one for each kind of quote), so the time is linear in the text whatever the text holds. The space is the reading's three
+ fields: nothing recurses and nothing is copied.
 
  @param text - the text of a message
 
- @returns whether every character of it is part of one or more calls written as text, and at least one call is whole
+ @returns whether the last character of the text is the end of a whole call that nothing but gaps follows
 
  @example
  ```ts
- const written = isOnlyCallMarkup('plain words',);
+ const written = endsInCallMarkup('plain words',);
  ```
  */
-export function isOnlyCallMarkup(text: string,): boolean {
-  /**
-   Where the reading stands, which each tag moves on.
-   */
-  const reading: Reading = {
-    position: endOfGap({
-      text,
-      from: 0,
-    },),
-    inCall: false,
-    calls: 0,
-  };
-  while (reading.position < text.length) {
-    if (!readOneTag({
+export function endsInCallMarkup(text: string,): boolean {
+  for (let reading = START_OF_READING; ;) {
+    /**
+     Where the next candidate for a tag stands.
+     */
+    const at = text.indexOf(
+      '<',
+      reading.cursor,
+    );
+    if (at === -1) {
+      return (reading.chain.mode === 'between-calls') && (reading.chain.next === text.length);
+    }
+    reading = readingAfter({
       text,
       reading,
-    },)) {
-      return false;
-    }
-    reading.position = endOfGap({
-      text,
-      from: reading.position,
+      at,
+      tag: tagAt({
+        text,
+        at,
+      },),
     },);
   }
-  return (!reading.inCall) && (reading.calls > 0);
 }
 
 /**
- Tells whether a finished assistant message is nothing but a tool call written out as text: it holds no tool call of its own, and its
- text is call markup from its first character to its last.
+ Tells whether a finished assistant message ends in a tool call written out as text: it holds no tool call of its own, and its text
+ ends in call markup, whatever words stand before the markup.
 
  A message that made a call, whatever else its text says, is a call that was made. A message whose text is empty says nothing, which
- is a state of its own. A message whose text holds words of its own around the markup is a report that quotes a call.
+ is a state of its own. A message whose text has words of its own after its last call is a report that quotes a call and goes on.
 
  @param text - what the message says, joined from its text parts
 
  @param parts - the message's parts, which name the tool calls it made
 
- @returns whether the message is only a call that was not made
+ @returns whether the message is a call that was not made
 
  @example
  ```ts
- const notMade = isOnlyACallWrittenAsText({ text: 'done', parts: [], },);
+ const notMade = endsInACallWrittenAsText({ text: 'done', parts: [], },);
  ```
  */
-export function isOnlyACallWrittenAsText({
+export function endsInACallWrittenAsText({
   text,
   parts,
 }: {
@@ -587,5 +652,5 @@ export function isOnlyACallWrittenAsText({
 },): boolean {
   return (!parts.some(function isToolCall(part,) {
     return part.type === 'toolCall';
-  },)) && isOnlyCallMarkup(text,);
+  },)) && endsInCallMarkup(text,);
 }

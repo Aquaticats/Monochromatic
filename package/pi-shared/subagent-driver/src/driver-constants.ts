@@ -215,13 +215,13 @@ export const MODEL_ERROR_RETRY_CAP = 3;
 export const ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE: number = 1;
 
 /**
- How many times one run is sent the line that says its last answer was only a tool call written as text, so no call was made, and
+ How many times one run is sent the line that says its last answer ended in a tool call written as text, so no call was made, and
  asks for the call again as a call.
 
  One, and a count of its own, for three reasons. The line changes one thing about the next request: the model is told the characters
  it wrote did nothing, which is the whole of what it was missing, so a model that writes its call as text a second time after that
- has shown the line did not change what it writes, and a second line would earn the answer the first one did. The two runs of
- 2026-12-08 whose last answers the record page keeps whole ended `idle` after 101 and 68 turns, each with its work unfinished and
+ has shown the line did not change what it writes, and a second line would earn the answer the first one did. The four runs of
+ 2026-12-08 whose last answers the record page names ended `idle` after 101, 68, 38 and 8 turns, each with its work unfinished and
  one resume by hand to pay for it (`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`); whether a second line
  ever earns anything is unmeasured, and it is left out until a run shows it. And it is not counted against `MODEL_ERROR_RETRY_CAP`: that
  cap is the `--retry-cap` option's default and a run may set it to 0, which would take this line away from a run that asked for no

@@ -35,10 +35,10 @@ export type PiExit = {
 
  `idle` means the agent ended its turn with nothing of its own still running: a run whose work is still going when the agent
  settles is kept, and ends on its wall clock instead if the work outlasts it. `empty-answer` is the same turn with a last assistant
- message that held no words, or only a tool call written out as text, which is a call that was not made: the agent said nothing
- about its task, so nothing in the run says its task was done, and it is no run that came back. A last message that is only such a
- call is first answered by one line that asks for the call again as a call, and the run ends `empty-answer` when it answers that
- line the same way again. `model-error` means Pi settled on a last assistant message that ended in an error nothing recovered
+ message that held no words, or that ends in a tool call written out as text, which is a call that was not made: the agent said
+ nothing about its task, or said something and then wrote its call as characters, so nothing in the run says its task was done, and it
+ is no run that came back. A last message that ends in such a call is first answered by one line that asks for the call again as a
+ call, and the run ends `empty-answer` when it answers that line the same way again. `model-error` means Pi settled on a last assistant message that ended in an error nothing recovered
  from, `pi-not-stopped` means Pi was still alive when every bound on ending it ran out, `compaction-failed` means a compaction Pi
  reported failing left it silent instead of taking the prompt, and `driver-failed` covers the driver's own failures.
 
@@ -521,11 +521,11 @@ export type RecordOfPiRun = {
   readonly lastAnswerWasEmpty: () => boolean;
 
   /**
-   Whether the run's last assistant message was only a tool call written out as text: it held no call of its own, and its text was
-   call markup from its first character to its last. A call that was not made, which no earlier message can answer and
+   Whether the run's last assistant message ended in a tool call written out as text: it held no call of its own, and its text ended
+   in call markup, whatever words stood before it. A call that was not made, which no earlier message can answer and
    `lastAssistantText` cannot show, because it keeps the text of the last message that held any.
    */
-  readonly lastAnswerWasOnlyACallWrittenAsText: () => boolean;
+  readonly lastAnswerEndedInACallWrittenAsText: () => boolean;
 
   /**
    How many times the run has been sent the line that asks for a call written as text to be made again as a call, which bounds how

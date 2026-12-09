@@ -19,8 +19,8 @@ export {
   type RetryWaiting,
 } from './answer-a-model-error.ts';
 export {
-  isOnlyACallWrittenAsText,
-  isOnlyCallMarkup,
+  endsInACallWrittenAsText,
+  endsInCallMarkup,
 } from './an-answer-that-is-only-a-call-written-as-text.ts';
 export {
   CALL_WRITTEN_AS_TEXT_LINE_KIND,

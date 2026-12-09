@@ -2,9 +2,9 @@
  What a run ends with once Pi has settled, nothing it started still runs and nothing is owed a reply: the reason it ends, or the one
  line that sends its agent back to a call it wrote out as text.
 
- A last answer that is only a tool call written out as the characters of the model's own call markup made no call, so nothing ran
- and the run's work stopped in the middle (`an-answer-that-is-only-a-call-written-as-text.ts`). Ending that run as `idle` told a
- coordinator the agent's work was done and readable, and two runs of 2026-12-08 lost the rest of their work to it
+ A last answer that ends in a tool call written out as the characters of the model's own call markup, with words before it or none,
+ made no call, so nothing ran and the run's work stopped in the middle (`an-answer-that-is-only-a-call-written-as-text.ts`). Ending that
+ run as `idle` told a coordinator the agent's work was done and readable, and four runs of 2026-12-08 lost the rest of their work to it
  (`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md`). So the run is sent one line that says no call was made and
  asks for the call again as a call, and stays up for the reply the way a run woken for work it left running does: the settle count
  the line went at is what `mayEndIdle` waits to pass, so no look sends the line twice and no look ends the run before the agent
@@ -37,14 +37,14 @@ import type { WatchRequest, } from './watch-request.ts';
 export const CALL_WRITTEN_AS_TEXT_LINE_KIND = 'call_written_as_text';
 
 /**
- The line a run is sent when its last answer was only a call written as text, which says no call was made and asks for it again as
+ The line a run is sent when its last answer ended in a call written as text, which says no call was made and asks for it again as
  a call.
 
  It names no call markup of its own: the model that wrote the characters is told in words that they did nothing, and is never shown
  the characters again, which a model that copies what it reads could write once more.
  */
 export const LINE_THAT_ASKS_FOR_THE_CALL_AGAIN: string =
-  'Your last message was a tool call written out as plain text, so no call was made and nothing ran. '
+  'Your last message ended in a tool call written out as plain text, so no call was made and nothing ran. '
     + 'Make that call again as a real tool call, and go on with your task.';
 
 /**
@@ -116,7 +116,7 @@ async function sendTheLineThatAsksForTheCallAgain({
   watch.record
     .note({
       kind: CALL_WRITTEN_AS_TEXT_LINE_KIND,
-      problem: 'the last answer was only a tool call written out as text, so no call was made: the run was sent one line that asks '
+      problem: 'the last answer ended in a tool call written out as text, so no call was made: the run was sent one line that asks '
         + 'for the call again as a call',
       success: takenByPi(answer,),
       disposition,
@@ -182,9 +182,9 @@ export async function whatASettledRunEndsWith({
    */
   const { record, } = watch;
   /**
-   Whether the last answer made no call and wrote the one it meant as text.
+   Whether the last answer made no call and ended in the one it meant, written as text.
    */
-  const callWrittenAsText = record.lastAnswerWasOnlyACallWrittenAsText();
+  const callWrittenAsText = record.lastAnswerEndedInACallWrittenAsText();
   if (callWrittenAsText
     && (record.continuationsAfterACallWrittenAsText() < CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT)) {
     return await sendTheLineThatAsksForTheCallAgain({

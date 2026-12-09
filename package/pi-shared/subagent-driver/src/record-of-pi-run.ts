@@ -344,7 +344,7 @@ export function startRecordOfPiRun({
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
     lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
-    lastAnswerWasOnlyACallWrittenAsText: observed.lastAnswerWasOnlyACallWrittenAsText,
+    lastAnswerEndedInACallWrittenAsText: observed.lastAnswerEndedInACallWrittenAsText,
     continuationsAfterACallWrittenAsText: function continuationsAfterACallWrittenAsText(): number {
       return state.callContinuations;
     },

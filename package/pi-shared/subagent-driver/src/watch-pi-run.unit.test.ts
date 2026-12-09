@@ -3036,19 +3036,19 @@ await describe({
           record: run.record,
           text: THE_BASH_CALL_WRITTEN_AS_TEXT,
         },);
-        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(true,);
+        expect(run.record.lastAnswerEndedInACallWrittenAsText(),).toBe(true,);
         // The message held words, so it is not the empty answer the same record tells apart.
         expect(run.record.lastAnswerWasEmpty(),).toBe(false,);
         observeAnAnswer({
           record: run.record,
           text: RECOVERED_REPLY_TEXT,
         },);
-        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(false,);
+        expect(run.record.lastAnswerEndedInACallWrittenAsText(),).toBe(false,);
         observeAnAnswer({
           record: run.record,
           text: THE_EDIT_CALL_WRITTEN_AS_TEXT,
         },);
-        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(true,);
+        expect(run.record.lastAnswerEndedInACallWrittenAsText(),).toBe(true,);
         // The same text beside a call the message made is a call that was made, which nothing is sent for.
         run.record.observe({
           event: {
@@ -3072,7 +3072,7 @@ await describe({
           },
           declineDialog: refuseDialog,
         },);
-        expect(run.record.lastAnswerWasOnlyACallWrittenAsText(),).toBe(false,);
+        expect(run.record.lastAnswerEndedInACallWrittenAsText(),).toBe(false,);
       },
     },),
 
