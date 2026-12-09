@@ -63,22 +63,24 @@ The control now records the process when it meets this state:
 and printed with the trace.
 The staged control below asserts that record is the child's own command line.
 
-**That was the line of that day: since 2026-12-09 the line names every such process.**
+**That was the line of that day.**
+Since 2026-12-09 the line names every such process.
 A worktree kept for processes of this account whose folders the kernel hides
 is named in a line that carries each of them,
 with its number and the kernel's name for its program,
-and the sentences they share (what the kernel refused,
-and what the age of the worktree decides) are said once
+and the sentences they share are said once.
+What the kernel refused is one of them,
+and what the age of the worktree decides is the other
 (the controls `a_kept_line_names_every_process_that_keeps_the_worktree` and
 `a_reason_names_both_processes_that_hide_their_folders` hold that line and that reason whole,
 for two processes and for five).
 A person has to end all of them before the worktree may go,
 and a line that named one made them run the removal command once for each.
-The control stages that state itself:
-it starts two children that hide their working folders,
+The control stages that state itself.
+It starts two children that hide their working folders,
 requires the merge's line to name both of them by number,
-and reads each of those numbers back through `ps` as that child's own process;
-it asserts nothing about which process comes first,
+and reads each of those numbers back through `ps` as that child's own process.
+It asserts nothing about which process comes first,
 and nothing about a process it did not start.
 A second control starts a third hidden process before the two,
 as a login session of the reds did,
@@ -168,7 +170,8 @@ Each was red by name from an assertion and green by name:
   the worktree and its registration standing,
   and the kept reference and the commit after maintenance.
 - `a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its_children` stages the state
-  the reds met, made on purpose:
+  the reds met,
+  made on purpose:
   a third hidden process is started before the two children,
   so the kernel's listing hands the sweep that one first,
   and the control requires the line to name it beside both children.
