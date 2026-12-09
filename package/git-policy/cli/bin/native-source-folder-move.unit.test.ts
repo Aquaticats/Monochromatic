@@ -1138,13 +1138,26 @@ function moveOptions({ fixture, sourceFolder, dryRun = false, message, checkComm
 }
 
 /**
- A fixture crate whose moved folder holds a nested folder of its own, and whose nested folder's index re-exports an item.
+ A small fixture crate, written from the parts a control's move needs: its source files, the rows that place them, the one
+ target a folder's own row names, and the target folders with the sentence each holds.
 
- The nested folder's index is the whole of this fixture's point: a user's path into it is
- `crate::health::doctor_zfs_route::Check`, and the name `Check` is re-exported by the nested folder's own index rather
- than by the folder the move was handed. A path the move rewrites by the outer folder's name names nothing.
+ The crate's root declares every folder the control names, `git` is the fixture's own stand-in (it answers `rev-parse` with
+ a made-up hash and records the words it was given), and the page of the replaced top docs stands so a move that replaces
+ an index may keep its `What:`/`Why:` paragraph.
  */
-async function makeNestedReexportFixture(): Promise<{
+async function makeSmallMoveFixture({
+  declarations,
+  files,
+  placements,
+  folderPlacement,
+  targetFolders,
+}: {
+  readonly declarations: readonly string[];
+  readonly files: ReadonlyMap<string, string>;
+  readonly placements: Readonly<Record<string, readonly [string, string, string]>>;
+  readonly folderPlacement: Readonly<Record<string, readonly { readonly target: string; readonly files: number; }[]>>;
+  readonly targetFolders: Readonly<Record<string, string>>;
+},): Promise<{
   readonly root: string;
   readonly dataPath: string;
   readonly decidedPath: string;
@@ -1158,7 +1171,7 @@ async function makeNestedReexportFixture(): Promise<{
     homedir(),
     'temp',
     'agent',
-    'native-source-folder-move-nested-',
+    'native-source-folder-move-small-',
   ),);
   const root: string = folder.path;
   const dataPath: string = join(
@@ -1169,14 +1182,8 @@ async function makeNestedReexportFixture(): Promise<{
     dataPath,
     `${JSON.stringify({
       after_the_reformat: {
-        placements: {
-          health_summary: ['cli', 'the_doctor_report', 'health_summary',],
-          check: ['cli', 'the_zfs_route', 'check',],
-        },
-        folder_placement: {
-          'native/health': [{ target: 'cli/the_doctor_report', files: 2, },],
-          'native/health/doctor_zfs_route': [{ target: 'cli/the_zfs_route', files: 2, },],
-        },
+        placements,
+        folder_placement: folderPlacement,
         new_target_folders: {},
         rows_whose_file_is_gone: [],
       },
@@ -1188,7 +1195,7 @@ async function makeNestedReexportFixture(): Promise<{
   );
   await writeFile(
     targetTreePath,
-    '# The nested fixture\'s target tree\n',
+    '# The small fixture\'s target tree\n',
   );
   const decidedPath: string = join(
     root,
@@ -1233,27 +1240,41 @@ path = "src/native/lib.rs"
   await writeFile(
     groupPath,
     `${JSON.stringify({
-      shelves: {
-        the_doctor_report: { kind: 'entry', purpose: 'The fixture\'s report folder.', children: ['the_doctor_report',], },
-        the_zfs_route: { kind: 'entry', purpose: 'The fixture\'s route folder.', children: ['the_zfs_route',], },
-      },
-      target_folders: {
-        'cli/the_doctor_report': { crate: 'cli', folder: 'the_doctor_report', stands_under: 'the_doctor_report', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture folder the moved folder\'s own files land in.', },
-        'cli/the_zfs_route': { crate: 'cli', folder: 'the_zfs_route', stands_under: 'the_zfs_route', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture folder the moved folder\'s nested folder lands in.', },
-      },
+      shelves: Object.fromEntries(Object.keys(targetFolders,).map(function shelf(name): [string, object] {
+        return [name, {
+          kind: 'entry',
+          purpose: `The fixture\'s ${name} folder.`,
+          children: [name,],
+        },];
+      },)),
+      target_folders: Object.fromEntries(Object.entries(targetFolders,).map(function row([name, sentence,]): [string, object] {
+        return [`cli/${name}`, {
+          crate: 'cli',
+          folder: name,
+          stands_under: name,
+          why: 'The fixture keeps this folder as an entry of one folder.',
+          what_it_holds: sentence,
+        },];
+      },)),
       libraries: {},
     }, null, 2,)}\n`,
   );
-  await mkdir(
-    join(
+  for (const [path, text,] of files) {
+    const file: string = join(
       root,
       'src',
       'native',
-      'health',
-      'doctor_zfs_route',
-    ),
-    { recursive: true, },
-  );
+      path,
+    );
+    await mkdir(
+      dirname(file,),
+      { recursive: true, },
+    );
+    await writeFile(
+      file,
+      text,
+    );
+  }
   await writeFile(
     join(
       root,
@@ -1261,84 +1282,9 @@ path = "src/native/lib.rs"
       'native',
       'lib.rs',
     ),
-    [
-      '//! The nested fixture\'s crate root.',
-      'pub mod health;',
-      '',
-    ].join('\n',),
-  );
-  await writeFile(
-    join(
-      root,
-      'src',
-      'native',
-      'health',
-      'mod.rs',
-    ),
-    [
-      '//! The fixture\'s folder whose nested folder re-exports an item.',
-      '//!',
-      '//! Files in this folder,',
-      '//! each using only files listed before it:',
-      '//!',
-      '//! - `health_summary.rs`:',
-      '//!   the summary the doctor report prints.',
-      '',
-      'pub mod health_summary;',
-      'pub mod doctor_zfs_route;',
-      '',
-    ].join('\n',),
-  );
-  await writeFile(
-    join(
-      root,
-      'src',
-      'native',
-      'health',
-      'health_summary.rs',
-    ),
-    [
-      '//! The summary, which names the item the nested folder re-exports.',
-      'use crate::health::doctor_zfs_route::Check;',
-      '/// The summary line one check prints.',
-      'pub fn summary() -> Option<Check> { None }',
-      '',
-    ].join('\n',),
-  );
-  await writeFile(
-    join(
-      root,
-      'src',
-      'native',
-      'health',
-      'doctor_zfs_route',
-      'mod.rs',
-    ),
-    [
-      '//! The fixture\'s nested folder, whose index re-exports the item a user names.',
-      '//!',
-      '//! Files in this folder,',
-      '//! each using only files listed before it:',
-      '//!',
-      '//! - `check.rs`:',
-      '//!   the check the route runs.',
-      '',
-      'pub mod check;',
-      '',
-      'pub use check::Check;',
-      '',
-    ].join('\n',),
-  );
-  await writeFile(
-    join(
-      root,
-      'src',
-      'native',
-      'health',
-      'doctor_zfs_route',
-      'check.rs',
-    ),
-    '//! The check the route runs.\npub struct Check;\n',
+    `${['//! The small fixture\'s crate root.', ...declarations.map(function declared(name): string {
+      return `pub mod ${name};`;
+    },),].join('\n',)}\n`,
   );
   await mkdir(
     join(
@@ -1357,7 +1303,7 @@ path = "src/native/lib.rs"
       'source_guard',
       'items_nameable_from_outside_release.txt',
     ),
-    '# The nested fixture\'s published names.\n',
+    '# The small fixture\'s published names.\n',
   );
   await mkdir(
     join(
@@ -1372,7 +1318,7 @@ path = "src/native/lib.rs"
       'layout-allow-list',
       'folder-rule.txt',
     ),
-    '# The nested fixture\'s allow list.\n',
+    '# The small fixture\'s allow list.\n',
   );
   await mkdir(
     join(
@@ -1434,6 +1380,187 @@ path = "src/native/lib.rs"
     },
   };
 }
+
+/**
+ The small fixture whose nested folder re-exports an item, and whose outer folder's own index re-exports two names.
+
+ A user's path into the nested folder is `crate::health::doctor_zfs_route::Check`, and the name `Check` is re-exported by
+ the nested folder's own index rather than by the folder the move was handed: a rewrite keyed by the outer folder's name
+ alone reaches no such path. The outer folder's own index re-exports two names the doctor report's file names in one brace
+ group, which writes the folder's path and no module of it.
+ */
+const NESTED_REEXPORT_FIXTURE = {
+  declarations: ['health',],
+  placements: {
+    health_summary: ['cli', 'the_doctor_report', 'health_summary',],
+    the_doctor_report_lines: ['cli', 'the_doctor_report', 'the_doctor_report_lines',],
+    check: ['cli', 'the_zfs_route', 'check',],
+  },
+  folderPlacement: {
+    'native/health': [{ target: 'cli/the_doctor_report', files: 3, },],
+    'native/health/doctor_zfs_route': [{ target: 'cli/the_zfs_route', files: 2, },],
+  },
+  targetFolders: {
+    the_doctor_report: 'The small fixture\'s folder the moved folder\'s own files land in.',
+    the_zfs_route: 'The small fixture\'s folder the moved folder\'s nested folder lands in.',
+  },
+  files: new Map([
+    ['health/mod.rs', [
+      '//! The small fixture\'s folder whose nested folder re-exports an item.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `health_summary.rs`:',
+      '//!   the summary the doctor report prints.',
+      '//! - `the_doctor_report_lines.rs`:',
+      '//!   the lines the report prints.',
+      '',
+      'pub mod health_summary;',
+      'pub mod the_doctor_report_lines;',
+      'pub mod doctor_zfs_route;',
+      '',
+      'pub use health_summary::Sentences;',
+      '',
+      'pub use the_doctor_report_lines::Lines;',
+      '',
+    ].join('\n',),],
+    ['health/health_summary.rs', [
+      '//! The summary, which names the item the nested folder re-exports.',
+      'use crate::health::doctor_zfs_route::Check;',
+      '/// The summary line one check prints.',
+      'pub fn summary() -> Option<Check> { None }',
+      '/// The type the outer folder\'s own index re-exports.',
+      'pub struct Sentences;',
+      '',
+    ].join('\n',),],
+    ['health/the_doctor_report_lines.rs', [
+      '//! The report\'s lines, which name the names the nested folder\'s index re-exports in one brace group.',
+      'use crate::health::doctor_zfs_route::{Check, Sentences};',
+      '/// Counts the lines, naming both names the index re-exports.',
+      'pub fn count() { let _ = (Check, Sentences); }',
+      '/// The type the outer folder\'s own index re-exports, which its file declares.',
+      'pub struct Sentences;',
+      '',
+    ].join('\n',),],
+    ['health/doctor_zfs_route/mod.rs', [
+      '//! The small fixture\'s nested folder, whose index re-exports the item a user names.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `check.rs`:',
+      '//!   the check the route runs.',
+      '',
+      'pub mod check;',
+      '',
+      'pub use check::Check;',
+      '',
+    ].join('\n',),],
+    ['health/doctor_zfs_route/check.rs', '//! The check the route runs.\npub struct Check;\n',],
+  ],),
+} as const;
+
+/**
+ The small fixture whose moved file declares a sibling by a spelled `#[path]`, and takes another name where it lands.
+
+ The value spells the way from the folder the declaring file stood in before the move, and the sibling it names stands in
+ another folder of the crate, which an earlier move placed.
+ */
+const SPELLED_PATH_FIXTURE = {
+  declarations: ['directory_a', 'the_owner',],
+  placements: {
+    the_record: ['cli', 'the_owner', 'the_record',],
+    the_owner_index: ['cli', 'the_owner', 'mod',],
+  },
+  folderPlacement: {
+    'native/directory_a': [{ target: 'cli/the_owner', files: 1, },],
+  },
+  targetFolders: {
+    the_owner: 'The small fixture\'s folder the spelled `#[path]` lands in.',
+  },
+  files: new Map([
+    ['directory_a/mod.rs', [
+      '//! The small fixture\'s folder whose file declares a sibling by a spelled `#[path]`.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `the_record.rs`:',
+      '//!   the record, whose controls stand in the folder the earlier move wrote.',
+      '',
+      'pub mod the_record;',
+      '',
+    ].join('\n',),],
+    ['directory_a/the_record.rs', [
+      '//! The record, whose controls a spelled `#[path]` mounts.',
+      '/// The held record\'s controls, which stand in the folder an earlier move wrote.',
+      '#[cfg(test)]',
+      '#[path = "../directory_b/held_record_tests.rs"]',
+      'mod held_record_tests;',
+      '/// The record\'s one value.',
+      'pub struct Record;',
+      '',
+    ].join('\n',),],
+    ['the_owner/mod.rs', [
+      '//! The folder an earlier move wrote, which holds the sibling the spelled `#[path]` names.',
+      'pub mod held_record_tests;',
+      '',
+    ].join('\n',),],
+    ['the_owner/held_record_tests.rs', '//! The held record\'s controls.\n',],
+  ],),
+} as const;
+
+/**
+ The small fixture whose moved module takes another name where it lands beside a sibling whose name begins its own.
+
+ `alpha` becomes `the_alpha`, and `alpha_extra` keeps its name in the same target folder: a rewrite of `super::alpha` that
+ ignores the end of a name reaches `super::alpha_extra` and leaves a path no module answers.
+ */
+const ALPHA_AND_ALPHA_EXTRA_FIXTURE = {
+  declarations: ['alpha_folder',],
+  placements: {
+    alpha: ['cli', 'the_alpha', 'the_alpha',],
+    alpha_extra: ['cli', 'the_alpha', 'alpha_extra',],
+    reader: ['cli', 'the_alpha', 'reader',],
+  },
+  folderPlacement: {
+    'native/alpha_folder': [{ target: 'cli/the_alpha', files: 3, },],
+  },
+  targetFolders: {
+    the_alpha: 'The small fixture\'s folder the renamed module lands in.',
+  },
+  files: new Map([
+    ['alpha_folder/mod.rs', [
+      '//! The small fixture\'s folder whose module takes another name where it lands.',
+      '//!',
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      '//! - `alpha.rs`:',
+      '//!   the module that takes another name.',
+      '//! - `alpha_extra.rs`:',
+      '//!   the sibling whose name begins the first one\'s.',
+      '//! - `reader.rs`:',
+      '//!   the file that names both siblings.',
+      '',
+      'pub mod alpha;',
+      'pub mod alpha_extra;',
+      'pub mod reader;',
+      '',
+    ].join('\n',),],
+    ['alpha_folder/alpha.rs', '//! The module that takes another name.\npub struct Alpha;\n',],
+    ['alpha_folder/alpha_extra.rs', '//! The sibling whose name begins the first one\'s.\npub struct Extra;\n',],
+    ['alpha_folder/reader.rs', [
+      '//! The file that names both siblings.',
+      'use super::alpha::Alpha;',
+      'use super::alpha_extra::Extra;',
+      '/// Names both siblings.',
+      'pub fn read() { let _ = (Alpha, Extra); }',
+      '',
+    ].join('\n',),],
+  ],),
+} as const;
 
 /**
  One source file of the fixture with one `use` statement inserted after its top doc.
@@ -3487,13 +3614,13 @@ mod tests {
     },),
 
     it({
-      name: 'rewrites a path into a nested folder of the moved one by the name the nested folder\'s own index re-exports under',
+      name: 'rewrites a whole path into a nested folder of the moved one by the name the nested folder\'s own index re-exports under',
       fn: async () => {
-        const fixture = await makeNestedReexportFixture();
+        const fixture = await makeSmallMoveFixture(NESTED_REEXPORT_FIXTURE,);
         await moveSourceFolder(moveOptions({
           fixture,
           sourceFolder: 'native/health',
-          message: 'refactor(cli): the nested fixture\'s folder moves whole',
+          message: 'refactor(cli): the small fixture\'s folder moves whole',
         },),);
         /**
          The moved file that names the item the nested folder re-exports: the name is the nested folder's own, and the
@@ -3511,6 +3638,89 @@ mod tests {
         );
         expect(summary,).toContain('use crate::the_zfs_route::Check;',);
         expect(summary,).not.toContain('doctor_zfs_route::Check',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a brace group that names several of a moved folder\'s own re-exports under the folder\'s new path',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture(NESTED_REEXPORT_FIXTURE,);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/health',
+          message: 'refactor(cli): the small fixture\'s folder moves whole',
+        },),);
+        /**
+         The moved file that names two names the outer folder's own index re-exports in one brace group: the group writes
+         the folder's path and no module of it, so the per-name rewrites reach no such line.
+         */
+        const report: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_doctor_report',
+            'the_doctor_report_lines.rs',
+          ),
+          'utf8',
+        );
+        expect(report,).toContain('use crate::the_zfs_route::{',);
+        expect(report,).not.toContain('crate::health::',);
+      },
+    },),
+
+    it({
+      name: 'leaves a sibling whose name begins another sibling\'s name unrewritten when the shorter one is renamed',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture(ALPHA_AND_ALPHA_EXTRA_FIXTURE,);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/alpha_folder',
+          message: 'refactor(cli): the small fixture\'s renamed module moves whole',
+        },),);
+        /**
+         The file that names the sibling which keeps its name, whose name begins the renamed sibling's name: the rewrite
+         of the short name reaches no path of the longer one.
+         */
+        const reader: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_alpha',
+            'reader.rs',
+          ),
+          'utf8',
+        );
+        expect(reader,).toContain('super::alpha_extra::Extra;',);
+        expect(reader,).toContain('super::the_alpha::Alpha;',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `#[path]` value that spells a path from the old folder into the sibling\'s path from the new one',
+      fn: async () => {
+        const fixture = await makeSmallMoveFixture(SPELLED_PATH_FIXTURE,);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/directory_a',
+          message: 'refactor(cli): the small fixture\'s spelling folder moves whole',
+        },),);
+        /**
+         The declaring file, whose `#[path]` spells the way from the folder it stood in before the move.
+         */
+        const owner: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'the_owner',
+            'the_record.rs',
+          ),
+          'utf8',
+        );
+        expect(owner,).toContain('#[path = "held_record_tests.rs"]',);
+        expect(owner,).not.toContain('directory_b',);
       },
     },),
 
@@ -3606,7 +3816,7 @@ mod tests {
             rule: 'the sidecar rule, which follows transaction_owner',
           },
         ];
-        expect(pathAttributeRewritesOf({
+        expect(await pathAttributeRewritesOf({
           source: 'src/transaction/transaction_owner.rs',
           placements,
         },),).toContainEqual({
@@ -3621,7 +3831,7 @@ mod tests {
           folder: 'transaction',
           placements,
           paths: [],
-          pathAttributes: pathAttributeRewritesOf({
+          pathAttributes: await pathAttributeRewritesOf({
             source: 'src/transaction/transaction_owner.rs',
             placements,
           },),
@@ -3768,7 +3978,7 @@ mod tests {
          One rewrite: the sibling that lands in its own folder keeps its bare name and needs none, and the one that lands
          in another folder takes the path from that folder.
          */
-        expect(pathAttributeRewritesOf({
+        expect(await pathAttributeRewritesOf({
           source: 'src/repair/package_repair_cargo.rs',
           placements,
         },),).toEqual([{
@@ -3783,7 +3993,7 @@ mod tests {
           folder: 'repair',
           placements,
           paths: [],
-          pathAttributes: pathAttributeRewritesOf({
+          pathAttributes: await pathAttributeRewritesOf({
             source: 'src/repair/package_repair_cargo.rs',
             placements,
           },),
