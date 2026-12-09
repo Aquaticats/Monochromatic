@@ -125,6 +125,21 @@ export * from './index-of-secret-value-masking.ts';
 export * from './index-of-the-main-checkout-guard.ts';
 
 /**
+ The pipe at a shell command's standard error: the one line every command of a run is now run behind, the arming of the extension Pi
+ loads with it, and the words that load that extension. Kept here rather than in a file of its own because it is four names.
+ */
+export {
+  type ArmingOfThePipeAtACommandsStandardError,
+  armThePipeAtACommandsStandardError,
+  commandBehindThePipe,
+  PIPE_AT_A_COMMANDS_STANDARD_ERROR,
+} from './a-shell-commands-standard-error-is-a-write-only-pipe-extension.ts';
+export {
+  PIPE_AT_A_COMMANDS_STANDARD_ERROR_ENTRY_NAME,
+  pipeAtACommandsStandardErrorArguments,
+} from './a-shell-commands-standard-error-is-a-write-only-pipe-in-pi.ts';
+
+/**
  What the watch for runs that should have come back reads, and the lines it answers with. The command is
  `watch-overdue-pi-runs.ts`.
  */

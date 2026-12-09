@@ -36,6 +36,10 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { PiRecord, } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
+import {
+  type AnsweredBashCall,
+  keptOfTheCall,
+} from './what-a-bash-call-answered-fixture.ts';
 
 //region What every test of this file reads
 
@@ -68,24 +72,9 @@ const THE_END_OF_A_CALL = 'tool_execution_end';
 //region Types
 
 /**
- What one call answered with.
+ What one call answered with, which the fixture this file shares with the file about a command's standard error reads.
  */
-type PlayedCall = {
-  /**
-   What Pi keeps of the call: the command's output, or a refusal's words.
-   */
-  readonly text: string;
-
-  /**
-   Whether Pi recorded the call as failed.
-   */
-  readonly isError: boolean;
-};
-
-/**
- Something a call's record was read for, which says whether it was there rather than carrying a nullish union.
- */
-type Held<Value> = { readonly held: true; readonly value: Value } | { readonly held: false };
+type PlayedCall = AnsweredBashCall;
 
 /**
  What one play of the stand-in Pi was told and wrote.
@@ -103,74 +92,6 @@ type PlayOfAShellCommand = {
 };
 
 //endregion Types
-
-//region Reading what Pi keeps of a call
-
-/**
- Reads the text Pi keeps of a call's answer, which is the first block of the record's content.
-
- @param answer - the record's `result`, whose shape this reads before it is used
-
- @returns the text, or that the answer held no text block
- */
-function textOfACallAnswer(answer: unknown,): Held<string> {
-  if ((typeof answer) !== 'object') {
-    return { held: false, };
-  }
-  if (answer === null) {
-    return { held: false, };
-  }
-  /**
-   The content blocks of the answer, which every call of Pi's bash tool writes.
-   */
-  const blocks: unknown = (answer as { readonly content?: unknown }).content;
-  if (!Array.isArray(blocks,)) {
-    return { held: false, };
-  }
-  /**
-   The first block, which is where both Pi and the stand-in keep a call's answer.
-   */
-  const first: unknown = blocks[0];
-  if ((typeof first) !== 'object') {
-    return { held: false, };
-  }
-  if (first === null) {
-    return { held: false, };
-  }
-  /**
-   What that block says.
-   */
-  const text: unknown = (first as { readonly text?: unknown }).text;
-  if ((typeof text) !== 'string') {
-    return { held: false, };
-  }
-  return { held: true, value: text, };
-}
-
-/**
- Reads what Pi kept of the call off the record the call ended with.
-
- @param ended - the call's end record
-
- @returns the text and whether Pi recorded a failure
-
- @throws Error when the record carries no text, which is a shape neither Pi nor the stand-in writes
- */
-function keptOfTheCall(ended: PiRecord,): PlayedCall {
-  /**
-   The text of the answer, if the record holds one.
-   */
-  const text = textOfACallAnswer(ended.result,);
-  if (!text.held) {
-    throw new Error('the call ended with a result holding no text block',);
-  }
-  return {
-    text: text.value,
-    isError: ended.isError === true,
-  };
-}
-
-//endregion Reading what Pi keeps of a call
 
 //region One play of the stand-in Pi
 
@@ -315,7 +236,10 @@ async function playOneShellCommand({ command, files = {}, }: PlayOfAShellCommand
    */
   const ended = await Promise.race([arrival.promise, giveUpAfterTheBound({ standIn, records, standardError: standardError.text, },),],);
   standIn.kill('SIGKILL',);
-  return keptOfTheCall(ended,);
+  return keptOfTheCall({
+    content: (ended.result as { readonly content?: unknown } | undefined)?.content,
+    isError: ended.isError,
+  },);
 }
 
 //endregion One play of the stand-in Pi
@@ -365,7 +289,11 @@ async function whatPisOwnToolAnswers({ command, files = {}, }: PlayOfAShellComma
     undefined,
     context,
   );
-  return keptOfTheCall({ result: { content: answered.content, }, isError: answered.isError, },);
+  return keptOfTheCall({
+    content: answered.content,
+    isError: answered.isError,
+    structuredContent: answered.structuredContent,
+  },);
 }
 
 //endregion Pi's own bash tool
