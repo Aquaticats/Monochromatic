@@ -246,7 +246,7 @@ impl ChildWatch {
             ceiling: Arc::clone(&ceiling),
             ceiling_hit: Arc::clone(&ceiling_hit),
             stopped: Arc::clone(&stopped),
-            pub left_running_after: Arc::clone(&left_running_after),
+            left_running_after: Arc::clone(&left_running_after),
         };
         let subject: String = String::from(waiting_for);
         let limit: Duration = terms.limit;

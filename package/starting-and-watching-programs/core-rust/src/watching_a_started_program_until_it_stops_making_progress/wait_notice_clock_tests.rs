@@ -153,8 +153,8 @@ fn the_child_line_names_the_wait_the_process_and_both_durations() {
         limit: Duration::from_secs(1800),
         limit_note: " (CLI_GIT_CHILD_WAIT_SECONDS changes this)",
         repeat: false,
-        pub ends_when_quiet: true,
-        pub left_running_after: None,
+        ends_when_quiet: true,
+        left_running_after: None,
     };
     let first: String = child_wait_line(&facts);
     assert_eq!(
@@ -175,7 +175,7 @@ fn the_child_line_names_the_wait_the_process_and_both_durations() {
     let writer: String = child_wait_line(&ChildWaitFacts {
         repeat: true,
         limit_note: "",
-        pub ends_when_quiet: false,
+        ends_when_quiet: false,
         ..facts
     });
     assert_eq!(
@@ -206,8 +206,8 @@ fn a_notice_begins_with_the_word_the_caller_stated() {
         limit: Duration::from_secs(1800),
         limit_note: "",
         repeat: true,
-        pub ends_when_quiet: true,
-        pub left_running_after: None,
+        ends_when_quiet: true,
+        left_running_after: None,
     };
     let line: String = child_wait_line(&facts);
     assert!(
@@ -246,8 +246,8 @@ fn a_notice_of_a_step_left_running_names_the_bound_the_wait_ends_at() {
         limit: Duration::from_secs(60),
         limit_note: " (CLI_GIT_CHILD_WAIT_SECONDS changes this)",
         repeat: false,
-        pub ends_when_quiet: false,
-        pub left_running_after: Some(Duration::from_secs(127)),
+        ends_when_quiet: false,
+        left_running_after: Some(Duration::from_secs(127)),
     };
     let line: String = child_wait_line(&facts);
     assert!(

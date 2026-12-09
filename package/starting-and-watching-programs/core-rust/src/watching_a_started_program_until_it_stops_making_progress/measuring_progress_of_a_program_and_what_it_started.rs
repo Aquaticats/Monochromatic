@@ -302,7 +302,7 @@ impl Clock {
                 } => connected,
             },
             minimum_rate: 0,
-            pub carried: 0,
+            carried: 0,
         };
     }
 
@@ -398,8 +398,8 @@ impl Clock {
             limit,
             moved: self.meter.as_ref().map_or(0, Meter::moved),
             elapsed: now.duration_since(self.started),
-            pub carried: self.carried,
-            pub minimum: self.minimum_rate,
+            carried: self.carried,
+            minimum: self.minimum_rate,
         };
     }
 
