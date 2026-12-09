@@ -21327,8 +21327,7 @@ what a look at one reads is the work directory of the repository it names,
 so a note kept in the journal of a worktree that was removed leads the service that reads it,
 which is that worktree's own and never starts again,
 to a directory that went with the worktree
-(`remove_journal_of_a_stopped_instance` in
-`src/service/service_files_of_a_stopped_instance.rs` says what such a journal
+(`remove_journal_of_a_stopped_instance` in `src/service/service_files_of_a_stopped_instance.rs` says what such a journal
 keeps and what it discards).
 
 No lock of the wrapper's own exists.
