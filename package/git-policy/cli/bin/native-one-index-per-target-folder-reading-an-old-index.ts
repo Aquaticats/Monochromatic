@@ -408,6 +408,13 @@ function entriesUnderNoMarker({
      */
     const line = lines[position] ?? '';
     if (!isEntryLine({ line, },)) continue;
+    /**
+     An entry whose own line names a folder, which a folder's child list writes with a trailing slash and no sentence: no
+     file of the folder is that entry, and its own index lists its files.
+     */
+    if (backtickedName({
+      text: line.slice(ENTRY_PREFIX.length,),
+    },).endsWith('/',)) continue;
     findings.push({
       line: position + 1,
       text: line,

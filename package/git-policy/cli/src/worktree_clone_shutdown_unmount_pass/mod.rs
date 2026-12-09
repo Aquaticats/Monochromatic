@@ -77,12 +77,13 @@
 //!   its unmount and its busy answer.
 //! - `shutdown_unmount_turn.rs`:
 //!   the whole pass in the order the design gives.
-//! - the folder's value tests,
-//!   one file beside each module and named for it,
-//!   and the two files they share,
-//!   `shutdown_unmount_pass_test_fixture_values.rs` and
-//!   `shutdown_unmount_pass_test_doubles.rs`,
-//!   which are never part of the release executable.
+//! - `shutdown_unmount_pass_test_fixture_values.rs`:
+//!   the values the folder's tests share,
+//!   one file beside each module it serves,
+//!   never part of the release executable.
+//! - `shutdown_unmount_pass_test_doubles.rs`:
+//!   the test doubles the folder's tests share,
+//!   never part of the release executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
