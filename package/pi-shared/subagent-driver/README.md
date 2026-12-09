@@ -6024,7 +6024,14 @@ the gaps between them,
 and what a `parameter` element holds,
 which is the argument and may be anything,
 call markup of its own included
-(one kept message is an `edit` call whose argument holds such markup).
+(one kept message is an `edit` call whose argument holds such markup),
+and a closing tag of its own parameter too,
+as the edit of a file that holds such markup writes it:
+the argument ends at the closing tag after which the text is whole calls to its last character.
+The price is one more false reading:
+a whole call,
+words,
+and then a closing tag of a parameter and of a call read as one call whose argument holds the words.
 What stands before that position does not matter.
 A last answer that ends in a call written as text is a call that was not made,
 whatever prose stands before it.
@@ -6040,9 +6047,8 @@ and any tag that opens a call starts a call there,
 so each character is read a bounded number of times and the time is linear in the text's length whatever the text holds.
 What it reads is the markup of the four kept messages,
 a marker made of two full-width bars around a word and the element names `invoke`,
-`parameter` and `calls` (or `function_calls`);
-another model's way of writing a call as text is not read,
-and neither is a call whose argument holds the closing tag of its own parameter with the marker.
+`parameter` and `calls` (or `function_calls`),
+and another model's way of writing a call as text is not read.
 
 At the look where such a settled run would end,
 the driver sends one line instead:
