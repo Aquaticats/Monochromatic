@@ -14,10 +14,6 @@
 //! section "Tests that name a higher crate").
 
 use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::{
-    PENDING,
-    state_directory,
-};
 use crate::repair::package_repair::repair_copied_folder;
 use crate::repair::package_repair_report::Finding;
 /// What:
