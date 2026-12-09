@@ -13,7 +13,7 @@
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! section "Tests that name a higher crate").
 
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,

@@ -6,6 +6,7 @@
 use super::*;
 use crate::process::process_identity::process_birth_identity;
 use crate::service::service_server_pid_note_of_an_instance::path as pid_note;
+use crate::service::service_server_start_by_the_wrapper_the_marker::holder_is_alive;
 use crate::service::service_server_start_through_the_manager::SCOPE_START_EXTRA;
 use std::process::Child;
 

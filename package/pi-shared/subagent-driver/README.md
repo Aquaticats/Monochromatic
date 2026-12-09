@@ -5733,6 +5733,89 @@ A `TMPDIR` the caller's own environment holds does not survive:
 rule `ATH` wants one run's files in one folder,
 and every launcher used to pass one by hand.
 
+## What a tool's `bash` command gets as its standard input
+
+A program that a command of Pi's `bash` tool starts finds the null device at its standard input,
+which is an input already at its end.
+Pi spawns the shell with this entry as the shell's standard input:
+`stdio: [commandFromStdin ? "pipe" : "ignore", "pipe", "pipe"]`,
+from `dist/core/tools/bash.js:82` of the installed `@earendil-works/pi-coding-agent` 1.8.0.
+The command goes in the shell's words on Linux,
+so `commandFromStdin` is false and the first entry is `"ignore"`
+(`getBashShellConfig` at `dist/utils/shell.js:35`).
+The pipe is for a legacy WSL `bash.exe`,
+which takes the command on its standard input,
+and has it closed at once (`dist/utils/shell.js:31`).
+
+Why the null device rather than Pi's own input:
+nothing a command starts can ever be answered by a person.
+A run's Pi reads its protocol on its own standard input,
+which the driver keeps open for the whole run,
+so a child that inherited it would wait for a line only the driver writes,
+and a program that reads its standard input to its end would never find that end.
+Here is what a shell of a call held while it ran on 2026-12-08T20:22:04-05:00,
+read from `/proc/<pid>/fd` of the shell itself:
+`0 -> /dev/null`,
+`1 -> socket:[...]`,
+`2 -> socket:[...]`.
+A command's standard output and standard error show up as sockets in `/proc`,
+because Node hands a child a socket for each stream it pipes:
+a child started with three pipes reads as three sockets there.
+A pipe at a program's standard output is the command's own doing,
+such as a command substitution.
+`src/a-shell-command-a-tool-starts-finds-its-input-at-its-end.unit.test.ts` reads the first entry,
+from a command that reads its own descriptor,
+for Pi's own tool and for the stand-in Pi this package's tests start.
+
+A command that feeds its own program keeps working,
+because the command's redirection runs after the shell has that input:
+a pipe (`printf x | cat`),
+a redirect (`cat < a-file`),
+a here-document,
+a command that prints after a wait,
+and a command that starts a program in the background and returns.
+Each of those is a named control in `src/a-shell-command-a-tool-starts-finds-its-input-at-its-end.unit.test.ts`.
+
+A program that finds that end and fails says so in its own words,
+and Pi keeps the standard error of a command with its standard output,
+so the call's result carries the reason to read,
+instead of sending the same command again.
+
+This package's stand-in Pi plays the same call,
+and `src/stand-in-pi-runs-a-shell-command-plays-fixture.ts` gives its shell the null device for that reason.
+Until 2026-12-08 it ran the command with an awaited `execFile`,
+whose standard input is a pipe that nothing writes to and nothing closes:
+a test that played a command reading that input never ended,
+so the stand-in showed a state Pi's own tool never makes.
+
+What the null device does not mend is a program that reads its standard error once its input has ended.
+That is what held one tool call for 7 hours and 36 minutes on 2026-12-08:
+the shell ran an editor,
+the editor read the null device to its end,
+put its standard error in the place of its standard input,
+and waited on a socket that nothing writes to.
+Vim does this by design
+(`fill_input_buf` in its `src/ui.c`,
+whose comment reads `If reading stdin results in an error, continue reading stderr.`).
+Measured through Pi's own tool on 2026-12-08,
+with an editor started by a command:
+its descriptors 0 and 2 were one socket,
+its standard output was a pipe under a command substitution,
+and the call did not end by itself.
+Nothing in this package ends such a call.
+
+Nor does the shell's input mend a command that opens an unending input of its own,
+such as a pipeline whose producer never finishes:
+that call holds its run as long as it runs,
+and nothing in this package ends a call.
+The `process` tool a round starts long work with is another matter again:
+it keeps a running job's standard input open on purpose,
+because the tool writes to it
+(`src/utils/command-executor.ts:64`,
+`src/manager/process-runtime-controller.ts:371`,
+both of the installed `@aliou/pi-processes`),
+so a job that reads its input waits until the agent writes to it or stops it.
+
 ## Why a run is handed a short path to its temporary folder
 
 A unix socket's path holds about a hundred and eight bytes,
@@ -5983,12 +6066,111 @@ the package's own stand-in host has the scenario `ends-by-a-signal`,
 whose Pi starts its turn and then ends itself by `SIGKILL`,
 and `drive-pi-subagent.unit.test.ts` reads the summary it leaves.
 
-`empty-answer` is that same turn with a last assistant message that held no words:
+`empty-answer` is that same turn with a last assistant message that held no words,
+or that ends in a tool call written out as text:
 a model that answers with no text,
 as a turn cut by the provider leaves it,
 has said nothing about its task,
 so the run is no run that came back,
 and a coordinator that acts on the summary is told so rather than told `idle`.
+A message that ends in a call written out as text,
+with a sentence of prose before the call or with none,
+has done nothing about the task either:
+no call was made,
+so nothing ran,
+and Pi settled.
+
+Some models,
+now and then,
+write the call they mean to make as the characters of their own call markup:
+an `invoke` element that names the call and holds one `parameter` element for each argument,
+a marker (`｜DSML｜` in all the messages the package has kept) before each element's name,
+and a closing `calls` element that no opening one stands in front of.
+Pi sees a message with words and no call,
+so the turn ends,
+and before 2026-12-08 the driver ended such a run as `idle`:
+four runs lost the rest of their work to it,
+and each cost one resume by hand
+(`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` names the four runs,
+and `src/a-call-written-as-text-fixture.ts` copies their four messages for the tests;
+the second of the four runs of the round that mended this ended after one sentence of prose and then the call).
+The driver now reads every assistant message for this,
+with `endsInACallWrittenAsText` in `src/an-answer-that-ends-in-a-call-written-as-text.ts`,
+and keeps the reading of the last message beside `lastAnswerWasEmpty`.
+The reading is true when the message holds no tool call of its own
+and its text,
+from some position to its last character,
+is call markup:
+the elements,
+their attributes,
+the gaps between them,
+and what a `parameter` element holds,
+which is the argument and may be anything,
+call markup of its own included
+(one kept message is an `edit` call whose argument holds such markup),
+and a closing tag of its own parameter too,
+as the edit of a file that holds such markup writes it:
+the argument ends at the closing tag after which the text is whole calls to its last character.
+The price is one more false reading:
+a whole call,
+words,
+and then a closing tag of a parameter and of a call read as one call whose argument holds the words.
+What stands before that position does not matter.
+A last answer that ends in a call written as text is a call that was not made,
+whatever prose stands before it.
+Words after the last call are the message's own:
+a report that quotes a call and goes on with words ends as it always did.
+The price is one sentence long:
+a true report that ends by quoting a call is sent the one line once,
+answers it with words,
+and ends `idle` one turn later.
+The reading is one pass over the text that never goes back and never looks for where the call begins:
+it keeps at most one call standing between tags and one inside an argument,
+and any tag that opens a call starts a call there,
+so each character is read a bounded number of times and the time is linear in the text's length whatever the text holds.
+What it reads is the markup of the four kept messages,
+a marker made of two full-width bars around a word and the element names `invoke`,
+`parameter` and `calls` (or `function_calls`),
+and another model's way of writing a call as text is not read.
+
+At the look where such a settled run would end,
+the driver sends one line instead:
+that no call was made and nothing ran,
+and asking for the call again as a call.
+The line names no markup of its own.
+It is sent with `streamingBehavior: 'steer'`,
+as the wake is,
+and the feed gains one `call_written_as_text` line:
+Pi's answer to it stands in `success`,
+`disposition` and `error`,
+and `counted` says whether the line was counted.
+The run stays up for the reply the way a woken run does:
+the settle count the line went at is what `mayEndIdle` waits to pass,
+so no look sends the line twice and no look ends the run before the agent answers.
+A real answer to the line ends the run `idle` as any answer does,
+so the line cannot hold a run to its wall clock,
+and a second answer that ends in a call written as text ends it `empty-answer`.
+A line Pi handled without starting a turn is never answered by one,
+so nothing is owed and the next look ends the run `empty-answer`;
+a line Pi refused ends it `prompt-rejected`,
+because the agent was never asked;
+and Pi's answer that its agent is already processing is no refusal,
+so the line is not counted,
+the run stays up until that turn settles,
+and what stands then is read afresh.
+
+The bound is `CONTINUATIONS_AFTER_A_CALL_WRITTEN_AS_TEXT` in `src/driver-constants.ts`:
+one line for a run,
+where none was sent before.
+It is a count of its own and not `MODEL_ERROR_RETRY_CAP`,
+which `--retry-cap` sets and a run may set to 0,
+and whose count the model-error attempts of earlier turns spend.
+The count is the run's,
+so a run that was sent the line,
+went on,
+and later ends the same way again ends `empty-answer` at that second end.
+The idle window,
+`--idle-seconds` and the other bounds keep their values.
 
 `idle` means the agent ended its turn with nothing of its own still running.
 An agent that ends its turn while a build it started still compiles has not finished its task,

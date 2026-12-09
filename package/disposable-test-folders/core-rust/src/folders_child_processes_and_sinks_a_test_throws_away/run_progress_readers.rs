@@ -197,7 +197,8 @@ impl Drop for Reading {
 /// The threads a look leaves out,
 /// which is every reader of this process,
 /// each once.
-pub fn reading_threads() -> Vec<i32> {
+#[cfg(test)]
+pub(crate) fn reading_threads() -> Vec<i32> {
     let Ok(reading) = READING_THREADS.lock() else {
         return Vec::new();
     };

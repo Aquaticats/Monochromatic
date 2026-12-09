@@ -3982,8 +3982,113 @@ fn btrfs_the_snapshot_created_before_its_record_is_removed() {
     remove(root.as_path());
 }
 
-/// A plain directory at the stage name of a record that names no object is kept and named:
-/// neither its shape nor anything else proves the wrapper made the folder.
+/// What:
+///  One folder as this program reads its kind:
+///  the filesystem it is on,
+///  and whether it is a btrfs subvolume root.
+/// Why:
+///  The proof keeps a stage whose folder is no subvolume root with words that send an operator to arrange a btrfs
+///  fixture root,
+///  so a reader of such a red needs this program's own answer for the root as well as for the stage.
+///  The folder it reads is one this control's own fixture made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kind = aFolderOfAKind(root); // 'a subvolume root of Btrfs'
+/// ```
+fn a_folder_of_a_kind(folder: &Path) -> String {
+    // What: the filesystem this program classifies the folder as, or the reason the kernel refused the question.
+    // Why:  a snapshot needs btrfs, and a folder on anything else cannot be the snapshot the record names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kind = filesystemKind(folder);
+    // ```
+    let kind: String = match crate::subvolume::fs_kind::filesystem_kind(folder) {
+        Ok(found) => format!("{found:?}"),
+        Err(error) => format!("a filesystem whose kind cannot be read ({error})"),
+    };
+    return match crate::subvolume::fs_kind::is_subvolume_root(folder) {
+        Ok(true) => format!("a subvolume root, on {kind}"),
+        Ok(false) => format!("not a subvolume root, on {kind}"),
+        Err(error) => format!("a folder whose subvolume root cannot be read ({error}), on {kind}"),
+    };
+}
+
+/// What:
+///  The birth time the kernel reports for a path,
+///  or the reason it reports none.
+/// Why:
+///  The proof asks whether the folder holds an entry born after the instant its record holds
+///  (`worktree_copy_stage_entries_the_record_accounts_for.rs`),
+///  so a birth time that cannot be read and one born a moment too early keep a stage by different reasons,
+///  and a reader must be able to tell them apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const born = whenItWasBorn(path); // 'SystemTime { tv_sec: 1765000000, tv_nsec: 123456789 }'
+/// ```
+fn when_it_was_born(path: &Path) -> String {
+    // What: the path's metadata, or the reason the kernel would not give it.
+    // Why:  the birth time is a field of that metadata, and a path that is gone has no answer to give.
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => return format!("nothing, because the kernel says {error}"),
+    };
+    return match metadata.created() {
+        Ok(born) => format!("{born:?}"),
+        Err(error) => format!("never, as far as this kernel says ({error})"),
+    };
+}
+
+/// What:
+///  The instant the record of this stage's creation holds,
+///  as the record writes it,
+///  or the reason no record of it could be found.
+/// Why:
+///  The proof keeps a folder that holds no entry born after that instant
+///  (`worktree_copy_stage_entries_the_record_accounts_for.rs`),
+///  so the two birth times a failure prints are only decidable beside it.
+///  The record is the one in the journal folder whose text names this container,
+///  and the line it writes is the record's own `written=` line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const instant = recordedInstantOf(common, container); // 'written=1796766846.42118146'
+/// ```
+fn recorded_instant_of(
+    common_dir: &Path,
+    container: &Path,
+) -> String {
+    // What: the hex of the container's path, which is how the record spells the container it names.
+    // Why:  the record is one file per stage among the journal's others, and this is what identifies it.
+    let spelled: String = crate::foundation::path_bytes_in_records::hex_of_path(container);
+    // The journal folder this repository keeps its stage records in.
+    let journal: PathBuf = crate::worktree_copying::worktree_copy_journal::journal_root(common_dir);
+    let listing: std::fs::ReadDir = match std::fs::read_dir(journal.as_path()) {
+        Ok(listing) => listing,
+        Err(error) => return format!("no record could be listed ({error})"),
+    };
+    for found in listing.flatten() {
+        let Ok(text) = std::fs::read_to_string(found.path()) else {
+            continue;
+        };
+        if !text.contains(spelled.as_str()) {
+            continue;
+        }
+        // The record's own line that names the instant after which nothing of the wrapper's is written there.
+        for line in text.lines() {
+            if line.starts_with("written=") {
+                return line.to_owned();
+            }
+        }
+    }
+    return String::from("no record names an instant for this stage");
+}
+
+/// What:
+///  A plain directory at the stage name of a record that names no object is kept and named:
+///  neither its shape nor anything else proves the wrapper made the folder.
 #[test]
 fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     let Some((root, common, container, _repo)) =
@@ -3998,15 +4103,38 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    // What: what kind of folder the fixture root and the stage's name each are, as this program reads them, the birth
+    //       times the kernel reports for the stage and for the person's file, and the instant the record holds.
+    // Why:  the proof asks the stage's kind before it asks whether the folder holds an entry born after the recorded
+    //       instant, so a red that met the kind's reason needs every one of those answers beside the words it printed.
+    //       These are read only when an assertion has failed: a green run asks the kernel nothing more than `main` did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = () => `the fixture root is ${rootKind}, ...`;
+    // ```
+    let state = || -> String {
+        return format!(
+            "the fixture root is {}, the stage name is {}, the stage was born {}, the person's file was born {}, and the \
+             record of its creation holds {}",
+            a_folder_of_a_kind(root.as_path()),
+            a_folder_of_a_kind(container.as_path()),
+            when_it_was_born(container.as_path()),
+            when_it_was_born(container.join("notes.txt").as_path()),
+            recorded_instant_of(common.as_path(), container.as_path()),
+        );
+    };
     assert!(
         container.join("notes.txt").exists(),
-        "nothing of the person's is removed"
+        "nothing of the person's is removed; {}",
+        state()
     );
     assert!(
         notices.iter().any(|notice: &String| {
             return notice.contains("was not changed") && notice.contains("notes.txt");
         }),
-        "the folder is kept and the reason names the person's file: {notices:?}"
+        "the folder is kept and the reason names the person's file: {notices:?}; {}",
+        state()
     );
     std::fs::remove_dir_all(container.as_path()).expect("the control's directory");
     remove(root.as_path());

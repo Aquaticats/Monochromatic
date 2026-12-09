@@ -147,8 +147,16 @@ const FIXTURE_PLACEMENTS = JSON.stringify(
         ],
       },
       folder_placement: {
+        /**
+         The one target the folder has, with the count the mover's own reading of this data keeps beside each target: a
+         folder row without it is one the move refuses to read, and a reading of one file's place that is asked for the
+         mover's rule needs the same data the move reads.
+         */
         [`${LEVEL}/${ONE_TARGET_FOLDER}`]: [
-          { target: `cli/${ONE_TARGET}`, },
+          {
+            target: `cli/${ONE_TARGET}`,
+            files: 1,
+          },
         ],
       },
     },

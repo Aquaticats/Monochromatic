@@ -21,9 +21,9 @@
 
 use crate::foundation::plain_file::read_plain_file;
 use crate::landing::held_push_release_wakes_the_service::WakeTheService;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
@@ -152,7 +152,7 @@ pub fn name_unaccounted_trash(
 /// const isPastAClaimLease = (age) => age > CLAIM_LEASE_MS;
 /// ```
 fn is_past_a_claim_lease(age: std::time::Duration) -> bool {
-    return age > crate::landing::service_work::CLAIM_LEASE;
+    return age > crate::landing::claim_time::CLAIM_LEASE;
 }
 
 /// What:

@@ -18,6 +18,10 @@
 //! held.kill('SIGKILL'); expect(clearStaleRefLocks(roots, judge).cleared).toHaveLength(2); expect(lockFiles(gitDir)).toEqual([]);
 //! ```
 #![cfg(unix)]
+use crate::testing::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
+/// The name of the control this file asks about, by its place in the four the statement covers.
+const THE_WRITER_CONTROL: &str =
+    crate::testing::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[2];
 
 use crate::foundation::wrapper_names_old_and_new::PROGRAM;
 
@@ -44,10 +48,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
     the_inner_half_of_a_writer_in_this_namespace,
-};
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
-    THE_WRITER_CONTROL,
-    the_run_states_this_control_ran_elsewhere,
 };
 use std::path::{
     Path,

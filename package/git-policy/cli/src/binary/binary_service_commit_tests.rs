@@ -10,16 +10,17 @@
 //! as the
 //!  operating system's socket activation would leave it;
 //! the wrapper finds the socket and uses it.
+use crate::support_fixture_directories::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
+/// The name of the control this file asks about, by its place in the four the statement covers.
+const THE_COMMIT_CONTROL: &str =
+    crate::support_fixture_directories::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS
+        [3];
 
 use super::commit::{
     COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
-};
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
-    THE_COMMIT_CONTROL,
-    the_run_states_this_control_ran_elsewhere,
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
@@ -34,10 +35,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_instance::{
-    instance_of,
-    socket_for,
-};
+use git_policy_cli::service::service_instance::socket_for;
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::{
     OsStr,
     OsString,

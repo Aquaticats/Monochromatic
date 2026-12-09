@@ -1506,7 +1506,7 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
     .iter()
     .map(|word| return OsString::from(word))
     .collect();
-    let run: crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun =
+    let run: crate::foundation::a_finished_command::ForwardedRun =
         crate::worktree_copying::worktree_copy_forward::run_forwarded_git(
             Path::new(crate::testing::test_support::REAL_GIT),
             words.as_slice(),
@@ -1516,7 +1516,7 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
         );
     assert_eq!(
         run,
-        crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun::Ran(0),
+        crate::foundation::a_finished_command::ForwardedRun::Ran(0),
         "Git's own removal ends well once no record proves the slot"
     );
     assert!(!bound.slot.exists(), "Git removed the slot folder");

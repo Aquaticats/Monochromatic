@@ -134,6 +134,18 @@ type MachineInWorld = {
    Full instance or server name, the `mvm-` prefix included.
    */
   readonly name: string;
+  /**
+   Region the provider says this machine stands in, read only for an OVHcloud
+   instance, which prints it as the place the machine stands in. A case that names
+   none gets the region the stand-in answers for every machine.
+   */
+  readonly region?: string;
+  /**
+   Lifecycle status the provider answers for this machine, or absent for the
+   stand-in's own default. `mvm list` prints the status it reads, so a case asks
+   for one state per machine it lists.
+   */
+  readonly status?: string;
 };
 
 /**

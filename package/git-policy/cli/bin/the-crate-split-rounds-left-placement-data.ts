@@ -23,6 +23,13 @@
  */
 import { join, } from 'node:path';
 
+import {
+  PlacementDataError,
+  type PlacementData as TheMoversData,
+} from './native-source-folder-placement.ts';
+import { SourceFolderMoveRefusal, } from './native-source-folder-move.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { oneLine, } from './the-crate-split-rounds-left-lines.ts';
 import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
 import {
   type PlacementData,
@@ -32,17 +39,26 @@ import {
   memberOf,
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import {
+  type PlacementDataWithTheFacts,
+  type TheMoversReading,
+  theMoversReadingOf,
+} from './the-crate-split-rounds-left-what-a-placing-is-handed.ts';
+import { placementTreeOf, } from './the-crate-split-rounds-left-placements.ts';
 import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import { testTargetsOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
+  PACKAGE_FOLDER,
   PLACEMENT_DATA,
   PROGRAM_MANIFEST,
   type ReadingContext,
 } from './the-crate-split-rounds-left-reading.ts';
 import {
   exists,
+  readCrateSources,
   readText,
+  sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
 
 /**
@@ -192,7 +208,7 @@ async function testTargetsIn(context: ReadingContext,): Promise<ReadonlySet<stri
  const data = await placementDataOf({ root: '/repo' });
  ```
  */
-export async function placementDataOf(context: ReadingContext,): Promise<PlacementData> {
+export async function placementDataOf(context: ReadingContext,): Promise<PlacementDataWithTheFacts> {
   /**
    What the planning file's text parsed to.
    */
@@ -217,6 +233,37 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     readonly stands?: WhereEachTargetFolderStands;
     readonly problem?: string
   } = await whereEachTargetFolderStandsOf(context,);
+  /**
+   The crate's root, which every file a placing is handed stands under.
+   */
+  const crateRoot = join(
+    context.root,
+    PACKAGE_FOLDER,
+  );
+  /**
+   The mover's own reading of the same data, which the one rule of a file's placement is asked with.
+
+   A tree whose data the mover's reader refuses - a fixture of a reading's own holds a folder row without the counts the
+   mover keeps beside each target - leaves this out, and a reading of one file's place then falls back to its own order
+   rather than refusing the whole tree.
+   */
+  const mover: { readonly reading?: TheMoversReading; readonly problem?: string; } = await theMoversReadingOrNothing({
+    crateRoot,
+    dataPath: join(
+      context.root,
+      PLACEMENT_DATA,
+    ),
+    decidedPath: join(
+      crateRoot,
+      'layout-placement',
+      'decided',
+    ),
+    groupPath: join(
+      crateRoot,
+      'layout-placement',
+      'the-group-of-each-target-folder.json',
+    ),
+  },);
   return {
     placements: rowsIn({
       holder: after,
@@ -228,5 +275,62 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     decided: await decidedRowsOf(context,),
     testTargets: await testTargetsIn(context,),
     ...await liftedLibrariesIn(context,),
+    /**
+     The tree's own facts, read from the repository's root: the modules standing in each folder, the lines that declare
+     each file, and the walk a placement's one rule reads a file's text from.
+     */
+    tree: placementTreeOf({
+      sources: await readCrateSources(context,),
+      sourceRoot: sourceRootOf(context,),
+    },),
+    ...(mover.reading === undefined ? {} : { mover: mover.reading, }),
+    ...(mover.problem === undefined ? {} : { moverProblem: mover.problem, }),
   };
+}
+
+/**
+ The mover's own reading of the plan's data, and nothing when the mover's reader refuses the tree it is handed.
+
+ @param options - the four files the mover reads a placement from
+
+ @returns the mover's reading, and nothing when the data is one the move itself refuses
+
+ @example
+ ```ts
+ const mover = await theMoversReadingOrNothing({ crateRoot, dataPath, decidedPath, groupPath });
+ ```
+ */
+async function theMoversReadingOrNothing({
+  crateRoot,
+  dataPath,
+  decidedPath,
+  groupPath,
+}: {
+  readonly crateRoot: string;
+  readonly dataPath: string;
+  readonly decidedPath: string;
+  readonly groupPath: string;
+}): Promise<{ readonly reading?: TheMoversReading; readonly problem?: string; }> {
+  try {
+    return {
+      reading: await theMoversReadingOf({
+        crateRoot,
+        dataPath,
+        decidedPath,
+        groupPath,
+      },),
+    };
+  }
+  catch (error) {
+    /**
+     The sentence saying what the mover's reader answered, which goes on the data as the reading goes on without it: a
+     tree the move itself refuses is one this reading names a placement for by its own order and never refuses whole.
+     */
+    const problem: string = error instanceof PlacementDataError
+      ? error.message
+      : error instanceof SourceFolderMoveRefusal
+      ? error.message
+      : oneLine({ text: caughtValueText(error,), },);
+    return { problem, };
+  }
 }

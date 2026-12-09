@@ -313,8 +313,7 @@ pub fn held_back_lines(
     history: &ContextHistory<'_>,
 ) -> Vec<String> {
     let verdicts: Vec<BlockedVerdict> = crate::landing::work_item_holding::blocked_verdicts(
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(git_dir)
-            .as_path(),
+        crate::landing::work_item_record::work_directory(git_dir).as_path(),
     );
     if verdicts.is_empty() {
         return Vec::new();
