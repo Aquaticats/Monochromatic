@@ -254,13 +254,25 @@ so that plant was replaced by the one above.
 ## What was run on the merged tip
 
 The whole unit suite of the package,
-run on each of the two tips the round's last two merges of `origin/main` made,
-`52550ba01f` and `d926119f68`:
-exit 0 both times,
-532 PASS lines,
+on the tips the round's last merges of `origin/main` made:
+`52550ba01f`,
+`d926119f68`,
+and `f8d0fe119a`.
+Each ended exit 0,
+with 532 PASS lines,
 no FAIL line,
-467.51 s and 488.50 s.
-Its type check exits 0 on both tips,
+and took 467.51 s,
+488.50 s,
+and 470.51 s.
+One earlier run on `f8d0fe119a` ended red:
+the guard-copy fixture's removal met a maintenance work item that the git wrapper wrote into the `.git` folder after the walk had passed,
+so the removal answered `ENOTEMPTY`,
+and the case that refuses a copy of a folder lacking a file of the guard failed.
+That file alone passes,
+and so does the whole suite again on the same tip,
+so the red reads as the fixture's race with the wrapper,
+not as the line.
+Its type check exits 0 on those tips,
 and exits 1 with `error TS2322: Type 'string' is not assignable to type 'number'.` on a line planted for it.
 Its oxlint run reads 0 warnings and 0 errors,
 beside one parse warning about `task.ts`,
