@@ -6192,5 +6192,71 @@ path = "src/native/source_folder/first_module_tests.rs"
 
     //endregion The folder paths the two release documents name
 
+    //region A folder the move already wrote, read again
+
+    it({
+      name: 'finds every file of a folder the move already wrote again, at the folder its source folder\'s one target names',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A file the data holds no row for, which its source folder's one target places: the move writes it where that
+         target names, and this case reads the moved folder back.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'third_module.rs',
+          ),
+          '//! The third module of the fixture, which no row and no decided row places.\npub fn third() {}\n',
+        );
+        /**
+         The folder's index, which now declares the file no row places and which the move takes with its folder.
+         */
+        const index: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'source_folder',
+          'mod.rs',
+        );
+        await writeFile(
+          index,
+          (await readFile(
+            index,
+            'utf8',
+          )).replace('pub use first_module::first;', 'pub mod third_module;\n\npub use first_module::first;',),
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/source_folder',
+          message: 'refactor(cli): the fixture\'s one-target folder moves, and the file no row places goes with it',
+        },),);
+        /**
+         What the data says about the folder the move wrote, read the way the every-folder dry run reads a folder.
+         */
+        const answer = await readPlacement({
+          crateRoot: fixture.root,
+          sourceFolder: 'native/target_folder',
+          dataPath: fixture.dataPath,
+          decidedPath: fixture.decidedPath,
+          liftsPath: fixture.liftsPath,
+          groupPath: fixture.groupPath,
+        },);
+        expect(answer.refused,).toEqual([],);
+        expect(answer.placements
+          .find(function isTheThird(placement): boolean {
+            return placement.source === 'native/target_folder/third_module.rs';
+          },)?.target,).toBe('native/target_folder/third_module.rs',);
+        expect(answer.placements.every(function stands(placement): boolean {
+          return placement.source === placement.target;
+        },),).toBe(true,);
+      },
+    },),
+
+    //endregion A folder the move already wrote, read again
+
   ],
 },);

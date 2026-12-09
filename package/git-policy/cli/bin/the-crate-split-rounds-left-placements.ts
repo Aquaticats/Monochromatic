@@ -501,16 +501,18 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
       if ((answer !== undefined) && ('refusal' in answer || 'splitsInto' in answer)) {
         if ((answer !== undefined) && ('refusal' in answer) && targetFolders.has(folder,)) {
           const here = targetFolders.get(folder,);
-          return here === undefined ? {} : {
-            row: {
-              crate: here.crate,
-              folder: here.folder,
-              file: moduleOfFile({ file: pathUnderSource, },),
-            },
-            rule: 'the folder the move already wrote, where the file stands',
-          };
+          if (here !== undefined) {
+            return {
+              row: {
+                crate: here.crate,
+                folder: here.folder,
+                file: moduleOfFile({ file: pathUnderSource, },),
+              },
+              rule: 'the folder the move already wrote, where the file stands',
+            };
+          }
         }
-        return {};
+        return wholeFolderOf(pathUnderSource,) ?? {};
       }
       if (answer !== undefined && 'row' in answer) {
         return {
@@ -532,6 +534,32 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
       standing: facts?.standing
         .get(folderOf({ pathUnderSource, },),),
     },);
+  }
+  /**
+   The row of a source folder the data places whole, when one file's folder is the folder that row's one target names:
+   a file of a folder the move already wrote stands where its source folder's one target sent it.
+
+   @param pathUnderSource - the file's path under the crate's `src` folder
+
+   @returns the row and its rule, and nothing when no source folder the data places whole names this file's folder
+   */
+  function wholeFolderOf(pathUnderSource: string,): {
+    readonly row: PlacementRow;
+    readonly rule: RowRule
+  } | undefined {
+    /**
+     The whole folder this file stands in, and nothing when the data places no whole source folder into it.
+     */
+    const whole = index.wholeFolderAt.get(folderOf({ pathUnderSource, },),);
+    if (whole === undefined) return undefined;
+    return {
+      row: {
+        crate: whole.crate,
+        folder: whole.folder,
+        file: moduleOfFile({ file: pathUnderSource, },),
+      },
+      rule: 'the one target of the folder the move already wrote, where the file stands',
+    };
   }
   return {
     rowOf: function rowOf(pathUnderSource): {

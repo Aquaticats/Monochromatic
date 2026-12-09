@@ -19,6 +19,7 @@
 import type {
   PlacementData,
   PlacementRow,
+  WhereEachTargetFolderStands,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import {
   keyOfStandingPath,
@@ -40,7 +41,8 @@ export type RowRule =
   | `the split rule, joining ${string}`
   | 'the one target of its source folder'
   | 'the decided row at its path'
-  | 'the decided row whose file stands where this one stands';
+  | 'the decided row whose file stands where this one stands'
+  | 'the one target of the folder the move already wrote, where the file stands';
 
 /**
  The rows of the plan's data read one way each file can stand at them, so one file's placement is a lookup rather than a
@@ -64,6 +66,12 @@ export type PlacementIndex = {
    Each planning row's key, by the target folder its row names: the modules the plan places in that folder.
    */
   readonly plannedInFolder: ReadonlyMap<string, readonly string[]>;
+  /**
+   The row of each source folder the data places whole, keyed by the folder its one target stands in: a file standing in
+   that folder was written there by the move, and the folder it stands in is the one its source folder's one target names.
+   A source folder the data sends to several target folders has no row here, because no one folder then stands for it.
+   */
+  readonly wholeFolderAt: ReadonlyMap<string, PlacementRow>;
   /**
    The level every path key of the data carries above a file's own folder, and the empty text for data that carries none:
    a key spells a file standing one level up with that level in front of its path.
@@ -220,8 +228,111 @@ export function placementIndexIn(data: PlacementData,): PlacementIndex {
     plannedAt,
     decidedAt,
     plannedInFolder,
+    wholeFolderAt: wholeFolderAtOf({ data, },),
     level: levelOfDataPaths({ data, },),
   };
+}
+
+/**
+ The folder each source folder the data places whole puts its files in, by that folder's path under `src`.
+
+ A source folder the data gives one target sends every file of it to that one folder, so a file standing in that folder
+ is a file the move already wrote there: the folder's own path is the whole of what the data says about it. A source
+ folder the data sends to several target folders stands for no one folder, and a target the file that names each shelf
+ holds no row for has no path a reading can compare, so neither is held here.
+
+ @param data - the plan's placement data, and where each of its target folders stands after the move
+
+ @returns each whole folder's row, keyed by the folder's path under the crate's `src` folder, and no row at all when the
+ file that names each shelf could not be read
+
+ @example
+ ```ts
+ const folders = wholeFolderAtOf({ data });
+ ```
+ */
+function wholeFolderAtOf({ data, }: {
+  readonly data: PlacementData;
+},): ReadonlyMap<string, PlacementRow> {
+  /**
+   The folders found, by their paths under the crate's `src` folder.
+   */
+  const found = new Map<string, PlacementRow>();
+  /**
+   Where every target folder stands after the move, and nothing when the file that names each shelf could not be read.
+   */
+  const stands = data.stands;
+  if (stands === undefined) return found;
+  for (const targets of data.folderTargets.values()) {
+    if (targets.length !== 1) continue;
+    /**
+     The one target this source folder's files stand in, written `crate/folder`.
+     */
+    const target = targets[0];
+    if (target === undefined) continue;
+    /**
+     Where the crate and the folder meet, which a target written `crate/folder` puts at its first slash.
+     */
+    const slash = target.indexOf('/',);
+    if (slash <= 0) continue;
+    /**
+     The row the target names, whose file name is each file's own.
+     */
+    const row: PlacementRow = {
+      crate: target.slice(
+        0,
+        slash,
+      ),
+      folder: target.slice(slash + 1,),
+      file: '',
+    };
+    /**
+     The folder's path under `src`, which the file that names each shelf gives it.
+     */
+    const path: string | undefined = targetFolderUnderSource({
+      row,
+      stands,
+    },);
+    if ((path === undefined) || (path === '')) continue;
+    if (!found.has(path,)) found.set(path, row,);
+  }
+  return found;
+}
+
+/**
+ The folder one row's target stands in, as a path under the crate's `src` folder.
+
+ A folder of the program stands under its shelf, a one-folder entry stands under its own name, and a lifted library's
+ folder stands under the folder its crate name is spelled as, though the group file's own row gives it its own name.
+
+ @param row - the row whose target folder is read
+
+ @param stands - where each target folder stands after the move
+
+ @returns the folder's path under `src`, and nothing when the file that names its shelf holds no row for it
+
+ @example
+ ```ts
+ const path = targetFolderUnderSource({ row: { crate: 'cli', folder: 'reading_a_command', file: '' }, stands });
+ ```
+ */
+function targetFolderUnderSource({ row, stands, }: {
+  readonly row: PlacementRow;
+  readonly stands: WhereEachTargetFolderStands;
+},): string | undefined {
+  /**
+   Where the row's target folder stands inside its crate.
+   */
+  const standing = stands.standingOf(row,);
+  if (standing.missing !== undefined) return undefined;
+  /**
+   The folder the crate name is spelled as, when the split lifts that crate, and nothing for the program.
+   */
+  const spelled: string | undefined = [...stands.crateOfSpelledFolder,].find(function namesTheCrate([, crate]): boolean {
+    return crate === row.crate;
+  },)?.[0];
+  if (spelled === undefined) return standing.folder;
+  return standing.folder === '' ? spelled : `${spelled}/${standing.folder}`;
 }
 
 /**
@@ -547,8 +658,24 @@ export function placementIn({
    */
   const decidedHere = index.decidedAt
     .get(standingKeyOf(place,),);
-  return decidedHere === undefined ? {} : {
-    row: decidedHere,
-    rule: 'the decided row whose file stands where this one stands',
+  if (decidedHere !== undefined) {
+    return {
+      row: decidedHere,
+      rule: 'the decided row whose file stands where this one stands',
+    };
+  }
+  /**
+   The row of a source folder the data places whole, when this file stands in the folder that row's one target names: a
+   file of a folder the move already wrote stands where its source folder's one target sent it, and the data says that
+   folder is the whole of where the source folder's files go.
+   */
+  const whole = index.wholeFolderAt.get(place.folder,);
+  return whole === undefined ? {} : {
+    row: {
+      crate: whole.crate,
+      folder: whole.folder,
+      file: module,
+    },
+    rule: 'the one target of the folder the move already wrote, where the file stands',
   };
 }
