@@ -61,8 +61,8 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
 };
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,

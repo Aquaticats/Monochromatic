@@ -529,7 +529,7 @@ impl ChildWatch {
     fn keep_the_longest_gap(&mut self) {
         if let Some(step) = self.ledger_step.take() {
             let gap: Duration = Duration::from_micros(self.longest.load(Ordering::Acquire));
-            quiet_ledger::note(step.as_str(), gap, self.expired());
+            longest_quiet_gaps::note(step.as_str(), gap, self.expired());
         }
     }
 }

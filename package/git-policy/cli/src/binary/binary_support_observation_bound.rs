@@ -53,7 +53,7 @@ use crate::supervisor_registry::{
     Occupied,
     waiting_for,
 };
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::{
     OsStr,
     OsString,

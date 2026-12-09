@@ -4,7 +4,7 @@
 //! Why:
 //!  Reading a process's start time and sending its signal are two operations,
 //! and a number can pass to another process between them
-//!  (`process_tree::identity_of`):
+//!  (`a_process_and_the_programs_below_it::identity_of`):
 //! the signal would then end a command of the person's that has nothing to do with the stop.
 //!  A pidfd is made while the number is proven to name the member (its start time read before and after the open),
 //! and `pidfd_send_signal` reaches the process that descriptor names or fails.

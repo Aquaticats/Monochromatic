@@ -48,7 +48,7 @@ use std::process::{
 };
 
 /// The name the control gives the probe test in order to run it as a process of its own.
-const PROBE_NAME: &str = "push::push_progress::tests::disk_wait_probe";
+const PROBE_NAME: &str = "watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::tests::disk_wait_probe";
 
 /// The variable that holds the probe's hold in milliseconds;
 /// without it the probe does nothing.

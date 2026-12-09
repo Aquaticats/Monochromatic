@@ -43,11 +43,11 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 /// The grace the crate gives a child it has just killed to be reaped.
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::unix::io::AsRawFd;
 use std::path::{
     Path,

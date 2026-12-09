@@ -175,8 +175,7 @@ pub(crate) const THE_SITES_THAT_STAND: &str =
 /// ```ts
 /// const THE_FILES_THIS_ROUND_CLEARED: readonly string[] = ['process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs', 'process/child_awaited_until_it_exits_or_the_service_is_stopped.rs', 'push/push_progress.rs'];
 /// ```
-pub(crate) const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[
-];
+pub(crate) const THE_FILES_THIS_ROUND_CLEARED: &[&str] = &[];
 
 /// What:
 ///  `struct Finding` is one code line of a file placed in the library that names one of the banned modules:

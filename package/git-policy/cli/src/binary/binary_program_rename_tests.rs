@@ -54,7 +54,7 @@ use git_policy_cli::foundation::wrapper_names_old_and_new::{
 };
 use git_policy_cli::invocation::entry::EARLIER_COMMAND_WORD_NOTICE;
 /// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,

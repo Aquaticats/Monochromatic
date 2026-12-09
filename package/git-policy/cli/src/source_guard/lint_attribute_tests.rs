@@ -142,9 +142,7 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     ("main.rs", "#[allow(clippy::disallowed_methods)]"),
-    (
-        "#[cfg_attr(all(target_os=\"linux\",not(test)),allow(dead_code))]",
-    ),
+    ("#[cfg_attr(all(target_os=\"linux\",not(test)),allow(dead_code))]",),
     (
         "push/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",

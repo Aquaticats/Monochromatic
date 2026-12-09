@@ -203,27 +203,13 @@ fn the_twenty_files_this_round_cleared_are_still_placed_in_a_library() {
             "foundation/work_awaited_within_a_ceiling.rs",
             "parallel-work-within-a-budget",
         ),
-        (
-            "starting-and-watching-programs",
-        ),
-        (
-            "starting-and-watching-programs",
-        ),
-        (
-            "starting-and-watching-programs",
-        ),
-        (
-            "starting-and-watching-programs",
-        ),
-        (
-            "starting-and-watching-programs",
-        ),
-        (
-            "starting-and-watching-programs",
-        ),
-        (
-            "starting-and-watching-programs",
-        ),
+        ("starting-and-watching-programs",),
+        ("starting-and-watching-programs",),
+        ("starting-and-watching-programs",),
+        ("starting-and-watching-programs",),
+        ("starting-and-watching-programs",),
+        ("starting-and-watching-programs",),
+        ("starting-and-watching-programs",),
         (
             "repair/package_repair.rs",
             "fix-packages-after-copying-a-folder",

@@ -103,7 +103,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 /// The grace the crate gives a child it has just killed to be reaped,
 /// which is the bound every reap of this file carries.
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 use std::process::{
     Child,
     Command,
@@ -554,7 +554,7 @@ fn id_of(child: &Child) -> i32 {
 ///  and a command the supervisor's own kill did not end would hold the whole suite
 ///  instead of failing the one control that started it;
 ///  `STOP_GRACE` is the crate's grace for exactly a child that has been asked to go
-///  (`git_policy_cli::push::child_watch_clock_marks_and_stopping`),
+///  (`monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping`),
 ///  and `try_wait` reaps the child as soon as it answers a status,
 ///  so no zombie is left.
 ///

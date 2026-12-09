@@ -161,9 +161,8 @@ use std::path::{
 /// ```ts
 /// const THE_TWO_CONTROLS = ['process/captured_child_run_to_its_end_callers_tests.rs', 'process/holder_identity_parts_and_the_readers_own_facts_tests.rs'];
 /// ```
-pub(crate) const THE_TWO_CONTROLS: &[&str] = &[
-    "process/captured_child_run_to_its_end_callers_tests.rs",
-];
+pub(crate) const THE_TWO_CONTROLS: &[&str] =
+    &["process/captured_child_run_to_its_end_callers_tests.rs"];
 
 /// What:
 ///  `THE_LIBRARY` is the crate name the placement data gives `starting-and-watching-programs`,

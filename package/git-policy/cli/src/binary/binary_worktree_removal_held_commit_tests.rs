@@ -60,12 +60,12 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
 /// under a ceiling the control names,
 /// rather than `.output()`,
 /// whose wait has none.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// The crate's own wait for a child that has been asked to end,
 /// under a ceiling,
 /// rather than `.wait()`,
 /// whose wait has none.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
 use git_policy_cli::worktree::worktree_landed_removal_records::{
     KeptWorktree,

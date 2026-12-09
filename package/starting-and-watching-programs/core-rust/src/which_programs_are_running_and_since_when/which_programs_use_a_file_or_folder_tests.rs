@@ -576,8 +576,7 @@ const HOLD_WATCHES_COUNT: &str = "CLI_GIT_TEST_HOLD_WATCHES_COUNT";
 /// Why:
 ///  A record whose size this control decides needs a descriptor of a live process,
 ///  and the smallest such program is a copy of this test binary running one test of it.
-const HOLD_WATCHES_TEST: &str =
-    "process::process_use::tests::a_process_that_holds_that_many_watches_blocks";
+const HOLD_WATCHES_TEST: &str = "which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::tests::a_process_that_holds_that_many_watches_blocks";
 
 /// What:
 ///  Hold one inotify descriptor with `HOLD_WATCHES_COUNT` watches and block until standard input is closed.

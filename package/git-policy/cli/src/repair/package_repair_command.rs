@@ -350,7 +350,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     };
     // A clock that reads nothing (no `/proc`) has no quiet gap to keep: its figure would be the elapsed time.
     if clock.measures() {
-        quiet_ledger::note(
+        longest_quiet_gaps::note(
             tool_step(program, command).as_str(),
             clock.longest_quiet(),
             status.is_none() && !at_ceiling && wait_failure.is_none(),

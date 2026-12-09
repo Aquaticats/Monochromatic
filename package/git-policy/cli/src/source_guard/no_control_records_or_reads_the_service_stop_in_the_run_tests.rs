@@ -126,15 +126,9 @@ const IN_A_HELPER_OF_THE_MOVED_BODY: &str = "verdict_in_a_helper(";
 /// const FILES_THAT_TOUCH_THE_STOP = [['process/stop_of_the_service_noticed_by_its_children_tests.rs', '...'], ...];
 /// ```
 const FILES_THAT_TOUCH_THE_STOP: &[(&str, &str)] = &[
-    (
-        "nine controls record a stop, prepare to notice one or read the state a process starts with",
-    ),
-    (
-        "one control records a stop of its own and ends its step with it",
-    ),
-    (
-        "the moved body of the service-stop scenario records a stop in a helper process",
-    ),
+    ("nine controls record a stop, prepare to notice one or read the state a process starts with",),
+    ("one control records a stop of its own and ends its step with it",),
+    ("the moved body of the service-stop scenario records a stop in a helper process",),
     (
         "push/bounded_push_awaiting_tests.rs",
         "three controls record a stop or prepare to notice one",

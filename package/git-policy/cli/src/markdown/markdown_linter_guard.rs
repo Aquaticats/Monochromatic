@@ -463,7 +463,7 @@ pub fn run_guarded<T: Send + 'static>(
         waiting_for,
         notices,
     );
-    quiet_ledger::note(
+    longest_quiet_gaps::note(
         "monochromatic-lint",
         longest,
         matches!(result, Err(GuardFailure::Quiet(_))),

@@ -178,7 +178,7 @@ async fn output_of_a_step_left_running(
 }
 
 /// What:
-///  `child_watch::output_watched_within_for_a_stop` as the future a task of the runtime awaits:
+///  `watching_a_child_program::output_watched_within_for_a_stop` as the future a task of the runtime awaits:
 /// the command is started,
 /// announced and watched,
 ///  and its output read to its end,

@@ -423,7 +423,7 @@ fn spawn_helper(
     ];
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-            exact_test: "process::signal_relay::tests::helper_entry",
+            exact_test: "starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::tests::helper_entry",
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
@@ -790,7 +790,7 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
     ];
     let helper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-            exact_test: "process::signal_relay::tests::helper_entry",
+            exact_test: "starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::tests::helper_entry",
             environment: environment.as_slice(),
             standard_input: std::process::Stdio::from(
                 slave_owned.try_clone().expect("slave clone"),

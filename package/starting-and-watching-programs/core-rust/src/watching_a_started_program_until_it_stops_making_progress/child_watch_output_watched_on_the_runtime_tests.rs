@@ -272,7 +272,7 @@ fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
 ///  they put the runtime in.
 ///  A step that ends while this process lives and is not collected is a zombie of it,
 /// which
-///  `process_tree::use_of` reports with the state the kernel holds it in.
+///  `a_process_and_the_programs_below_it::use_of` reports with the state the kernel holds it in.
 async fn a_step_left_running_released_and_collected(
     step_name: &str,
     bound: StepBound,

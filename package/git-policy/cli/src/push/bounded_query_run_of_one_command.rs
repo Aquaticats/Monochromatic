@@ -314,7 +314,7 @@ pub(crate) async fn run_bounded_git_held(
         arguments.split_whitespace().next().unwrap_or_default()
     );
     if let Some(gap) = quiet {
-        quiet_ledger::note(step.as_str(), gap, ended.is_err());
+        longest_quiet_gaps::note(step.as_str(), gap, ended.is_err());
     }
     // A child that ends in the pause between two looks can still have printed more than the cap, and the bytes kept are then
     //  part of its answer with the status of a whole one. The caller reads a status as an answer, so this is a flood, never a
