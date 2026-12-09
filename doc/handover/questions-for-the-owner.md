@@ -2519,6 +2519,71 @@ under the section named.
   and it adds two findings of the folder rule.
   The allow list may only shrink,
   so the round writes the link the rule asks for or puts the item elsewhere.
+- Recorded at 2026-12-08T23:57:45-05:00:
+  a correction of the line of 23:34 on the second link of round 9's chain.
+  It offered the link as one way out of the two findings of the folder rule.
+  The merge owner measured that way:
+  the link alone leaves one finding,
+  because a tolerated loop may only lose uses.
+  So the use itself leaves that folder,
+  with no new pair,
+  no larger loop,
+  and the same answer when Git is killed by a signal.
+- The test of the claim lease merged as `8025ca3726`,
+  and its three failures are gone from `main`.
+  It finds the constant by searching the crate,
+  so the split's move does not break it again.
+- A ruling that lowers a gate,
+  written into the merge owners' bounds at 23:57.
+  After its short run on the new `main`,
+  a round owes whole test runs by what that run changed.
+  Imports that only name the lift's new paths owe none.
+  A changed test file of the library owes the library's whole run once,
+  and not the executable's.
+  The executable's tests link the library built without its test files,
+  and the four files they mount by path are the exception.
+  A changed visibility word or comment owes none.
+  Changed release code owes all six runs.
+- The notice clock's round took one path to the program out,
+  and wrote another into a test,
+  so round 5 stayed at 149.
+  Its merge owner advised merging it as it stood.
+  The session ruled that it mends the one test line first,
+  because the round exists to lower that count.
+- The leftover-folder round is held for two things.
+  Its new file had no placement,
+  and every command that speaks to a person read all 1,439 failure records a second time.
+  The session lifted the round's ban on the placement data for that one file.
+  The round also writes its sentence before it takes its record,
+  and keeps the sentence in the journal.
+  So a person whose command ran under an agent still has one place to read it.
+  That answers part of the question kept for the owner,
+  and the owner can undo it.
+- The round on the logging test is held.
+  Its cause was never made to happen in the code it mended,
+  and no run printed its new failure text.
+  The session allowed it one change in another package:
+  a constant of the test-folders package becomes public,
+  because a test of the program reads it.
+- The repair test files' round is held.
+  Its own counting test fails on its own tip,
+  with 10 paths left of 43,
+  and its report said none.
+  Nobody had run that test after the round's last four merges.
+- The branch scan read a placeholder Rust path in a comment as a network address.
+  The session read the line and ruled it no hold.
+  It rewords the comment on `main` after that merge,
+  so that later scans stay clean.
+- A round is queued for a test that fails now and then on `main`.
+  One reading of the record folder opens one record once more in some whole runs.
+  Four runs met it,
+  and two of them stand on commits of `main`.
+- The placement was solved again on `main` at `8025ca3726`,
+  after the lift.
+  Every row is the one the naming rounds were given,
+  line for line,
+  so no name lost its row.
+  22 of 23 name files are in and pass the check.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

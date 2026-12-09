@@ -315,7 +315,7 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
 ///  and the mount table's reader is that same body,
 ///  so the arms are asked where a fixture can hold them.
 ///  A pipe must answer at once because a wait there would hold whichever command owns the worktree
-///  (`crate::foundation::plain_file`'s own reason,
+///  (`foundation/plain_file.rs`'s own reason,
 ///  held here for this read since it names no program file).
 ///
 /// In TS you'd write (pseudocode):
