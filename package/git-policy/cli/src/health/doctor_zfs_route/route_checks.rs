@@ -47,44 +47,24 @@
 //! const reports = route_checks(facts); // one CheckReport per check, in print order
 //! ```
 
-use super::binding_record_checks::check_binding_record;
-use super::blocked_removal_checks::{
-    BlockedRemovalFacts,
-    check_blocked_removal,
-};
+use super::blocked_removal_checks::BlockedRemovalFacts;
 use super::boot_protection_checks::BootProtectionFacts;
 use super::boot_setup_facts::BootSetupFacts;
 use super::cancel_command_checks::CancelCommandFacts;
 use super::check_outcome::{
     Check,
-    CheckOutcome,
     CheckReport,
 };
 /// The checkout record the route's boot gate reads,
 /// and the read of it the gather made.
 use super::checkout_record_checks::CheckoutRecordFacts;
-use super::clone_origin_checks::{
-    CloneOriginFacts,
-    check_clone_origin,
-};
-use super::clone_retention_checks::{
-    CloneRetentionFacts,
-    check_clone_retention,
-};
-use super::clone_snapshot_checks::{
-    CloneSnapshotFacts,
-    check_clone_snapshots,
-};
-use super::clone_state_checks::{
-    CloneStateFacts,
-    check_clone_state,
-};
+use super::clone_origin_checks::CloneOriginFacts;
+use super::clone_retention_checks::CloneRetentionFacts;
+use super::clone_snapshot_checks::CloneSnapshotFacts;
+use super::clone_state_checks::CloneStateFacts;
 use super::delegation_checks::check_delegation;
 use super::delegation_reply::DelegationFacts;
-use super::holder_checks::{
-    HolderFacts,
-    check_holders,
-};
+use super::holder_checks::HolderFacts;
 use super::identity_checks::{
     ParentIdentityFacts,
     SlotIdentityFacts,
@@ -95,23 +75,18 @@ use super::later_checks_report_lines::{
     LaterCheckFacts,
     later_checks_reports,
 };
-use super::managed_lock_checks::{
-    ManagedLockFacts,
-    check_managed_lock,
-};
+use super::managed_lock_checks::ManagedLockFacts;
 use super::mount_checks::{
     MountCheckFacts,
     check_checkout_mount,
     check_checkout_propagation,
     check_nested_reachability,
 };
-use super::registration_checks::{
-    RegistrationFacts,
-    check_registration,
-};
-use super::removal_plan_checks::{
-    RemovalPlanFacts,
-    check_removal_plan,
+use super::registration_checks::RegistrationFacts;
+use super::removal_plan_checks::RemovalPlanFacts;
+use super::route_checks_the_clones::{
+    CloneReportFacts,
+    clone_reports,
 };
 use super::sanoid_report::SanoidReport;
 use super::snapshot_directory_checks::snapdir_report;
@@ -389,7 +364,21 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         Check::StagingBindPropagation,
         check_staging_bind_propagation(&facts.staging_binds),
     ));
-    reports.extend(clone_reports(facts));
+    let mut clone_lines: Vec<CloneReportFacts<'_>> = Vec::new();
+    for clone in &facts.clones {
+        clone_lines.push(CloneReportFacts {
+            state: &clone.state,
+            registration: &clone.registration,
+            lock: &clone.lock,
+            plan: &clone.plan,
+            snapshots: &clone.snapshots,
+            origin: &clone.origin,
+            retention: &clone.retention,
+            blocked: &clone.blocked,
+            holders: &clone.holders,
+        });
+    }
+    reports.extend(clone_reports(&clone_lines));
     reports.extend(later_checks_reports(&LaterCheckFacts {
         boot_protection: &facts.boot_protection,
         boot_setup: &facts.boot_setup,
@@ -397,64 +386,6 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         cancel_command: &facts.cancel_command,
         sanoid: &facts.sanoid,
     }));
-    return reports;
-}
-
-/// What:
-///  One group of lines per managed clone,
-///  in the order a person reads one clone's removal state.
-/// Why:
-///  A repository can hold several managed clones,
-///  and a plan,
-///  a registration or a holder belongs to one of them,
-///  so the lines are grouped per clone rather than mixed by check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lines = facts.clones.flatMap((clone) => [stateLine(clone), ...]);
-/// ```
-fn clone_reports(facts: &RouteFacts) -> Vec<CheckReport> {
-    let mut reports: Vec<CheckReport> = Vec::new();
-    for clone in &facts.clones {
-        let binding: CheckOutcome = check_binding_record(&clone.state.readings.binding);
-        reports.push(CheckReport::new(
-            Check::CloneState,
-            check_clone_state(&clone.state),
-        ));
-        reports.push(CheckReport::new(
-            Check::Registration,
-            check_registration(&clone.registration),
-        ));
-        reports.push(CheckReport::new(
-            Check::ManagedLock,
-            check_managed_lock(&clone.lock),
-        ));
-        reports.push(CheckReport::new(Check::BindingRecord, binding));
-        reports.push(CheckReport::new(
-            Check::RemovalPlan,
-            check_removal_plan(&clone.plan),
-        ));
-        reports.push(CheckReport::new(
-            Check::CloneSnapshots,
-            check_clone_snapshots(&clone.snapshots),
-        ));
-        reports.push(CheckReport::new(
-            Check::CloneOrigin,
-            check_clone_origin(&clone.origin),
-        ));
-        reports.push(CheckReport::new(
-            Check::CloneRetention,
-            check_clone_retention(&clone.retention),
-        ));
-        reports.push(CheckReport::new(
-            Check::BlockedRemoval,
-            check_blocked_removal(&clone.blocked),
-        ));
-        reports.push(CheckReport::new(
-            Check::Holders,
-            check_holders(&clone.holders),
-        ));
-    }
     return reports;
 }
 

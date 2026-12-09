@@ -385,10 +385,9 @@
 //!   what a dead owner left to recover,
 //!   and the creating command handed to its own settlement.
 //! - `worktree_copy_forward_outcome.rs`:
-//!   how one forwarded run ended,
 //!   the words a stopped step is named with,
 //!   the repository directories every query of this route reads,
-//!   and the plain start of real Git that reports that ending.
+//!   and the plain start of real Git that reports how the run ended.
 //! - `worktree_copy_forward_step_runner.rs`:
 //!   the runner that starts real Git as a child,
 //!   for each step the copy route runs:
@@ -961,10 +960,9 @@ pub mod worktree_copy_creation_settlement;
 #[cfg(unix)]
 pub mod worktree_copy_settles_one_invocation;
 
-/// How one forwarded run ended,
-/// the words a stopped step is named with,
+/// The words a stopped step is named with,
 /// the repository directories every query of this route reads,
-/// and the plain start of real Git that reports that ending.
+/// and the plain start of real Git that reports how the run ended.
 pub mod worktree_copy_forward_outcome;
 
 /// The runner that starts real Git as a child,
