@@ -2,9 +2,10 @@
  What a program that a tool's shell command starts finds at its standard input: the null device, so a program that reads its input
  to its end returns instead of waiting for a key nothing will ever type.
 
- The state these tests answer is the tool call of 2026-12-08 that held one run for seven hours and thirty-six minutes: the shell
- ran an editor, the editor waited for a key on an input that never closed, and nothing ended the call. No editor runs here, and no
- test starts one: `cat` with no argument is the program that reads its standard input to its end.
+ These tests hold Pi's own tool and this package's stand-in to one answer about a command's standard input. They do not answer
+ the tool call of 2026-12-08 that held one run for seven hours and thirty-six minutes: there the input was the null device
+ already, and the editor the shell ran went on to read its standard error, a socket nothing writes to. No editor runs here, and
+ no test starts one: `cat` with no argument is the program that reads its standard input to its end.
 
  Two shapes are read. Pi's own bash tool, called through the installed `@earendil-works/pi-coding-agent`, is what a run meets, and
  it gives a command the null device. This package's stand-in Pi (`stand-in-pi-runs-a-shell-command-plays-fixture.ts`) plays the
