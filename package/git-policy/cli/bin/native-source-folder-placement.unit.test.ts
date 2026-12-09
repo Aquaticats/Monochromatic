@@ -2074,7 +2074,10 @@ await describe({
         },);
         expect(refusedChild?.message,).toContain('has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder',);
         /**
-         The nested folder's index, which is refused as it was before the mend.
+         The nested folder's index, which its own entry gives several targets and no file of the folder picks one of: the
+         refusal names the several targets, and no `mod` line of it is split, because the one module the index declares is
+         placed nowhere (`layout-placement/README.md`: an index is split into one index for each target folder the files of
+         its folder land in, and this folder's file lands in none of them).
          */
         const index = answer.placements.find(function isTheIndex(placement): boolean {
           return placement.source === 'parent_folder/nested_folder/mod.rs';
@@ -2083,7 +2086,7 @@ await describe({
         const refusedIndex = answer.refused.find(function isTheIndex(refused): boolean {
           return refused.source === 'parent_folder/nested_folder/mod.rs';
         },);
-        expect(refusedIndex?.message,).toContain('The index of \'parent_folder/nested_folder\'',);
+        expect(refusedIndex?.message,).toContain('is the index of a folder the data gives several targets (cli/nested_target, cli/nested_other_target), so the tool cannot tell which target folder\'s index it becomes',);
       },
     },),
 
