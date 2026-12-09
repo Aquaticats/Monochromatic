@@ -6123,7 +6123,10 @@ a report that quotes a call and goes on with words ends as it always did.
 The price is one sentence long:
 a true report that ends by quoting a call is sent the one line once,
 answers it with words,
-and ends `idle` one turn later.
+and ends `idle` one turn later,
+and the line gives that run its way out in words:
+a run whose work is finished and which only quoted the call makes no call,
+and answers in words that it is finished.
 The reading is one pass over the text that never goes back and never looks for where the call begins:
 it keeps at most one call standing between tags and one inside an argument,
 and any tag that opens a call starts a call there,
@@ -6136,7 +6139,9 @@ and another model's way of writing a call as text is not read.
 At the look where such a settled run would end,
 the driver sends one line instead:
 that no call was made and nothing ran,
-and asking for the call again as a call.
+asking for the call again as a call if the agent meant to make it,
+and giving a run whose work is finished and whose call was only quoted its way out,
+to make no call and answer in words that it is finished.
 The line names no markup of its own.
 It is sent with `streamingBehavior: 'steer'`,
 as the wake is,
@@ -6150,6 +6155,9 @@ so no look sends the line twice and no look ends the run before the agent answer
 A real answer to the line ends the run `idle` as any answer does,
 so the line cannot hold a run to its wall clock,
 and a second answer that ends in a call written as text ends it `empty-answer`.
+A run whose Pi answers nothing after the line ends `empty-answer` at the next look.
+A run whose deadline passes while the line's turn has not settled ends `wall-clock`.
+A run whose agent program exits after the line ends `pi-exited`.
 A line Pi handled without starting a turn is never answered by one,
 so nothing is owed and the next look ends the run `empty-answer`;
 a line Pi refused ends it `prompt-rejected`,

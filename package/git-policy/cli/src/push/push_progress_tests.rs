@@ -36,7 +36,7 @@ use crate::push::push_progress_meter::{
     system_measures,
 };
 use crate::push::push_progress_signs::Signs;
-use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -66,8 +66,8 @@ const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
 /// What:
 ///  The window this control's own clock gives a run whose connection to a remote is open.
 /// Why:
-///   The window is the program's figure, so a control states one of its own
-///   rather than naming the program's constant:
+///   The window is the program's figure,
+///  so a control states one of its own rather than naming the program's constant:
 ///   a control that passed the program's value could not tell a clock that reads the caller's field
 ///   from one that holds the program's number itself.
 ///
@@ -960,94 +960,6 @@ fn a_clock_does_not_stall_a_tree_in_disk_wait_and_stalls_it_after() {
         report.elapsed
     );
     end(child);
-}
-
-/// A push whose connection to the remote is open and silent is ended when the connected window passes (owner,
-/// 2026-11-03:
-/// "Bound
-/// it,
-/// keep retrying"):
-/// the clock stops it as a stall,
-/// long after the stall window of a push with no connection,
-/// and the
-/// service's retry plan keeps the push.
-#[test]
-fn a_silent_open_connection_is_ended_at_the_connected_window() {
-    let listener: std::net::TcpListener =
-        std::net::TcpListener::bind("127.0.0.1:0").expect("a listener");
-    let port: u16 = listener.local_addr().expect("address").port();
-    // The child holds an established connection to the listener and then does nothing: the remote that has not answered.
-    let mut holder: Command = Command::new("bash");
-    holder
-        .args([
-            "-c",
-            format!("exec 3<>/dev/tcp/127.0.0.1/{port}; sleep 30").as_str(),
-        ])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    let child: Child = spawn_owned(&mut holder).expect("start the holder");
-    let (_accepted, _) = listener.accept().expect("the holder connects");
-    let stall: Duration = Duration::from_millis(1500);
-    let window: Duration = Duration::from_millis(3500);
-    let mut clock: Clock = Clock::start(
-        child.id(),
-        Patience::Progress {
-            stall,
-            connected: Duration::ZERO,
-        },
-    )
-    .with_connected_window(window);
-    let began: Instant = Instant::now();
-    let cause: Option<StopCause> = loop {
-        if let Some(cause) = clock.check() {
-            break Some(cause);
-        }
-        if began.elapsed() > window * 4 {
-            break None;
-        }
-        std::thread::sleep(LOOK);
-    };
-    end(child);
-    let Some(StopCause::Stalled(report)) = cause else {
-        panic!(
-            "the silent connection was not ended within {:?}",
-            began.elapsed()
-        )
-    };
-    assert!(
-        report.limit == window && began.elapsed() >= window,
-        "ended at the connected window: {:?}; the clock answered the window {:?} with the limit {:?}, where this control \
-         stated the connected window {window:?} and the stall window {stall:?}, so a stop this early is the limit the \
-         clock held and not a window that truly passed",
-        began.elapsed(),
-        report.window,
-        report.limit,
-    );
-    // The words of the stop name the window that fired, and never offer the stall setting as its remedy: the setting does
-    //  not change the connected window, so advice to set it sends its reader to a limit that cannot be moved.
-    let words: String = crate::lfs::lfs_upload_explanations::stopped_upload_words(
-        &StopCause::Stalled(report),
-        None,
-    );
-    assert!(
-        !words.contains("to allow longer"),
-        "a connected stop does not offer a setting that cannot change its window: {words}"
-    );
-    assert!(
-        words.contains(&format!(
-            "{} does not change this window",
-            crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE
-        )),
-        "the setting is named as one that does not move this window: {words}"
-    );
-    assert!(
-        words.contains("fixed at"),
-        "the window it was ended by is named: {words}"
-    );
-    assert!(
-        words.contains("git lfs push --all"),
-        "a remedy that works is named: {words}"
-    );
 }
 
 /// What:

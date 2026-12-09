@@ -2584,6 +2584,75 @@ under the section named.
   line for line,
   so no name lost its row.
   22 of 23 name files are in and pass the check.
+- Recorded at 2026-12-09T00:18:13-05:00:
+  three rounds merged after midnight.
+  The parallel test files merged as `d38efc3696`,
+  and the test files of the library that starts and watches programs as `b8e90155ec`.
+  Round 5 reads 66 paths that name the program where it read 149,
+  by the session's own run on `b8e90155ec`.
+  The check of the group data merged as `3e19471c0a`.
+- Round 12 reads done on the merged tree of the round that bounds the last test waits.
+  Its merge owner read that before `main` moved one test under it.
+  The round runs once more for that one test,
+  ahead of every other start.
+  The lift of the parallel library merges that round's branch now,
+  so that the two do not meet later.
+- The round on the repair's own work is held.
+  Three of its new files would land in the program and not in the library,
+  because a decided row is read last,
+  and the split read one new pair of folders.
+  Two helpers it copied into the library lost a branch the program's originals have.
+  One is the publish fallback the owner kept on 2026-11-07.
+  The session ruled that both are restored,
+  each with a control.
+  The round's own guard read the placement in another order than the mover,
+  and the round mends that helper first.
+- The round that makes the moved tree compile ended with 25 compiler errors,
+  where its first build read more than 230.
+  Two causes are left,
+  and it named the mend of each.
+  It runs again once the single-file mover has merged,
+  because both rounds rewrote the same file of the mover.
+- A decision on the driver.
+  The round for the stalled tool call now puts a file at every command's standard error,
+  and the editor of the incident ends with it.
+  It changes what every command of every run returns:
+  the two streams no longer interleave,
+  and no real round has run with it.
+  The session does not merge it while the split runs,
+  and gives it no merge read until then.
+  The watcher names a call that stops ending within minutes,
+  and the state was met once.
+  A cheap mend is queued in its place:
+  the guardrail refuses a shell command that starts an editor that would wait for ever.
+  After the split the owner gets one question with the measured numbers.
+- The placement of round 9,
+  measured on the solved data:
+  the pairs of folders that use each other fall from 40 to 13.
+  Three of the 13 need a change of code,
+  and ten need a further row.
+  So the placement does not end every loop,
+  and the session's earlier words to the owner said more than that.
+- A rule of the session that this list lacked until now:
+  a group's child never keeps its shelf's name.
+  The mover and the split's reader would place such a folder's files at different paths.
+  The check of the group data refuses that shape since `3e19471c0a`.
+- Two stated sentences,
+  with no round.
+  By a merge owner's reading of the source,
+  at least 168 test files make their fixture through the test-folders package itself.
+  Their folders then land in the build's own folder,
+  whatever test root a run states.
+  No run met harm from it.
+  The merge `b8e90155ec` wrote numbers into four watcher test files where `main` named constants.
+  A ceiling of 600 seconds became 60 there.
+  If one of those controls fails in a whole run,
+  that change is the first suspect.
+- Round 11's second lift starts beside the first,
+  as soon as the two branches it builds on merge clean with each other and with `main`.
+  A command waits on that test.
+  The notice clock's round runs once more,
+  because `b8e90155ec` changed its test file and nobody had compiled the two together.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
