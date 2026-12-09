@@ -24,10 +24,10 @@
 //! ```
 
 use crate::health::doctor_zfs_route::{
-    CheckOutcome,
-    finding,
-    pass,
-    unknown,
+    check_outcome::CheckOutcome,
+    check_outcome::finding,
+    check_outcome::pass,
+    check_outcome::unknown,
 };
 
 /// The configuration carries no section for the recursive ancestor.

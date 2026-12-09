@@ -48,10 +48,10 @@ use crate::health::doctor_zfs_route::route_checks::route_checks;
 /// its request,
 /// its answer and its refusal.
 use crate::health::doctor_zfs_route::{
-    StagingRemoval,
-    StagingRemovalRefusal,
-    StagingRemovalRequest,
-    remove_known_staging_forms,
+    store_staging_removal::StagingRemoval,
+    store_staging_removal::StagingRemovalRefusal,
+    store_staging_removal::StagingRemovalRequest,
+    store_staging_removal::remove_known_staging_forms,
 };
 /// The store folder the removal acts on.
 use crate::worktree_clone_mount::SlotIdentityStore;

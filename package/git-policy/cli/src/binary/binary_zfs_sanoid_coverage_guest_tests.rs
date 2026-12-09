@@ -38,7 +38,7 @@
 //! buildLayout(); expect(checkCoverage(gather()).outcome.kind).toBe('pass');
 //! ```
 
-use git_policy_cli::health::doctor_zfs_route::CheckOutcome;
+use git_policy_cli::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use git_policy_cli::health::sanoid_coverage::{
     AUTO_SNAPSHOT_OFF,
     AUTO_SNAPSHOT_PROPERTY,
