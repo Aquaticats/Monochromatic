@@ -17,7 +17,7 @@
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
@@ -56,7 +56,7 @@ use std::path::{
 /// private to this account like every item of a copy.
 fn scratch(name: &str) -> PathBuf {
     let base: PathBuf =
-        crate::testing::disposable_test_folders::fixture_with_prefix("unreadable", name);
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix("unreadable", name);
     std::fs::remove_dir_all(base.join("common").as_path()).ok();
     std::fs::create_dir_all(base.join("common").as_path()).expect("common directory");
     std::fs::create_dir_all(base.join("worktrees").as_path()).expect("worktree parents");
@@ -78,7 +78,7 @@ fn scratch(name: &str) -> PathBuf {
 /// and was then killed and reaped:
 /// what the records of an interrupted copy carry.
 fn dead_owner() -> CopyOwner {
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("60"),
     )
     .expect("a child that runs");

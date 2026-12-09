@@ -29,7 +29,7 @@ use super::{
     rename_at,
     sync_directory,
 };
-use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use std::io::Write;
 use std::path::PathBuf;
 

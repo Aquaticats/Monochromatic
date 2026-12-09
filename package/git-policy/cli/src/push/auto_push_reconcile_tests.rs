@@ -36,8 +36,8 @@ use crate::push::auto_push_reconcile_merge_commit::{
 use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::Reconcile;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -2896,7 +2896,7 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
 #[test]
 fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("reconcile-no-input-thread");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reconcile-no-input-thread");
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git: PushGit = push_git(repo.as_path());
@@ -2914,7 +2914,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
         reported.contains("no thread could be started") && reported.contains("hash-object"),
         "{reported}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// How long the stand-in of the stalled second pass sleeps:
@@ -2934,7 +2934,7 @@ const STALLED_WINDOW: &str = "1";
 #[test]
 fn a_second_pass_command_that_stalls_is_stopped_and_named() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("reconcile-stalled-second-pass");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reconcile-stalled-second-pass");
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let shim: PathBuf = root.join("stalled-git");
@@ -2966,7 +2966,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
         waited < STALLED_STAND_IN_SLEEP,
         "the command was stopped at its window: {reported}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A `git switch` that lands in the window between the checks and the move moves only the branch this command checked:
@@ -3221,7 +3221,7 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
         crate::push::auto_push_reconcile_basics_and_limits::PRIVATE_FETCH_PREFIX
     );
     git(&s.local, &["update-ref", leaked.as_str(), target.as_str()]);
-    let mut living: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut living: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("30"),
     )
     .expect("a live process to name");
@@ -3290,7 +3290,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
     ] {
         let synchronous = is_ancestor(&context, ancestor, descendant);
         let (awaited, _ticks): (Result<Option<bool>, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(is_ancestor_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(is_ancestor_awaiting(
                 &context, ancestor, descendant,
             ));
         assert_eq!(
@@ -3300,7 +3300,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
         );
         let common = common_dir_of(&context);
         let (awaited_common, _common_ticks): (Result<PathBuf, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(common_dir_of_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(common_dir_of_awaiting(
                 &context,
             ));
         assert_eq!(format!("{awaited_common:?}"), format!("{common:?}"));
@@ -3310,7 +3310,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
         git(&scenario.local, &["config", "commit.gpgsign", value]);
         let synchronous = signs_commits(&context);
         let (awaited, _ticks): (Result<bool, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(signs_commits_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(signs_commits_awaiting(
                 &context,
             ));
         assert_eq!(
@@ -3322,7 +3322,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
     // The same remote tip is fetched by both faces, and each leaves no private ref behind.
     let synchronous = fetch_remote_tip(&context, &destination);
     let (awaited, _ticks): (Result<Result<String, PushAttempt>, SingleFlightError>, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(fetch_remote_tip_awaiting(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(fetch_remote_tip_awaiting(
             &context,
             &destination,
         ));
