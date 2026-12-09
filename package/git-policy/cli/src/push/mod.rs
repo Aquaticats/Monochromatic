@@ -144,12 +144,12 @@
 //! - `push_held_back_by_a_blocked_commit.rs`:
 //!   where the automatic push stops when a post-commit gate kept one of a branch's commits local,
 //!   and the decision a verdict makes.
-//! - `push_progress.rs`:
-//!   the clock that stops a push on a stall,
-//!   over what one look at its tree finds.
 //! - `push_deadline_and_patience_settings.rs`:
 //!   the deadline a push may show nothing for,
 //!   its default and the patience a push runs under.
+//! - `push_progress.rs`:
+//!   the clock that stops a push on a stall,
+//!   over what one look at its tree finds.
 //! - `push_wait_until_done.rs`:
 //!   the wait of a bounded run:
 //!   it ends when the run does,
@@ -509,14 +509,14 @@ pub mod stop_of_a_push_and_sweep_of_its_locks;
 /// and the connected sockets' own counts.
 pub mod push_progress_meter;
 
+/// The deadline a push may show nothing for,
+/// its default and the patience a push runs under,
+///  which the program reads and hands to the clock in `push_progress.rs`.
+pub mod push_deadline_and_patience_settings;
+
 /// The clock that stops a push on a stall,
 /// over what one look at its tree finds.
 pub mod push_progress;
-
-/// The deadline a push may show nothing for,
-/// its default and the patience a push runs under,
-///  which the program reads and hands to the clock above.
-pub mod push_deadline_and_patience_settings;
 
 /// The least traffic a push's connection must carry in one window and still count as progress,
 /// the variable that sets it and its measured default.

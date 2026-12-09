@@ -8,8 +8,8 @@
 //! Why:
 //!  `bounded_push.rs` runs and stops the push;
 //! the settings it reads do not use it,
-//! so they sit in a file of their own and
-//!  `bounded_push.rs` re-exports them for the callers that import them from there.
+//! so they sit in a file of their own,
+//!  which `bounded_push.rs` and the clock of a push read.
 //!  The grace sits here too,
 //!  because the queries that a stop bounds read it and never run a push.
 //!
@@ -19,9 +19,6 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-/// The patience a clock of a push runs under,
-///  which the program fills with its two windows.
-use crate::push::push_progress::Patience;
 use std::ffi::{
     OsStr,
     OsString,
@@ -246,6 +243,44 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
                 return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str());
             });
     return named.unwrap_or(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
+}
+
+/// What:
+///  How long a bounded child may take:
+/// a fixed time,
+/// or a time without any sign of work and without an open connection.
+/// Why:
+///   A slow push that keeps moving data is working and should finish,
+/// and one whose connection to a remote is open is waiting
+///  for the remote and should wait too;
+/// one that shows nothing and holds no connection is stuck and should stop fast.
+/// A query has
+///  no transfer to measure and keeps a fixed bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number; connectedMs: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Patience {
+    /// Stop after this long,
+    /// whatever the child does.
+    Fixed(Duration),
+    /// Stop after `stall` without data moved,
+    /// processor time used,
+    /// or a task at work,
+    /// by the child and everything it started,
+    ///  unless a process of them holds an open connection to a remote:
+    /// that is waited for,
+    /// however long it takes.
+    Progress {
+        /// How long the child may show nothing while no connection is open.
+        stall: Duration,
+        /// How long the child may show nothing while its connection to a remote is open,
+        ///  which is the caller's figure:
+        ///  a program that ships no such window hands in a window of its own.
+        connected: Duration,
+    },
 }
 
 /// What:

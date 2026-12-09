@@ -28,12 +28,12 @@ use crate::process::child_awaited_through_a_pidfd::OwnedChild;
 use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The error a run that cannot be started or read reports.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
+/// How long a run may show nothing before it is stopped,
+/// and the window a connected one gets.
+use crate::push::push_deadline_and_patience_settings::Patience;
 /// The clock that stops a run on a stall,
 /// and the wait it lets pass instead.
 use crate::push::push_progress::Clock;
-/// How long a run may show nothing before it is stopped,
-/// and the window a connected one gets.
-use crate::push::push_progress::Patience;
 use crate::push::push_progress_meter::WaitReport;
 /// The causes and reports of a stop.
 use crate::push::stop_cause_and_words::StopCause;

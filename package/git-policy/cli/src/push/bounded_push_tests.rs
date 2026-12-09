@@ -15,9 +15,9 @@ use crate::process::process_tree::{
 };
 use crate::push::push_deadline_and_patience_settings::DEFAULT_PUSH_DEADLINE;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
+use crate::push::push_deadline_and_patience_settings::Patience;
 use crate::push::push_deadline_and_patience_settings::push_deadline;
 use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
-use crate::push::push_progress::Patience;
 use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
 use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
 use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;

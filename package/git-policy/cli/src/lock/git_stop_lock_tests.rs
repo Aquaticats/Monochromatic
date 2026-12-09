@@ -32,7 +32,7 @@ use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::push::push_progress::Patience;
+use crate::push::push_deadline_and_patience_settings::Patience;
 /// The hold a control puts on a run's limit until the ordering it needs has happened,
 ///  which the clock's own file now holds.
 use crate::push::push_progress::{

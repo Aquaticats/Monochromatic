@@ -19,7 +19,6 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
-    HEARTBEAT_SILENCE,
     ServiceMessage,
 };
 use crate::service::service_protocol_messages_and_name_checks::{
@@ -28,6 +27,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 /// The socket a stand-in service listens on and the address it names.
 use crate::service::service_server_socket_binding::Bind;
+/// The silence a working service may keep, which the client waits through.
+use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
 use std::io::{
     BufReader,
     Write,

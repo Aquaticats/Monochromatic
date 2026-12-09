@@ -124,14 +124,16 @@
 //! const clock = new Clock(child.pid, { stallMs }); while (!exited) { const stop = clock.check(); if (stop) return stop; }
 //! ```
 
+/// The patience a clock keeps,
+/// which the program's settings file states.
+use crate::push::push_deadline_and_patience_settings::Patience;
 use crate::push::push_progress_meter::Meter;
 use crate::push::push_progress_meter::RemoteConnection;
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 use crate::push::push_progress_meter::WaitReport;
 /// What the clock reads of the system itself.
 use crate::push::push_progress_meter::system_measures;
-/// The patience a clock keeps,
-/// and what a stop reports.
+/// What the clock reports when it stops a run.
 use crate::push::stop_cause_and_words::{
     StopCause,
     StopReport,
@@ -142,44 +144,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// What:
-///  How long a bounded child may take:
-/// a fixed time,
-/// or a time without any sign of work and without an open connection.
-/// Why:
-///   A slow push that keeps moving data is working and should finish,
-/// and one whose connection to a remote is open is waiting
-///  for the remote and should wait too;
-/// one that shows nothing and holds no connection is stuck and should stop fast.
-/// A query has
-///  no transfer to measure and keeps a fixed bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number; connectedMs: number };
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Patience {
-    /// Stop after this long,
-    /// whatever the child does.
-    Fixed(Duration),
-    /// Stop after `stall` without data moved,
-    /// processor time used,
-    /// or a task at work,
-    /// by the child and everything it started,
-    ///  unless a process of them holds an open connection to a remote:
-    /// that is waited for,
-    /// however long it takes.
-    Progress {
-        /// How long the child may show nothing while no connection is open.
-        stall: Duration,
-        /// How long the child may show nothing while its connection to a remote is open,
-        ///  which is the caller's figure:
-        ///  a program that ships no such window hands in a window of its own.
-        connected: Duration,
-    },
-}
 
 /// What:
 ///  The clock of one bounded child:

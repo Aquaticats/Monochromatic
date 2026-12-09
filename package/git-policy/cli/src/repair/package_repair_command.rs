@@ -60,10 +60,10 @@ use crate::process::child_awaited_through_a_pidfd::{
 use crate::process::output_capture::Capture;
 /// Import the ledger one tool's longest quiet gap is kept in.
 use crate::process::quiet_ledger;
+/// Import the patience of a run that ends on a stall.
+use crate::push::push_deadline_and_patience_settings::Patience;
 /// Import the clock that reads the signs of work of a process tree.
 use crate::push::push_progress::Clock;
-/// Import the patience of a run that ends on a stall.
-use crate::push::push_progress::Patience;
 use crate::repair::package_repair_command_answers::ToolCommand;
 use crate::repair::package_repair_command_answers::ToolEnd;
 use crate::repair::package_repair_command_answers::ToolLimits;

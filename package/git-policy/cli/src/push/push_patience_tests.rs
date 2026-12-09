@@ -22,6 +22,7 @@
 
 use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
+use crate::push::push_deadline_and_patience_settings::Patience;
 use crate::push::push_deadline_and_patience_settings::{
     DEFAULT_PUSH_DEADLINE,
     PUSH_DEADLINE_VARIABLE,
@@ -29,7 +30,6 @@ use crate::push::push_deadline_and_patience_settings::{
     push_patience,
 };
 use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
-use crate::push::push_progress::Patience;
 use crate::push::push_progress::tests::disk_wait_command;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::disposable_test_folders::{
