@@ -8,9 +8,9 @@ use crate::foundation::parallel_budget::HostResources;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -809,7 +809,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
 /// in a child that is refused every thread.
 #[test]
 fn a_parallel_stage_copy_where_no_thread_can_start_copies_in_turn() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_parallel_stage_copy_where_no_thread_can_start_copies_in_turn",
         || {

@@ -33,7 +33,7 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// ```ts
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use std::process::Command;
 
 /// What a child writes to both streams is read back whole,
@@ -64,7 +64,7 @@ fn what_a_child_writes_to_both_streams_is_read_back_whole() {
     // const child = spawnOwned(command).expect('the child');
     // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
     // What: `drop(command)` closes the command's own copies of the capture's write ends.
     // Why:  the bytes and the closed write end are both what the snapshot below reads.
@@ -111,7 +111,7 @@ fn output_larger_than_a_read_buffer_is_collected_whole() {
     // const child = spawnOwned(command).expect('the child');
     // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
     // What: `drop(command)` closes the command's own copies of the capture's write ends.
     // Why:  the bytes and the closed write end are both what the snapshot below reads.
@@ -157,7 +157,7 @@ fn output_past_the_limit_keeps_the_tail_and_says_what_was_left_out() {
     // const child = spawnOwned(command).expect('the child');
     // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
     // What: `drop(command)` closes the command's own copies of the capture's write ends.
     // Why:  the bytes and the closed write end are both what the snapshot below reads.
@@ -224,7 +224,7 @@ fn the_snapshot_reads_the_length_it_found_and_no_more() {
     // const child = spawnOwned(command).expect('the child');
     // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
     // What: `drop(command)` closes the command's own copies of the capture's write ends.
     // Why:  the bytes and the closed write end are both what the snapshot below reads.
@@ -274,7 +274,7 @@ fn the_snapshot_reads_the_length_it_found_and_no_more() {
 #[test]
 fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
     let directory: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("output-capture-unreadable");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("output-capture-unreadable");
     let path: std::path::PathBuf = directory.join("only-writable");
     std::fs::write(&path, b"some output").expect("a file");
     let write_only: File = std::fs::OpenOptions::new()
@@ -294,7 +294,7 @@ fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
         "{:?}",
         shown.notes
     );
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }
 
 /// Every write lands at the end of the file,
@@ -316,7 +316,7 @@ fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
 #[test]
 fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() {
     let directory: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("output-capture-append");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("output-capture-append");
     let go: std::path::PathBuf = directory.join("go");
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
@@ -325,7 +325,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
     let script: String = format!(
         "echo first; while [ ! -e '{}' ] && {}; do sleep 0.01; done; echo second",
         go.display(),
-        crate::testing::test_alive::while_test_lives(directory.as_path())
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(directory.as_path())
     );
     let mut command: Command = Command::new("sh");
     command
@@ -333,7 +333,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         .current_dir(directory.as_path())
         .stdout(out)
         .stderr(err);
-    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(
@@ -362,5 +362,5 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         shown.stdout, b"second\n",
         "the second write is the whole file"
     );
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }

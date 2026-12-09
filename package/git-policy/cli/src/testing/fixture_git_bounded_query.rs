@@ -128,7 +128,7 @@ pub(crate) fn real_git_within(
     // `spawn_owned` gives the query a process group of its own, so the bound ends what the query started with it,
     // and hands that group to the test thread's fixtures, so a query left behind by a panic is ended too.
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the query starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the query starts");
     let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a pid fits the pid type");
     let (standard_output, output_reached_its_end, output_s_end) =
         draining(child.stdout.take().expect("piped standard output"));

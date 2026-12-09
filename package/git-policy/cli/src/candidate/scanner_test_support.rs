@@ -14,8 +14,8 @@
 //! ```
 
 /// Shared disposable-directory fixtures and native path and process types.
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use std::ffi::OsStr;
@@ -66,11 +66,11 @@ pub(crate) fn run_isolated(
         ("FORBIDDEN_STRINGS_CACHE_DIR", cache.as_os_str()),
     ];
     // The child's pass is this control's assertion, and its two cache variables must not come in from this process.
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: test_path,
         environment: environment.as_slice(),
         cleared_environment: &["XDG_CACHE_HOME", "FORBIDDEN_STRINGS_RULES"],
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
     remove(root.as_path());
 }
