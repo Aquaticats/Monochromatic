@@ -449,6 +449,38 @@ await describe({
     },),
 
     it({
+      name: 'carries a use item whose path names the crate and the folder before its module, and refuses nothing',
+      fn: async () => {
+        await using scratch = await makeScratch({ name: 'crate-path-use', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'crate-path-use',
+          index: [
+            'pub use crate::crate_path_use::module_placed::Item;',
+            '',
+          ].join('\n',),
+        },);
+        /**
+         The answer the module gives, whose one `use` item names the crate and the folder before the module it re-exports.
+         */
+        const answer = oneIndexPerTargetFolder({
+          text,
+          folder: 'crate_path_use',
+          placements: new Map([
+            ['module_placed', { targetFolder: 'the_folder', targetModule: 'module_placed', },],
+          ],),
+          preambles: new Map([
+            ['the_folder', [sentenceFor({ targetFolder: 'the_folder', },),],],
+          ],),
+        },);
+        expect(answer.unsplit,).toEqual([],);
+        const [index] = answer.indexes;
+        if (index === undefined) throw new Error('the fixture owes one index',);
+        expect(index.text,).toContain('module_placed::Item',);
+      },
+    },),
+
+    it({
       name: 'carries a use item across lines to its module\'s folder, renamed, with its alias and its names',
       fn: async () => {
         /**
