@@ -14183,8 +14183,7 @@ Every member and the root of a step are therefore held by a pidfd where the kern
 the start time is read before and after the descriptor is opened to show the number named one process
 throughout,
 and the signal goes through the descriptor with `pidfd_send_signal`.
-This is the pattern `src/binary/binary_supervisor_pin.rs` already uses for the hang guard of the binary
-tests,
+This is the pattern `src/binary/binary_supervisor_pin.rs` already uses for the hang guard of the binary tests,
 in production form.
 A pin always is its descriptor,
 and a host that gives none has no pin at all:
@@ -23409,7 +23408,7 @@ the commits a reference lock keeps off their branch,
 and the records a removal settled or queued),
 and the hand-off's notices),
 is handed to the thread that writes standard error
-(`src/foundation/standard_error_off_the_calling_thread.rs`)
+(`src/foundation/standard_error_off_the_calling_thread.rs`),
 and is never written by the commit's own thread:
 a reader that stopped draining costs the first such note the `WARNING_WRITE_CEILING` of
 `src/service/wait_ceilings.rs` (250 ms) and every later note nothing,
@@ -23833,8 +23832,7 @@ the client is killed,
 so nothing renews the tree and nothing can withdraw the request;
 a commit in another linked worktree then prepares the shared repository scratch directory,
 and the sweep takes the queued request's tree on its age alone,
-because that process's record of the trees its own requests hold
-(`src/landing/service_scratch_abandonment.rs`)
+because that process's record of the trees its own requests hold in `src/landing/service_scratch_abandonment.rs`
 names no request of the stopped service,
 and the tree carries nothing that would show whose it is.
 When the service resumes it does not land the request:
