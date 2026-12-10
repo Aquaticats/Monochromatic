@@ -29,13 +29,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::worktree_clone_removal_finish_pass::pass_done_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_done_lines::{
     the_plan_was_removed_after_a_reuse,
     the_plan_was_removed_beside_a_new_binding,
     the_removal_was_finished,
     the_settlement_of,
 };
-use crate::worktree_clone_removal_finish_pass::pass_refusal_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_refusal_lines::{
     the_binding_could_not_be_read,
     the_binding_disagrees,
     the_claim_could_not_be_taken,
@@ -48,18 +48,18 @@ use crate::worktree_clone_removal_finish_pass::pass_refusal_lines::{
     the_registration_could_not_be_settled,
     the_slot_is_not_a_name,
 };
-use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
-use crate::worktree_clone_removal_finish_pass::the_plans_binding::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_pass_seams::FinishPass;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_binding::{
     TheBindingEnd,
     finish_the_plans_binding,
 };
-use crate::worktree_clone_removal_finish_pass::the_plans_file::remove_the_plan;
-use crate::worktree_clone_removal_finish_pass::the_plans_registration::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_file::remove_the_plan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_registration::{
     RegistrationStanding,
     settle_the_plans_registration,
     the_registration_standing_for,
 };
-use crate::worktree_clone_removal_finish_pass::the_slots_claim::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_slots_claim::{
     TheClaim,
     give_the_claim_back,
     take_the_slots_claim,

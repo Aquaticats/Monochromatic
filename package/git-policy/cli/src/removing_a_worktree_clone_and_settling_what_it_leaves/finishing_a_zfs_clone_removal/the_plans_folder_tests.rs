@@ -14,7 +14,7 @@
 //! ```
 
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::{
     FolderLook,
     TheLivePlansFolder,
     ThePlansFolder,

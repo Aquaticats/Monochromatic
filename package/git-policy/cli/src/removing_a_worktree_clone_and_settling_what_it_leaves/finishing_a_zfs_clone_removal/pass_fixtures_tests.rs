@@ -41,8 +41,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_pass_seams::FinishPass;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::{
     FolderLook,
     TheLivePlansFolder,
     ThePlansFolder,
@@ -599,7 +599,7 @@ pub fn the_pass_over_a_folder_a_control_names(
         probe,
         settle,
     };
-    return crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_over_the_plans::finish_the_removal_plans(
         &pass, receipts,
     );
 }

@@ -3441,7 +3441,7 @@ which reads the slot and prints one line of that receipt
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`,
 whose words are `the_failed_acts_receipt_sentence.rs`'s).
 The finish pass appends it for every plan a forwarded `git` command leaves standing
-(`src/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/finishing_a_zfs_clone_removal/pass_over_the_plans.rs`),
 an add of that slot says it before the stop a standing plan leaves
 (`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_plan_stop.rs`),
 and `cancel-worktree-removal` prints it before it runs,

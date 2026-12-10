@@ -41,8 +41,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_pass_seams::FinishPass;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::TheLivePlansFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal;
@@ -316,11 +316,11 @@ fn the_removal_finish_pass_guest_arms() {
     // const receipts = ForcedActTraces.home(common);
     // ```
     let receipts: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
-        crate::worktree_clone_removal_finish_pass::pass_fixtures::the_folder_no_act_filed_in(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::the_folder_no_act_filed_in(
             common.as_path(),
         );
     let lines: Vec<String> =
-        crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_over_the_plans::finish_the_removal_plans(
             &pass, &receipts,
         );
     assert!(

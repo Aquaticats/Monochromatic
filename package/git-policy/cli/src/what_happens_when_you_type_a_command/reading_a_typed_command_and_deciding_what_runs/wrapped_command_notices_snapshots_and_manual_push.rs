@@ -264,8 +264,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     }
     // A ZFS clone's removal killed after its head destroy leaves a plan whose head is `gone`, a registration and a
     //  binding, and no next removal can run once the registration is gone, so the tail is finished here without a
-    //  person (`worktree_clone_removal_finish_pass`, plan step 16). A repository with no plan costs one `stat`.
-    for problem in crate::worktree_clone_removal_finish_pass::finish_the_removal_plans_live(
+    //  person (`finishing_a_zfs_clone_removal`, plan step 16). A repository with no plan costs one `stat`.
+    for problem in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live(
         common_dir.as_path(),
     ) {
         // A closed terminal is not a reason to stop the command the person asked for.

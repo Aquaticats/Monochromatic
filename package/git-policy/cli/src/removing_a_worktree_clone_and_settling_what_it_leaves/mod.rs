@@ -2,6 +2,7 @@
 
 pub mod cancelling_a_zfs_clone_removal;
 pub mod destroying_the_origin_snapshot_each_worktree_command_finds;
+pub mod finishing_a_zfs_clone_removal;
 pub mod proving_a_zfs_clone_may_be_removed;
 pub mod reading_and_writing_the_record_of_an_owed_snapshot_cleanup;
 pub mod removing_a_clone_the_kernel_will_not_release;

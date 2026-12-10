@@ -11,7 +11,7 @@
 //! expect(theGateRefused(plan, 'the device cannot be opened')).toContain(plan);
 //! ```
 
-use crate::worktree_clone_removal_finish_pass::pass_refusal_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_refusal_lines::{
     the_binding_could_not_be_read,
     the_binding_disagrees,
     the_claim_could_not_be_taken,

@@ -18,7 +18,7 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::wrapper_folder;
-use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::{
     AFolder,
     AGate,
     AProbe,
@@ -30,7 +30,7 @@ use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
     the_plan_folder,
     write_the_plan,
 };
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::{
     FolderLook,
     TheLivePlansFolder,
 };

@@ -109,19 +109,6 @@ pub mod merging_without_touching_your_files;
 
 //region Worktrees, filesystems and reports
 
-/// The finish pass that removes a destruction plan whose head is `gone`,
-///  settles the Git registration it names,
-///  removes the binding's files and then the plan,
-///  and releases the slot's claim last.
-/// Plan step 16's piece,
-///  and a forwarded command runs it before its own work
-///  (`wrapped_command_notices_snapshots_and_manual_push.rs`).
-/// It is Linux only,
-///  like the claim,
-/// the pool reads and the folder modes it checks.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_removal_finish_pass;
-
 /// The programs a machine's start and shutdown run to reconnect worktree clones, the dataset the checkout sits on,
 /// and what a program reads from a machine or writes to one: the per-person service manager over the session bus,
 /// the errno and reason words a status line carries, a Git settings file's text,

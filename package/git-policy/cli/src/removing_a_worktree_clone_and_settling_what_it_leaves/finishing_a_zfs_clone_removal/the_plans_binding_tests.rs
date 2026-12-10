@@ -20,13 +20,13 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     origin_inventory_name,
 };
-use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::{
     SLOT,
     a_plan_for,
     stands,
     the_home,
 };
-use crate::worktree_clone_removal_finish_pass::the_plans_binding::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_binding::{
     TheBindingEnd,
     finish_the_plans_binding,
 };

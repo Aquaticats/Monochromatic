@@ -19,7 +19,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     claim_prefix,
     home_folder,
 };
-use crate::worktree_clone_removal_finish_pass::the_slots_claim::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_slots_claim::{
     TheClaim,
     give_the_claim_back,
     take_the_slots_claim,

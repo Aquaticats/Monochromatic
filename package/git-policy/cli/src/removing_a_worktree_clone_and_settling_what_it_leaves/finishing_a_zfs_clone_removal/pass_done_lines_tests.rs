@@ -12,7 +12,7 @@
 //! expect(theSettlementOf(answer)).toContain('settled');
 //! ```
 
-use crate::worktree_clone_removal_finish_pass::pass_done_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_done_lines::{
     the_plan_was_removed_after_a_reuse,
     the_plan_was_removed_beside_a_new_binding,
     the_removal_was_finished,

@@ -13,7 +13,7 @@
 //! expect(theRegistrationStandingFor(commonDir, plan)).toBe('this-plans');
 //! ```
 
-use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::{
     ASettle,
     SLOT,
     a_finished_removal,
@@ -21,7 +21,7 @@ use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
     the_home,
     the_registrations_identity,
 };
-use crate::worktree_clone_removal_finish_pass::the_plans_registration::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_registration::{
     RegistrationStanding,
     settle_the_plans_registration,
     the_registration_standing_for,

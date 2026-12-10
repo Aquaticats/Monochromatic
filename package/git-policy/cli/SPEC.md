@@ -7058,9 +7058,9 @@ The manual way back from a removal that did not finish is
 which this release's management grammar admits.
 
 The tail a kill leaves behind a head word of `gone` has a driver of its own,
-`worktree_clone_removal_finish_pass::finish_the_removal_plans`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans`,
 and a forwarded command finishes it:
-`worktree_clone_removal_finish_pass::the_live_pass::finish_the_removal_plans_live` runs where the
+`removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_live_pass::finish_the_removal_plans_live` runs where the
 wrapper already finishes an interrupted destroy,
 before its own work,
 and a repository with no plan folder costs one `stat`.
@@ -8081,7 +8081,7 @@ Three reads of the slot print one line of that receipt in this release:
 the finish pass,
 which runs before every forwarded `git` command,
 and which appends the line of every plan it leaves standing
-(`src/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/finishing_a_zfs_clone_removal/pass_over_the_plans.rs`,
 `finish_the_removal_plans`,
 which `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
 the add's own read of the plan,

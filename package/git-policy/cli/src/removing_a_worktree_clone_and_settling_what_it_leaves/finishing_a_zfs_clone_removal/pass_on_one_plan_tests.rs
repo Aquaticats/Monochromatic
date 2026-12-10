@@ -29,7 +29,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     clone_inventory_name,
     origin_inventory_name,
 };
-use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::{
     AGate,
     ANOTHER_CLONE_GUID,
     AProbe,
@@ -43,7 +43,7 @@ use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
     the_plan_folder,
     write_the_plan,
 };
-use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::TheLivePlansFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::RemovalFixture;

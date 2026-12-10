@@ -2585,7 +2585,7 @@ in the order nextest printed them:
 
 ```text
         PASS [   0.577s] (1/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
-        PASS [   0.391s] (2/5) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   0.391s] (2/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
         PASS [   1.233s] (3/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
         FAIL [   1.443s] (4/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
         FAIL [   0.541s] (5/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms
@@ -3087,7 +3087,7 @@ The status lines that say which arms those markers came from:
 
 ```text
         PASS [   0.614s] (1/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
-        PASS [   0.403s] (2/6) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   0.403s] (2/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
         PASS [   1.104s] (3/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
         PASS [   1.324s] (4/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
         PASS [   0.564s] (5/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms

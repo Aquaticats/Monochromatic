@@ -168,7 +168,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms',
     lines: [
       'FINISH left=head-gone',
       'FINISH settled=registration',
