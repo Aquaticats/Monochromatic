@@ -1575,7 +1575,7 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
     let name: String = super::name_of(entry.as_path());
     let ours: bool = super::owned_by_this_account(entry.as_path());
     let in_its_own_namespace: bool =
-        super::super::worktree_process_mount_namespace::stands_in_its_own_mount_namespace(
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::worktree_process_mount_namespace::stands_in_its_own_mount_namespace(
             entry.as_path(),
             Path::new("/proc"),
             elsewhere.as_path(),

@@ -42,7 +42,7 @@ use std::os::fd::{
 use std::path::Path;
 
 /// One forked unmount child and its status pipe's read end.
-pub(super) struct UnmountChild {
+pub(crate) struct UnmountChild {
     /// The child's pid.
     pub(super) pid: libc::pid_t,
     /// The read end of the child's status pipe.

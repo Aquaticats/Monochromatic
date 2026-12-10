@@ -84,7 +84,7 @@ fn a_failed_step_stops_every_later_arm() {
     assert_eq!(attach.answer, ArmAnswer::Failed);
     assert_eq!(
         attach.errno,
-        super::super::probe_errno_names::ErrnoWord::Named("EPERM")
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::ErrnoWord::Named("EPERM")
     );
     assert_eq!(
         report.arm_outcome(ProbeArm::Verify).answer,

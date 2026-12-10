@@ -38,7 +38,7 @@ const TAG: &str = "sweepUnmountAnswers";
 /// Why:
 ///  The unmount's GUID comparison needs the pool's answer,
 ///  and the handler already holds the one reader a control can script.
-pub(super) struct HandlerDatasetGuids<'a> {
+pub(crate) struct HandlerDatasetGuids<'a> {
     pub(super) reader:
         &'a dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader,
 }
@@ -60,7 +60,7 @@ impl DatasetGuids for HandlerDatasetGuids<'_> {
 }
 
 /// Answer a refusal that stopped the unmount before its turn could build a request.
-pub(super) fn refuse_an_unmount(
+pub(crate) fn refuse_an_unmount(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
     request: &MountIntent,
@@ -117,7 +117,7 @@ pub(super) fn refuse_an_unmount(
 /// ```ts
 /// const outcome = answerTheUnmount(context, verified, request, turnOutcome);
 /// ```
-pub(super) fn answer_the_unmount(
+pub(crate) fn answer_the_unmount(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
     request: &MountIntent,

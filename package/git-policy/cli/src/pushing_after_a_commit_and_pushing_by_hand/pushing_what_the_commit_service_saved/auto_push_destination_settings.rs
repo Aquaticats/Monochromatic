@@ -100,10 +100,10 @@ pub(super) struct PushSettings {
     /// and empty,
     /// or `.` for a branch tracked on a local branch,
     /// where those name none.
-    pub(super) push_remote: String,
+    pub(crate) push_remote: String,
     /// `branch.<name>.remote`,
     /// empty when unset.
-    pub(super) tracked_remote: String,
+    pub(crate) tracked_remote: String,
     /// Every `branch.<name>.merge` value,
     /// in order.
     pub(super) merges: Vec<String>,
