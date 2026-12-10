@@ -568,6 +568,7 @@ impl ContentState {
     /// ```ts
     /// async scan(scanner: CandidateScanner, rulesPath?: Buffer): Promise<CandidateScan[]>;
     /// ```
+    #[cfg(test)]
     pub(crate) fn scan(
         &mut self,
         scanner: &CandidateScanner,
