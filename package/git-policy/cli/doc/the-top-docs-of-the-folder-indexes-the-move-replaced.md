@@ -608,3 +608,72 @@ The commit `refactor(cli): the source folder 'worktree_copying' moves into the f
 //! Why:
 //!  The copy is a transaction of its own with many small steps.
 ````
+
+### `worktree_clone_forced_removal/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_forced_removal' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The forced arm of a ZFS worktree clone's removal:
+//!  who the command's caller and its session are,
+//!  which holders a forced removal spares,
+//!  which holders it may end and which it refuses,
+//!  what it reads before it ends anything,
+//!  and every word it answers with.
+//! Why:
+//!  Plan step 17 builds,
+//!  with `--force`,
+//!  "the ending of the holders other than the caller and its session,
+//!  once the owed measurement shows it
+//!  works;
+//!  the identification of the caller and its session among the holders"
+//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  "Step 17").
+//!  The design is
+//!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+//!  accepted with its V10 answer "Stop that unit" by
+//!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
+//!  Nothing in this folder ends a holder except the act's own caller and the child it detaches:
+//!  `the_holders_a_force_ends.rs` asks the arm the crate root builds,
+//!  and that arm's `before_the_removal_acts` weighs the holders a fresh scan named
+//!  and ends the ones the table ends by ending their blockers,
+//!  here or in a child of the command's own session.
+//!  The refusals a read can make come first,
+//!  through the same arm's `the_read_and_its_refusals_before_the_locks_answer`:
+//!  a holder a read proves the removal cannot finish with refuses it while this removal has unmounted
+//!  nothing at the slot and read no mount there,
+//!  with a person's lock standing,
+//!  no plan written and no process ended,
+//!  and the endings come after the last of them,
+//!  through that arm's `end_the_holders_the_read_passed`
+//!  (`the_holder_refusals_before_the_unmount.rs`,
+//!  of the removal's folder).
+//!  A person's command reaches that caller,
+//!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
+//!  and the seam's shapes live in `foundation`
+//!  (`the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`):
+//!  the removal's folder may not use this one,
+//!  because this one already uses the removal's folder for its plan's shapes,
+//!  and the crate's folder-uses rule tolerates that loop,
+//!  and lets a round remove a use and never add one.
+//!  Two forces are the count that reaches the arm,
+//!  one force and none never do.
+//!  What a person's two-force removal reaches is a holder ended through its own pin,
+//!  a child of the command's own session that ends the holders the command may not and makes the rest of the removal,
+//!  or a sentence that names every holder it ended and every one it could not.
+//!  The endings the preflight would make are not built into the order:
+//!  the structural stage and the unmount stage of one holder namespace answer no caller,
+//!  and the guest arms are what shows the act against a real pool.
+//!  No sentence of a release offers `--force`,
+//!  and the cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built here.
+//!  Every ending this folder would make is gated twice:
+//!  by the evidence the probe rounds recorded for that kind of holder
+//!  (`holder_endings.rs`),
+//!  and by the constant that sizes its wait,
+//!  which is set (`forced_arm_numbers.rs`).
+//!  A kind the evidence does not show keeps the ending the decision gives it,
+//!  and its row names the arm still owed;
+//!  a kind the table does not end by ending its blockers is refused whole,
+//!  and every other kind is ended through the signal stage.
+````

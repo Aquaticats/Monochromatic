@@ -20,7 +20,7 @@
 //!  and the lines the act's own steps made,
 //!  which the receipt's fixed fields have no room for.
 //!  This file holds where they are and how they are read;
-//!  the child writes them through `worktree_clone_forced_removal::forced_receipt`,
+//!  the child writes them through `removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt`,
 //!  and the sentence a person reads is `the_failed_acts_receipt_sentence.rs`'s.
 //!
 //! In TS you'd write (pseudocode):

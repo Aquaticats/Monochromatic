@@ -3566,7 +3566,7 @@ while every phase before it held:
 
 ```text
 FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
-thread 'worktree_clone_forced_removal::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:890:5:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs:890:5:
 the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.23s
 ```
@@ -3598,7 +3598,7 @@ so `accepted` and every other errno are the phase's failure,
 and an unrelated error reads as its own number and never as `refused`.
 The count in that closing line is the arm's on the day of this run;
 the arm states `13` since the stop's journal phase was added beside the unit's own
-(`src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs`,
 where the count and the phase names are).
 
 ### The control shown red: the holder taken out
@@ -3611,7 +3611,7 @@ which is what a control that names no refusal must do:
 
 ```text
 FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=accepted end=exited-after-the-ask unit-after=gone unmount=errno 22 destroy=gone caller-job=alive ms=10127
-thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:885:5:
+thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs:885:5:
 the unmount is refused with `EBUSY` while that unit's task holds the copy, which is the refusal the phase is about and not another error: FORCEDACT phase=system-unit-task-ended ... control=accepted ...
 ```
 
@@ -3759,7 +3759,7 @@ and the tree this round's branch leaves changes what a person typing those lines
 The arm now reads the path holders of the command's own mount namespace before it
 asks for the clone's unmount,
 and ends the ones force may end there
-(`src/worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_the_arm_ends_before_the_plan.rs`),
 so arm `7a`'s holder is the process that is asked out before the plan rather than a process two forces never list.
 A holder of that namespace that this command may not end,
 which is the command's own process,

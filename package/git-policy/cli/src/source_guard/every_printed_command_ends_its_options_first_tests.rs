@@ -202,7 +202,7 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
     ),
     (
         "issue-6818-s-folder",
-        "`src/worktree_clone_forced_removal/`, which issue 6818 and seven running rounds own, so a round that is \
+        "`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/`, which issue 6818 and seven running rounds own, so a round that is \
          not one of them leaves its places as they stand; the place left here names a holder's own unit bare",
     ),
     (
@@ -494,7 +494,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_forced_removal/the_refusal_sentences.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_refusal_sentences.rs",
         1,
         "issue-6818-s-folder",
     ),

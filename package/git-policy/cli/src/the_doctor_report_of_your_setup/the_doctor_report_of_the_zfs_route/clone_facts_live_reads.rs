@@ -385,7 +385,7 @@ impl CloneFactsReads for LiveCloneFactsReads {
 
     fn the_forced_arm_is_measured(&self) -> bool {
         // The forced arm's waits carry no value in this build (`T_wait`, `T_h`
-        // and `T_stop` are unset in `worktree_clone_forced_removal`), so this
+        // and `T_stop` are unset in `removing_a_clone_the_kernel_will_not_release`), so this
         // build offers no forced removal for a report to promise and `--force`
         // ends no holder. The round that measures those waits changes this
         // answer beside them.

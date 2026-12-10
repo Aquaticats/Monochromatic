@@ -26,11 +26,11 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheHoldersAForceEnds,
     WhereTheActWasMade,
 };
-use crate::worktree_clone_forced_removal::forced_arm_numbers::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::{
     RELEASE_ASK_PAUSE,
     the_release_wait,
 };
-use crate::worktree_clone_forced_removal::the_holders_a_force_ends::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::{
     the_callers_property,
     the_force_property,
 };

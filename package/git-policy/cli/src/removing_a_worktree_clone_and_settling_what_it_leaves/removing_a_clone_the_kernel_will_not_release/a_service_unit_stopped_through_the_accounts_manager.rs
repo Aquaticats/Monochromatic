@@ -25,7 +25,7 @@
 //!  which is how each of the three answers is shown without a manager.
 //!  What the act then does with those answers is the stop's fallback,
 //!  which ends the unit's tasks through the forced act's own signal stage:
-//!  `worktree_clone_forced_removal::the_units_tasks_ended_where_the_stop_did_not`,
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_tasks_ended_where_the_stop_did_not`,
 //!  together with the one read of the unit after the last signal,
 //!  which the sibling file `the_units_state_after_the_last_signal.rs` makes,
 //!  and which answers whether the unit came back.

@@ -47,8 +47,8 @@ pub(crate) const PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE: &str =
 /// The four controls the suite's statement covers,
 /// as nextest names them inside this crate's own targets.
 pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: &[&str] = &[
-    "worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
-    "worktree_clone_forced_removal::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+    "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+    "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
     "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
     "service_commit::a_commit_from_a_pid_namespace_lands",
 ];

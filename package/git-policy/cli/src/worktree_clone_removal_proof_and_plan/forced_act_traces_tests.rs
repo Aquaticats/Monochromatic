@@ -36,12 +36,12 @@ use std::path::PathBuf;
 /// ```ts
 /// const answer = { dataset, nonce, outcome: 'failed', failedStep: 'holder-unendable', errno: undefined };
 /// ```
-fn an_answer() -> crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer {
-    return crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer {
+fn an_answer() -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::TheActsAnswer{
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::TheActsAnswer {
         dataset: a_dataset(),
         nonce: RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a canonical nonce"),
         outcome: ReceiptOutcome::Failed,
-        failed_step: Some(crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord::HolderUnendable),
+        failed_step: Some(crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord::HolderUnendable),
         errno: None,
     };
 }
@@ -119,7 +119,7 @@ fn the_answer_and_the_lines_read_back_as_what_was_written() {
     )
     .expect("the record home");
     let traces: ForcedActTraces = ForcedActTraces::home(common.as_path());
-    crate::worktree_clone_forced_removal::forced_receipt::file_the_receipt(
+    crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::file_the_receipt(
         crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheForcedActsTrace {
             receipt: Box::leak(traces.receipt_path(a_dataset()).into_boxed_path()),
             lines: Box::leak(traces.lines_path(a_dataset()).into_boxed_path()),
@@ -128,7 +128,7 @@ fn the_answer_and_the_lines_read_back_as_what_was_written() {
         &an_answer(),
     )
     .expect("the answer is filed");
-    crate::worktree_clone_forced_removal::forced_receipt::write_the_lines(
+    crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::write_the_lines(
         traces.lines_path(a_dataset()).as_path(),
         &[
             String::from("the first holder was ended"),

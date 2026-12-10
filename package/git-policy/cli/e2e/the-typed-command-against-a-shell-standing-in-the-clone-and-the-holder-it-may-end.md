@@ -101,7 +101,7 @@ The row it now carries is the arm's own three assertions
 (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_force_guest_holders_tests.rs`,
 `zfs_removal_force_guest_a_working_directorys_arm`),
 beside the refusal's sentence
-(`src/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_sentences_of_a_stop_before_the_plan.rs`,
 `the_refusal_of_a_holder_the_command_may_not_end_by_name`,
 with the kind `ATaskOfTheUnitThatAsked`).
 The holder is a task of the unit that asked because a child of the test process stands in the same control group as the run that asked:

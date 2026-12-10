@@ -60,7 +60,7 @@ const THE_SLOT: &str = "topic";
 const THE_LINES_PATH: &str = "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/4815162342109876543.forced-act-lines";
 
 /// The step word a refusal files,
-/// which is `worktree_clone_forced_removal/forced_removal_words.rs`'s and the
+/// which is `removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/forced_removal_words.rs`'s and the
 /// step `the_detached_child.rs` files where it could not reread the plan.
 const THE_STEP: &str = "holder-blind";
 

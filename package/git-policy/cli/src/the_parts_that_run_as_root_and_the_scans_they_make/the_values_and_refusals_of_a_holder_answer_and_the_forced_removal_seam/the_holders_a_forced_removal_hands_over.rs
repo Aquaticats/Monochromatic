@@ -242,7 +242,7 @@ pub struct AHolderItCannotEnd {
 /// Why:
 ///  The bound is the forced act's,
 ///  so it is set beside the act's other three
-///  (`worktree_clone_forced_removal::forced_arm_numbers`),
+///  (`removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers`),
 ///  and the removal's folder may not name that one;
 ///  the arm the crate root builds is already handed to the removal's order,
 ///  so it answers these two rather than a second seam being threaded down.

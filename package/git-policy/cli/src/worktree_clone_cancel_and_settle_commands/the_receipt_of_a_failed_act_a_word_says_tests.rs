@@ -58,7 +58,7 @@ use std::path::PathBuf;
 const A_RECEIPT_OF_ANOTHER_REQUEST: &str = "6f1c9d2a7b4e40a1b8c1d3e5f7091a2b";
 
 /// The word the act's child files for a plan it could not reread,
-/// which is `worktree_clone_forced_removal/forced_removal_words.rs`'s and the
+/// which is `removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/forced_removal_words.rs`'s and the
 /// step `the_detached_child.rs` files it at.
 const THE_BLIND_STEP: &str = "holder-blind";
 

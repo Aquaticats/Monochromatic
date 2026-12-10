@@ -304,7 +304,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "worktree_clone_forced_removal/process_session_record.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/process_session_record.rs",
         1,
         "system",
     ),

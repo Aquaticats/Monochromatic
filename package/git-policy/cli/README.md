@@ -3176,7 +3176,7 @@ and other than the processes no force count ends,
 which are the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
-through `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
+through `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_act_the_removal_asks_for.rs`:
 the removal's order asks the forced arm three times,
 twice before it asks the root handler for the unmount and once after the plan.
 The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
@@ -3198,7 +3198,7 @@ the person's lock standing where they wrote it,
 no plan written and no process ended
 (`src/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`):
 no never-end set,
 no requester and no plan.
 The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
@@ -3281,17 +3281,17 @@ and what became of it,
 and the act's own `forced-removal blocker-ended` line.
 Both stand in the lines of the removal's report where the act stays in the command,
 and in the lines file the detached child files beside its receipt where the act goes to the child
-(`src/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_acts_journal_lines.rs`,
 `TheActsJournal::a_blocker_ended`),
 and each ending is also filed as one entry in this account's journal,
 whose message is that same line,
 whose fields are that line's own,
 and a person reads there who a forced removal ended after the terminal is gone,
 with `journalctl --identifier=monochromatic-git-policy-cli`
-(`src/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_journal_entry_of_one_ending.rs`).
 A task the act could not weigh leaves one line of its own in the same two places,
 before the lines of the endings it made
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
 `ATaskTheActCouldNotWeigh::said`).
 The unmount comes after the refusals and before the plan:
 a holder that refuses it stops the removal before the plan is written,
@@ -3301,7 +3301,7 @@ so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors,
 or one the never-end set spares by the unit that command's own line names or by the control group the removal itself runs in,
 is ended by a child of the command's own session
-(`src/worktree_clone_forced_removal/the_childs_act.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`,
 over `the_detached_child.rs`):
 the command forks,
 the child starts a session of its own,
@@ -3352,7 +3352,7 @@ the first process and every group above the unit are ended by no count.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
-(`src/worktree_clone_forced_removal/the_never_end_set.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`).
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal spares in place there,
@@ -3381,7 +3381,7 @@ The child the act runs in is reached by a command whose holder is the command's 
 one of its ancestors,
 a task the kernel lists in the unit that command's own control-group line names,
 or a task of the control group the removal itself runs in
-(`src/worktree_clone_forced_removal/the_detached_child.rs`):
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
 and the child starts a session of its own,
@@ -3411,7 +3411,7 @@ it says that the act may be running,
 that the child's receipt and its lines are the record of what it ended and destroyed,
 and that no `cancel-worktree-removal` is to be run until the child has ended,
 and it does not say that nothing was ended
-(`src/worktree_clone_forced_removal/the_childs_act.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`,
 `the_line_naming_a_child_that_may_be_running`).
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
@@ -3497,7 +3497,7 @@ for that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
 The one mechanism every holder the act ends takes,
 and the kinds it tells apart,
-(`src/worktree_clone_forced_removal/blocker_end.rs`):
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end.rs`):
 a request naming each holder by its number,
 its start time and its kind,
 a `pidfd` taken before any signal,
@@ -3517,8 +3517,8 @@ The refusal an account could meet is not one this act writes:
 the never-end set is read from the command's own control-group line,
 and the guard on a command a service manager started from that command's own parent and its own line,
 so the account a removal runs as is no part of what either spares or refuses
-(`src/worktree_clone_forced_removal/the_never_end_set.rs`,
-`src/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_unit_a_two_force_removal_reads.rs`).
 What root changes is the kernel's answers.
 `pidfd_open` makes a descriptor for a task of any account that the caller's pid namespace shows,
 and the signal through it is answered `EPERM` because of the credentials that signal checks,
@@ -3528,13 +3528,13 @@ and a removal run as root meets no such refusal
 F7 and F8).
 The guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root,
 and round 10 runs them
-(`src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs`).
 Its reads see more the same way:
 a thread whose `ns/mnt` link the kernel will not show is skipped where the act lists one namespace's tasks,
 and a working directory,
 a root,
 a descriptor or a mapping it may not read stops the whole act before any signal
-(`src/worktree_clone_forced_removal/the_live_process_table.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_live_process_table.rs`,
 `the_processes_of_one_namespace` and `why_this_task_holds`),
 and the kernel shows that link only to a caller that may ptrace the thread,
 which a removal run as root may do for another account's task,
@@ -3545,7 +3545,7 @@ which names the manager the effective user's number runs,
 so under root another account's manager is never the caller's own,
 and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
 where a removal of that account makes that stop through its own manager
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`).
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
@@ -3571,7 +3571,7 @@ where the preflight is read,
 and its sentence names the act a person can take instead.
 The stop is the manager's `StopUnit`,
 made once the act's last refusal has passed
-(`src/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_stops_the_act_makes.rs`,
 over `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
 stops that unit,
@@ -3589,7 +3589,7 @@ says which of the three it met,
 and reads the unit once after the last signal,
 so a unit that restarts and holds the next clone is reported and nothing further is
 ended for it
-(`src/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
 These tasks are endings too,

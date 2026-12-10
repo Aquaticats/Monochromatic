@@ -16,7 +16,7 @@
 //!  which this folder keeps in `removal_stop_sentences.rs`,
 //!  and that file's own doc points here,
 //!  so the round that writes the act's vocabulary,
-//!  `worktree_clone_forced_removal/the_refusal_sentences.rs`,
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_refusal_sentences.rs`,
 //!  `forced_removal_words.rs` and `removal_force_refusal_sentences.rs`,
 //!  finds this line where the others are.
 //!  Nothing here says how the line is printed or that it is printed at all:

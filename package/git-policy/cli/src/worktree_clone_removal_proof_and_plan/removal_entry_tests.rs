@@ -23,11 +23,11 @@
 //! ```
 
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_forced_removal::forced_removal_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::{
     CALLER_PROPERTY,
     FORCE_PROPERTY,
 };
-use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
@@ -1591,12 +1591,12 @@ fn a_removal_spelled_with_two_forces_hands_its_intent_the_callers_value_and_the_
         std::process::id().to_string(),
         "the caller's value names the process that writes the intent"
     );
-    let mine = crate::worktree_clone_forced_removal::process_session_record::read_process_record(
+    let mine = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::read_process_record(
         std::path::Path::new("/proc"),
         std::process::id() as i32,
     );
     let recorded = match mine {
-        crate::worktree_clone_forced_removal::process_session_record::ReadOutcome::Found(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::ReadOutcome::Found(
             record,
         ) => record,
         other => panic!("this control's own record is readable: {other:?}"),

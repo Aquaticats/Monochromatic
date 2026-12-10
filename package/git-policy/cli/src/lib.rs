@@ -389,35 +389,6 @@ pub mod worktree_clone_mount_handler;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_shutdown_unmount_pass;
 
-/// The forced arm of a ZFS worktree clone's removal:
-///  who the command's caller and its session are,
-///  the protected set a forced removal never ends,
-///  what it may do to each kind of holder and what it refuses,
-///  the reads it makes before its first act and change,
-///  and every word it answers with.
-/// Plan step 17 builds it ahead of the removal's cut,
-///  and its table has one caller of its own
-///  (`the_holders_a_force_ends.rs`),
-///  which asks it what each holder's kind owes and makes no ending.
-/// A person's command reaches that caller:
-///  the executable builds the arm and threads it down every frame of the removal's own command path,
-///  and the seam it is threaded through lives in `foundation`
-///  (`the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`),
-///  because the removal's folder may not use this one,
-///  which already uses the removal's folder for its plan's shapes.
-/// Two forces are the count that reaches the arm and one force or none never does,
-///  so a person's two-force command stops at the arm's sentence,
-///  no sentence offers the flag as a way to end what holds a clone,
-///  and the endings themselves are the rounds still owed.
-/// Its waits have values,
-///  and no signal,
-///  no stop of a unit and no unmount is asked from one.
-/// It is Linux only,
-/// like the `/proc` reads,
-///  the pidfds and the mount calls it would make.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_forced_removal;
-
 /// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;

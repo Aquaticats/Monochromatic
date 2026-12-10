@@ -66,7 +66,7 @@ const ANOTHER_REQUESTS_NONCE: &str = "6f1c9d2a7b4e40a1b8c1d3e5f7091a2b";
 ///
 /// Why:
 ///  It is the crate's own word and not a control's invention:
-///  `worktree_clone_forced_removal/forced_removal_words.rs` declares it and
+///  `removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/forced_removal_words.rs` declares it and
 ///  `the_detached_child.rs` files it where the plan does not reread.
 ///  A control of the reader needs a step word the act really writes,
 ///  so this is that word as the receipt carries it.
@@ -163,7 +163,7 @@ impl APlanAndItsFolder {
             .iter()
             .map(|line| return String::from(*line))
             .collect();
-        crate::worktree_clone_forced_removal::forced_receipt::write_the_lines(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::write_the_lines(
             self.traces.lines_path(self.plan.facts.clone_guid).as_path(),
             held.as_slice(),
         )

@@ -95,19 +95,19 @@ struct ANameNoReleaseFileDefines {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_WORDS_THE_DOCUMENTS_POINT_AT: Array<AWordADocumentPointsAt> = [
-///   { document: 'SPEC.md', word: 'the_tasks_the_act_weighs', definedIn: 'worktree_clone_forced_removal/the_tasks_the_act_weighs.rs' },
+///   { document: 'SPEC.md', word: 'the_tasks_the_act_weighs', definedIn: 'removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs' },
 /// ];
 /// ```
 const THE_WORDS_THE_DOCUMENTS_POINT_AT: &[AWordADocumentPointsAt] = &[
     AWordADocumentPointsAt {
         document: "SPEC.md",
         word: "the_tasks_the_act_weighs",
-        defined_in: "worktree_clone_forced_removal/the_tasks_the_act_weighs.rs",
+        defined_in: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs",
     },
     AWordADocumentPointsAt {
         document: "SPEC.md",
         word: "the_weighing_the_act_makes",
-        defined_in: "worktree_clone_forced_removal/the_weighing_the_act_makes.rs",
+        defined_in: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_weighing_the_act_makes.rs",
     },
     AWordADocumentPointsAt {
         document: "SPEC.md",

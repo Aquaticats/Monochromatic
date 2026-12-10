@@ -29,8 +29,8 @@ use super::sweep_turn_context_and_outcome::{
     CloneOutcome,
     SweepContext,
 };
-use crate::worktree_clone_forced_removal::caller_property::the_force_word_a_clone_carries;
-use crate::worktree_clone_forced_removal::the_holders_before_the_first_mount_call::ThePreflightTheForcedArmMakes;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::the_force_word_a_clone_carries;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_before_the_first_mount_call::ThePreflightTheForcedArmMakes;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     LookAgainAtSlotRequest,
     SlotIdentityStore,

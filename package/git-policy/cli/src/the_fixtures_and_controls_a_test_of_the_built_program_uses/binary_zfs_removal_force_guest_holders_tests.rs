@@ -233,7 +233,7 @@ const THE_FILES_NAME: &str = "a.txt";
 ///  The record names the sentence the act printed for an ending,
 ///  and not the arm's summary of it,
 ///  so the search reads the clause the sentence is built with
-///  (`src/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_acts_shapes_and_endings.rs`,
 ///  `the_line_of_one_ending`):
 ///  `two forces were given, so this removal ended process`.
 ///  It searched for an older wording,
@@ -252,7 +252,7 @@ const THE_ENDING_CLAUSE: &str = "so this removal ended process ";
 /// Why:
 ///  The arm asserts the refusal the act prints and not a summary of it,
 ///  and the clause is copied from the sentence's producer
-///  (`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
 ///  the `cannot_end` call in `the_tasks_the_act_weighs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -266,7 +266,7 @@ const THE_REFUSALS_REASON: &str = "no task of that namespace is shown to hold it
 /// Why:
 ///  The arm asserts the sentence the command prints and not a summary of it,
 ///  and the words are copied from the branch that answers them
-///  (`src/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`,
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_sentences_of_a_stop_before_the_plan.rs`,
 ///  `AHolderTheCommandMayNotEnd::said`).
 ///
 /// In TS you'd write (pseudocode):
@@ -282,7 +282,7 @@ const THE_SHELLS_KIND: &str = "the shell this command was started from";
 ///  so an arm that asserted the kind alone would pass on a sentence that told
 ///  a person to end a job when the act that frees a shell is to leave it.
 ///  The words are `AHolderTheCommandMayNotEnd::the_way_out`'s
-///  (`src/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`).
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_sentences_of_a_stop_before_the_plan.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,7 +297,7 @@ const THE_SHELLS_WAY_OUT: &str = "this command cannot end the shell it was start
 ///  with no plan written,
 ///  and the sentence says so:
 ///  the arm reads that clause rather than trusting the status alone
-///  (`src/worktree_clone_forced_removal/the_refusal_sentences.rs`,
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_refusal_sentences.rs`,
 ///  `what_the_removal_has_changed`,
 ///  its `NothingYet` half).
 ///
@@ -314,7 +314,7 @@ const THE_NOTHING_WAS_CHANGED: &str = "Nothing was changed and nothing was ended
 ///  and that is the whole of what a person does next,
 ///  so the arm reads the label and the words together.
 ///  The clause is `the_refusal_of_a_holder_the_command_may_not_end_by_name`'s
-///  (`src/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`).
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_sentences_of_a_stop_before_the_plan.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -738,7 +738,7 @@ fn what_became_of(child: &mut Child) -> (String, bool) {
 ///  The sentence reads "two forces were given,
 ///  so this removal ended process
 ///  <number> (<command>) in mount namespace <identity>, <why> (<result>)"
-///  (`src/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_acts_shapes_and_endings.rs`,
 ///  `the_line_of_one_ending`),
 ///  and the search read an older wording of it,
 ///  so every record said `none` even where the act had ended a holder
@@ -1353,7 +1353,7 @@ fn zfs_removal_force_guest_an_open_files_arm() {
 ///  The weighing ends a task only where a read shows it holds the clone,
 ///  so it marks this one `DoesNotHold`,
 ///  and refuses the whole act for that namespace
-///  (`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`),
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`),
 ///  after this removal unmounted the clone at the slot and wrote its plan.
 ///  So the arm asserts what the weighing does and the state it leaves:
 ///  the command refused,
@@ -2209,9 +2209,9 @@ fn zfs_removal_force_guest_a_holder_the_command_may_end_arm() {
 ///  and no committed run of these arms has printed an ending since then,
 ///  so they are written here rather than quoted from a log:
 ///  the ending from `the_line_of_one_ending`
-///  (`src/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`)
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_acts_shapes_and_endings.rs`)
 ///  and the refusal from the `cannot_end` call in `the_tasks_the_act_weighs`
-///  (`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`),
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`),
 ///  each with this control's own numbers and paths filled in.
 ///  It runs on every machine and needs no guest,
 ///  because its subject is one string.

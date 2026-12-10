@@ -61,17 +61,17 @@ use crate::worktree_clone_binding_record::registration_home::{
     claim_prefix,
     home_folder,
 };
-use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-use crate::worktree_clone_forced_removal::blocker_end::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::{
     Blocker,
     TheRequestThatEndsHolders,
     end_the_holders_the_request_names,
 };
-use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
-use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
-use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
-use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
-use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_endings::HolderKind;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_preflight::AHolderProvedEndable;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::ReadOutcome;
 /// What:
 ///  The kernel's own reader of one process's record,
 ///  which this file's weighing controls ask by number.
@@ -83,8 +83,8 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 /// ```ts
 /// import { readProcessRecord } from '.../process_session_record';
 /// ```
-use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
-use crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_child::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::read_process_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holds_a_control_plants_for_the_child::{
     AChildHeld,
     a_child_held,
 };
@@ -100,20 +100,20 @@ use crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_chi
 /// ```ts
 /// import { TheLiveProcessTable } from '.../the_live_process_table';
 /// ```
-use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
-use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_live_process_table::TheLiveProcessTable;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     the_refusal_text,
 };
-use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
-use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
-use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::NoUnitNamesThisCommand;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
     WhyTheTaskWasNotRead,
 };
-use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_the_act_weighs::{
     AnEmptyNamespace,
     TheHoldersAReadWeighs,
     the_tasks_the_act_weighs,
@@ -549,7 +549,7 @@ const THE_HOLD_A_HOLDER_KEEPS: &str = "120";
 ///  so a control can only empty that read by emptying the namespace,
 ///  and this does it with the ///  switches the crate's own locked-holder controls already use.
 ///  The namespace is read only once `unshare` made it:
-///  the helper in ///  `worktree_clone_forced_removal/blocker_end_tests.rs` says why a read taken at once could name ///  this process's own.
+///  the helper in ///  `removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end_tests.rs` says why a read taken at once could name ///  this process's own.
 fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     use std::os::unix::process::CommandExt as _;
     let mount: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-clone");
@@ -2629,7 +2629,7 @@ fn an_arm_that_answers_no_re_ask_bound_stops_the_removal_before_its_destroy() {
         ScriptedHolders::always(a_clear_scan()),
     );
     let refusal: String =
-        crate::worktree_clone_forced_removal::forced_arm_numbers::RefusedClock::ReleaseWait
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::RefusedClock::ReleaseWait
             .to_string();
     let mut arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
     arm.refuses_the_bound = Some(refusal.clone());
@@ -3116,7 +3116,7 @@ fn a_refusal_at_the_read_leaves_no_staging_folder_and_no_plan() {
 ///  and the arm this control answers with states them,
 ///  so the control's subject is the order that carries them and not their words:
 ///  the words are held by the arm's own controls
-///  (`worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan_tests.rs`).
+///  (`removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_the_arm_ends_before_the_plan_tests.rs`).
 #[test]
 fn the_endings_lines_reach_the_report_and_the_removal_writes_its_plan() {
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
@@ -3939,7 +3939,7 @@ fn the_threads_of_one_removal_at_the_fork(
     // ```ts
     // const reading = aControlReadsTheThreadsAtTheFork(readingAt);
     // ```
-    let reading = crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_child::a_control_reads_the_threads_at_the_fork(
+    let reading = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holds_a_control_plants_for_the_child::a_control_reads_the_threads_at_the_fork(
         reading_at,
     );
     // What: the threads this process had the moment before the removal was asked, which is what the removal's own
@@ -3952,7 +3952,7 @@ fn the_threads_of_one_removal_at_the_fork(
     // const before = theThreadsThisProcessHas();
     // ```
     let before: Vec<String> =
-        crate::worktree_clone_forced_removal::the_detached_child::the_threads_this_process_has();
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_detached_child::the_threads_this_process_has();
     let counted: Result<TheRemovalDone, RemovalStop> = whole.completed_with_unmount(
         RemovalForce::of_count(2),
         &TheForcedArmThisBuildHas,
@@ -4182,7 +4182,7 @@ fn the_threads_at_the_hand_over_fork() {
         "the_threads_at_the_hand_over_fork",
         || {
             let before_anything: Vec<String> =
-                crate::worktree_clone_forced_removal::the_detached_child::the_threads_this_process_has();
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_detached_child::the_threads_this_process_has();
             println!(
                 "the-threads-at-the-start-of-the-body count={} names={:?}",
                 before_anything.len(),

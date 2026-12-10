@@ -160,8 +160,8 @@ fn main() {
     // const forcedArm = new TheForcedArmThisBuildHas();
     // const code = runProcess(argv, env, startDirectory, forcedArm);
     // ```
-    let forced_arm: git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas =
-        git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
+    let forced_arm: git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas =
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas;
     let code: i32 = git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::run_process(
         handed,
         environment.as_slice(),

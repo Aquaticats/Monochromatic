@@ -7280,12 +7280,12 @@ and the removal's command path asks the same reversal at its stop points through
 Design:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`;
 `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-The code is `src/worktree_clone_forced_removal/`.
+The code is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/`.
 
 A person's command ends those holders at two forces.
 The set below is the design's never-end set,
 and the read that answers it is the preflight's
-(`src/worktree_clone_forced_removal/the_never_end_set.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
 `holder_preflight.rs`'s `plan_the_forced_removal`),
 which no command reaches in this release:
 one half of the never-end set is ended by no count,
@@ -7322,7 +7322,7 @@ What no force count ends in the command and in the child alike is that own half:
   The caller's session and the ancestors of the command are no longer the set:
   the design's set spares a scope's own tasks and not the shell that launched it,
   and the ancestors are still walked for the set the request records of the processes the detached child may end
-  (`src/worktree_clone_forced_removal/the_never_end_set.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`).
 - `--force` is refused when the command's own control-group line names no unit
   **and** the account's service manager started the command,
   which the answers record keeps under two forces
@@ -7345,7 +7345,7 @@ What no force count ends in the command and in the child alike is that own half:
   which a container's own cgroup namespace makes the root of that container.
   Every task of the container is therefore one the removal hands to the child,
   instead of its being ended in the command's own process
-  (`src/worktree_clone_forced_removal/the_never_end_set.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
   `runs_in_the_units_cgroup`).
   Every other group of that container sits below its root,
   so the removal spares those too,
@@ -7373,10 +7373,10 @@ What no force count ends in the command and in the child alike is that own half:
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
-(`src/worktree_clone_forced_removal/holder_endings.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_endings.rs`),
 and by the waits and the heartbeat the arm runs with,
 which are set
-(`src/worktree_clone_forced_removal/forced_arm_numbers.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/forced_arm_numbers.rs`).
 
 The three waits are this session's picks,
 with the owner's veto open
@@ -7440,7 +7440,7 @@ takes one of two routes on its kind of holder:
   and the wait's last look is one it has time to answer,
   so the answer it holds is the answer it reports.
   The act's own ending of those tasks is the stop's fallback
-  (`src/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`):
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_units_tasks_ended_where_the_stop_did_not.rs`):
   the unit's tasks are read from the kernel's own list for its control group
   after the stop,
   ended through the forced act's signal stage,
@@ -7448,7 +7448,7 @@ takes one of two routes on its kind of holder:
   so a unit that restarts and holds the next clone is reported,
   and nothing further is ended for it.
   A typed `git worktree remove --force --force` reaches this stop
-  (`src/worktree_clone_forced_removal/the_stops_the_act_makes.rs`),
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_stops_the_act_makes.rs`),
   after the act's last refusal and before it signals anything,
   and its report names the unit it stopped and the `systemctl --user start` line
   that starts it again,
@@ -7460,7 +7460,7 @@ takes one of two routes on its kind of holder:
   The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
   and the read of the task's own control-group line
-  (`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
   `names_the_accounts_own_unit`) is what tells a locked holder of this account's own
   unit from one of no unit at all.
   Every other locked holder is ended the way every other holder the scan named is:
@@ -7488,7 +7488,7 @@ takes one of two routes on its kind of holder:
   because nothing else frees its copy,
   and no command reads that refusal in this release.
   That ending rests on a host control over a child this account started in a user namespace and a mount namespace of its own
-  (`src/worktree_clone_forced_removal/blocker_end_tests.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end_tests.rs`,
   `a_request_ends_a_locked_namespaces_tasks`),
   and the guest phase that shows a real sandbox's copy go with its tasks is round 10's to run.
 
@@ -7557,17 +7557,17 @@ where `before_the_removal_acts` is asked at two forces alone
 which asks the act inside `if input.force.is_twice()`).
 
 The one mechanism a holder is ended by
-(`src/worktree_clone_forced_removal/blocker_end.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end.rs`,
 `end_the_holders_the_request_names`):
 
 - The request names each holder by its number,
   its start time and its kind,
   and the pair is read from the holder's own record by the act's weighing
-  (`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
   `the_tasks_the_act_weighs`,
   `AHolderProvedEndable`),
   to whose answer the weighing adds the never-end set's half
-  (`src/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_weighing_the_act_makes.rs`,
   `the_weighing_the_act_makes`,
   `AHolderTheActWeighed`).
 - The pin is taken before any signal.
@@ -7592,7 +7592,7 @@ The one mechanism a holder is ended by
 
 Two host controls show the mechanism over children this account started in place of such tasks,
 one for each kind
-(`src/worktree_clone_forced_removal/blocker_end_tests.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/blocker_end_tests.rs`,
 `a_request_ends_a_task_of_another_account`,
 and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
 a third shows the pin's own rule,
@@ -7623,8 +7623,8 @@ The refusal an account could meet is not one this act writes:
 the never-end set is read from the command's own control-group line,
 and the guard on a command a service manager started from that command's own parent and its own line,
 neither of which names an account
-(`src/worktree_clone_forced_removal/the_never_end_set.rs`,
-`src/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_unit_a_two_force_removal_reads.rs`,
 `the_manager_started_this_command`),
 so the account a removal runs as is no part of what that set spares or of what the guard refuses.
 What root changes is the kernel's own answers.
@@ -7637,14 +7637,14 @@ so a task of another account and a task of a system unit are refused that signal
 and a removal run as root meets no such refusal:
 the guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root,
 and round 10 runs them
-(`src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs`).
 The act's reads follow the kernel's rule the same way:
 `the_processes_of_one_namespace` skips a thread whose `ns/mnt` link it cannot read,
 and `why_this_task_holds` answers `TaskHolds::Unreadable` for a working directory,
 a root,
 a descriptor or a mapping it may not read,
 which stops the whole act before any signal
-(`src/worktree_clone_forced_removal/the_live_process_table.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_live_process_table.rs`,
 `the_processes_of_one_namespace` and `why_this_task_holds`),
 and the kernel shows that link only to a caller that may ptrace the thread
 (`src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_other_mount_namespaces/mount_namespace_tasks.rs`),
@@ -7653,7 +7653,7 @@ so such a removal is shown a task of another account holding the clone,
 where a removal without that privilege is shown no such thing.
 The one read of the caller's own account is a locked holder's unit,
 which names the manager whose number the effective user carries
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 so under root another account's manager is never the caller's own,
 and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
@@ -7692,7 +7692,7 @@ and the report prints how many reads were unfinished
 "One answer of 2026-12-01:
 no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`)
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`)
 makes,
 with no never-end set,
 requester or plan,
@@ -7740,7 +7740,7 @@ and every holder the act meets is a holder that did not refuse the unmount.
 The act weighs the holders again,
 because one can appear between the read and the act,
 and a refusal it makes says the clone has already left its slot and that a plan stands.
-The act is `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
+The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_act_the_removal_asks_for.rs`:
 
 - It reads the command's own unit,
   and refuses the removal by the sentence above when the account's
@@ -7748,7 +7748,7 @@ The act is `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
   and it reads the control-group path the command's own line prints,
   whether or not that line names a unit.
   Those two reads are the never-end set's
-  (`src/worktree_clone_forced_removal/the_never_end_set.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_never_end_set.rs`,
   `TheNeverEndSet::of`),
   and a holder the set spares refuses the whole act,
   except one the set spares by the unit whose tasks it lists or by the control group the removal itself runs in,
@@ -7794,7 +7794,7 @@ The act is `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
   whose own half refuses in the child as well and whose other half the child ends.
 - It weighs every task of every holder namespace the scan named,
   one task at a time
-  (`src/worktree_clone_forced_removal/the_tasks_a_holder_namespace_has.rs`),
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_a_holder_namespace_has.rs`),
   and a task is one of the act's holders only where all four of these hold:
   its record is read;
   the namespace it is in now is the namespace the scan named,
@@ -7840,23 +7840,23 @@ The act is `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
   in the lines of the removal's report,
   and where it goes to the child,
   in the lines file that child files beside its receipt
-  (`src/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_acts_journal_lines.rs`,
   `TheActsJournal::a_blocker_ended`),
   and each ending is also filed as one entry in this account's journal,
   whose message is that same line,
   whose fields are that line's own,
   and a person reads there who a forced removal ended after the terminal is gone,
   with `journalctl --identifier=monochromatic-git-policy-cli`
-  (`src/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_journal_entry_of_one_ending.rs`).
   A task the act could not weigh leaves one line of its own in the same two places,
   before the lines of the endings it made
-  (`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
   `ATaskTheActCouldNotWeigh::said`).
 - A holder that is the command's own session leader or one of its ancestors,
   or one the never-end set spares by the unit that command's own line names
   or by the control group the removal itself runs in,
   is ended by a child of the command's own session instead
-  (`src/worktree_clone_forced_removal/the_detached_child.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`,
   reached through `the_detached_child::detach`):
   the command forks,
   the child starts a session and a group of its own,
@@ -7876,7 +7876,7 @@ The act is `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
   which the owner's answer names.
 - The command waits a bounded time for the child's first line,
   which names the session the child started
-  (`src/worktree_clone_forced_removal/the_detached_child.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`,
   `detach`),
   and when that time runs out,
   or the line is empty,
@@ -7922,7 +7922,7 @@ which the act's weighing makes and no command's preflight does:
 a task of a locked namespace refuses the whole act,
 where it is a service unit of this account's own user manager,
 because the stop through that manager is not made here
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 and the word the preflight answers is `holder-locked`,
 which no command reads.
@@ -7933,7 +7933,7 @@ No sentence of this release offers `--force` as a way to end a holder.
 What a force count does pass is the force section of this heading's own list.
 
 The arm's table has one caller of its own,
-`src/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_a_force_ends.rs`,
 whose `before_the_removal_acts` asks the act's own caller:
 the act weighs each holder by the account its task runs as,
 by the user namespace that owns its mounts,
@@ -7976,7 +7976,7 @@ The guest arms are what shows the act against a real pool,
 and the structural and unmount stages of one holder namespace are what the rounds beside this one reach.
 
 The first is the child the act runs in
-(`src/worktree_clone_forced_removal/the_detached_child.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`),
 which the project's fifth answer of 2026-11-28 chose
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The removal detaches itself before it ends its own session"):
@@ -8001,14 +8001,14 @@ and a step that stops it before it can answer says so through the pipe its paren
 The progress file the design gives the act's liveness is no trace of the child's:
 it sits beside the handler's receipts in a folder root owns,
 which the account that typed the command cannot write
-(`src/worktree_clone_forced_removal/removal_progress_file.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/removal_progress_file.rs`).
 The act's own caller reaches it:
 `detach_the_act` forks when a holder the act weighed is the command's own session leader,
 one of its ancestors,
 a task the kernel lists in the unit that command's own line names,
 or a task of the control group the removal itself runs in,
 and the child rereads the plan the order wrote through the reader the order handed it
-(`src/worktree_clone_forced_removal/the_childs_act.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`).
 The command then stops with the line that names the acts of force it had already made
 (each in the order it was made,
 where it made any),
@@ -8031,14 +8031,14 @@ it refuses a holder namespace it cannot read from inside,
 a namespace whose tasks it cannot weigh,
 and a locked namespace with no task this act may end,
 with the design's word and the sentence the refusal file prints
-(`src/worktree_clone_forced_removal/the_holders_before_the_first_mount_call.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_before_the_first_mount_call.rs`,
 which the turn asks through `src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_turn_preflight.rs`;
 the order that read keeps,
 the namespaces it reads and the file it publishes are
 `package/git-policy/cli/doc/the-order-a-forced-removals-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07.md`).
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
-(`src/worktree_clone_forced_removal/holder_preflight.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`,
 `ForcedRefusal::ProtectedHolds`),
 and the handler's own read hands it none.
 The account's own read before the unmount refuses a holder of the request's own unit
@@ -8052,7 +8052,7 @@ and the act's own weighing refuses one whose tasks are a service unit of this ac
 the act asks the kernel which user namespace owns the holder's mounts,
 counts every task of a locked namespace as one its copy is freed by,
 and refuses the whole act where such a task is a service unit of this account's own user manager
-(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`,
 over `namespace_owner.rs`),
 so `namespace_owner.rs` does answer a caller.

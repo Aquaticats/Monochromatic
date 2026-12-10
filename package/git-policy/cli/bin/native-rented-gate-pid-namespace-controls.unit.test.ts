@@ -110,7 +110,7 @@ function passLineOf({ control }: { readonly control: string; }): string {
 
  @example
  ```ts
- rowAt({ at: 0 }).control; // 'worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_...'
+ rowAt({ at: 0 }).control; // 'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_...'
  ```
  */
 function rowAt({ at }: { readonly at: number; }): PidNamespaceControl {

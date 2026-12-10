@@ -31,7 +31,7 @@
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 //!  The fork a two-force removal makes is the forced arm's own,
 //!  made where the arm's act weighs a holder the command may not end
-//!  (`worktree_clone_forced_removal::the_childs_act`,
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_childs_act`,
 //!  over `the_detached_child`),
 //!  and the plan that child rereads is the one the order's entry wrote
 //!  (`removal_entry.rs`,
