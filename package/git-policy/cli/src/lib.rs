@@ -343,7 +343,7 @@ pub mod worktree_clone_removal_cancel;
 /// the pool a command reads when a read first needs one,
 /// the reversing request a cancellation files,
 /// and each command's statuses and streams.
-/// The grammar of `invocation/` parses the words and dispatches them here,
+/// The grammar of the `invocation` module parses the words and dispatches them here,
 /// and the two commands are reached through no other path in this release.
 /// It is deliberately not `pub mod`:
 /// these are the wrapper's own two commands,
@@ -375,7 +375,7 @@ pub mod worktree_clone_origin_cleanup;
 ///  and releases the slot's claim last.
 /// Plan step 16's piece,
 ///  and a forwarded command runs it before its own work
-///  (`invocation/wrapped_command_notices_snapshots_and_manual_push.rs`).
+///  (`wrapped_command_notices_snapshots_and_manual_push.rs`).
 /// It is Linux only,
 ///  like the claim,
 /// the pool reads and the folder modes it checks.

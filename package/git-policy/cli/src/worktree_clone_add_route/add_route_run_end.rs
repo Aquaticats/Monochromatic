@@ -64,13 +64,13 @@ pub(super) fn finish_the_add(
     {
         // The environment this add hands its repair: the request carries it, and no file of the repair reads the
         // process's directory or names a ceiling.
-        let environment: crate::repair::package_repair_request::RepairEnvironment =
+        let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
             crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.
-        let switch: crate::repair::package_repair_request::RepairSwitch =
-            crate::repair::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
+        let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
         // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
         //  where the repair will read them. The common directory is the ask below, which starts no process until a
@@ -110,10 +110,10 @@ pub(super) fn finish_the_add(
                     >;
             })
         };
-        let common_directory: crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce =
-            crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-        let request = crate::repair::package_repair_request::RepairRequest {
-            manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
+        let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
+        let request = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {
+            manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),
             common_directory: &common_directory,
@@ -137,10 +137,10 @@ pub(super) fn finish_the_add(
         //       relink are asked of.
         // Why:  one repair has one program's part, and the library names no file of the program.
         let the_program: std::sync::Arc<
-            dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+            dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
         > = crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
         crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-            crate::repair::package_repair::repair_copied_folder(
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
                 &request,
                 &mut findings,
                 &the_program,

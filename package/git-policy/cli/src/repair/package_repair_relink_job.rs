@@ -28,8 +28,8 @@
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::repair::package_repair_pnpm::repair_pnpm_awaiting;
-use crate::repair::package_repair_relink_here::RelinkTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_pnpm::repair_pnpm_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
@@ -40,13 +40,13 @@ use crate::repair::package_repair_relink_record::{
     SearchPathOfTheAdd,
     decode,
 };
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
 };
-use crate::repair::package_repair_request::RepairEnvironment;
-use crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
-use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";

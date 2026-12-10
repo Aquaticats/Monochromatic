@@ -11,11 +11,11 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Capture;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
-use crate::repair::package_repair_command::patience_of;
-use crate::repair::package_repair_command::run_tool;
-use crate::repair::package_repair_command::run_tool_reaping;
-use crate::repair::package_repair_command_the_childs_end::reap_within_stop_grace;
-use crate::repair::package_repair_command_words::failure_text;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command::patience_of;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command::run_tool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command::run_tool_reaping;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_the_childs_end::reap_within_stop_grace;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_words::failure_text;
 use std::ffi::OsString;
 use std::path::Path;
 use std::path::PathBuf;
@@ -23,20 +23,20 @@ use std::process::Child;
 use std::process::Command;
 use std::process::Stdio;
 use std::time::Instant;
-use crate::repair::package_repair_command_answers::ToolCommand;
-use crate::repair::package_repair_command_answers::ToolEnd;
-use crate::repair::package_repair_command_answers::ToolLimits;
-use crate::repair::package_repair_command_answers::ToolRun;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolCommand;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolEnd;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolRun;
 #[cfg(test)]
-use crate::repair::package_repair_command_the_childs_end::WAIT_FAILS_ONCE_THIS_FILE_EXISTS;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_the_childs_end::WAIT_FAILS_ONCE_THIS_FILE_EXISTS;
 #[cfg(test)]
-use crate::repair::package_repair_command_the_childs_end::reap_within;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_the_childs_end::reap_within;
 #[cfg(test)]
-use crate::repair::package_repair_command_words::OUTPUT_TAIL_BYTES;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_words::OUTPUT_TAIL_BYTES;
 #[cfg(test)]
-use crate::repair::package_repair_command_words::notices_said;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_words::notices_said;
 #[cfg(test)]
-use crate::repair::package_repair_command_words::tail_of;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_words::tail_of;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -1271,7 +1271,7 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::repair::package_repair_start::HOLD_BEFORE_EXEC
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_BEFORE_EXEC
         .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
     let began: Instant = Instant::now();
     let run: ToolRun = run_on_runtime(run_tool_reaping(
@@ -1290,7 +1290,7 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
     ))
     .expect("the runtime runs the tool");
     let waited: Duration = began.elapsed();
-    crate::repair::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
     // The held child is this process's own, so the control can see it leave once the hold ends and the child execs.
     let held: Vec<i32> = children_of_this_process();
     assert!(
@@ -1369,7 +1369,7 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::repair::package_repair_start::HOLD_BEFORE_EXEC
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_BEFORE_EXEC
         .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
     let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
@@ -1386,7 +1386,7 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
-    crate::repair::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_BEFORE_EXEC.with(|seam| seam.set(None));
     let ToolEnd::Failed(text) = &run.end else {
         panic!(
             "a start that gave no answer is a failure of the start, not {:?}",
@@ -1474,8 +1474,8 @@ fn a_child_the_run_never_took_is_stopped_with_the_group_it_leads() {
     let started: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the fixture starts");
     let leader: i32 = i32::try_from(started.id()).expect("a child number");
-    let kept: crate::repair::package_repair_start::AChildNotYetTaken =
-        crate::repair::package_repair_start::AChildNotYetTaken::new(started);
+    let kept: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::AChildNotYetTaken =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::AChildNotYetTaken::new(started);
     let helper_pid: i32 = read_a_pid_within(helper.as_path());
     drop(kept);
     assert!(
@@ -1527,7 +1527,7 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::repair::package_repair_start::HOLD_AFTER_THE_LET_GO
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_AFTER_THE_LET_GO
         .with(|seam| seam.set(Some(HELD_AFTER_THE_LET_GO)));
     let began: Instant = Instant::now();
     let run: ToolRun = run_on_runtime(run_tool_reaping(
@@ -1546,7 +1546,7 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
     ))
     .expect("the runtime runs the tool");
     let waited: Duration = began.elapsed();
-    crate::repair::package_repair_start::HOLD_AFTER_THE_LET_GO.with(|seam| seam.set(None));
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_AFTER_THE_LET_GO.with(|seam| seam.set(None));
     assert!(
         waited < HELD_AFTER_THE_LET_GO,
         "the run waited {waited:?} for a start it bounds at {BRIEF_START:?}"
@@ -1650,11 +1650,11 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
         directory: root.clone(),
         set: Vec::new(),
     };
-    crate::repair::package_repair_start::HOLD_AFTER_THE_START
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_AFTER_THE_START
         .with(|seam| seam.set(Some(AUDIT_HOLD_AFTER_THE_START)));
     // The tool writes its own number first, and the run does not give up on the child before that write landed: what the
     // control checks below is the scene it names, and never which of the two won a race.
-    crate::repair::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
         .with(|seam| *seam.borrow_mut() = Some(recorded.clone()));
     let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
@@ -1671,8 +1671,8 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
-    crate::repair::package_repair_start::HOLD_AFTER_THE_START.with(|seam| seam.set(None));
-    crate::repair::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::HOLD_AFTER_THE_START.with(|seam| seam.set(None));
+    monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
         .with(|seam| *seam.borrow_mut() = None);
     let ToolEnd::Failed(text) = &run.end else {
         panic!(
@@ -1879,7 +1879,7 @@ fn the_clock_a_repair_tool_runs_under_is_bound_by_the_program_s_connected_window
     // const limits = { window: TOOL_QUIET_WINDOW, connected_window: CONNECTED_PUSH_QUIET_WINDOW, ceiling: ROOMY, notice_after, start, notice_write_ceiling };
     // ```
     let the_limits: ToolLimits = ToolLimits {
-        window: crate::repair::package_repair_request::TOOL_QUIET_WINDOW,
+        window: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::TOOL_QUIET_WINDOW,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         ceiling: ROOMY,
         // What: The three bounds the program owns beside the window, named from their own constants.
@@ -1910,7 +1910,7 @@ fn the_clock_a_repair_tool_runs_under_is_bound_by_the_program_s_connected_window
     };
     assert_eq!(
         stall,
-        crate::repair::package_repair_request::TOOL_QUIET_WINDOW,
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::TOOL_QUIET_WINDOW,
         "the quiet window a tool may use up while it works is the repair's own"
     );
     assert_eq!(

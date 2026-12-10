@@ -493,7 +493,6 @@ uses src/health -> src/service
 uses src/health -> src/shadow
 uses src/health -> src/subvolume
 uses src/health -> src/transaction
-uses src/health -> src/worktree
 uses src/health/doctor_zfs_route -> src/subvolume
 uses src/health/doctor_zfs_route -> src/worktree_clone_binding_record
 uses src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
@@ -881,7 +880,6 @@ uses src/worktree_clone_unmount -> src/worktree_clone_mount
 uses src/worktree_clone_unmount -> src/worktree_clone_mount_protocol
 uses src/worktree_clone_unmount -> src/worktree_copying
 uses src/worktree_clone_watch_rebinding -> src/subvolume
-uses src/worktree_clone_watch_rebinding -> src/worktree
 uses src/worktree_copying -> src/foundation
 uses src/worktree_copying -> src/invocation
 uses src/worktree_copying -> src/invocation/typed_network_command_relay

@@ -46,7 +46,7 @@ pub const RELINK_REFERENCE: &str = "refs/monochromatic/relink";
 /// ```ts
 /// import { RelinkTool } from './package_repair_relink_here';
 /// ```
-use crate::repair::package_repair_relink_here::RelinkTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 
 /// What:
 ///  The search path a record carries.

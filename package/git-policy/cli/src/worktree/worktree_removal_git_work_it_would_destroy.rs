@@ -163,7 +163,7 @@ pub(crate) fn typed_refusal(
     // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
     // or a line break otherwise turns that command into another one.
     let quoted: String =
-        crate::worktree::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(target.as_os_str().as_encoded_bytes());
     return format!(
         "{PREFIX}{} keeps Git work that a removal would destroy, so nothing was removed: {reason}. If it must go \
          anyway, `git worktree remove --force -- {quoted}` runs as real Git runs it and deletes all of it.",

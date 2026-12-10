@@ -413,16 +413,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between feeds of a query's standard input",
     },
     Allowed {
-        file: "repair/package_repair_start.rs",
-        rule: "blocking-sleep",
-        why: "the hold a control sets between a child that has reported itself and the job that started it, which is the interval \
-              the audit of 0.6.1-alpha.12 forced. Release code never takes it (`HOLD_AFTER_THE_START` holds no value outside a \
-              build for tests), and it runs inside the closure handed to `run_blocking_job`, so it pauses a thread of the blocking \
-              pool and no worker of the runtime: the control \
-              `a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_unrun` answers at its 50 ms bound while \
-              the job holds 250 ms. The entry goes with the control that sets that hold",
-    },
-    Allowed {
         file: "service/service_is_gone_after_a_stop.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a stopped service's end, on the synchronous sweep and removal commands, which build no runtime",

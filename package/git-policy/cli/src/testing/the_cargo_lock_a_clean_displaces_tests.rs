@@ -3,22 +3,22 @@
 //! a lock another command wrote must never be overwritten without a copy of it being kept,
 //! and a lock no clean touched must not be written again.
 
-use crate::repair::package_repair_cargo_lock::read_lock;
-use crate::repair::package_repair_cargo_lock::restore_lock;
-use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
-use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock::read_lock;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock::restore_lock;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock::restore_only_the_cleans_own;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
 use std::path::Path;
 #[cfg(test)]
-use crate::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
-use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::LOCK_FILE;
 #[cfg(test)]
-use crate::repair::package_repair_cargo_lock_names::STAGING_SUFFIX;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::STAGING_SUFFIX;
 #[cfg(test)]
-use crate::repair::package_repair_cargo_lock_names::copies_directory;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::copies_directory;
 #[cfg(test)]
-use crate::repair::package_repair_cargo_lock_never_replacing::BETWEEN_THE_READING_AND_THE_RESTORE;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_never_replacing::BETWEEN_THE_READING_AND_THE_RESTORE;
 #[cfg(test)]
-use crate::repair::package_repair_cargo_lock_never_replacing::THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_never_replacing::THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -983,7 +983,9 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
 /// ```
 #[test]
 fn no_library_file_names_the_hexadecimal_path_helper() {
-    let source: &str = include_str!("../repair/package_repair_cargo_lock_names.rs");
+    let source: &str = include_str!(
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_cargo_lock_names.rs"
+    );
     let mut naming: Vec<String> = Vec::new();
     for (index, line) in source.lines().enumerate() {
         if line.contains("path_bytes_in_records") {

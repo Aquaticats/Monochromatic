@@ -82,7 +82,7 @@ use tracing::{
 ///  so the line says which writer it wants and this file answers with the one the macro called.
 ///  A library states the field and this word itself:
 ///  they are the whole of the contract,
-///  and the controls of the two lines in `repair/package_repair_toolchain_copy_removal_tests.rs` fail by name when
+///  and the controls of the two lines in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain_copy_removal_tests.rs` fail by name when
 ///  either side of it moves.
 ///
 /// In TS you'd write (pseudocode):

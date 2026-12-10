@@ -20,16 +20,16 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::landing::work_item_record::work_directory;
 use crate::repair::package_repair_prewarm::hand_over_in_a_job;
-use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
-use crate::repair::package_repair_request::RepairRequest;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
-use crate::repair::package_repair_step_times::StepTimesMeasured;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
 use std::path::{
     Path,
     PathBuf,

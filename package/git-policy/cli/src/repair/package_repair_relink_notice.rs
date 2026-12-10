@@ -34,7 +34,7 @@ use crate::repair::package_repair_relink_record::{
 /// Import the directory a notice waits in,
 /// and the words of one notice,
 /// which the library the split gives the repair owns.
-use crate::repair::package_repair_relink_words::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_words::{
     NOTICE_DIRECTORY,
     words_for,
 };

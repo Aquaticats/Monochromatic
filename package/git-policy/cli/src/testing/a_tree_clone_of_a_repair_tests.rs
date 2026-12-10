@@ -6,11 +6,11 @@
 //! an existing destination refused,
 //! parallel and serial agree.
 
-use crate::repair::package_repair_tree_clone::clone_tree;
-use crate::repair::package_repair_tree_clone::clone_tree_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone::clone_tree;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
 use std::path::Path;
-use crate::repair::package_repair_tree_clone_entries_and_places::Cloned;
-use crate::repair::package_repair_tree_clone_entries_and_places::PARALLEL_MIN_ENTRIES;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_entries_and_places::PARALLEL_MIN_ENTRIES;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -26,6 +26,13 @@ use std::time::Duration;
 /// More files than any single worker slice,
 /// so the parallel path really splits the work.
 const MANY_FILES: usize = 64;
+
+/// The copy of one file this program hands the tree placing,
+/// which is the program's own exclusive copy:
+/// a clone of this program's that made a destination an overwritable one would prove nothing of the repair.
+fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively{
+    return crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
+}
 
 /// A source with nested directories,
 /// an executable,
@@ -64,7 +71,9 @@ fn clones_contents_modes_times_and_links() {
     let root: PathBuf = fixture("tree-clone-faithful");
     let source: PathBuf = build_source(&root);
     let destination: PathBuf = root.join("destination");
-    let made: usize = clone_tree(&source, &destination, 1).expect("clone").made;
+    let made: usize = clone_tree(&source, &destination, 1, the_programs_copy())
+        .expect("clone")
+        .made;
     assert!(made > MANY_FILES, "made {made}");
     assert_eq!(
         std::fs::read(destination.join("deps/nested/lib.rlib")).expect("lib"),
@@ -92,7 +101,7 @@ fn a_changed_clone_leaves_the_source_alone() {
     let root: PathBuf = fixture("tree-clone-independent");
     let source: PathBuf = build_source(&root);
     let destination: PathBuf = root.join("destination");
-    clone_tree(&source, &destination, 1).expect("clone");
+    clone_tree(&source, &destination, 1, the_programs_copy()).expect("clone");
     std::fs::write(destination.join("tool"), b"changed in the clone").expect("write clone");
     assert_eq!(
         std::fs::read(source.join("tool")).expect("source tool"),
@@ -109,7 +118,7 @@ fn refuses_an_existing_destination() {
     let destination: PathBuf = root.join("destination");
     std::fs::create_dir_all(&destination).expect("destination");
     std::fs::write(destination.join("keep"), b"kept").expect("keep");
-    assert!(clone_tree(&source, &destination, 1).is_err());
+    assert!(clone_tree(&source, &destination, 1, the_programs_copy()).is_err());
     assert_eq!(
         std::fs::read(destination.join("keep")).expect("kept"),
         b"kept"
@@ -125,8 +134,12 @@ fn parallel_and_serial_clones_agree() {
     let source: PathBuf = build_source(&root);
     let serial: PathBuf = root.join("serial");
     let parallel: PathBuf = root.join("parallel");
-    let one: usize = clone_tree(&source, &serial, 1).expect("serial").made;
-    let several: usize = clone_tree(&source, &parallel, 4).expect("parallel").made;
+    let one: usize = clone_tree(&source, &serial, 1, the_programs_copy())
+        .expect("serial")
+        .made;
+    let several: usize = clone_tree(&source, &parallel, 4, the_programs_copy())
+        .expect("parallel")
+        .made;
     assert_eq!(one, several);
     for index in 0..MANY_FILES {
         let name: String = format!("deps/file-{index}");
@@ -146,6 +159,7 @@ fn a_missing_source_is_an_error() {
         root.join("absent").as_path(),
         root.join("destination").as_path(),
         1,
+        the_programs_copy(),
     )
     .expect_err("missing source");
     assert!(error.contains("absent"), "{error}");
@@ -204,8 +218,8 @@ fn an_unreadable_file_is_left_out_and_everything_else_is_cloned() {
     std::fs::write(source.join("scratch/deep/after"), b"readable").expect("neighbour");
     let before = describe(&source);
     let destination: PathBuf = root.join("destination");
-    let cloned: Cloned =
-        clone_tree(&source, &destination, 1).expect("the clone finishes past the unreadable file");
+    let cloned: Cloned = clone_tree(&source, &destination, 1, the_programs_copy())
+        .expect("the clone finishes past the unreadable file");
     assert_eq!(cloned.left_out, vec![PathBuf::from("scratch/deep/cmdline")]);
     assert!(
         !destination.join("scratch/deep/cmdline").exists(),
@@ -242,7 +256,7 @@ fn an_unreadable_directory_is_made_empty_and_left_out() {
     )
     .expect("no access");
     let destination: PathBuf = root.join("destination");
-    let cloned: Cloned = clone_tree(&source, &destination, 1)
+    let cloned: Cloned = clone_tree(&source, &destination, 1, the_programs_copy())
         .expect("the clone finishes past the unreadable directory");
     assert_eq!(cloned.left_out, vec![PathBuf::from("scratch/locked")]);
     let made = std::fs::metadata(destination.join("scratch/locked")).expect("the directory exists");
@@ -270,7 +284,7 @@ fn a_readable_tree_leaves_nothing_out() {
     let root: PathBuf = fixture("tree-clone-readable");
     let source: PathBuf = build_source(&root);
     assert_eq!(
-        clone_tree(&source, &root.join("destination"), 1)
+        clone_tree(&source, &root.join("destination"), 1, the_programs_copy())
             .expect("clone")
             .left_out,
         Vec::<PathBuf>::new()
@@ -353,7 +367,7 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
             .await;
         });
         held.await.expect("the job that holds the place slow work may take started");
-        let mut cloning = tokio::spawn(async move { return clone_tree_awaiting(source.as_path(), destination.as_path(), 1).await; });
+        let mut cloning = tokio::spawn(async move { return clone_tree_awaiting(source.as_path(), destination.as_path(), 1, the_programs_copy()).await; });
         // The only place slow work may take is held, so a clone that takes slow places cannot answer yet.
         assert!(
             tokio::time::timeout(A_MOMENT, &mut cloning).await.is_err(),
@@ -408,10 +422,11 @@ fn named_pipe_at(path: &Path) {
 ///  A source name that holds a named pipe is refused at once,
 ///  never waited on.
 /// Why:
-///  The program's own copy opened its source through `foundation/plain_file.rs`,
+///  The program's own copy opens its source through `foundation/plain_file.rs`,
 ///  which takes the open without following a link and without waiting (`O_NOFOLLOW | O_NONBLOCK`)
 ///  and refuses a name that is no regular file,
-///  and this library's copy keeps that arm.
+///  and the tree placing asks the copy its caller handed it,
+///  which this control's clone is handed as the program's own.
 ///  A copy that answered no error within the ceiling above is a copy that waited.
 ///
 /// In TS you'd write (pseudocode):
@@ -429,7 +444,7 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     let to: PathBuf = destination.clone();
     let reader = std::thread::spawn(move || {
         let answer: std::io::Result<()> =
-            crate::repair::package_repair_tree_clone_placing::copy_a_file_exclusively(
+            crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive(
                 from.as_path(),
                 to.as_path(),
             );

@@ -39,8 +39,6 @@
 //! - `ladder_step_ceilings.rs`:
 //!   which of the ladder's own Git steps has a ceiling,
 //!   and which number that ceiling is.
-//! - `shell_quote.rs`:
-//!   quoting of bytes printed inside a shell command for a person to run.
 //! - `worktree_add_option_table.rs`:
 //!   the option table of `git worktree add`,
 //! - `worktree_add_plan_path_questions.rs`:
@@ -1665,10 +1663,6 @@ pub mod worktree_audit;
 /// what runs before real Git and after it.
 #[cfg(unix)]
 pub mod worktree_ladder;
-
-/// Quoting of bytes printed inside a shell command for a person to run.
-#[cfg(target_os = "linux")]
-pub mod shell_quote;
 
 /// The commands a message prints to finish or remove a worktree an interrupted `git worktree add` left.
 #[cfg(target_os = "linux")]

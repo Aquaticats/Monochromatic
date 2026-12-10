@@ -353,7 +353,7 @@ pub(crate) fn not_woken_warning(
     why: &str,
 ) -> String {
     let path: String = target.display().to_string();
-    let operand_path: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let operand_path: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         target.as_os_str().as_encoded_bytes(),
     );
     return format!(

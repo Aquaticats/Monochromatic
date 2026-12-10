@@ -30,7 +30,7 @@ use crate::transaction::the_git_facts_a_package_repair_is_given::the_repairs_a_n
     the_repair_of_with,
     with_a_recording_stale_launcher,
 };
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
     WhatTheRepairDid,
@@ -40,7 +40,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::repair::package_repair_request::RepairSwitch;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
@@ -56,8 +56,8 @@ use std::path::PathBuf;
 /// const theProgram = () => theRepairServedByThisProgram();
 /// ```
 fn the_program() -> std::sync::Arc<
-    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
+    dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+>{
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
 
@@ -73,7 +73,7 @@ fn a_repair_no_service_took_runs_here_and_leaves_no_record() {
     fake_pnpm(&scene, 0);
     let mut sink: SharedSink = SharedSink::default();
     let as_the_library_takes_it: std::sync::Arc<
-        dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+        dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
     > = the_program();
     let did: WhatTheRepairDid = the_repair_of_with(
         &scene,

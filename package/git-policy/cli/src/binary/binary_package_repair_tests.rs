@@ -790,7 +790,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             root: one.clone(),
             search_path:
                 git_policy_cli::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![git_policy_cli::repair::package_repair_relink_here::RelinkTool::Pnpm],
+            tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
         };
     let item: git_policy_cli::landing::work_item_record::WorkItem =
         git_policy_cli::repair::package_repair_relink_work_item::item_of(
@@ -2626,7 +2626,7 @@ fn kept_lock_copies(repo: &Path) -> Vec<Vec<u8>> {
     let mut found: Vec<Vec<u8>> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![
         repo.join(".git")
-            .join(git_policy_cli::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY),
+            .join(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY),
     ];
     while let Some(directory) = pending.pop() {
         let Ok(entries) = std::fs::read_dir(directory) else {

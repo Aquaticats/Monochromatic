@@ -50,7 +50,7 @@ use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::worktree::shell_quote::shell_quote;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use crate::worktree::worktree_add_binding_record::{
     Binding,
     Recorded,

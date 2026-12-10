@@ -95,7 +95,7 @@ pub(super) fn prewarm_awaiting<'a>(
         // ```ts
         // const environment = theEnvironmentOfThisProcess();
         // ```
-        let environment: crate::repair::package_repair_request::RepairEnvironment =
+        let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
             crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
         return crate::repair::package_repair_prewarm_job::prewarm_awaiting_with(
             item,
@@ -130,7 +130,7 @@ pub(super) fn relink_awaiting<'a>(
         // ```ts
         // const environment = theEnvironmentOfThisProcess();
         // ```
-        let environment: crate::repair::package_repair_request::RepairEnvironment =
+        let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
             crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
         return crate::repair::package_repair_relink_job::relink_with(item, &environment).await;
     });

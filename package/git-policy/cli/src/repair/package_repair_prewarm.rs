@@ -40,7 +40,7 @@ use crate::landing::work_item_record::work_directory;
 /// Import the entry one workspace's filling is asked for,
 /// and the text a record carries its entries in,
 /// which the library the split gives the repair owns.
-use crate::repair::package_repair_prewarm_entry::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::{
     PrewarmEntry,
     encode,
 };

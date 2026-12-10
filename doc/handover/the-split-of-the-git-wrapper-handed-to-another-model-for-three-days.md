@@ -469,19 +469,19 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T17:55:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T19:48:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`a3378f55b7`)
+### `split:left` at checkpoint (`107565c7da`)
 
-`thirteen rounds: 8 read done, 5 not done` (exit status 1).
+`thirteen rounds: 10 read done, 3 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
 
 - Round 2:
-  14 files to 13 files over the code-line budget.
+  14 files to 13 files over the code-line budget (all three post-move briefs wait on `split-group-into-folders`).
 - Round 5:
   **done** (41 program paths and 4 unplaced to 0 program,
   0 below,
@@ -491,23 +491,23 @@ Changes since `c45ea5d3d7`:
   `split:loops` exits **0** with **0** file loops,
   **0** target-folder loops (down from 1 holding 83),
   **0** group loops (down from 1 holding 30),
-  and **0** mutual target-folder pairs (down from 38);
-  `native:move:every-source-folder --dry-run` exits 0 with 0 refused across 74 folders and 4515 placements.
+  and **0** mutual target-folder pairs (down from 38).
 - Round 9:
-  `folder-rule.txt` fell from 940 to 898 tolerated findings;
-  all four lifted packages hold 0 tolerated findings.
+  `folder-rule.txt` fell from 940 to 896 tolerated findings;
+  all five lifted packages hold 0 tolerated findings.
 - Round 11:
-  3 of 5 libraries not lifted to **1 of 5**
-  (`parallel-work-within-a-budget`:
-  places 31,
-  standing 0;
-  `starting-and-watching-programs`:
-  places 77,
-  standing 0;
-  only `fix-packages-after-copying-a-folder` remains,
-  49 standing).
+  **done** (every one of the 5 libraries lifted with 0 standing files in `package/git-policy/cli/src`:
+  `disposable-test-folders`,
+  `parallel-work-within-a-budget`,
+  `dependent-version-bump-check`,
+  `starting-and-watching-programs`,
+  `fix-packages-after-copying-a-folder`).
 - Round 13:
-  2 of 5 libraries standing to **4 of 5** standing.
+  **done** (`package/git-policy/cli/Cargo.toml` keeps its binary,
+  test target,
+  binstall metadata and release profile,
+  names every lifted library the program uses,
+  and drops every crate only lifted packages use).
 
 ### Merges landed (all signed `G` and on `origin/main`)
 
@@ -620,6 +620,22 @@ Changes since `c45ea5d3d7`:
   log `80029`;
   six false-positive classes eliminated in `spellingsThatDisagree` with ten unit controls,
   and crate paths in `README.md` and `SPEC.md` aligned with `src/` prefixes).
+- `4f149b8cb8`:
+  `refactor/git-policy-cli-the-last-three-rust-files-blocking-the-round-seven-sweep-match-by-module-name`
+  (order 817,
+  run 1,
+  log `80030`;
+  converts `the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs` and `systemd_dbus_tests.rs` to module-name matching and updates two bare `invocation/` doc comments in `src/lib.rs`).
+- `107565c7da`:
+  `refactor/git-policy-cli-split-lift-fix-packages-after-copying-a-folder`
+  (order 815,
+  run 1,
+  log `80031`;
+  lift #5 of 5 into `package/fix-packages-after-copying-a-folder/core-rust` with 0 layout allow-list entries,
+  whole read in `keep/fix-packages-lift-read/whole-read.md`,
+  old-to-new table and stale-name pattern added to `patterns-of-paths-that-merges-of-main-retired.txt`;
+  Rounds 11 and 13 both now read `done`,
+  bringing `split:left` to `10 read done, 3 not done`).
 
 ### Rounds sent back and currently running or queued
 
@@ -652,9 +668,8 @@ Changes since `c45ea5d3d7`:
   completed and merged as `eee2ab287a`.
 - `refactor/git-policy-cli-split-lift-fix-packages-after-copying-a-folder`
   (lift #5 of 5,
-  order 815,
-  **running**):
-  added to `names-of-the-wrapper-splits-own-briefs.txt` and queued via `queue-each-held-brief-whose-waits-all-merged-split-first.py` once `05b8004e44` landed.
+  order 815):
+  completed and merged as `107565c7da`.
 - `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
   (order 813):
   completed and merged as `0324191379`.
@@ -665,19 +680,13 @@ Changes since `c45ea5d3d7`:
   (order 816,
   `driver-host`,
   `kept-survey-tables-2026-12-02/round-seven-final-five-sweep-unblocks-2026-12-09.json`,
-  **queued**):
+  **running**):
   clears the last three mover-side refusals (`bin/native-source-folder-move.unit.test.ts`,
   `safe_file_saving` child-only index,
   and `making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps` removed `mod.rs` formatting).
 - `refactor/git-policy-cli-the-last-three-rust-files-blocking-the-round-seven-sweep-match-by-module-name`
-  (order 817,
-  prefix `lk`,
-  `wrapper-rented`,
-  `kept-survey-tables-2026-12-02/round-seven-final-five-sweep-unblocks-2026-12-09.json`,
-  **queued**):
-  clears the last three Rust two-spelling refusals (`the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs`,
-  `systemd_dbus_tests.rs`,
-  and two doc comments in `src/lib.rs`).
+  (order 817):
+  completed and merged as `4f149b8cb8`.
 
 ### Decisions taken and departures from this page
 

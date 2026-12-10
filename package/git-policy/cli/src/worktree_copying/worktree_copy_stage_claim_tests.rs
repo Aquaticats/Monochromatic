@@ -689,7 +689,7 @@ fn an_unbound_add_deletes_nothing_and_is_reported() {
         "the stage the add's gone maker left is removed"
     );
     assert_eq!(notices.len(), 2, "{notices:?}");
-    let shown: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let shown: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     assert!(
@@ -836,7 +836,7 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
         reap_abandoned_stages(repo.join(".git").as_path()).expect("after finishing");
     assert_eq!(finished.len(), 1, "{finished:?}");
     let shown: String =
-        crate::worktree::shell_quote::shell_quote(destination.as_os_str().as_bytes());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(destination.as_os_str().as_bytes());
     assert!(
         finished[0].contains("the copy of its source's ignored state never finished")
             && finished[0].contains(shown.as_str()),

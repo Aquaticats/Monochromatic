@@ -62,11 +62,11 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
         None => None,
     };
     let quoted_git_directory: String =
-        crate::worktree::shell_quote::shell_quote(common_dir.as_os_str().as_encoded_bytes());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(common_dir.as_os_str().as_encoded_bytes());
     return match main_checkout {
         Some(main) => format!(
             "git -C {} worktree prune",
-            crate::worktree::shell_quote::shell_quote(main.as_bytes())
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(main.as_bytes())
         ),
         None => format!("git --git-dir={quoted_git_directory} worktree prune"),
     };
@@ -99,7 +99,7 @@ pub(crate) fn a_submodule_repository_report(
          Copy each submodule's repository out of that folder first, then run `git worktree remove --force {operand_target}`, whose one force takes that folder with the registration.",
         target = target.display(),
         folder = folder.display(),
-        operand_target = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        operand_target = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
             target.as_os_str().as_encoded_bytes()
         )
     );
@@ -135,7 +135,7 @@ pub(crate) fn a_submodule_repository_left_in_the_registration_report(
         target = target.display(),
         admin = admin.display(),
         folder = folder.display(),
-        operand_admin = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        operand_admin = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
             admin.as_os_str().as_encoded_bytes()
         )
     );
@@ -176,7 +176,7 @@ pub(crate) fn leftover_stage_report(
     stage: StageState,
 ) -> String {
     let quoted_target: String =
-        crate::worktree::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(target.as_os_str().as_encoded_bytes());
     let remedy: String = match stage {
         StageState::PastTheSwap => format!(
             "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {quoted_target}`, which completes it in place (the index, then the copy, then the journal), and then run the removal again. `--abandon` cannot help here: it refuses every conversion at or past its exchange."
@@ -294,7 +294,7 @@ pub(crate) fn incomplete_report(
         target = target.display(),
         admin = registration.admin.display(),
         worktrees = registration.worktrees.display(),
-        operand_admin = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        operand_admin = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
             registration.admin.as_os_str().as_encoded_bytes()
         ),
         reason = reason,
@@ -338,7 +338,7 @@ pub(crate) fn registration_volume_report(
         target = target.display(),
         admin = admin.display(),
         inner = found.path.display(),
-        operand_inner = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        operand_inner = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
             found.path.as_os_str().as_encoded_bytes()
         ),
         what = found.what
@@ -368,7 +368,7 @@ pub(crate) fn unwalkable_registration_report(
          Make {admin} readable by you (`chmod --recursive u+rwx {operand_admin}`) and run this removal again.",
         target = target.display(),
         admin = admin.display(),
-        operand_admin = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        operand_admin = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
             admin.as_os_str().as_encoded_bytes()
         ),
         reason = reason
@@ -512,7 +512,7 @@ pub(crate) fn a_folder_that_came_back_report(
     writer: Option<AWriterOfOurs>,
     stayed: &WhyItStayed,
 ) -> String {
-    let operand_target: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let operand_target: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         target.as_os_str().as_encoded_bytes(),
     );
     // What: the names of what the folder holds, or the one line that says it could not be listed.
