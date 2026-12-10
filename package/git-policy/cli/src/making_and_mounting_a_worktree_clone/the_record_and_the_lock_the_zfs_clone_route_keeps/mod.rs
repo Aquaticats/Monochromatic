@@ -61,8 +61,6 @@
 //! - `registration_finder.rs`:
 //!   Git's sanitiser,
 //!   the candidate names and the rows a kill leaves.
-//! - `registration_gitdir.rs`:
-//!   the path one registration's `gitdir` file names.
 //! - `registration_home.rs`:
 //!   the folder,
 //!   the four name forms and the plan folder.
@@ -95,23 +93,11 @@
 //!   the removal plan's reading,
 //!   the clone's intent facts,
 //!   and the one value the classification and the report share.
-//! - `managed_move_refusal.rs`:
-//!   the refusal of one `git worktree move` that would rename a managed clone's slot,
-//!   mounted or not,
-//!   and the sentence that says why the slot is fixed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! import { refuseMoveOfABoundSlot } from '@monochromatic-dev/git-policy-cli/worktree-clone-move-refusal';
 //! ```
-
-pub mod managed_move_refusal;
-
-pub use managed_move_refusal::{
-    ManagedMoveRefusal,
-    ManagedMoveRefusalCause,
-    refuse_move_of_a_bound_slot,
-};
 
 pub mod add_state_commands;
 
@@ -144,8 +130,6 @@ pub mod record_publication;
 pub mod record_refusal;
 
 pub mod registration_finder;
-
-pub(crate) mod registration_gitdir;
 
 pub mod registration_home;
 

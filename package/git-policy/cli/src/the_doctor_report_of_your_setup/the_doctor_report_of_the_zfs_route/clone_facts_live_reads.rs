@@ -93,7 +93,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::the_mount_rows_on_this_machine;
 /// The path one registration's `gitdir` file names,
 /// read by the folder that owns the record.
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_gitdir::{
+use crate::making_and_mounting_a_worktree_clone::extra_working_folders_for_one_project::refusing_a_worktree_move_that_would_rename_a_clone::registration_gitdir::{
     ARegistrationsGitdir,
     the_gitdir_a_registration_names,
 };

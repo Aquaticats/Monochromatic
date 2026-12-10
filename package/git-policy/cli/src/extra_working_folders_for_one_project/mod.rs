@@ -13,6 +13,7 @@ pub mod reading_and_parsing_one_attributes_file;
 pub mod reading_attribute_files_and_proving_removal_cleanliness;
 pub mod reading_the_ignored_files_and_stage_containers_standing_in_the_tree;
 pub mod reading_the_wrapper_words_out_of_one_invocation;
+pub mod refusing_a_worktree_move_that_would_rename_a_clone;
 pub mod removing_a_linked_worktree;
 pub mod running_the_doctor_command_and_deciding_its_exit_status;
 pub mod taking_a_copy_the_service_made_ahead_and_making_one;

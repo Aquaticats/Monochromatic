@@ -13,7 +13,7 @@
 
 use crate::testing::test_support::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::managed_move_refusal::{
+use crate::making_and_mounting_a_worktree_clone::extra_working_folders_for_one_project::refusing_a_worktree_move_that_would_rename_a_clone::managed_move_refusal::{
     ManagedMoveRefusal,
     ManagedMoveRefusalCause,
     refuse_move_of_a_bound_slot,
