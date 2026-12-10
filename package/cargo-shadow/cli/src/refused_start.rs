@@ -333,7 +333,7 @@ impl RefusedStart<'_> {
     /// ```ts
     /// function theCause(refused: RefusedStart): string {
     ///   return refused.kind === 'the check refused'
-    ///     ? theCauseOfACheckRefusal(refused.program, refused.refusal)
+    ///     ? theCauseOfARefusedCheck(refused.program, refused.refusal)
     ///     : `cargo-shadow: could not start ${refused.program}: ${refused.error}`;
     /// }
     /// ```
@@ -354,12 +354,12 @@ impl RefusedStart<'_> {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return theCauseOfACheckRefusal(program, refusal);
+            // return theCauseOfARefusedCheck(program, refusal);
             // ```
             RefusedStart::RefusedByTheCheck {
                 program,
                 refusal,
-            } => the_cause_of_a_check_refusal(program, refusal),
+            } => the_cause_of_a_refused_check(program, refusal),
             // What:     `RefusedByTheSystem { program, error }` prints the program's path and the system's own words
             //           after the words that say no start happened.
             // Why:      The system names no program, and a reader needs the path to look at it.
@@ -419,7 +419,7 @@ impl RefusedStart<'_> {
 }
 
 /// What:
-/// `fn the_cause_of_a_check_refusal(program: &Path, refusal: &VetRefusal) -> String` is the first line for a start the
+/// `fn the_cause_of_a_refused_check(program: &Path, refusal: &VetRefusal) -> String` is the first line for a start the
 /// check refused.
 /// Why:
 /// The check answers a shadow in a sentence that names the program itself,
@@ -432,11 +432,11 @@ impl RefusedStart<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theCauseOfACheckRefusal(program: string, refusal: VetRefusal): string {
+/// function theCauseOfARefusedCheck(program: string, refusal: VetRefusal): string {
 ///   return refusal.kind === 'leads-to-shadow' ? `cargo-shadow: ${refusal.sentence}` : `cargo-shadow: the check could not open ${program}: ${refusal.error}`;
 /// }
 /// ```
-fn the_cause_of_a_check_refusal(
+fn the_cause_of_a_refused_check(
     program: &Path,
     refusal: &VetRefusal,
 ) -> String {
