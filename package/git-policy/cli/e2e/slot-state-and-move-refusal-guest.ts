@@ -13,7 +13,7 @@
  runs only inside the guest the ZFS binding's recipe creates
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`).
 
- Usage: node e2e/slot-state-and-move-refusal-guest.ts <create|prepare|run|destroy|all> [--name <guest>]
+ Usage: mise exec -- node e2e/slot-state-and-move-refusal-guest.ts <create|prepare|run|destroy|all> [--name <guest>]
           [--log-dir <dir>] [--keep-guest]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 

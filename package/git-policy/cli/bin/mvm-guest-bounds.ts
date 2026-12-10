@@ -52,6 +52,21 @@ export const RECIPE_STEP_TIMEOUT_MS: number = HOST_COMMAND_TIMEOUT_MS * RECIPE_B
 export const MILLISECONDS_PER_SECOND: number = millisecondsPerSecond;
 
 /**
+ How long the guest's launcher waits, in seconds, for the step file it started to write its own start record: half of one
+ host command's bound, so a step file whose shell never ran is news this host reads before its own bound for the launcher
+ stops the command, which would lose the launcher's status and with it the news.
+ */
+export const STEP_START_RECORD_WAIT_SECONDS: number = HOST_COMMAND_TIMEOUT_MS
+  / MILLISECONDS_PER_SECOND
+  / 2;
+
+/**
+ Seconds between two looks of that wait: the step file's first line runs in milliseconds, so a second look is only ever
+ taken on a guest under a load no shell can be hurried through, and a shell's `sleep` takes whole seconds.
+ */
+export const STEP_START_RECORD_POLL_SECONDS = 1;
+
+/**
  The permissions a folder a driver makes has: the account that runs the driver, and nobody else.
  */
 export const FOLDER_MODE = 0o700;

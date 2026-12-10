@@ -12,7 +12,7 @@
  `bin/mvm-guest-host-command.ts`): it creates the Ubuntu 24.04 guest, installs OpenZFS 2.4.4 and the Rust toolchain, and
  it owns the destruction too.
 
- Usage: node e2e/zfs-step-19-guest.ts <step> [--name <guest>] [--log-dir <dir>] [--keep-guest]
+ Usage: mise exec -- node e2e/zfs-step-19-guest.ts <step> [--name <guest>] [--log-dir <dir>] [--keep-guest]
           [--image <template>] [--kernel-release <release>]
    `layout`, `build`, `rebuild`, `harness`, `record`, `units`, `refusals`, `underlay`, `snapdir`, `boot`, `migration`,
    `remove`, `all` are the arms; `create`, `prepare` and `destroy` are the recipe's own steps.
@@ -24,7 +24,7 @@
 
  @example
  ```sh
- node e2e/zfs-step-19-guest.ts all --name zfs-r12-step19-a --log-dir ~/temp/agent/run/keep/logs
+ mise exec -- node e2e/zfs-step-19-guest.ts all --name zfs-r12-step19-a --log-dir ~/temp/agent/run/keep/logs
  ```
  */
 

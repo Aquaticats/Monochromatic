@@ -1,6 +1,7 @@
 /**
  What a guest driver reads back out of an arm's pulled log: whether a line begins with a word, which of the lines an arm
- prints a log lacks, and the refusal a log that lacks one earns.
+ prints a log lacks, the refusal a log that lacks one earns, and the refusal a log that holds nothing at all earns, which
+ is what a guest that never wrote its log leaves behind.
 
  An arm that returns is not an arm that ran, which every guest driver of this package holds: the test binary prints its
  `SKIP` line and exits zero when its variables did not reach it, so a green exit status alone would report a suite that
@@ -88,6 +89,40 @@ export function requireMarkers({
   },);
   if (missing !== undefined)
     throw new GuestDriverError(`${subject} lacks ${missing}; ${because}`,);
+}
+
+/**
+ Refuse a pulled log that holds no text at all, which is what a guest that never wrote its log leaves behind.
+
+ `mvm pull` refuses a file the guest does not hold, where the host-side reader of a mounted share answered empty text, and
+ a driver that then said only that its script did not finish inside the bound would name a slow step as the cause of a
+ log nothing ever wrote. The caller states that state here instead, so the run's own line says which of the two it met.
+
+ @param text - the log's whole text
+
+ @param subject - what the log is called in the refusal, such as `the pulled build log`
+
+ @param because - why a log with no text is a failure, after the semicolon
+
+ @throws GuestDriverError when the log holds no text
+
+ @example
+ ```ts
+ requireAPulledLogHoldsText({ text: pulled, subject: 'the pulled build log', because: 'the guest wrote nothing to it' });
+ ```
+ */
+export function requireAPulledLogHoldsText({
+  text,
+  subject,
+  because,
+}: {
+  readonly text: string;
+  readonly subject: string;
+  readonly because: string;
+},): void {
+  if (text.length > 0)
+    return;
+  throw new GuestDriverError(`${subject} holds no text at all; ${because}`,);
 }
 
 /**

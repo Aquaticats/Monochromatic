@@ -16,7 +16,7 @@
  - a moved origin: `zfs promote` moves the lineage under the tuple the removal recorded, and the check refuses on an
    identity.
 
- Usage: node e2e/deferred-origin-check-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/deferred-origin-check-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `deferred-origin-arm.log`, pulled back into the log directory, and a run passes only when it

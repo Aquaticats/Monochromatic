@@ -29,7 +29,7 @@
    keeping what the batch destroyed and the Git registration surviving;
  - a replacement clone whose different origin is marked refuses at the entry's own proof, with no request sent.
 
- Usage: node e2e/removal-lineage-proof-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/removal-lineage-proof-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `removal-lineage-arm.log`, pulled back into the log directory, and a run passes only when

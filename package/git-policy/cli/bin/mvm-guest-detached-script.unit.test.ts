@@ -1,12 +1,18 @@
 /**
  Guards for the two steps that start one guest script detached and read its end later: what the start does with the
- launcher's own status, and what the wait reads out of the guest's log.
+ launcher's own status, what a pulled log that holds nothing is called, and which refusal a pull of a log the guest does
+ not hold earns.
 
- The launcher's status is the only news this host has that the script was started at all: the launcher's own text returns
- as soon as it has detached the step file, so a launcher that was refused (a command that reached another machine's
- guest, or a guest that could not be asked) exits nonzero and nothing in the guest will ever write the log. The cases
- below run a driver program of their own, whose guest is a stand-in `mvm` on the fixture's own search path, so no guest
- is started and the launcher's status is the case's to choose.
+ The launcher's status is the only news this host has that the script was started at all: the launcher's own text
+ returns once the step file has recorded that its own shell ran, so a launcher whose step file never recorded that, or a
+ launcher that was refused (a command that reached another machine's guest, or a guest that could not be asked), exits
+ nonzero and nothing in the guest will ever write the log. The cases below run a driver program of their own, whose
+ guest is a stand-in `mvm` on the fixture's own search path, so no guest is started and the launcher's status is the
+ case's to choose.
+
+ A pull is the other half of that reading: `mvm pull` refuses a file the guest does not hold, where the host-side reader
+ of a mounted share answered empty text, and a run that says a step was slow when nothing was ever written misleads the
+ person reading it. The cases below hold the guest's own answer apart from the copy's failure.
  */
 import { spawn, } from 'node:child_process';
 import {
@@ -73,6 +79,17 @@ const waitRefusedWords = 'the guest script did not finish inside';
 const REFUSED_STATUS = 1;
 
 /**
+ The status a guest's own `test -e` exits with when the file it was asked about is not there.
+ */
+const ABSENT_STATUS = 1;
+
+/**
+ The status a guest reached over a transport that failed answers, which is no answer to the question that was asked: an
+ `ssh` that cannot reach the machine exits 255.
+ */
+const UNASKABLE_STATUS = 255;
+
+/**
  The value a driver program's exit status is read as when a signal ended it instead of an exit.
 
  This is the sentinel the package's own gate commands use for the same case (`bin/native-gate-run.ts`).
@@ -98,6 +115,43 @@ const callsPollMilliseconds = 20;
  This is what proves the case's driver program reached the end of its work rather than lingering on a pipe of its own.
  */
 const refusedCaseCalls = 3;
+
+/**
+ The log name every pull case gives the file inside the guest's shared folder.
+ */
+const pulledLogName = 'build.log';
+
+/**
+ The file the launch case's step file records its own start in, inside the guest's shared folder.
+
+ The launcher's text is `bin/mvm-guest-command-line.ts`'s, and the value is that module's `stepStartRecordPathOf`; the
+ case spells it out so this file loads against the code before the fix and fails on the refusal's words rather than on an
+ import.
+ */
+const startRecordPath = `/mnt/shared/${logName}.started`;
+
+/**
+ The status a launcher exits with when the step file it started never recorded that its own shell ran.
+
+ The launcher's text is `bin/mvm-guest-command-line.ts`'s, and the value is that module's
+ `STEP_START_NEVER_RECORDED_STATUS`; the case spells it out for the same reason the record's path is spelled out here.
+ */
+const neverRecordedStatus = 3;
+
+/**
+ The program run as the driver when the case is about one pull: it pulls the log through the driver's own reader and
+ prints what the pull answered, or the refusal it earned.
+ */
+const pullDriverProgram = `
+const { pullGuestLog } = await import(process.env.DETACHED_SCRIPT_MODULE_URL);
+const chosen = { name: process.env.GUEST_NAME, logDir: process.env.LOG_DIR };
+try {
+  const pulled = await pullGuestLog({ chosen, file: process.env.LOG_NAME, log: 'host-pull-' + process.env.LOG_NAME });
+  console.log('the pull answered ' + JSON.stringify(pulled));
+} catch (refusal) {
+  console.log('the pull refused: ' + refusal.message);
+}
+`;
 
 /**
  The program run as the driver: it starts one detached guest script, as an adoption arm does, and then, when the start
@@ -128,7 +182,7 @@ try {
     log: process.env.LOG_NAME,
     finishTimeoutMilliseconds: 0,
     lastLine: async () => '',
-    pull: async () => '',
+    pull: async () => process.env.PULLED_TEXT ?? '',
   });
   console.log('the wait read a log');
 } catch (refusal) {
@@ -193,6 +247,52 @@ async function writeStandInMvm({
       mvm: `const { appendFileSync } = require('node:fs');
 appendFileSync(process.env.MVM_CALLS, JSON.stringify(process.argv.slice(2)) + '\\n');
 process.exit(process.argv.slice(2).includes('exec') ? ${String(execStatus,)} : 0);
+`,
+    },
+  },);
+  return callsPath;
+}
+
+/**
+ Write the stand-in `mvm` of one pull case: it records every call, answers the pull with the status the case chose and,
+ for a pull that failed, answers the guest's own check after it with the case's second status.
+
+ The three answers reach the stand-in through the environment its own program reads, so this function writes the program
+ and the case's variables are the case's own. The stand-in copies a log to where the pull would have put one only when
+ the case hands it text, so a case where the pull copied nothing is a case where the file the reader looks for is absent.
+
+ @param folder - the fixture folder whose `bin` holds the stand-in
+
+ @returns where the stand-in records the calls it was given
+
+ @example
+ ```ts
+ await writeStandInMvmForPull({ folder: '/scratch' });
+ ```
+ */
+async function writeStandInMvmForPull({ folder, }: { readonly folder: string; },): Promise<string> {
+  /**
+   The file the stand-in appends one JSON list of words to, per call.
+   */
+  const callsPath = join(
+    folder,
+    'mvm-calls.jsonl',
+  );
+  writeFileSync(callsPath, '',);
+  await writeStandInNodePrograms({
+    folder: join(
+      folder,
+      'bin',
+    ),
+    programs: {
+      mvm: `const { appendFileSync, writeFileSync } = require('node:fs');
+const words = process.argv.slice(2);
+appendFileSync(process.env.MVM_CALLS, JSON.stringify(words) + '\\n');
+if (words.includes('pull')) {
+  if (process.env.MVM_PULLED_TEXT !== undefined) writeFileSync(words[words.length - 1], process.env.MVM_PULLED_TEXT);
+  process.exit(Number(process.env.MVM_PULL_STATUS));
+}
+process.exit(Number(process.env.MVM_PROBE_STATUS));
 `,
     },
   },);
@@ -271,6 +371,8 @@ async function waitUntilTheCallsAreThere({
 
  @param program - the program the driver is started as, which is this Node unless a case hands it one the kernel refuses
 
+ @param pulledText - the log this case's own wait pulls, which a case about a log the guest never wrote leaves out
+
  @returns what the driver program printed, and the calls the stand-in was given
 
  @example
@@ -282,10 +384,12 @@ async function driveTheStart({
   scratch,
   execStatus,
   program = process.execPath,
+  pulledText,
 }: {
   readonly scratch: string;
   readonly execStatus: number;
   readonly program?: string;
+  readonly pulledText?: string;
 },): Promise<DrivenStart> {
   /**
    The folder the fixture's own `bin` and the run's logs live in.
@@ -326,6 +430,143 @@ async function driveTheStart({
     execStatus,
   },);
   /**
+   What the driver program printed, and the calls its stand-in was given.
+   */
+  return await runTheDriverProgram({
+    folder,
+    logDirectory,
+    callsPath,
+    program,
+    programText: driverProgram,
+    variables: {
+      NAME_CHECK: 'launcher',
+      ...(pulledText === undefined ? {} : { PULLED_TEXT: pulledText, }),
+    },
+  },);
+}
+
+/**
+ Run the driver program of one pull case against a stand-in `mvm` whose pull and whose guest's own answer the case chose.
+
+ @param scratch - the folder this case owns
+
+ @param caseName - the name this case's folder carries, so two cases of one scratch folder never answer each other
+
+ @param pullStatus - the status the stand-in answers the pull with
+
+ @param probeStatus - the status the stand-in answers the guest's own check with, after a pull that failed
+
+ @param pulledText - the log the stand-in writes where the pull would have put it, absent for a pull that copied nothing
+
+ @returns what the driver program printed, and the calls the stand-in was given
+
+ @example
+ ```ts
+ await driveThePull({ scratch: '/scratch', caseName: 'absent', pullStatus: 1, probeStatus: 1 });
+ ```
+ */
+async function driveThePull({
+  scratch,
+  caseName,
+  pullStatus,
+  probeStatus,
+  pulledText,
+}: {
+  readonly scratch: string;
+  readonly caseName: string;
+  readonly pullStatus: number;
+  readonly probeStatus: number;
+  readonly pulledText?: string;
+},): Promise<DrivenStart> {
+  /**
+   The folder the fixture's own `bin` and the run's logs live in.
+   */
+  const folder = join(
+    scratch,
+    `pull-${caseName}`,
+  );
+  /**
+   The folder the driver program keeps the pulled log in.
+   */
+  const logDirectory = join(
+    folder,
+    'logs',
+  );
+  await mkdir(
+    join(
+      folder,
+      'bin',
+    ),
+    {
+      recursive: true,
+      mode: ownerOnlyMode,
+    },
+  );
+  await mkdir(
+    logDirectory,
+    {
+      recursive: true,
+      mode: ownerOnlyMode,
+    },
+  );
+  return await runTheDriverProgram({
+    folder,
+    logDirectory,
+    /**
+     Where the stand-in `mvm` records its calls.
+     */
+    callsPath: await writeStandInMvmForPull({ folder, },),
+    program: process.execPath,
+    programText: pullDriverProgram,
+    variables: {
+      MVM_PULL_STATUS: String(pullStatus,),
+      MVM_PROBE_STATUS: String(probeStatus,),
+      ...(pulledText === undefined ? {} : { MVM_PULLED_TEXT: pulledText, }),
+    },
+  },);
+}
+
+/**
+ Run one driver program in a case's folder, whose stand-in `mvm` answers every call the program makes.
+
+ The program is started as a program of its own because its search path names the fixture's stand-in, and its end, its
+ streams and a kernel's refusal to start it are read here so every case reads them the same way.
+
+ @param folder - the case's folder, whose `bin` holds the stand-in and which the program runs in
+
+ @param logDirectory - the folder the program writes its logs and the detached script's two files into
+
+ @param callsPath - where the stand-in appends one JSON list of words per call
+
+ @param program - the program the driver is started as, which is this Node unless a case hands it one the kernel refuses
+
+ @param programText - the driver program's own words
+
+ @param variables - the case's own variables, beside the ones every driver program here is given
+
+ @returns what the driver program printed, and the calls the stand-in was given
+
+ @example
+ ```ts
+ await runTheDriverProgram({ folder, logDirectory, callsPath, program: process.execPath, programText: driverProgram, variables: {} });
+ ```
+ */
+async function runTheDriverProgram({
+  folder,
+  logDirectory,
+  callsPath,
+  program,
+  programText,
+  variables,
+}: {
+  readonly folder: string;
+  readonly logDirectory: string;
+  readonly callsPath: string;
+  readonly program: string;
+  readonly programText: string;
+  readonly variables: Readonly<Record<string, string>>;
+},): Promise<DrivenStart> {
+  /**
    The driver program, started as a program of its own because its search path names the fixture's stand-in.
    */
   const child = spawn(
@@ -333,7 +574,7 @@ async function driveTheStart({
     [
       '--input-type=module-typescript',
       '--eval',
-      driverProgram,
+      programText,
     ],
     {
       cwd: folder,
@@ -352,8 +593,8 @@ async function driveTheStart({
         GUEST_NAME: guestName,
         LOG_DIR: logDirectory,
         LOG_NAME: logName,
-        NAME_CHECK: 'launcher',
         MVM_CALLS: callsPath,
+        ...variables,
       },
     },
   );
@@ -547,10 +788,135 @@ await describe({
         const driven = await driveTheStart({
           scratch: scratch.path,
           execStatus: 0,
+          pulledText: 'Compiling the crate\n',
         },);
         expect(driven.printed,).toContain('the start returned',);
         expect(driven.printed,).not.toContain(launcherRefusedWords,);
         expect(driven.printed,).toContain(waitRefusedWords,);
+      },
+    },),
+    it({
+      name: 'names the start record its step file never wrote, rather than a wait that ran out',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-never-started-', },);
+        /**
+         What the driver program printed, and what its stand-in `mvm` was asked.
+         */
+        const driven = await driveTheStart({
+          scratch: scratch.path,
+          execStatus: neverRecordedStatus,
+        },);
+        // The exact state, which the reader of a run needs: the launcher returned, so a person cannot blame the guest's
+        // name, and nothing will ever write the log, so a wait for one is time spent on nothing.
+        expect(driven.printed,).toContain('the start refused:',);
+        expect(driven.printed,).toContain(startRecordPath,);
+        expect(driven.printed,).toContain(`nothing will write ${logName}`,);
+        expect(driven.printed,).toContain(guestName,);
+        expect(driven.printed,).not.toContain(launcherRefusedWords,);
+        expect(driven.printed,).not.toContain(waitRefusedWords,);
+        expect(driven.printed,).not.toContain('the start returned',);
+      },
+    },),
+    it({
+      name: 'says the pulled log holds nothing rather than that a step was slow, when the guest wrote nothing',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-empty-log-', },);
+        /**
+         What the driver program printed, and what its stand-in `mvm` was asked.
+         */
+        const driven = await driveTheStart({
+          scratch: scratch.path,
+          execStatus: 0,
+        },);
+        expect(driven.printed,).toContain('the wait refused:',);
+        expect(driven.printed,).toContain(`the pulled log ${logName} holds no text at all`,);
+        // A wait that ran out and a log that was never written read the same to a person who only sees the bound.
+        expect(driven.printed,).not.toContain(waitRefusedWords,);
+      },
+    },),
+    it({
+      name: 'answers the log\'s own text when the pull copied it, which is what the empty answer is told apart from',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-pulled-', },);
+        /**
+         The log the stand-in copies where the pull would have put one.
+         */
+        const copiedLog = 'DONE=0\n';
+        /**
+         What the driver program printed, and what its stand-in `mvm` was asked.
+         */
+        const driven = await driveThePull({
+          scratch: scratch.path,
+          caseName: 'copied',
+          pullStatus: 0,
+          probeStatus: 0,
+          pulledText: copiedLog,
+        },);
+        // The reader prints what it read as JSON, so the case names the log's own text rather than an escaped copy of it.
+        expect(driven.printed,).toContain(`the pull answered ${JSON.stringify(copiedLog,)}`,);
+        expect(driven.printed,).not.toContain('the pull refused',);
+        // A pull that copied the log asks the guest nothing beyond it.
+        expect(driven.calls,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'answers empty text when the guest holds no such log, as the host-side reader of a mounted share did',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-log-absent-', },);
+        /**
+         What the driver program printed, and what its stand-in `mvm` was asked.
+         */
+        const driven = await driveThePull({
+          scratch: scratch.path,
+          caseName: 'absent',
+          pullStatus: 1,
+          probeStatus: ABSENT_STATUS,
+        },);
+        expect(driven.printed,).toContain('the pull answered ""',);
+        expect(driven.printed,).not.toContain('the pull refused',);
+        // The guest was asked whether it holds the file, and the file it was asked about is the log the run wanted.
+        expect(driven.calls.map(function wordsOfCall(callWords: readonly string[],): string {
+          return callWords.join(' ',);
+        },),).toEqual([
+          `--backend libvirt pull ${guestName} /mnt/shared/${pulledLogName} ${join(scratch.path, 'pull-absent', 'logs', pulledLogName,)}`,
+          `--backend libvirt exec ${guestName} -- test -e /mnt/shared/${pulledLogName}`,
+        ],);
+      },
+    },),
+    it({
+      name: 'refuses a pull that failed although the guest holds the log, naming the copy as the failure',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-copy-failed-', },);
+        /**
+         What the driver program printed, and what its stand-in `mvm` was asked.
+         */
+        const driven = await driveThePull({
+          scratch: scratch.path,
+          caseName: 'held',
+          pullStatus: 1,
+          probeStatus: 0,
+        },);
+        expect(driven.printed,).toContain('the pull refused:',);
+        expect(driven.printed,).toContain(`although the guest holds /mnt/shared/${pulledLogName}`,);
+        expect(driven.printed,).toContain('the copy itself failed',);
+      },
+    },),
+    it({
+      name: 'refuses a pull whose failure the guest could not be asked about, saying the guest was not asked',
+      fn: async () => {
+        await using scratch = await createGateScratchDirectory({ prefix: 'mvm-guest-detached-guest-unasked-', },);
+        /**
+         What the driver program printed, and what its stand-in `mvm` was asked.
+         */
+        const driven = await driveThePull({
+          scratch: scratch.path,
+          caseName: 'unaskable',
+          pullStatus: 1,
+          probeStatus: UNASKABLE_STATUS,
+        },);
+        expect(driven.printed,).toContain('the pull refused:',);
+        expect(driven.printed,).toContain(`could not be asked whether it holds /mnt/shared/${pulledLogName}`,);
+        expect(driven.printed,).not.toContain('although the guest holds',);
       },
     },),
   ],

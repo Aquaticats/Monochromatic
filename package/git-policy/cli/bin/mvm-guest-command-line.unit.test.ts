@@ -23,10 +23,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
-import { GUEST_TIMEOUT_MARGIN_SECONDS, } from './mvm-guest-bounds.ts';
+import {
+  GUEST_TIMEOUT_MARGIN_SECONDS,
+  HOST_COMMAND_TIMEOUT_MS,
+  STEP_START_RECORD_POLL_SECONDS,
+  STEP_START_RECORD_WAIT_SECONDS,
+} from './mvm-guest-bounds.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 import {
+  STEP_START_NEVER_RECORDED_STATUS,
   detachedScriptFiles,
   doneStatusOf,
   endedLineHolds,
@@ -34,6 +40,7 @@ import {
   guestSecondsOf,
   secondsOf,
   shellQuote,
+  stepStartRecordPathOf,
 } from './mvm-guest-command-line.ts';
 
 /** The guest every case below runs in. */
@@ -424,7 +431,8 @@ await describe({
               timeoutMilliseconds: 900_000,
               nameCheck: 'step',
             },);
-            expect(files.step.startsWith(`test "$(hostname)" = ${GUEST} || { echo "DONE=1" >> /mnt/shared/arm.log; exit 1; }\n`,),).toBe(true,);
+            expect(files.step.startsWith(`echo "$$" > /mnt/shared/arm.log.started\n`,),).toBe(true,);
+            expect(files.step,).toContain(`test "$(hostname)" = ${GUEST} || { echo "DONE=1" >> /mnt/shared/arm.log; exit 1; }\n`,);
             expect(files.launch.includes('hostname',),).toBe(false,);
           },
         },),
@@ -439,7 +447,8 @@ await describe({
               timeoutMilliseconds: 70_000,
               nameCheck: 'step',
             },).step,).toBe(
-              `test "$(hostname)" = ${GUEST} || { echo "DONE=1" >> /mnt/shared/build.log; exit 1; }\n`
+              `echo "$$" > /mnt/shared/build.log.started\n`
+                + `test "$(hostname)" = ${GUEST} || { echo "DONE=1" >> /mnt/shared/build.log; exit 1; }\n`
                 + `timeout 10 sh -ec 'true' > /mnt/shared/build.log 2>&1\n`
                 + 'status=$?\n'
                 + 'echo "DONE=$status" >> /mnt/shared/build.log\n',
@@ -447,7 +456,7 @@ await describe({
           },
         },),
         it({
-          name: 'starts the step file in its own session holding nothing, and returns at once',
+          name: 'refuses the launcher when the step file never records that its own shell ran',
           fn: async () => {
             expect(detachedScriptFiles({
               name: GUEST,
@@ -457,9 +466,43 @@ await describe({
               timeoutMilliseconds: 70_000,
               nameCheck: 'step',
             },).launch,).toBe(
-              'setsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\n'
+              'rm --force /mnt/shared/build.log.started\n'
+                + 'setsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\n'
+                + 'looks=0\n'
+                + `while [ ! -e /mnt/shared/build.log.started ] && [ "$looks" -lt ${String(STEP_START_RECORD_WAIT_SECONDS / STEP_START_RECORD_POLL_SECONDS,)} ]; do\n`
+                + `sleep ${String(STEP_START_RECORD_POLL_SECONDS,)}\n`
+                + 'looks=$((looks+1))\n'
+                + 'done\n'
+                + `[ -e /mnt/shared/build.log.started ] || exit ${String(STEP_START_NEVER_RECORDED_STATUS,)}\n`
                 + 'exit 0\n',
             );
+          },
+        },),
+        it({
+          name: 'forgets an earlier attempt\'s start record before it starts the step file',
+          fn: async () => {
+            /**
+             The launcher's own lines, which the case reads to see that the removal comes before the start.
+             */
+            const lines = detachedScriptFiles({
+              name: GUEST,
+              backend: LIBVIRT,
+              script: 'true',
+              log: 'build.log',
+              timeoutMilliseconds: 70_000,
+              nameCheck: 'launcher',
+            },).launch.split('\n',);
+            expect(lines.indexOf('rm --force /mnt/shared/build.log.started',),).toBeLessThan(
+              lines.findIndex(function startsTheStep(line: string,): boolean {
+                return line.startsWith('setsid nohup ',);
+              },),
+            );
+          },
+        },),
+        it({
+          name: 'sizes its wait for the start record so the launcher answers before the host\'s own bound',
+          fn: async () => {
+            expect(STEP_START_RECORD_WAIT_SECONDS,).toBeLessThan(HOST_COMMAND_TIMEOUT_MS / 1_000,);
           },
         },),
         it({
@@ -490,7 +533,7 @@ await describe({
             },);
             expect(files.step.includes('hostname',),).toBe(false,);
             expect(files.launch.includes('hostname',),).toBe(false,);
-            expect(files.step.startsWith(`timeout `,),).toBe(true,);
+            expect(files.step.split('\n',)[1]?.startsWith('timeout ',),).toBe(true,);
           },
         },),
         it({
@@ -540,6 +583,23 @@ await describe({
             },);
             expect(run.status,).toBe(0,);
             expect(run.log,).toBe('the script itself ran\nDONE=0\n',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: stepStartRecordPathOf.name,
+      children: [
+        it({
+          name: 'names the record one log\'s step file writes in the guest\'s shared folder',
+          fn: async () => {
+            expect(stepStartRecordPathOf({ log: 'build.log', backend: LIBVIRT, },),).toBe('/mnt/shared/build.log.started',);
+          },
+        },),
+        it({
+          name: 'names the same folder the log itself lands in, on a backend whose folder is made inside the guest',
+          fn: async () => {
+            expect(stepStartRecordPathOf({ log: 'build.log', backend: GUEST_BACKENDS.ovh, },),).toBe('/mnt/shared/build.log.started',);
           },
         },),
       ],

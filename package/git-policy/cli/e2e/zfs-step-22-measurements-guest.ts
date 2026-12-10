@@ -14,7 +14,7 @@
  behaviour, the sweep's cost past 64 clones, what expiration and removal free, what a snapshot pins of incompressible
  output, the forced arm's three waits, and the request budget.
 
- Usage: node e2e/zfs-step-22-measurements-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/zfs-step-22-measurements-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `step-22-measurements-arm.log`, pulled back into the log directory, and a run passes only

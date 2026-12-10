@@ -1,6 +1,7 @@
 /**
- Guards for the two questions a driver asks about a pulled arm log: whether a word begins one of its lines, which of the
- markers a passing arm prints the log lacks, and the refusal a log that lacks one earns.
+ Guards for the questions a driver asks about a pulled arm log: whether a word begins one of its lines, which of the
+ markers a passing arm prints the log lacks, the refusal a log that lacks one earns, and the refusal a log that holds no
+ text at all earns, which is what a guest that never wrote its log leaves behind.
  */
 import {
   describe,
@@ -8,9 +9,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { GuestDriverError, } from './mvm-guest-error.ts';
+
 import {
   holdsLineStartingWith,
   missingMarkers,
+  requireAPulledLogHoldsText,
   requireMarkers,
 } from './mvm-guest-arm-log.ts';
 
@@ -163,6 +167,55 @@ await describe({
                 because: 'the guest ran the arm without performing it',
               },);
             },).toThrow('the pulled lock log lacks ARM started; the guest ran the arm without performing it');
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: requireAPulledLogHoldsText.name,
+      children: [
+        it({
+          name: 'passes a log that holds the arm\'s own lines',
+          fn: async () => {
+            expect(function checks(): void {
+              requireAPulledLogHoldsText({
+                text: 'ARM started\nARM done\nDONE=0\n',
+                subject: 'the pulled build log',
+                because: 'the guest wrote nothing to it',
+              },);
+            },).not.toThrow();
+          },
+        },),
+        it({
+          name: 'refuses a log that holds nothing at all, naming the log and why nothing is in it',
+          fn: async () => {
+            expect(function checks(): void {
+              requireAPulledLogHoldsText({
+                text: '',
+                subject: 'the pulled build log',
+                because: 'the guest wrote nothing to it, so a slow step is not the explanation',
+              },);
+            },).toThrow('the pulled build log holds no text at all; the guest wrote nothing to it, so a slow step is not the explanation');
+          },
+        },),
+        it({
+          name: 'refuses with the guest drivers own error class, so a log names what refused it',
+          fn: async () => {
+            /**
+             What the refusal was, which a case can only read by catching it.
+             */
+            let caught: unknown;
+            try {
+              requireAPulledLogHoldsText({
+                text: '',
+                subject: 'the pulled pool log',
+                because: 'nothing of this run has anything to report',
+              },);
+            }
+            catch (refusal) {
+              caught = refusal;
+            }
+            expect(caught,).toBeInstanceOf(GuestDriverError,);
           },
         },),
       ],
