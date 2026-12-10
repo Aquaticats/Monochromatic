@@ -193,6 +193,13 @@ fn spawn_service_with_environment(
 
 /// `spawn_service_with_environment` with the service's standard error given,
 /// so a control can make it a pipe.
+/// What:
+///  The service is started from the thread that lives as long as this test process,
+///  so its parent-death signal is the process's death and never a worker thread's end.
+/// Why:
+///  One control stands a successor service in from a thread that ends as soon as it has started it,
+///  and a service whose parent thread ends is killed by its own parent-death signal before any client answers
+///  (`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`).
 fn spawn_service_with_stderr(
     root: &Path,
     places: &Places,
@@ -202,7 +209,8 @@ fn spawn_service_with_stderr(
     stderr: Stdio,
 ) -> Held {
     std::fs::create_dir_all(places.socket.parent().expect("parent")).expect("socket directory");
-    let child: Child = crate::support_fixture_service_start::service_command()
+    let mut command: Command = crate::support_fixture_service_start::service_command();
+    command
         .args(["--journal"])
         .arg(root.join("journal"))
         .arg("--path")
@@ -219,9 +227,10 @@ fn spawn_service_with_stderr(
         }))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(stderr)
-        .spawn()
-        .expect("the service starts");
+        .stderr(stderr);
+    let child: Child =
+        crate::support_fixture_service_start::spawn_for_the_process_lifetime(command)
+            .expect("the service starts");
     let held: Held = Held(child);
     let began: Instant = Instant::now();
     while std::os::unix::net::UnixStream::connect(&places.socket).is_err() {

@@ -213,15 +213,10 @@ impl FixtureService {
         {
             command.env(name, value);
         }
-        // Its own process group, so that `kill_with_everything_it_started` reaches a traced service and its children.
-        command.process_group(0);
-        // SAFETY: the closure runs in the child between fork and exec and calls only `prctl`, which is async-signal-safe.
-        unsafe {
-            command.pre_exec(|| {
-                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-                return Ok(());
-            });
-        }
+        // What: no group and no parent-death signal are asked for here.
+        // Why:  `spawn_for_the_process_lifetime` starts this child with `spawn_owned`, which sets both: a group of its
+        //       own, so that `kill_with_everything_it_started` reaches a traced service and its children, and a
+        //       parent-death signal whose parent is the thread that lives as long as this test process.
         if launch.single_cpu {
             // SAFETY: the closure runs in the child between fork and exec and calls only `sched_getaffinity` and `sched_setaffinity`.
             unsafe {
