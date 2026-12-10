@@ -77,7 +77,8 @@ fn statics_in(text: &str) -> Vec<usize> {
 /// Why:
 ///  A scan whose listing held no such file would answer no findings,
 /// which reads as a pass,
-///  so a file the listing does not reach is an error here, and `controls` names that file for the tree being read.
+///  so a file the listing does not reach is an error here,
+///  and `controls` names that file for the tree being read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
