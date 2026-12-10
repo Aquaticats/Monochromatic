@@ -1,0 +1,283 @@
+diff --git a/apps/oxlint/src/config_loader.rs b/apps/oxlint/src/config_loader.rs
+index bd9ed20e..cb5d7536 100644
+--- a/apps/oxlint/src/config_loader.rs
++++ b/apps/oxlint/src/config_loader.rs
+@@ -622,19 +622,37 @@ impl<'a> ConfigLoader<'a> {
+     /// Returns [`CliConfigLoadError::RootConfig`] if the root config fails to load,
+     /// [`CliConfigLoadError::NestedConfigs`] if any nested config fails to load,
+     /// or [`CliConfigLoadError::RootConfigBuild`] if the root builder cannot be prepared.
+-    pub fn load_root_and_nested(
++    pub fn load_root(
+         &mut self,
+         cwd: &Path,
+         config_path: Option<&PathBuf>,
+-        paths: &[Arc<OsStr>],
+-        search_for_nested_configs: bool,
+         enable_plugins: &EnablePlugins,
+-    ) -> Result<LoadedConfigs, CliConfigLoadError> {
++    ) -> Result<Oxlintrc, CliConfigLoadError> {
+         let mut oxlintrc = match self.load_root_config(cwd, config_path) {
+             Ok(config) => config,
+             Err(err) => return Err(CliConfigLoadError::RootConfig(err)),
+         };
+ 
++        materialize_default_plugins(&mut oxlintrc);
++        let mut plugins = oxlintrc.plugins.unwrap_or_default();
++        enable_plugins.apply_overrides(&mut plugins);
++        oxlintrc.plugins = Some(plugins);
++        Ok(oxlintrc)
++    }
++
++    /// Load nested configs and prepare the root builder from an already loaded root config.
++    ///
++    /// The root config is loaded before the directory walk (see [`Self::load_root`]) so its
++    /// `ignorePatterns` can prune traversal, and is passed back here.
++    pub fn load_root_and_nested(
++        &mut self,
++        root: Oxlintrc,
++        cwd: &Path,
++        paths: &[Arc<OsStr>],
++        search_for_nested_configs: bool,
++    ) -> Result<LoadedConfigs, CliConfigLoadError> {
++        let oxlintrc = root;
++
+         let configs = if search_for_nested_configs {
+             // Discover config files by walking up from each file's directory
+             let (discovered_configs, conflicts) = discover_configs_in_ancestors(
+@@ -663,11 +681,6 @@ impl<'a> ConfigLoader<'a> {
+         let mut nested_ignore_patterns = Vec::with_capacity(configs.len());
+         let nested_configs = build_nested_configs(configs, &mut nested_ignore_patterns, None);
+ 
+-        materialize_default_plugins(&mut oxlintrc);
+-        let mut plugins = oxlintrc.plugins.unwrap_or_default();
+-        enable_plugins.apply_overrides(&mut plugins);
+-        oxlintrc.plugins = Some(plugins);
+-
+         let root_builder = self
+             .create_config_builder(oxlintrc.clone())
+             .map_err(CliConfigLoadError::RootConfigBuild)?;
+diff --git a/apps/oxlint/src/lint.rs b/apps/oxlint/src/lint.rs
+index e671a708..3b18ff6e 100644
+--- a/apps/oxlint/src/lint.rs
++++ b/apps/oxlint/src/lint.rs
+@@ -9,7 +9,10 @@ use std::{
+ };
+ 
+ use cow_utils::CowUtils;
+-use ignore::{gitignore::Gitignore, overrides::OverrideBuilder};
++use ignore::{
++    gitignore::{Gitignore, GitignoreBuilder},
++    overrides::OverrideBuilder,
++};
+ 
+ use oxc_config::GitignoreChecker;
+ use oxc_diagnostics::{
+@@ -33,6 +36,34 @@ use crate::{
+ };
+ use oxc_linter::LintIgnoreMatcher;
+ 
++/// Report a root-config load or build failure and name the run's result.
++fn print_root_config_error(
++    stdout: &mut dyn Write,
++    handler: &GraphicalReportHandler,
++    error: &CliConfigLoadError,
++) -> CliRunResult {
++    match error {
++        CliConfigLoadError::RootConfig(error) => print_and_flush_stdout(
++            stdout,
++            &format!(
++                "Failed to parse oxlint configuration file.\n{}\n",
++                render_report(handler, error)
++            ),
++        ),
++        CliConfigLoadError::RootConfigBuild(error) => print_and_flush_stdout(
++            stdout,
++            &format!(
++                "Failed to parse oxlint configuration file.\n{}\n",
++                render_config_builder_error(handler, error.clone())
++            ),
++        ),
++        CliConfigLoadError::NestedConfigs(_) => {
++            print_and_flush_stdout(stdout, "Failed to load configuration.\n");
++        }
++    }
++    CliRunResult::InvalidOptionConfig
++}
++
+ pub struct CliRunner {
+     options: LintCommand,
+     cwd: PathBuf,
+@@ -125,6 +156,61 @@ impl CliRunner {
+             if p.is_absolute() { absolute(p) } else { absolute(self.cwd.join(p)) }
+         };
+ 
++        // Load the root config before the walk: its `ignorePatterns` prune the traversal itself, so an
++        // ignored directory is never descended into. Filtering the collected paths after the walk is
++        // kept as it is, because only the walk's cost is at stake here.
++        let mut external_plugin_store = ExternalPluginStore::new(self.external_linter.is_some());
++
++        // Setup JS workspace before loading any configs (config parsing can load JS plugins).
++        if let Some(external_linter) = &external_linter {
++            let res = (external_linter.create_workspace)(self.cwd.to_string_lossy().into_owned());
++
++            if let Err(err) = res {
++                print_and_flush_stdout(stdout, &format!("Failed to setup JS workspace:\n{err}\n"));
++                return CliRunResult::JsPluginWorkspaceSetupFailed;
++            }
++        }
++
++        let search_for_nested_configs = !disable_nested_config &&
++            // If the `--config` option is explicitly passed, we should not search for nested config files
++            // as the passed config file takes absolute precedence.
++            basic_options.config.is_none() &&
++            !misc_options.print_config &&
++            !self.options.list_rules &&
++            config_discovery().nested_configs();
++
++        let mut config_loader =
++            ConfigLoader::new(external_linter, &mut external_plugin_store, &filters, None);
++        #[cfg(feature = "napi")]
++        {
++            config_loader = config_loader.with_js_config_loader(self.js_config_loader.as_ref());
++        }
++
++        let root_config_early = match config_loader.load_root(
++            &self.cwd,
++            basic_options.config.as_ref(),
++            &enable_plugins,
++        ) {
++            Ok(config) => config,
++            Err(error) => return print_root_config_error(stdout, &handler, &error),
++        };
++
++        // Directories the root config ignores, matched with the same gitignore syntax the config
++        // documents, so the walker can skip descending into them.
++        let root_ignore_pruner = {
++            let patterns = &root_config_early.ignore_patterns;
++            match root_config_early.dir() {
++                Some(dir) if !patterns.is_empty() => {
++                    let mut builder = GitignoreBuilder::new(dir);
++                    for pattern in patterns {
++                        let _ = builder.add_line(None, pattern);
++                    }
++                    builder.build().ok().map(Arc::new)
++                }
++                _ => None,
++            }
++        };
++
+         let mut override_builder = None;
+ 
+         if !ignore_options.no_ignore {
+@@ -214,7 +300,13 @@ impl CliRunner {
+             );
+         }
+ 
+-        let walker = Walk::new(&paths, &self.cwd, &ignore_options, override_builder);
++        let walker = Walk::new(
++            &paths,
++            &self.cwd,
++            &ignore_options,
++            override_builder,
++            root_ignore_pruner,
++        );
+         let mut paths = walker.paths();
+ 
+         // NAPI tests build `oxlint` with `testing` feature enabled.
+@@ -228,38 +320,11 @@ impl CliRunner {
+             paths.sort_unstable();
+         }
+ 
+-        let mut external_plugin_store = ExternalPluginStore::new(self.external_linter.is_some());
+-
+-        // Setup JS workspace before loading any configs (config parsing can load JS plugins).
+-        if let Some(external_linter) = &external_linter {
+-            let res = (external_linter.create_workspace)(self.cwd.to_string_lossy().into_owned());
+-
+-            if let Err(err) = res {
+-                print_and_flush_stdout(stdout, &format!("Failed to setup JS workspace:\n{err}\n"));
+-                return CliRunResult::JsPluginWorkspaceSetupFailed;
+-            }
+-        }
+-
+-        let search_for_nested_configs = !disable_nested_config &&
+-            // If the `--config` option is explicitly passed, we should not search for nested config files
+-            // as the passed config file takes absolute precedence.
+-            basic_options.config.is_none() &&
+-            !misc_options.print_config &&
+-            !self.options.list_rules &&
+-            config_discovery().nested_configs();
+-
+-        let mut config_loader =
+-            ConfigLoader::new(external_linter, &mut external_plugin_store, &filters, None);
+-        #[cfg(feature = "napi")]
+-        {
+-            config_loader = config_loader.with_js_config_loader(self.js_config_loader.as_ref());
+-        }
+         let config_result = config_loader.load_root_and_nested(
++            root_config_early,
+             &self.cwd,
+-            basic_options.config.as_ref(),
+             &paths,
+             search_for_nested_configs,
+-            &enable_plugins,
+         );
+ 
+         let LoadedConfigs {
+diff --git a/apps/oxlint/src/walk.rs b/apps/oxlint/src/walk.rs
+index f110edce..2386237f 100644
+--- a/apps/oxlint/src/walk.rs
++++ b/apps/oxlint/src/walk.rs
+@@ -5,7 +5,7 @@ use std::{
+     sync::mpsc,
+ };
+ 
+-use ignore::{DirEntry, overrides::Override};
++use ignore::{DirEntry, gitignore::Gitignore, overrides::Override};
+ use oxc_config::{all_paths_have_vcs_boundary, configure_walk_builder};
+ use oxc_linter::LINTABLE_EXTENSIONS;
+ 
+@@ -82,6 +82,7 @@ impl Walk {
+         cwd: &Path,
+         options: &IgnoreOptions,
+         override_builder: Option<Override>,
++        config_ignore_pruner: Option<Arc<Gitignore>>,
+     ) -> Self {
+         assert!(!paths.is_empty(), "At least one path must be provided to Walk::new");
+ 
+@@ -107,7 +108,17 @@ impl Walk {
+         }
+ 
+         let has_vcs_boundary = all_paths_have_vcs_boundary(paths, cwd);
+-        let inner = configure_walk_builder(&mut inner, has_vcs_boundary)
++        let builder = configure_walk_builder(&mut inner, has_vcs_boundary);
++        // Prune every directory the root config's `ignorePatterns` matches before descending into it.
++        // Without this, a config pattern only filters the collected paths after the walk, so an ignored
++        // directory is still traversed in full when symlinks under it expand to many paths.
++        if let Some(pruner) = config_ignore_pruner {
++            builder.filter_entry(move |entry| {
++                !(entry.file_type().is_some_and(|ty| ty.is_dir())
++                    && pruner.matched(entry.path(), true).is_ignore())
++            });
++        }
++        let inner = builder
+             .follow_links(true)
+             // Use the same thread count as rayon (controlled by `--threads`)
+             .threads(rayon::current_num_threads())
+@@ -167,6 +178,7 @@ mod test {
+             root,
+             ignore_options,
+             Some(override_builder),
++            None,
+         )
+         .with_extensions(Extensions(["js"].to_vec()))
+         .paths()
+@@ -198,7 +210,7 @@ mod test {
+ 
+         let override_builder = OverrideBuilder::new("/").build().unwrap();
+ 
+-        let mut paths = Walk::new(&fixtures, &fixture, &ignore_options, Some(override_builder))
++        let mut paths = Walk::new(&fixtures, &fixture, &ignore_options, Some(override_builder), None)
+             .with_extensions(Extensions(["js", "vue"].to_vec()))
+             .paths()
+             .into_iter()
