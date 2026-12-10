@@ -437,7 +437,7 @@ pub fn host_filesystem_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
         crate::health::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     return host_section_with(
         viewpoint,
-        &crate::group_drop_report::group_drop_report_line::group_drop_report,
+        &crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::group_drop_report_line::group_drop_report,
         the_route_applies,
     );
 }

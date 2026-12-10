@@ -230,13 +230,6 @@ pub mod worktree_clone_binding_record;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_add_route;
 
-/// The account companion's group drop as `doctor` reports it:
-///  one probe of this host and the line a skipped drop prints.
-/// It is Linux only,
-///  like the user namespace it makes.
-#[cfg(target_os = "linux")]
-pub mod group_drop_report;
-
 /// The deferred-origin checks of a ZFS worktree clone's removal:
 ///  the one verdict function a removal calls before the first snapshot request and
 ///  again before the head destroy,

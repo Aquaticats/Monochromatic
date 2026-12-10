@@ -5589,7 +5589,7 @@ What its answers mean for a person:
   the three settings,
   the reason the kernel answers there,
   and what the person can do about it
-  (`src/group_drop_report/`).
+  (`src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/`).
 - Every other answer refuses that add's managed attach and prints one line:
   `managed add refused: the account companion's <step> failed: <what failed>;
   this slot takes the reflink or ordinary Git route.`

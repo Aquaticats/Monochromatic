@@ -44,6 +44,13 @@
 //! - `companion_child_attach.rs`: The companion's descriptor attach onto its own slot, the mount facts read back after it, and the.
 //! - `companion_child.rs`: The companion's child: its own process group and parent-death signal, its descriptor sweep, every.
 //! - `companion_test_switch.rs`: The one test-only switch the companion reads, and the test deadline beside it.
+//! - `group_drop_probe.rs`:
+//!   the probe,
+//!   the child,
+//!   its bounded wait and what an answer means.
+//! - `group_drop_report_line.rs`:
+//!   the four lines a skipped drop prints,
+//!   its settings and its remedies.
 //! - `companion_parent.rs`: One companion run, as the add's preflight makes it: the scratch directory, the buffers, the fork.
 //! - `companion_parent_run.rs`
 //! - `companion_parent_verdict.rs`
@@ -131,3 +138,9 @@ pub use companion_test_switch::{
     Switch,
     TEST_SWITCH_VARIABLE,
 };
+
+/// The probe of this host's group drop.
+pub mod group_drop_probe;
+
+/// The report a skipped group drop prints.
+pub mod group_drop_report_line;

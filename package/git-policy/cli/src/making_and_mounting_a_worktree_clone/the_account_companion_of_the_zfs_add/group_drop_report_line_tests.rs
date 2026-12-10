@@ -16,7 +16,7 @@ use super::{
     group_drop_report,
     report_of,
 };
-use crate::group_drop_report::group_drop_probe::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::group_drop_probe::{
     GroupDrop,
     ProbeCall,
 };
