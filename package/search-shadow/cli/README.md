@@ -1016,10 +1016,16 @@ Each shadow of this repository says what it prints in its own README:
 `package/pnpm-shadow/cli/README.md`,
 `package/cargo-shadow/cli/README.md`,
 `package/mpm-shadow/cli/README.md`.
-A control reads this page and every file under `src/`
-and fails where the name of a sibling shadow is followed at once by a word for printing or saying
+A control reads this page,
+every file under `src/` and `tests/` with its own file excepted,
+and every Markdown page under `doc/` but the dated second-pass reads,
+which quote the sentences they found,
+and fails where the name of a sibling shadow is followed by a word for printing or saying,
+with punctuation,
+backticks and a line break between them skipped
 (`tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs`,
-which holds the list of those words).
+which holds the list of those words,
+the pages it reads and the dated reads it leaves out).
 A passage worded another way passes it,
 so the control catches the usual wording and the rule itself is the writer's to keep.
 The parts are built in `src/refused_start.rs`
