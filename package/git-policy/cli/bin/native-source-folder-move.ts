@@ -4687,7 +4687,8 @@ function carriedFoldersOf({ paths, }: {
   const names: string[] = [];
   /**
    Each folder's own path under the crate's `src/`, keyed by the folder's own name: only the rewrite from the crate's root
-   spells it, and the rewrite a note's sentence needs writes the folder's own name alone.
+   spells it, and the rewrite a note's sentence needs writes the folder's own name alone. The name answers the one folder a
+   bare rewrite could name alone, which stands at the top of `src/` and is spelled by the name it has.
    */
   const underSrc: Map<string, string> = new Map();
   /**
@@ -4986,9 +4987,11 @@ function isAFileName({ segment, }: {
  names that shelf's folder, and a path that ends in the folder's own name after any chain at all belongs to whichever
  folder the chain above it holds.
 
- @param options - the folder's own path under `src/` before the move, and the crate's source root
+ @param path - the folder's own path under `src/` before the move
+ @param sourceRoot - the crate's source root
 
- @returns each chain, as a `crate::` path joins its segments
+ @returns each chain, as a `crate::` path joins its segments, and the empty text for a folder that is the source root itself,
+ whose own chain under the level is empty and whose pattern therefore matches no text
 
  @example
  ```ts
@@ -5066,9 +5069,12 @@ export function spellingsThatDisagree({ path, before, after, carried, rewrites, 
     },);
     if (!rewroteOne) continue;
     /**
-     How many times the file wrote each spelling before the rewrite and after it.
+     The chains a `crate::` path spells the folder by.
      */
     const crateChains: readonly string[] = crateChainsOf({ path: folder.pathUnderSrc, sourceRoot, },);
+    /**
+     How many times the file wrote each spelling before the rewrite and after it.
+     */
     const was: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: before, name: folder.from, crateChains, sourceRoot, childFolders, },);
     const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: after, name: folder.from, crateChains, sourceRoot, childFolders, },);
     if (was.size === 0 || now.size === 0) continue;
