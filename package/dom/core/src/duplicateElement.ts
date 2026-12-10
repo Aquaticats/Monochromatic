@@ -1,6 +1,27 @@
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 /**
+ Deep clones a DOM node, preserving all descendants and attributes.
+ 
+ @param element - Node to clone
+ 
+ @returns Deep clone of the node with the same type
+ 
+ @example
+ ```ts
+ const link = document.querySelector<HTMLAnchorElement>('a.primary',)!;
+ const linkClone = deepCloneNode(link,);
+ // linkClone retains its HTMLAnchorElement type without a manual cast.
+ linkClone.href = '/secondary';
+ document.body.append(linkClone,);
+ ```
+ */
+export function deepCloneNode<const T extends Node,>(element: T,): T {
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- DOM Node.cloneNode returns Node; the whole purpose of this wrapper is to restore the concrete type T at the call site
+  return element.cloneNode(true,) as T;
+}
+
+/**
  Replaces an element's parent's content with clones of that element, each
  produced via {@link deepCloneNode}.
  Any other sibling elements will be removed.
@@ -66,27 +87,6 @@ export function replicateElementAsParentContent(
 
   // Replace all children of the parent element with the newly created clones.
   parent.replaceChildren(...clones,);
-}
-
-/**
- Deep clones a DOM node, preserving all descendants and attributes.
- 
- @param element - Node to clone
- 
- @returns Deep clone of the node with the same type
- 
- @example
- ```ts
- const link = document.querySelector<HTMLAnchorElement>('a.primary',)!;
- const linkClone = deepCloneNode(link,);
- // linkClone retains its HTMLAnchorElement type without a manual cast.
- linkClone.href = '/secondary';
- document.body.append(linkClone,);
- ```
- */
-export function deepCloneNode<const T extends Node,>(element: T,): T {
-  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- DOM Node.cloneNode returns Node; the whole purpose of this wrapper is to restore the concrete type T at the call site
-  return element.cloneNode(true,) as T;
 }
 
 /**
