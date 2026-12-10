@@ -10234,7 +10234,7 @@
       ],
       "service_warm_request_control_window": [
         "cli",
-        "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
+        "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
         "service_warm_request_control_window"
       ],
       "service_work": [
