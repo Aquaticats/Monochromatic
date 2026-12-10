@@ -7,7 +7,7 @@
 //! Why:
 //!  The line's text is split here and its parts decoded with the writer's own escaping,
 //!  so the reader of the whole result
-//!  (`crate::clone_holder_scan::holder_scan_parse`) only places the lines;
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse`) only places the lines;
 //!  a line that does not split into its fields refuses the whole result.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,16 +16,16 @@
 //! ```
 
 /// One mount of the dataset as a report names it.
-use crate::clone_holder_scan::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 /// Why a line that is not the field the reader expected refuses the whole result.
-use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_refusals::HolderScanRefusal;
 /// The writer's own escaping for a path and for a sentence.
-use crate::clone_holder_scan::holder_scan_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::{
     unescape_path,
     unescape_text,
 };
 /// One namespace and the mounts of the dataset it holds.
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 /// One mount id,
 /// its root and its mount point,
 /// as the last three fields of an own-mount line.

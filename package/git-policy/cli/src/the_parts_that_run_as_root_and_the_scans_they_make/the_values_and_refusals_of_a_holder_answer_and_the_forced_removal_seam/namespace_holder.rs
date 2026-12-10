@@ -19,7 +19,7 @@
 //! const holder = { namespace: 'mnt:[4026532001]', task: '/proc/1234', mounts: [{ mountId: 41, root: '/', mountPoint: '/srv/holder' }] };
 //! ```
 
-use crate::clone_holder_scan::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use std::path::PathBuf;
 
 /// What:

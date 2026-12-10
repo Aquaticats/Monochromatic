@@ -23,16 +23,16 @@
 /// ```ts
 /// const budget = { left: 1024, exceeded: false };
 /// ```
-pub(super) struct DetailBudget {
+pub(crate) struct DetailBudget {
     /// How many more findings may be listed.
     left: usize,
     /// Whether a finding was refused because none was left.
-    pub(super) exceeded: bool,
+    pub(crate) exceeded: bool,
 }
 
 impl DetailBudget {
     /// A budget of `lines` findings.
-    pub(super) fn new(lines: usize) -> Self {
+    pub(crate) fn new(lines: usize) -> Self {
         return DetailBudget {
             left: lines,
             exceeded: false,
@@ -41,7 +41,7 @@ impl DetailBudget {
 
     /// Take one line for a finding,
     /// or answer that none is left.
-    pub(super) fn take(&mut self) -> bool {
+    pub(crate) fn take(&mut self) -> bool {
         if self.left == 0 {
             self.exceeded = true;
             return false;

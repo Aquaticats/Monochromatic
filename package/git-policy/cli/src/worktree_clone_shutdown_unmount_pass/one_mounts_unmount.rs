@@ -52,7 +52,7 @@ use super::shutdown_unmount_answer::{
 };
 use super::shutdown_unmount_request::ShutdownUnmountRequest;
 use super::unmountable_mounts::CandidateMount;
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::HeldSlotClaim;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -161,7 +161,7 @@ fn unmount_under_the_claim(
 ///   The busy answer's whole purpose is to name what holds the mount,
 /// so a scan that could not run says so rather than reading as a machine with
 ///  no holder
-///  (`crate::clone_holder_scan::holder_scan::HolderScan`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

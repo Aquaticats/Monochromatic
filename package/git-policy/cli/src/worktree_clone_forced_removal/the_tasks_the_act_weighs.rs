@@ -7,7 +7,7 @@
 //! Why:
 //!  The scan names a holder by its mount namespace and keeps one thread as
 //!  evidence that the namespace holds a copy
-//!  (`clone_holder_scan::namespace_holder`),
+//!  (`the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder`),
 //!  and that thread need not use the clone at all:
 //!  a container helper,
 //!  a sandbox supervisor or a background command may share a table whose copy

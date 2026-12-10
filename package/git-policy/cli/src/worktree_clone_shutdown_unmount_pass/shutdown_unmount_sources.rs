@@ -31,7 +31,7 @@
 //! const sources = { mounts: new LiveMountedDatasets(), walk: new LiveSlotWalk(), calls: new LiveStagingCalls(), lookups: new LiveSlotLookups(), guids, worktrees, holders, time };
 //! ```
 
-use crate::clone_holder_scan::holder_scan::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
     HolderScan,
     HolderScanRequest,
     scan_holders,
@@ -339,7 +339,7 @@ pub trait HolderScanning {
 ///  The result has to say which namespaces are not the reader's,
 ///  which it can only answer from the reader's own place,
 ///  and its nonce has to be fresh because a result names one scan
-///  (`crate::clone_holder_scan::holder_scan::HolderScanRequest`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScanRequest`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

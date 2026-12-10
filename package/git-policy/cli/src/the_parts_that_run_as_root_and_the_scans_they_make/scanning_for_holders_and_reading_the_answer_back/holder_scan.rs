@@ -45,12 +45,12 @@
 //! scan.holders; scan.incomplete; scan.isClear();
 //! ```
 
-use crate::clone_holder_scan::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 /// Import the count of the findings this scan may still list,
 ///  which its reading spends and whose own file holds it.
-use crate::clone_holder_scan::holder_scan_detail_budget::DetailBudget;
-use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_detail_budget::DetailBudget;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     NamespaceListing,
     NamespaceRoot,

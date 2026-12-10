@@ -21,8 +21,8 @@
 
 use super::ScanFile;
 use super::ScanFileRefusal;
-use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::holder_scan_parse::parse_holder_scan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse::parse_holder_scan;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_calls::{
     create_at,
     rename_at,

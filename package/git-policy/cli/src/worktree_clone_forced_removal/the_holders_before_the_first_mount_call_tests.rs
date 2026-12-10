@@ -23,7 +23,7 @@
 //! ```
 
 use super::ThePreflightTheForcedArmMakes;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::holder_scan_file::ScanFile;
 use crate::worktree_clone_forced_removal::process_session_record::STARTED_FIELD;

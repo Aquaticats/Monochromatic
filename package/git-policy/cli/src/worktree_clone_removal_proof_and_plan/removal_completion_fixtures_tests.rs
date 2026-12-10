@@ -21,13 +21,13 @@
 //! const done = completeTheRemoval(completion);
 //! ```
 
-use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
     HolderScan,
     MAXIMUM_REFUSED_LINKS_LISTED,
 };
-use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,

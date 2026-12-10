@@ -33,7 +33,7 @@ use super::shutdown_unmount_sources::{
     SlotUnmounts,
     WorktreesFolder,
 };
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::FreshSlotLookup;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;

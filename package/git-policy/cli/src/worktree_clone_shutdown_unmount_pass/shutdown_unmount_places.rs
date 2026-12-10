@@ -40,7 +40,7 @@ use std::path::{
 /// Why:
 ///  The holder scan takes the tree it reads as an argument,
 ///  and the release path reads this machine's own
-///  (`crate::clone_holder_scan::holder_scan::HolderScanRequest`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScanRequest`).
 pub(crate) const PROC_ROOT: &str = "/proc";
 
 /// What:

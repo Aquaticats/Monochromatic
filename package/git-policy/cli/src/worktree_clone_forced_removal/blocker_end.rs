@@ -74,7 +74,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 ///  One number makes one answer to a person whatever step found the list too long,
 ///  and every one of the four refuses the whole list rather than serving a prefix of it.
 ///  Two of the four are the holder scan's own reach:
-///  a scan lists at most `clone_holder_scan::holder_scan::MAXIMUM_DETAIL_LINES` findings,
+///  a scan lists at most `the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::MAXIMUM_DETAIL_LINES` findings,
 ///  which is 1,024,
 ///  adopted with the project's veto open,
 ///  where a guest's results held at most four findings

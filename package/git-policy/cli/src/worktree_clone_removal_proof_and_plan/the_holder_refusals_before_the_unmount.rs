@@ -240,7 +240,7 @@ pub(crate) fn end_the_holders_the_read_passed(
 /// ```
 fn the_rows_the_scan_named(
     the: &TheHoldersABriefReadSees<'_>
-) -> Result<Option<crate::clone_holder_scan::holder_scan::HolderScan>, RemovalStop> {
+) -> Result<Option<crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan>, RemovalStop>{
     // What: the two seams a two-force way in hands over, and nothing for a way in that makes no such read.
     // Why:  only two forces ask the arm, and a way in that hands none keeps every refusal where it was, after the plan.
     let (Some(holders), Some(_forced_arm)) = (the.holders, the.forced_arm) else {
@@ -254,7 +254,7 @@ fn the_rows_the_scan_named(
     // What: one fresh all-namespace scan of the clone the add recorded, or the scan's own refusal.
     // Why:  the rows the arm weighs are this removal's own read, and the `?` hands a scan that could not run to the
     //  caller.
-    let scan: crate::clone_holder_scan::holder_scan::HolderScan =
+    let scan: crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan =
         holders.holders_of(the.clone.clone_dataset.as_str(), the.clone.clone_guid)?;
     // What: nothing at all when the scan saw the clone held nowhere.
     // Why:  a scan that named no holder asks the arm nothing and the removal goes on to its unmount.

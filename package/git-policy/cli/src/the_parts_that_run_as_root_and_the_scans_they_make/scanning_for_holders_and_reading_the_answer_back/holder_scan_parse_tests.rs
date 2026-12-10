@@ -28,8 +28,8 @@ use super::super::incomplete_reads::{
 };
 use super::super::namespace_holder::NamespaceHolder;
 use super::parse_holder_scan;
-use crate::clone_holder_scan::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
-use crate::clone_holder_scan::holder_scan_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::{
     MAXIMUM_NAMESPACE_BYTES,
     MAXIMUM_RESULT_BYTES,
     MAXIMUM_SOURCE_BYTES,

@@ -1519,8 +1519,8 @@ fn clone_facts(
     let nonce: RequestNonce = RequestNonce::parse(NONCE).expect("the arm's nonce");
     let own_namespace: Option<String> =
         git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target(Path::new("/proc/self/ns/mnt"));
-    let scan = git_policy_cli::clone_holder_scan::scan_holders(
-        &git_policy_cli::clone_holder_scan::HolderScanRequest {
+    let scan = git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::scan_holders(
+        &git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::HolderScanRequest {
             proc_root: Path::new("/proc"),
             source: clone.as_str(),
             own_namespace: own_namespace.as_deref(),

@@ -811,13 +811,13 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
         0,
         "no other namespace holds it yet"
     );
-    let unknown: Vec<&git_policy_cli::clone_holder_scan::IncompleteRead> = baseline_scan
+    let unknown: Vec<&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::IncompleteRead> = baseline_scan
         .incomplete
         .iter()
         .filter(|read| {
             return !matches!(
                 read,
-                git_policy_cli::clone_holder_scan::IncompleteRead::TaskEnded { .. }
+                git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::IncompleteRead::TaskEnded { .. }
             );
         })
         .collect();
@@ -856,11 +856,11 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
         "the holder's own table shows its mount at {HOLDER_FOLDER}"
     );
     let held_scan: HolderScan = scan_that_parses(clone.as_str(), None, "with a holder");
-    let named_holder: Option<&git_policy_cli::clone_holder_scan::NamespaceHolder> = held_scan
+    let named_holder: Option<&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::NamespaceHolder> = held_scan
         .holders
         .iter()
         .find(|found| return found.namespace() == holder.namespace);
-    let foreign: &git_policy_cli::clone_holder_scan::NamespaceHolder =
+    let foreign: &git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::NamespaceHolder =
         named_holder.unwrap_or_else(|| {
             panic!(
                 "the holder's own namespace {} is a holder: {:?}",
@@ -958,8 +958,8 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
         named,
         "the caller's nonce is the one the answer carries"
     );
-    let expectation: git_policy_cli::clone_holder_scan::ScanExpectation<'_> =
-        git_policy_cli::clone_holder_scan::ScanExpectation {
+    let expectation: git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::ScanExpectation<'_> =
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::ScanExpectation {
             dataset: named_scan.dataset,
             nonce: &named_scan.nonce,
         };
@@ -977,10 +977,10 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
     // Arm 5 (M1): a handler that may not read another task's namespace link reports it and is not clear.
     match reduced_capability_scan(clone.as_str(), sbin.as_str()) {
         Some(scan) => {
-            let links: Vec<&git_policy_cli::clone_holder_scan::IncompleteRead> = scan
+            let links: Vec<&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::IncompleteRead> = scan
                 .incomplete
                 .iter()
-                .filter(|read| return matches!(read, git_policy_cli::clone_holder_scan::IncompleteRead::NamespaceLinkUnreadable { .. }))
+                .filter(|read| return matches!(read, git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::IncompleteRead::NamespaceLinkUnreadable { .. }))
                 .collect();
             assert!(
                 !links.is_empty(),
@@ -1130,7 +1130,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
             );
             let after_scan: HolderScan =
                 scan_that_parses(clone.as_str(), None, "with a confined consumer");
-            let found: Option<&git_policy_cli::clone_holder_scan::NamespaceHolder> = after_scan
+            let found: Option<&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::NamespaceHolder> = after_scan
                 .holders
                 .iter()
                 .find(|found| return found.namespace() == consumer.namespace);
@@ -1180,7 +1180,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
             .filter(|read| {
                 return matches!(
                     read,
-                    git_policy_cli::clone_holder_scan::IncompleteRead::TaskEnded { .. }
+                    git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::IncompleteRead::TaskEnded { .. }
                 );
             })
             .count();

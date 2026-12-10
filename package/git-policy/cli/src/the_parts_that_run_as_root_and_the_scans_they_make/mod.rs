@@ -1,5 +1,6 @@
 //! The parts of the program that run as the machine's administrator (root) for the clone route, the start probe and the kernel gate they begin with, the requests a mount handler reads and the live state of one clone slot, the origin mark a removal checks, and the scans of this machine's mounts and other mount namespaces they make.
 
+pub mod scanning_for_holders_and_reading_the_answer_back;
 pub mod scanning_other_mount_namespaces;
 pub mod the_paths_and_module_identity_a_compatibility_check_reads;
 pub mod the_root_modes_that_attach_and_unmount_zfs_clones;

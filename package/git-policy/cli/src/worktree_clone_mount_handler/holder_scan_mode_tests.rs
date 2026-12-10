@@ -278,7 +278,7 @@ fn two_scans_of_one_clone_answer_under_their_own_nonces() {
         NONCE,
         "and never under the clone's request nonce"
     );
-    let expectation = crate::clone_holder_scan::ScanExpectation {
+    let expectation = crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::ScanExpectation {
         dataset: second_scan.dataset,
         nonce: &second_scan.nonce,
     };

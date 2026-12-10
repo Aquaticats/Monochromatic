@@ -25,7 +25,7 @@
 //! theActTheRemovalAsksFor(input, plan, acts, rest);   // throws the stop the order takes
 //! ```
 
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheActToMake,

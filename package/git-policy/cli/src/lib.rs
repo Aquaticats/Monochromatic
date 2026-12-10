@@ -481,22 +481,6 @@ pub mod worktree_clone_mount_handler;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_shutdown_unmount_pass;
 
-/// The root handler's all-namespace holder scan of one ZFS clone:
-///  the live tasks grouped by mount namespace,
-///  one mount table read per namespace,
-///  the exact ZFS source match,
-///  the managed attach a standing `unmount` intent sets aside,
-///  and the result that names the holders,
-///  the reads it could not complete,
-///  and the GUID and nonce it answers under.
-/// The plan's step 16 consumes the result before each snapshot-destroy request
-///  and before the head destroy,
-///  and step 18 reports its holders,
-/// and it is Linux only,
-/// like the `/proc` files it reads.
-#[cfg(target_os = "linux")]
-pub mod clone_holder_scan;
-
 /// The forced arm of a ZFS worktree clone's removal:
 ///  who the command's caller and its session are,
 ///  the protected set a forced removal never ends,

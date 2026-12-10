@@ -11565,7 +11565,7 @@ the staging folder and reattach"):
 step 16 consumes its result before each snapshot-destroy request and before the
 head destroy,
 and step 18 reports its holders.
-The code is `package/git-policy/cli/src/clone_holder_scan/`;
+The code is `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/`;
 the task grouping,
 the one mount table per namespace and the exact source match are
 `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_other_mount_namespaces/`,
@@ -11644,7 +11644,7 @@ every read that could not be completed,
 the number of namespaces read,
 and the time.
 It is written as one fixed line grammar in
-`src/clone_holder_scan/holder_scan_text.rs`,
+`src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/holder_scan_text.rs`,
 whose size bound is derived from the scan's own detail bound and the bound of
 every field the writer fills,
 so a result the writer wrote is one the reader accepts.

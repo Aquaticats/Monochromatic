@@ -34,10 +34,10 @@ use super::the_refusal_sentences::{
     a_locked_holder,
     what_the_removal_has_changed,
 };
-use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
 use crate::worktree_clone_unmount::unmount_turn_preflight::TheSlotTheBindIsAbout;
 use std::path::Path;

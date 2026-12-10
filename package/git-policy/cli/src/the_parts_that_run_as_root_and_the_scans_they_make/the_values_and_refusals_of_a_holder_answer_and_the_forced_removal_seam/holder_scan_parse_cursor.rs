@@ -10,7 +10,7 @@
 //!  refuses a line that is not the key it expected,
 //!  and refuses a count larger than the lines beneath it;
 //!  it lives apart from the whole result so each file says one thing
-//!  (`crate::clone_holder_scan::holder_scan_parse`).
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,7 +18,7 @@
 //! ```
 
 /// Why a line that is not the field the reader expected refuses the whole result.
-use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_refusals::HolderScanRefusal;
 /// One text read line by line,
 /// with the place the next line is expected at.
 ///

@@ -10,7 +10,7 @@
 //!  so each is read by the word it starts with,
 //!  and a line that does not fit its cause refuses the whole result;
 //!  it lives apart from the whole result so each file says one thing
-//!  (`crate::clone_holder_scan::holder_scan_parse`).
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,19 +18,19 @@
 //! ```
 
 /// The canonical decimal count a bound is written as.
-use crate::clone_holder_scan::holder_scan_parse_cursor::decimal_count;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_parse_cursor::decimal_count;
 /// Why a line that is not the field the reader expected refuses the whole result.
-use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_refusals::HolderScanRefusal;
 /// The writer's own escaping for a path and for a sentence,
 /// and the key an incomplete read's line begins with.
-use crate::clone_holder_scan::holder_scan_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::{
     INCOMPLETE_KEY,
     unescape_path,
     unescape_text,
 };
 /// Every cause a read can name,
 /// with the word each writes first.
-use crate::clone_holder_scan::incomplete_reads::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::{
     DETAILS_PAST_THE_BOUND_WORD,
     IncompleteRead,
     LISTING_WORD,

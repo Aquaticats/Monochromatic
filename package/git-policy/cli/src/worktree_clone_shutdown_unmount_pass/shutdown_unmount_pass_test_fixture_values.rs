@@ -17,12 +17,12 @@
 //! const row = mountRow(CLONE, slotPath, '/', 'zfs', PARENT_MOUNT_ID);
 //! ```
 
-use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::holder_scan::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
     HolderScan,
     MAXIMUM_REFUSED_LINKS_LISTED,
 };
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::FreshSlotLookup;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
@@ -188,7 +188,7 @@ pub(crate) fn scan_finding_one_holder() -> HolderScan {
 pub(crate) fn scan_with_one_incomplete_read() -> HolderScan {
     let mut scan: HolderScan = scan_finding_one_holder();
     scan.incomplete.push(
-        crate::clone_holder_scan::incomplete_reads::IncompleteRead::Listing {
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead::Listing {
             proc_root: PathBuf::from("/proc"),
             reason: String::from("the tree could not be listed"),
         },
@@ -206,14 +206,14 @@ pub(crate) fn scan_with_more_refused_links_than_a_result_names() -> HolderScan {
     let mut scan: HolderScan = scan_finding_one_holder();
     for number in 0..MAXIMUM_REFUSED_LINKS_LISTED {
         scan.incomplete.push(
-            crate::clone_holder_scan::incomplete_reads::IncompleteRead::NamespaceLinkUnreadable {
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead::NamespaceLinkUnreadable {
                 thread: PathBuf::from(format!("/proc/{}/task/{}", 2000 + number, 2000 + number)),
                 reason: String::from("Permission denied (os error 13)"),
             },
         );
     }
     scan.incomplete.push(
-        crate::clone_holder_scan::incomplete_reads::IncompleteRead::RefusedLinksPastTheBound {
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead::RefusedLinksPastTheBound {
             counted: MAXIMUM_REFUSED_LINKS_LISTED + 63,
             bound: MAXIMUM_REFUSED_LINKS_LISTED,
         },

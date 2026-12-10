@@ -182,3 +182,46 @@ The commit `refactor(cli): the source folder 'checkout_propagation' moves into t
 //! `mount_setattr(2)` and `/proc/self/mountinfo` it
 //!  reads.
 ````
+
+### `clone_holder_scan/mod.rs`
+
+The commit `refactor(cli): the source folder 'clone_holder_scan' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The root handler's answer to "who holds this ZFS clone":
+//!  the all-namespace scan,
+//!  the holders it found,
+//!  every read it could not complete,
+//!  and the result that carries those under the dataset's GUID and the
+//!  request's nonce,
+//!  with its text,
+//!  its parse and its reader's freshness check.
+//! Why:
+//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS
+//!  source,
+//!  including binds and staging,
+//!  and the removal workflow asks this question again immediately before every
+//!  snapshot-destroy request and before the head destroy
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Mounts held by other namespaces";
+//!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 9,
+//!  whose step 16 consumes the result before each destroy and whose step 18
+//!  reports the holders `doctor` names).
+//!  This folder only reads:
+//!  no mount,
+//!  unmount,
+//!  destroy or record happens here,
+//!  so a scan can run before any decision without changing what it decides.
+//!  It sets nothing aside:
+//!  the project decided on 2026-11-23 that the scan names every namespace that
+//!  holds the clone under every intent,
+//!  and that the wrapper names the holders
+//!  before each destroy
+//!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`).
+//!  The grouping,
+//!  the one table per namespace and the exact source match are
+//!  `crate::mount_namespace_scan`'s,
+//!  which the start probe reads too.
+````

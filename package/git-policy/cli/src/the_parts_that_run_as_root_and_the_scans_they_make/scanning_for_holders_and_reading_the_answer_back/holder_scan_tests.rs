@@ -42,15 +42,15 @@ use super::{
     bounded_reason,
     scan_holders,
 };
-use crate::clone_holder_scan::held_mounts::HeldMount;
-use crate::clone_holder_scan::incomplete_reads::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::{
     DETAILS_PAST_THE_BOUND_WORD,
     IncompleteRead,
     NAMESPACE_LINK_UNREADABLE_WORD,
     NO_TASK_AT_THE_NAMESPACE_ROOT_WORD,
     REFUSED_LINKS_PAST_THE_BOUND_WORD,
 };
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     RootIdentity,
     THREADS_FOLDER,
@@ -345,13 +345,13 @@ fn a_task_that_ended_is_named_and_its_namespace_is_still_read() {
     assert_eq!(holder_namespaces(&scan), vec!["mnt:[9]"]);
     let ended: Vec<&IncompleteRead> = causes_of(
         &scan,
-        crate::clone_holder_scan::incomplete_reads::TASK_ENDED_WORD,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::TASK_ENDED_WORD,
     );
     assert_eq!(ended.len(), 1, "{:?}", scan.incomplete);
     assert_eq!(ended[0].task(), Some(proc.join("21/task/21").as_path()));
     let unknown: Vec<&IncompleteRead> = causes_of(
         &scan,
-        crate::clone_holder_scan::incomplete_reads::NO_LIVE_MEMBER_WORD,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::NO_LIVE_MEMBER_WORD,
     );
     assert_eq!(unknown.len(), 1, "{:?}", scan.incomplete);
     assert_eq!(unknown[0].namespace(), Some("mnt:[5]"));

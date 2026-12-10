@@ -37,7 +37,7 @@ use std::path::PathBuf;
 ///   A busy unmount names its holder,
 ///  and a holder is a namespace and the task whose table was read,
 ///  not a process that comes and goes
-///  (`crate::clone_holder_scan::namespace_holder::NamespaceHolder`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,7 +62,7 @@ pub(crate) struct Holder {
 ///  and a scan that could not run is its own answer:
 ///  reading a failed scan as a machine with no holder would tell a person the
 ///  clone is clear when nothing was read
-///  (`crate::clone_holder_scan::holder_scan::HolderScan`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,7 +314,7 @@ fn one_mount_line(mount: &ReachedMount) -> String {
 ///   The namespaces that hold the clone and the reads that could not be
 ///  completed are two facts a person acts on differently,
 ///  and a scan that could not be made is a third
-///  (`crate::clone_holder_scan::holder_scan::HolderScan`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -356,7 +356,7 @@ fn holdings_sentence(holdings: &Result<Holdings, String>) -> String {
 /// The namespace is what holds the mount and the task is the evidence a live
 ///  task was there,
 ///  so both travel into the line
-///  (`crate::clone_holder_scan::namespace_holder::NamespaceHolder`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

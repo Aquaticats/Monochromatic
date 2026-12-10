@@ -9,7 +9,7 @@
 //!  A process of this command's own mount namespace holds a clone through a
 //!  path rather than through a copy of its mount table,
 //!  so no namespace scan names it
-//!  (`clone_holder_scan/holder_scan.rs` keeps the reader's own mounts apart for
+//!  (`the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/holder_scan.rs` keeps the reader's own mounts apart for
 //!  that reason),
 //!  and the read that finds it answers rows the act can weigh without learning a
 //!  second vocabulary.

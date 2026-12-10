@@ -30,14 +30,14 @@
 //! const scan = readTheScanFile(ScanFile.live(), dataset, nonce);  // throws when the file is missing or foreign
 //! ```
 
-use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::holder_scan_acceptance::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_acceptance::{
     ScanExpectation,
     StaleResult,
 };
-use crate::clone_holder_scan::holder_scan_parse::parse_holder_scan;
-use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
-use crate::clone_holder_scan::holder_scan_text::MAXIMUM_RESULT_BYTES;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse::parse_holder_scan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_refusals::HolderScanRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::MAXIMUM_RESULT_BYTES;
 use crate::worktree_clone_forced_removal::forced_removal_words::SCAN_FILE_SUFFIX;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::{
     DIRECTORY_MODE,

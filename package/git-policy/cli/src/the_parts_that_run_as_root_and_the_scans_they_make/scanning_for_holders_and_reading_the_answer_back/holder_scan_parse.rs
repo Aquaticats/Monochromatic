@@ -13,12 +13,12 @@
 //!  padded or foreign file is refused,
 //!  and the GUID and the scan's nonce are read so a caller can compare them
 //!  with the scan it asked for
-//!  (`crate::clone_holder_scan::holder_scan_acceptance`).
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_acceptance`).
 //!  The bound comes first so a huge file is refused without being split into
 //!  lines.
-//!  The place a line is read at is `crate::clone_holder_scan::holder_scan_parse_cursor`'s,
-//!  the fields of one line are `crate::clone_holder_scan::holder_scan_parse_line_fields`'s,
-//!  and one incomplete read is `crate::clone_holder_scan::holder_scan_parse_incomplete_reads`'s;
+//!  The place a line is read at is `crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_parse_cursor`'s,
+//!  the fields of one line are `crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse_line_fields`'s,
+//!  and one incomplete read is `crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse_incomplete_reads`'s;
 //!  this file places the lines,
 //!  counts each section and answers the whole result.
 //!
@@ -28,25 +28,25 @@
 //! ```
 
 /// One mount of the dataset as a report names it.
-use crate::clone_holder_scan::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 /// The scan and the value it answers.
-use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 /// The place the next line is expected at.
-use crate::clone_holder_scan::holder_scan_parse_cursor::Cursor;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_parse_cursor::Cursor;
 /// One incomplete read,
 /// read by the cause its own word names.
-use crate::clone_holder_scan::holder_scan_parse_incomplete_reads::incomplete_of;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse_incomplete_reads::incomplete_of;
 /// The fields a mount line and a holder line carry.
-use crate::clone_holder_scan::holder_scan_parse_line_fields::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse_line_fields::{
     holder_fields,
     mount_after_the_key,
 };
 /// Why a line that is not the field the reader expected refuses the whole result.
-use crate::clone_holder_scan::holder_scan_refusals::HolderScanRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_refusals::HolderScanRefusal;
 /// The result's words,
 /// its bound,
 /// the keys in the order it writes them and the time's shape.
-use crate::clone_holder_scan::holder_scan_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::{
     ABSENT_WORD,
     HOLDER_KEY,
     INCOMPLETE_KEY,
@@ -62,9 +62,9 @@ use crate::clone_holder_scan::holder_scan_text::{
     unescape_text,
 };
 /// One incomplete read.
-use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
 /// One namespace and the mounts of the dataset it holds.
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 /// The dataset's GUID and the request's nonce,
 /// each parsed where it is read.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;

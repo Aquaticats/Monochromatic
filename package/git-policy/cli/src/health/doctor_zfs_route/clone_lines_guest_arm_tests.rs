@@ -520,7 +520,7 @@ fn holders_of(clone: &str) -> HolderFacts {
     let own_namespace: Option<String> =
         crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target(Path::new("/proc/self/ns/mnt"));
     let scan =
-        crate::clone_holder_scan::scan_holders(&crate::clone_holder_scan::HolderScanRequest {
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::scan_holders(&crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::HolderScanRequest {
             proc_root: Path::new("/proc"),
             source: clone,
             own_namespace: own_namespace.as_deref(),

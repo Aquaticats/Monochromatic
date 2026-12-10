@@ -45,15 +45,15 @@
 //! const text = scan.text(); // 'v1\nkind clone-holder-scan\ndataset 42\n…'
 //! ```
 
-use crate::clone_holder_scan::holder_scan::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
     HolderScan,
     MAXIMUM_DETAIL_LINES,
     MAXIMUM_MOUNT_NAMESPACES,
     MAXIMUM_MOUNTS_PER_NAMESPACE,
     MAXIMUM_REFUSED_LINKS_LISTED,
 };
-use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::NONCE_HEX_DIGITS;
 use std::ffi::OsStr;
@@ -416,7 +416,9 @@ fn printable_reason(reason: &str) -> String {
 
 /// One mount's three fields,
 /// which every line that names a mount ends with.
-fn mount_fields(mount: &crate::clone_holder_scan::held_mounts::HeldMount) -> String {
+fn mount_fields(
+    mount: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount
+) -> String {
     return format!(
         "{} {} {}",
         mount.mount_id,
