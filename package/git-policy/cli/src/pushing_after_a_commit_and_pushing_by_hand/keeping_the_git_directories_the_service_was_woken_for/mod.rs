@@ -1,4 +1,7 @@
-//! Keeps the Git directories a woken commit service still owes after-commit work for, in the instance's own journal on disk so that a service which starts again looks at them by itself, and reads that store back saying which notes are kept, which are removed and which could not be read at all.
+//! Keeps the Git directories a woken commit service still owes after-commit work for,
+//! in the instance's own journal on disk so that a service which starts again looks at them by itself,
+//! and reads that store back saying which notes are kept,
+//! which are removed and which could not be read at all.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

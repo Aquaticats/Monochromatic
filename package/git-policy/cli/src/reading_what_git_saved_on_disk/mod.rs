@@ -1,4 +1,7 @@
-//! Git keeps commits and settings as files in the hidden `.git` folder; this reads them directly and writes the index file back as Git writes it, which is faster than starting Git, and asks real Git which system settings and attribute files it compiles in.
+//! Git keeps commits and settings as files in the hidden `.git` folder;
+//! this reads them directly and writes the index file back as Git writes it,
+//! which is faster than starting Git,
+//! and asks real Git which system settings and attribute files it compiles in.
 
 pub mod asking_the_real_git_which_settings_files_it_reads;
 pub mod finding_the_git_folders;

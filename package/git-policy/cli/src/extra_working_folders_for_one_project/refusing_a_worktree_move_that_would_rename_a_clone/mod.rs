@@ -1,4 +1,9 @@
-//! Refuses one git worktree move whose new name would rename a managed clone's slot: it reads the record filed under the slot's last name and Git's own worktree list, tells a bound slot, a record that cannot be read and a record that names another path apart, and prints the one sentence a person reads, mounted or not.
+//! Refuses one git worktree move whose new name would rename a managed clone's slot:
+//! it reads the record filed under the slot's last name and Git's own worktree list,
+//! tells a bound slot,
+//! a record that cannot be read and a record that names another path apart,
+//! and prints the one sentence a person reads,
+//! mounted or not.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

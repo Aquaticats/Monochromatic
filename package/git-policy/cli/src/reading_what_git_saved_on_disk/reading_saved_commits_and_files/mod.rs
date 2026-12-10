@@ -1,4 +1,6 @@
-//! Reads objects, packs, trees and index entries.
+//! Reads objects,
+//! packs,
+//! trees and index entries.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

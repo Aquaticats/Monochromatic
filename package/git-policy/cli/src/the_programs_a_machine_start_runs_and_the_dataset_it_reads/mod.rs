@@ -1,4 +1,13 @@
-//! The programs a machine's start and shutdown run to reconnect worktree clones, the dataset the checkout sits on, and what a program reads from a machine or writes to one: the per-person service manager over the session bus, the errno and reason words a status line carries, a Git settings file's text, the directory a `.git` pointer file names, a review's credential, the limits of the saved copies, and the name a worktree's commit helper answers to.
+//! The programs a machine's start and shutdown run to reconnect worktree clones,
+//! the dataset the checkout sits on,
+//! and what a program reads from a machine or writes to one:
+//! the per-person service manager over the session bus,
+//! the errno and reason words a status line carries,
+//! a Git settings file's text,
+//! the directory a `.git` pointer file names,
+//! a review's credential,
+//! the limits of the saved copies,
+//! and the name a worktree's commit helper answers to.
 
 pub mod naming_the_commit_service_of_each_worktree_from_its_git_folder;
 pub mod reading_the_git_directory_a_pointer_file_names;

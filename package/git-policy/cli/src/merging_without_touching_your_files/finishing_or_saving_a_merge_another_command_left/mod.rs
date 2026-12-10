@@ -1,4 +1,6 @@
-//! Finishes or discards a merge whose process died, saves a merge the checkout could not take when it was made so that the next command lands it, and carries the person's own bytes back into every path a merge touched.
+//! Finishes or discards a merge whose process died,
+//! saves a merge the checkout could not take when it was made so that the next command lands it,
+//! and carries the person's own bytes back into every path a merge touched.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

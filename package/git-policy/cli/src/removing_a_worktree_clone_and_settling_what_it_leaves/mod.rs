@@ -1,4 +1,12 @@
-//! Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified, finishes or cancels a removal that stopped, takes out a clone the kernel will not release, settles the records it leaves, destroys the origin snapshot each worktree command finds, spells the numbers a removal plan writes, and runs the root handler's sweep of the standing mounts.
+//! Removes a worktree's ZFS clone:
+//! proves the removal safe,
+//! destroys the snapshots it verified,
+//! finishes or cancels a removal that stopped,
+//! takes out a clone the kernel will not release,
+//! settles the records it leaves,
+//! destroys the origin snapshot each worktree command finds,
+//! spells the numbers a removal plan writes,
+//! and runs the root handler's sweep of the standing mounts.
 
 pub mod cancelling_a_zfs_clone_removal;
 pub mod destroying_the_origin_snapshot_each_worktree_command_finds;

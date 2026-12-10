@@ -1378,7 +1378,8 @@ fn wrapper_paused_at_real_git(
 ///  so a release that never reaches it would hold the whole suite;
 ///  the bound ends the child and fails the control with what it said.
 ///  The child is looked at under the bound,
-///  and its pipes are read once it has ended, which is when nothing of its own can still arrive.
+///  and its pipes are read once it has ended,
+///  which is when nothing of its own can still arrive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

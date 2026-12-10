@@ -1,4 +1,8 @@
-//! Saves a file under a new name first, so a crash leaves the old file or the new one and never half of either, with folders only the account may read, syncing to disk, and the reasons a save failed.
+//! Saves a file under a new name first,
+//! so a crash leaves the old file or the new one and never half of either,
+//! with folders only the account may read,
+//! syncing to disk,
+//! and the reasons a save failed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

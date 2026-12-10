@@ -848,7 +848,8 @@ fn a_named_path_commit_naming_one_path_twice_lands_that_path_once() {
 /// Why:
 ///  The corrected entries are staged from bytes this process read,
 ///  and the blobs those entries named at first are written into one pack so that `git write-tree` finds them.
-///  A pack Git cannot verify is a store it refuses later, so this holds the whole object store to Git's own check
+///  A pack Git cannot verify is a store it refuses later,
+///  so this holds the whole object store to Git's own check
 ///  rather than to the commit's exit status.
 ///  `--no-dangling` keeps the check to the reachability of what the commit and the pack hold.
 ///
@@ -919,8 +920,11 @@ fn a_correcting_commit_leaves_a_pack_that_git_fsck_accepts() {
 /// Why:
 ///  The pack's object names and its own checksum take the repository's object format,
 ///  so a repository whose names are 32 bytes is the case that tells a writer which hardcoded one format from one that
-///  read it: every name in such a pack is wrong, and Git refuses the store.
-///  The staging asks the layout for the format it found, and this is the control that holds it to that.
+///  read it:
+///  every name in such a pack is wrong,
+///  and Git refuses the store.
+///  The staging asks the layout for the format it found,
+///  and this is the control that holds it to that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

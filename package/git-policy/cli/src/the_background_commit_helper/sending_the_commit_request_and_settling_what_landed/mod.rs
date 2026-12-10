@@ -1,4 +1,8 @@
-//! Holds the pieces of one commit request that the wrapper and the background helper share: the request for a commit Git built and the request for one the service built from the message in the command line, the branch write that settles a held batch, the look for the commit a lost answer hid, and the words a landed commit leaves for the person.
+//! Holds the pieces of one commit request that the wrapper and the background helper share:
+//! the request for a commit Git built and the request for one the service built from the message in the command line,
+//! the branch write that settles a held batch,
+//! the look for the commit a lost answer hid,
+//! and the words a landed commit leaves for the person.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

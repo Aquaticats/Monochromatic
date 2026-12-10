@@ -1,4 +1,7 @@
-//! Reads the command line of one process and says whether that process is the commit service of a worktree, with the words that start the service mode, the journal and instance options each release passed, and the answers the look gives when it finds one or cannot look at all.
+//! Reads the command line of one process and says whether that process is the commit service of a worktree,
+//! with the words that start the service mode,
+//! the journal and instance options each release passed,
+//! and the answers the look gives when it finds one or cannot look at all.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

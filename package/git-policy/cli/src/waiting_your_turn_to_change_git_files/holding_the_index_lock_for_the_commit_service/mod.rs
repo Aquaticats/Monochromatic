@@ -1,4 +1,6 @@
-//! Places, marks, holds and reclaims `index.lock` for the service.
+//! Places,
+//! marks,
+//! holds and reclaims `index.lock` for the service.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

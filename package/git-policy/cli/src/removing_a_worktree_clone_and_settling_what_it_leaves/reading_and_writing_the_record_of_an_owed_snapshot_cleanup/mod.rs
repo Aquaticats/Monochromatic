@@ -1,4 +1,7 @@
-//! Reads, parses and writes the record that says the snapshot a ZFS clone was made from is still to be destroyed, with the bounds, the refusals and the lines a person reads about it.
+//! Reads,
+//! parses and writes the record that says the snapshot a ZFS clone was made from is still to be destroyed,
+//! with the bounds,
+//! the refusals and the lines a person reads about it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,10 @@
-//! Runs the git commit command from the typed line to the words the terminal gets: prepares the commit in this process, asks the resident background service to land it, and says what the service's answer means for a commit held behind a reference lock, an attempt sent back to be prepared again, a branch that moved, and a service that went silent or could not be reached.
+//! Runs the git commit command from the typed line to the words the terminal gets:
+//! prepares the commit in this process,
+//! asks the resident background service to land it,
+//! and says what the service's answer means for a commit held behind a reference lock,
+//! an attempt sent back to be prepared again,
+//! a branch that moved,
+//! and a service that went silent or could not be reached.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

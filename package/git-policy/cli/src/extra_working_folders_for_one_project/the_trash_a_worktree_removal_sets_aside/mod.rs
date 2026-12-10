@@ -1,4 +1,7 @@
-//! The trash a worktree removal sets aside, its manifest, its ignore rule, and the pass that empties it.
+//! The trash a worktree removal sets aside,
+//! its manifest,
+//! its ignore rule,
+//! and the pass that empties it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

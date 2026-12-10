@@ -1,4 +1,6 @@
-//! Holds every name the program answers to or keeps on disk as a pair, the spelling this release writes and the spelling an earlier release wrote, so a place that reads or writes one of them never spells either half itself.
+//! Holds every name the program answers to or keeps on disk as a pair,
+//! the spelling this release writes and the spelling an earlier release wrote,
+//! so a place that reads or writes one of them never spells either half itself.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

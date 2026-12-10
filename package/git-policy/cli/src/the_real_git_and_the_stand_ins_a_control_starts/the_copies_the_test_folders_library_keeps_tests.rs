@@ -3,7 +3,8 @@
 //!  to the values they copy.
 //! Why:
 //!  The library may name no crate of ours,
-//!  so its `run_progress_one_look`, `run_progress_readers` and `run_progress_watchdog`
+//!  so its `run_progress_one_look`,
+//!  `run_progress_readers` and `run_progress_watchdog`
 //!  carry their own reading of a `/proc` `<pid>/stat` line,
 //!  their own thread number and their own look interval
 //!  rather than calling `push::push_progress_meter` and `process::thread_quiet`.
@@ -15,7 +16,8 @@
 //!  which is the only thing that holds the copies together
 //!  (`doc/where-the-test-helpers-of-the-wrapper-went-2026-12-08.md`).
 //!
-//!  The values are compared, not the text:
+//!  The values are compared,
+//!  not the text:
 //!  a second way of reading the same kernel line is allowed
 //!  as long as it answers what this program answers.
 //!

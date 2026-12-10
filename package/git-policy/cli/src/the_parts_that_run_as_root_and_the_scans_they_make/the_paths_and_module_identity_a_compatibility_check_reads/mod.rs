@@ -1,4 +1,9 @@
-//! Holds the six paths one ZFS compatibility check reads, the device, the module's version and source version, its build ID note and the kernel's and the module's type information, and the loaded module's identity as each of those files reports it, so a module that unloaded or was replaced between two reads is noticed rather than compared half from one module and half from another.
+//! Holds the six paths one ZFS compatibility check reads,
+//! the device,
+//! the module's version and source version,
+//! its build ID note and the kernel's and the module's type information,
+//! and the loaded module's identity as each of those files reports it,
+//! so a module that unloaded or was replaced between two reads is noticed rather than compared half from one module and half from another.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,7 @@
-//! Says where a clean put the nested Git repositories it moved aside, naming the repository, the place it is now and how to look at it, and gives the rejection that names where a repository still is and every way forward when one could not be moved.
+//! Says where a clean put the nested Git repositories it moved aside,
+//! naming the repository,
+//! the place it is now and how to look at it,
+//! and gives the rejection that names where a repository still is and every way forward when one could not be moved.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

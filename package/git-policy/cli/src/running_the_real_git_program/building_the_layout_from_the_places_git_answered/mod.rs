@@ -1,4 +1,10 @@
-//! Builds the layout of a repository whose places Git has already answered, from the two directory names and the worktree top it gave, the object format read from the shared directory's own configuration file, and the prefix below the top, so a command line that names its repository with `--git-dir`, `--work-tree`, `-c` or a `GIT_` variable needs no walk up from a directory.
+//! Builds the layout of a repository whose places Git has already answered,
+//! from the two directory names and the worktree top it gave,
+//! the object format read from the shared directory's own configuration file,
+//! and the prefix below the top,
+//! so a command line that names its repository with `--git-dir`,
+//! `--work-tree`,
+//! `-c` or a `GIT_` variable needs no walk up from a directory.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -18,7 +18,9 @@
 //!  and what closing each use needs");
 //!  this control reads the thirteen release files of those libraries that had such a use,
 //!  and it names the five program files the brief names.
-//!  One use of those five stays, with the decision that keeps it, in `EXCUSED` below.
+//!  One use of those five stays,
+//!  with the decision that keeps it,
+//!  in `EXCUSED` below.
 //!
 //! What this control does not see,
 //! and why:
@@ -30,7 +32,8 @@
 //!  One more program file is named by release files of these libraries and stands by a decision of its own,
 //!  which this control's list of five does not cover:
 //!  `waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs` (`environment_value` waits for its own round after the mover),
-//!  and `running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/stop_of_a_push_and_sweep_of_its_locks.rs`, `running_the_real_git_program/clearing_leftover_reference_locks/locks_a_stopped_git_may_leave.rs`,
+//!  and `running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/stop_of_a_push_and_sweep_of_its_locks.rs`,
+//! `running_the_real_git_program/clearing_leftover_reference_locks/locks_a_stopped_git_may_leave.rs`,
 //!  `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` and `waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/message_when_a_step_on_a_path_fails.rs`,
 //!  which no change of the plan closes yet.
 //!
@@ -67,7 +70,8 @@ const THE_FIVE_LIBRARIES: &[&str] = &[
 
 /// What:
 ///  `the_release_files_the_five_libraries_hold` is every release file the placement data puts in one of
-///  `THE_FIVE_LIBRARIES`, named by its identity under this crate's `src`.
+///  `THE_FIVE_LIBRARIES`,
+///  named by its identity under this crate's `src`.
 /// Why:
 ///  The data beside the crate (`layout-placement/decided/native__*.json`) is the placement the tree carries,
 ///  so a file the data places in one of these libraries is covered the day it is placed,
@@ -75,8 +79,10 @@ const THE_FIVE_LIBRARIES: &[&str] = &[
 ///  The data's keys keep the level `native/` the tree no longer has
 ///  (`bin/the-crate-split-rounds-left-level-a-data-path-carries.ts` reads a key one level up),
 ///  so each key loses that one segment here.
-///  A sidecar is no release file and is left out; a test-only folder's files are read as the data places them.
-///  This is one folder of data read one file at a time, never a walk of the sources,
+///  A sidecar is no release file and is left out;
+///  a test-only folder's files are read as the data places them.
+///  This is one folder of data read one file at a time,
+///  never a walk of the sources,
 ///  and a line the reading cannot follow stops the control by name rather than passing it by.
 ///
 /// In TS you'd write (pseudocode):
@@ -212,7 +218,8 @@ const THE_NINE_PROGRAM_FILES: &[&str] = &[
 ];
 
 /// What:
-///  `Excused` is one code line this ban allows, with the record that keeps it:
+///  `Excused` is one code line this ban allows,
+///  with the record that keeps it:
 ///  the file,
 ///  the line's number,
 ///  the word it names,
@@ -243,12 +250,15 @@ struct Excused {
 
 /// What:
 ///  `EXCUSED` is every use of one of the nine program files by a release file the placement data puts in one of the
-///  five libraries that stays, each with the decision that keeps it.
+///  five libraries that stays,
+///  each with the decision that keeps it.
 /// Why:
-///  No use stands: every release file the placement data puts in the five libraries names no program file for the
+///  No use stands:
+///  every release file the placement data puts in the five libraries names no program file for the
 ///  nine things this program now hands in.
 ///  The uses that stand in files the data does not place are named in the round's report and in its page,
-///  and this control's scope is the placed files, so no entry here would cover them.
+///  and this control's scope is the placed files,
+///  so no entry here would cover them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

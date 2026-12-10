@@ -1,4 +1,8 @@
-//! Decides whether one worktree is clean enough to copy from: reads its Git directory and index, compares every tracked file with the commit's tree by stat data or by content, matches the attribute lines that could change a file's bytes, and asks Git which untracked files its ignore rules cover.
+//! Decides whether one worktree is clean enough to copy from:
+//! reads its Git directory and index,
+//! compares every tracked file with the commit's tree by stat data or by content,
+//! matches the attribute lines that could change a file's bytes,
+//! and asks Git which untracked files its ignore rules cover.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -30,23 +30,53 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `staged_folder_error.rs`: Why a record or a staging folder's identity could not be read, written or compared.
-//! - `staged_folder_identity.rs`: The five fields the route records for a staging folder: device, inode, birth time, owner and mode.
+//! - `staged_folder_error.rs`:
+//!   Why a record or a staging folder's identity could not be read,
+//!   written or compared.
+//! - `staged_folder_identity.rs`:
+//!   The five fields the route records for a staging folder:
+//!   device,
+//!   inode,
+//!   birth time,
+//!   owner and mode.
 //! - `staging_call_words.rs`
-//! - `slot_walk_calls.rs`: The walks and dataset reads the unmount turn needs: reopening the recorded parent, opening the.
+//! - `slot_walk_calls.rs`:
+//!   The walks and dataset reads the unmount turn needs:
+//!   reopening the recorded parent,
+//!   opening the.
 //! - `staging_calls_contract.rs`
 //! - `staged_unmount_held.rs`
-//! - `staging_folder_name.rs`: The one name a removal's staging folder, its record and its claim carry, all derived from the.
+//! - `staging_folder_name.rs`:
+//!   The one name a removal's staging folder,
+//!   its record and its claim carry,
+//!   all derived from the.
 //! - `staged_folder_record_text.rs`
-//! - `staged_folder_record.rs`: The staged-folder record: one JSON object per clone GUID beside its staging folder, holding the.
-//! - `staged_record_reading.rs`: The order the staged-folder record is judged in: the boot id first and on its own, the handle.
+//! - `staged_folder_record.rs`:
+//!   The staged-folder record:
+//!   one JSON object per clone GUID beside its staging folder,
+//!   holding the.
+//! - `staged_record_reading.rs`:
+//!   The order the staged-folder record is judged in:
+//!   the boot id first and on its own,
+//!   the handle.
 //! - `staging_calls_the_handles.rs`
-//! - `staging_calls.rs`: The kernel calls the unmount route makes: the bind of the staging folder, its propagation change.
-//! - `staging_claim.rs`: The staging claim one repository keeps for each folder the wrapper made, its own place beside the.
+//! - `staging_calls.rs`:
+//!   The kernel calls the unmount route makes:
+//!   the bind of the staging folder,
+//!   its propagation change.
+//! - `staging_claim.rs`:
+//!   The staging claim one repository keeps for each folder the wrapper made,
+//!   its own place beside the.
 //! - `staging_claim_text.rs`
 //! - `staging_claim_file.rs`
-//! - `unmount_checks.rs`: The identity comparisons the unmount makes before any move: the reopened slot's mount id, device.
-//! - `reattach.rs`: The checked move of a staged clone back to its slot: the slot opened without crossing anything, its.
+//! - `unmount_checks.rs`:
+//!   The identity comparisons the unmount makes before any move:
+//!   the reopened slot's mount id,
+//!   device.
+//! - `reattach.rs`:
+//!   The checked move of a staged clone back to its slot:
+//!   the slot opened without crossing anything,
+//!   its.
 //! - `unmount_turn_answers.rs`
 //! - `unmount_turn_preflight.rs`
 //! - `user_cache_pin_record.rs`
@@ -55,13 +85,28 @@
 //! - `staged_unmount_recovery_calls.rs`
 //! - `unmount_turn_request.rs`
 //! - `unmount_pair.rs`
-//! - `unmount_record.rs`: The record a removal writes before its first bind, and the shape checks the staging folder must.
-//! - `user_cache_pin.rs`: The pin of the `user-cache` mount, the account's passwd home it is reached from, and the check that.
-//! - `staged_unmount.rs`: The unmount of a staged mount from the descriptor a process holds, and the later sweep that holds.
+//! - `unmount_record.rs`:
+//!   The record a removal writes before its first bind,
+//!   and the shape checks the staging folder must.
+//! - `user_cache_pin.rs`:
+//!   The pin of the `user-cache` mount,
+//!   the account's passwd home it is reached from,
+//!   and the check that.
+//! - `staged_unmount.rs`:
+//!   The unmount of a staged mount from the descriptor a process holds,
+//!   and the later sweep that holds.
 //! - `staged_unmount_recovery.rs`
-//! - `unmount_turn.rs`: One removal's unmount turn: the checks, the staging folder and its record, the bind and its.
+//! - `unmount_turn.rs`:
+//!   One removal's unmount turn:
+//!   the checks,
+//!   the staging folder and its record,
+//!   the bind and its.
 //! - `user_cache_pin_home_and_cache.rs`
-//! - `staging_cleanup.rs`: The wrapper's cleanup of one staging folder: the claim read, the dead-owner test, the folder's.
+//! - `staging_cleanup.rs`:
+//!   The wrapper's cleanup of one staging folder:
+//!   the claim read,
+//!   the dead-owner test,
+//!   the folder's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

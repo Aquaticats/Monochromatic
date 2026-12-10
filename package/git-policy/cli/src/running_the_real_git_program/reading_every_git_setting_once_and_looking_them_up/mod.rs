@@ -1,4 +1,6 @@
-//! Reads the whole Git configuration in one start of Git, with the scope order Git lists the entries in, and answers the lookups a commit makes against that one reading instead of starting Git for each key.
+//! Reads the whole Git configuration in one start of Git,
+//! with the scope order Git lists the entries in,
+//! and answers the lookups a commit makes against that one reading instead of starting Git for each key.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

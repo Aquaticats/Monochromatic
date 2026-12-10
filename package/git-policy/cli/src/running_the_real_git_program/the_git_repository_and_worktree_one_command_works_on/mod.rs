@@ -1,7 +1,23 @@
-//! Says which Git answers a version or help question, which repository the invocation's options and environment select, and which worktree the command targets.
+//! Says which Git answers a version or help question,
+//! which repository the invocation's options and environment select,
+//! and which worktree the command targets.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
+//!
+//! - `announced_query.rs`:
+//!   recognize the four top-level spellings after which the wrapper says it is not plain Git (`--version`,
+//!   `-v`,
+//!   `--help`,
+//!   `-h`),
+//!   and build the text it prints once Git has answered.
+//!
+//! - `effective_target.rs`:
+//!   classify the worktree an invocation targets for worktree-enforcing policies.
+//!
+//! - `repository_selection.rs`:
+//!   the global options that select the repository one invocation works on,
+//!   as the arguments that name it by absolute paths.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

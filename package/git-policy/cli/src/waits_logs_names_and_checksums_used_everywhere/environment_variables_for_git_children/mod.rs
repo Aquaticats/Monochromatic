@@ -3,6 +3,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `environment_variables_for_git_children.rs`:
+//!   the environment variables monochromatic-git-policy-cli adds for every real Git it starts.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // environment_variables_for_git_children/index.ts: one `export * from './file'` per module below.

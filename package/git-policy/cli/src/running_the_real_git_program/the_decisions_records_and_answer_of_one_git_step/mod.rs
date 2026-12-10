@@ -1,4 +1,11 @@
-//! Holds what one Git step is given and what is kept about it: the command it is about to run, the bound it is waited for, whether it may run again or be ended, which step failed and with what status, the words of a long step named without the person's own, how long each step took, and the exit status and bytes a captured Git query gave.
+//! Holds what one Git step is given and what is kept about it:
+//! the command it is about to run,
+//! the bound it is waited for,
+//! whether it may run again or be ended,
+//! which step failed and with what status,
+//! the words of a long step named without the person's own,
+//! how long each step took,
+//! and the exit status and bytes a captured Git query gave.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

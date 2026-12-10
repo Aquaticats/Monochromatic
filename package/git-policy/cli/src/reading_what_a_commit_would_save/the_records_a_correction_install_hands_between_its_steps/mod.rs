@@ -1,4 +1,7 @@
-//! The records one install of a fix's corrected files hands between its steps: the correction it is given, the site it prepared, and what it leaves for the person.
+//! The records one install of a fix's corrected files hands between its steps:
+//! the correction it is given,
+//! the site it prepared,
+//! and what it leaves for the person.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

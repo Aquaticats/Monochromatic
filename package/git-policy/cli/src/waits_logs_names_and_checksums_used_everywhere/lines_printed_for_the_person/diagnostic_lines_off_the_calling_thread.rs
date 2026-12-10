@@ -140,7 +140,8 @@ const DROPPED_NOTICE_TAIL: &str = "\n";
 /// Why:
 ///  Both are the program's figures,
 ///  and a library that stated either itself would name a program that does not exist beside it,
-///  so the program states them once, at the start of its process,
+///  so the program states them once,
+///  at the start of its process,
 ///  and this file only uses what it was given.
 ///  A process that states nothing says its lines with no program field and waits for no reader,
 ///  which is a control's own process and no command.
@@ -163,7 +164,8 @@ static THE_WORDS: OnceLock<DiagnosticWords> = OnceLock::new();
 
 /// What:
 ///  States the words and the bound this process's diagnostics are said under,
-///  once, before any line is said.
+///  once,
+///  before any line is said.
 /// Why:
 ///  The program says its own prefix and its own ceiling at its start,
 ///  and a queue that started before that would hold a library's guess,

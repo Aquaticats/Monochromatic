@@ -1,4 +1,8 @@
-//! Creates the hidden Git folder one commit is prepared in: an empty bare repository with its config and alternates, the links to the real Git folder, the conclusion state and the refs, taking a finished tree the commit service drew or the pool holds when one is there.
+//! Creates the hidden Git folder one commit is prepared in:
+//! an empty bare repository with its config and alternates,
+//! the links to the real Git folder,
+//! the conclusion state and the refs,
+//! taking a finished tree the commit service drew or the pool holds when one is there.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

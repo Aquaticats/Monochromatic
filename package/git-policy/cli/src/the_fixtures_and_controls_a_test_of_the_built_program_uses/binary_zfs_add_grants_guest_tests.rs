@@ -42,9 +42,12 @@
 ///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
-///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
-///  of a command's line states none, so the bound is passed whole;
-///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  the bound a site of this file gets is a `Duration` beside the wait,
+///  and the wait's own reading
+///  of a command's line states none,
+///  so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it,
+///  so the two names
 ///  come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
@@ -75,10 +78,13 @@ const ACCOUNT_NAME: &str = "ubuntu";
 ///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
 /// Why:
 ///  every wait of this file has a bound of its own,
-///  and the add it runs as the delegated account, or a `zfs` the pool holds answering, would otherwise hold a whole
+///  and the add it runs as the delegated account,
+///  or a `zfs` the pool holds answering,
+///  would otherwise hold a whole
 ///  guest run;
 ///  the value is the crate's own wall clock for one command the harness runs,
-///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
+///  ten minutes),
 ///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
 ///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
 ///  What this bound gives up is the supervisor's progress window:
@@ -98,10 +104,12 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 /// Why:
 ///  the whole add runs as the delegated account while the arm mounts its clone,
 ///  so the add's wait cannot be the one `output_of_within_bound` makes;
-///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  this wait drains both pipes on threads of its own,
+///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
 ///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
-///  `refuse_a_second_ending` is the crate's own reading of the answer, so an add that reached the ceiling fails by name.
+///  `refuse_a_second_ending` is the crate's own reading of the answer,
+///  so an add that reached the ceiling fails by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

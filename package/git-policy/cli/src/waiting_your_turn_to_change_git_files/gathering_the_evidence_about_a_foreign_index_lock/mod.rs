@@ -1,4 +1,12 @@
-//! Reads a lock file another program wrote, with its device, inode and change time, Git's own PID file beside it, and the processes that hold it open, says whether the holder is proven alive, proven gone, or not proven at all, and hands that scan of the processes to every caller as one function.
+//! Reads a lock file another program wrote,
+//! with its device,
+//! inode and change time,
+//! Git's own PID file beside it,
+//! and the processes that hold it open,
+//! says whether the holder is proven alive,
+//! proven gone,
+//! or not proven at all,
+//! and hands that scan of the processes to every caller as one function.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

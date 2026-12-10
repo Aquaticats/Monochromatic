@@ -1,4 +1,7 @@
-//! The two limits of the folder that keeps copies of what a command throws away, the days and bytes a copy may reach before it goes, their defaults, and the reading of a size such as 256m.
+//! The two limits of the folder that keeps copies of what a command throws away,
+//! the days and bytes a copy may reach before it goes,
+//! their defaults,
+//! and the reading of a size such as 256m.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

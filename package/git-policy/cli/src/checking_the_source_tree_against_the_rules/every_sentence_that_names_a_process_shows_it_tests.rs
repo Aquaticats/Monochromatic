@@ -71,7 +71,8 @@ use std::path::{
 const THE_ESCAPE: &str = "shown_so_it_cannot_rewrite_the_line(";
 
 /// The one function that writes text another program chose into a line,
-/// at the path it stands at now: round 11's lift moved it into the program watch library.
+/// at the path it stands at now:
+/// round 11's lift moved it into the program watch library.
 const THE_FILE_IN_THE_LIBRARY: &str = "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs";
 
 /// What:

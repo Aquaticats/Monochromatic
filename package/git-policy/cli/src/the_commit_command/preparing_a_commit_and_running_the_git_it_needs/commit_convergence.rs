@@ -80,8 +80,10 @@ pub struct CommitConvergenceInput<'a, F: RepositoryFacts> {
     pub checks: &'a mut ShippedChecks<F>,
     /// The private index and object store the corrections are written to.
     pub stage: PrivateStage<'a>,
-    /// The commit's own pack, when a selection this commit named wrote one:
-    ///  a pass's corrected bytes join the same pack, so no `git hash-object` start runs for it.
+    /// The commit's own pack,
+    ///  when a selection this commit named wrote one:
+    ///  a pass's corrected bytes join the same pack,
+    ///  so no `git hash-object` start runs for it.
     pub(crate) pack: Option<&'a mut crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_objects_pack::Pack>,
 }
 
@@ -123,7 +125,8 @@ struct CommitPasses<'a, F: RepositoryFacts> {
     checks: &'a mut ShippedChecks<F>,
     /// The private index and object store.
     stage: PrivateStage<'a>,
-    /// The commit's own pack, when the staging wrote one.
+    /// The commit's own pack,
+    /// when the staging wrote one.
     pack: Option<&'a mut crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_objects_pack::Pack>,
     /// The most recent pass.
     last: Option<PassResult>,
@@ -352,13 +355,18 @@ pub fn converge_commit_policies<F: RepositoryFacts>(
 }
 
 /// What:
-///  Adds these corrections' bytes to the commit's own pack, writes it, and points their entries at them,
+///  Adds these corrections' bytes to the commit's own pack,
+///  writes it,
+///  and points their entries at them,
 ///  answering whether both landed.
 /// Why:
-///  The corrected bytes are the bytes to store, and the pack already holds the worktree's,
+///  The corrected bytes are the bytes to store,
+///  and the pack already holds the worktree's,
 ///  so one file carries the commit's whole object store and no `git hash-object` start runs.
-///  A pack that cannot take them answers `false`, and the caller then writes them in the two starts that
-///  answered before this route existed, which costs the time and never the commit.
+///  A pack that cannot take them answers `false`,
+///  and the caller then writes them in the two starts that
+///  answered before this route existed,
+///  which costs the time and never the commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

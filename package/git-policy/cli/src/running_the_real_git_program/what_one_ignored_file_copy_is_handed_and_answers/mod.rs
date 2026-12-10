@@ -1,4 +1,8 @@
-//! Holds the facts and the answer one ignored-file copy shares with the command that settles it: what the run is handed, the steps it asks real Git for, the settlement it answers with, and the summary line and exit status a person reads.
+//! Holds the facts and the answer one ignored-file copy shares with the command that settles it:
+//! what the run is handed,
+//! the steps it asks real Git for,
+//! the settlement it answers with,
+//! and the summary line and exit status a person reads.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

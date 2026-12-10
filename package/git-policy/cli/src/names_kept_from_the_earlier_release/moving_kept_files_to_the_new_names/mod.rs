@@ -1,4 +1,6 @@
-//! Brings the files and folders this program keeps in a repository's hidden `.git` folder from an earlier release's names to the current ones, keeps both when both exist, and drops the record one unreleased release left.
+//! Brings the files and folders this program keeps in a repository's hidden `.git` folder from an earlier release's names to the current ones,
+//! keeps both when both exist,
+//! and drops the record one unreleased release left.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

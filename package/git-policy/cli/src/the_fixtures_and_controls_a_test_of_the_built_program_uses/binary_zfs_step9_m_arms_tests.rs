@@ -73,7 +73,8 @@ const CACHE: &str = "/home/ubuntu/.cache";
 ///  every wait of this file has a bound of its own,
 ///  and a command that never answers would hold a whole guest run instead of failing one arm;
 ///  the value is the crate's own wall clock for one command the harness runs,
-///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
+///  ten minutes),
 ///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
 ///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
 ///  What this bound gives up is the supervisor's progress window:

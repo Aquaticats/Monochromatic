@@ -1,4 +1,6 @@
-//! Loads each file a commit would save, from the index, the commit before it or a prepared copy.
+//! Loads each file a commit would save,
+//! from the index,
+//! the commit before it or a prepared copy.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

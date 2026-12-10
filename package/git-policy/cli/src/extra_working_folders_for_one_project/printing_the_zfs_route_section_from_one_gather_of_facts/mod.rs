@@ -1,4 +1,8 @@
-//! Gathers once every fact of this machine that the ZFS route's doctor checks read, the account and its groups with the grants the kernel answers on the route's two datasets, and prints the route's own section: one line per check in the checks' order, each answered from that one gather.
+//! Gathers once every fact of this machine that the ZFS route's doctor checks read,
+//! the account and its groups with the grants the kernel answers on the route's two datasets,
+//! and prints the route's own section:
+//! one line per check in the checks' order,
+//! each answered from that one gather.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

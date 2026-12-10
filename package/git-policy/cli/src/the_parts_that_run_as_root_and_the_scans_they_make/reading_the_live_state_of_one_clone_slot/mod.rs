@@ -1,4 +1,11 @@
-//! Reads, from the machine it runs on, every value the report of one slot is decided from: the binding record under the repository's Git common directory, the removal's plan folder, the clone's own mount intent through the gated ZFS device, this process's mount table, and the Git registration the record names.
+//! Reads,
+//! from the machine it runs on,
+//! every value the report of one slot is decided from:
+//! the binding record under the repository's Git common directory,
+//! the removal's plan folder,
+//! the clone's own mount intent through the gated ZFS device,
+//! this process's mount table,
+//! and the Git registration the record names.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

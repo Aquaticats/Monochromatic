@@ -1,4 +1,9 @@
-//! Holds what one command's repository is and what the worktree command it typed plans: which repository and worktree real Git selects, where inside the worktree the command runs, the Git directory and the index it would write, the facts a forwarded run must copy, and the add and remove plans other folders carry.
+//! Holds what one command's repository is and what the worktree command it typed plans:
+//! which repository and worktree real Git selects,
+//! where inside the worktree the command runs,
+//! the Git directory and the index it would write,
+//! the facts a forwarded run must copy,
+//! and the add and remove plans other folders carry.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

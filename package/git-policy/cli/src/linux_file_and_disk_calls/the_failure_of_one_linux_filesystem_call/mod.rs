@@ -1,4 +1,8 @@
-//! The failure one Linux filesystem call answers with, as the operation, the path and the operating system's error number, the reading that says whether that number means the disk lacks the feature, and the NUL-terminated C string one of those calls takes.
+//! The failure one Linux filesystem call answers with,
+//! as the operation,
+//! the path and the operating system's error number,
+//! the reading that says whether that number means the disk lacks the feature,
+//! and the NUL-terminated C string one of those calls takes.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

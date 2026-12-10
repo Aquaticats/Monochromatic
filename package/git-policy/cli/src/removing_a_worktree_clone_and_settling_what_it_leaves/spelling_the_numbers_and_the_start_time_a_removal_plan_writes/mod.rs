@@ -1,4 +1,6 @@
-//! Spells two values of the record that says what a clone removal will destroy, an unsigned number with no sign and no leading zero and the moment the removal started as an ISO 8601 second with the machine's own offset, and reads both back.
+//! Spells two values of the record that says what a clone removal will destroy,
+//! an unsigned number with no sign and no leading zero and the moment the removal started as an ISO 8601 second with the machine's own offset,
+//! and reads both back.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

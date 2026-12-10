@@ -1,4 +1,6 @@
-//! Asks the real Git executable which system configuration file and which system attributes file it compiles in, says why when it printed none, and keeps each answer beside the cache of that executable's version.
+//! Asks the real Git executable which system configuration file and which system attributes file it compiles in,
+//! says why when it printed none,
+//! and keeps each answer beside the cache of that executable's version.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

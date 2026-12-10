@@ -1,4 +1,6 @@
-//! Reads the configuration a push carries on its command line, the pairs that -c and --config-env name, and builds the variables a child that reads Git's configuration receives for them.
+//! Reads the configuration a push carries on its command line,
+//! the pairs that -c and --config-env name,
+//! and builds the variables a child that reads Git's configuration receives for them.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

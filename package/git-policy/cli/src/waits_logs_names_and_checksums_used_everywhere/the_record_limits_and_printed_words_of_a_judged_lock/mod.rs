@@ -1,4 +1,6 @@
-//! Holds what one judged reference lock and one clearing pass are recorded as, the measured limits a judgement may rest on, and the words and the safe command a person is given when a lock is removed or left alone.
+//! Holds what one judged reference lock and one clearing pass are recorded as,
+//! the measured limits a judgement may rest on,
+//! and the words and the safe command a person is given when a lock is removed or left alone.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

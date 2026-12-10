@@ -1,4 +1,9 @@
-//! Runs the person's own command around real Git, copies the ignored state into the worktree it created, and finishes with the work that outlives it: the snapshot's trash handed to the commit service, the new worktree's packages repaired, and the exit status the person reads.
+//! Runs the person's own command around real Git,
+//! copies the ignored state into the worktree it created,
+//! and finishes with the work that outlives it:
+//! the snapshot's trash handed to the commit service,
+//! the new worktree's packages repaired,
+//! and the exit status the person reads.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

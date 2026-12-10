@@ -1,4 +1,5 @@
-//! Debug and warning lines written on standard error without making the writer wait for the reader, and how many older copies of a log are kept.
+//! Debug and warning lines written on standard error without making the writer wait for the reader,
+//! and how many older copies of a log are kept.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

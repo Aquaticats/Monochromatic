@@ -3,7 +3,9 @@
 //! the direct fix,
 //! and the list of shipped checks the pass runs.
 //! Why:
-//! What one pass runs, in what order, and how its fixes are settled
+//! What one pass runs,
+//! in what order,
+//! and how its fixes are settled
 //! is one decision,
 //! so the three files that make it stand together.
 //!

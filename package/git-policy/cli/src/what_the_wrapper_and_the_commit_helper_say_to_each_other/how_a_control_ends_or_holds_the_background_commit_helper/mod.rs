@@ -1,4 +1,6 @@
-//! Lets a control end the background commit helper at a named point or hold a step of it still, and names the points, the batch count and the queued-request files such a control reads.
+//! Lets a control end the background commit helper at a named point or hold a step of it still,
+//! and names the points,
+//! the batch count and the queued-request files such a control reads.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

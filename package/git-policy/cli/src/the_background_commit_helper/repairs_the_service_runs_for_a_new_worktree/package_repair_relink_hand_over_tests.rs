@@ -46,7 +46,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::path::PathBuf;
 
 /// What:
-///  The program's own part of a repair, as the program's own callers hand it to the library.
+///  The program's own part of a repair,
+///  as the program's own callers hand it to the library.
 /// Why:
 ///  A control whose subject is the program's part must exercise the program's own value,
 ///  and only a test file of the program may name it.

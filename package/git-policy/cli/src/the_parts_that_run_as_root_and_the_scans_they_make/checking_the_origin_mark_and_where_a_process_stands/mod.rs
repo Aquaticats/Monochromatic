@@ -1,4 +1,8 @@
-//! Checks, before a ZFS clone removal destroys anything, that the clone and its origin are the objects the removal planned and that ZFS will not destroy the origin snapshot with the last clone because another program marked it to be kept, with the words and the record a refusal at each of the three points leaves, and reads whether a process this account may not look into stands in a mount namespace where the worktree's path is another folder.
+//! Checks,
+//! before a ZFS clone removal destroys anything,
+//! that the clone and its origin are the objects the removal planned and that ZFS will not destroy the origin snapshot with the last clone because another program marked it to be kept,
+//! with the words and the record a refusal at each of the three points leaves,
+//! and reads whether a process this account may not look into stands in a mount namespace where the worktree's path is another folder.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

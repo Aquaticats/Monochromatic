@@ -1,4 +1,11 @@
-//! Reads, once, every fact of this machine that the doctor command's ZFS report checks: the disk device and its driver, the pool of instantly copied folders, the folders mounted from it, the store of the route's identities, and the records the route keeps.
+//! Reads,
+//! once,
+//! every fact of this machine that the doctor command's ZFS report checks:
+//! the disk device and its driver,
+//! the pool of instantly copied folders,
+//! the folders mounted from it,
+//! the store of the route's identities,
+//! and the records the route keeps.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

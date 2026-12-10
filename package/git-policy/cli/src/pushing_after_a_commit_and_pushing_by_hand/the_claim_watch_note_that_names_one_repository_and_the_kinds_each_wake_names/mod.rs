@@ -1,4 +1,9 @@
-//! Writes, spells, bounds and reads back the one note that tells the service which repository still has after-commit work to run, answers whose repository a Git directory is, lists the repositories the notes name, and holds the kinds of work the service runs and what each wake message brings.
+//! Writes,
+//! spells,
+//! bounds and reads back the one note that tells the service which repository still has after-commit work to run,
+//! answers whose repository a Git directory is,
+//! lists the repositories the notes name,
+//! and holds the kinds of work the service runs and what each wake message brings.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

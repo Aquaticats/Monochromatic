@@ -52,9 +52,12 @@ use super::zfs_sweep_guest::{
 ///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
-///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
-///  of a command's line states none, so the bound is passed whole;
-///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  the bound a site of this file gets is a `Duration` beside the wait,
+///  and the wait's own reading
+///  of a command's line states none,
+///  so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it,
+///  so the two names
 ///  come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
@@ -149,10 +152,13 @@ const STOP_WAIT_BOUND: Duration = Duration::from_secs(30);
 ///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
 /// Why:
 ///  every wait of this file has a bound of its own,
-///  and the add it times, or a `systemctl` the guest's manager holds answering, would otherwise hold a whole guest
+///  and the add it times,
+///  or a `systemctl` the guest's manager holds answering,
+///  would otherwise hold a whole guest
 ///  run and give the measurement no verdict;
 ///  the value is the crate's own wall clock for one command the harness runs,
-///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
+///  ten minutes),
 ///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
 ///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
 ///  What this bound gives up is the supervisor's progress window:
@@ -161,7 +167,8 @@ const STOP_WAIT_BOUND: Duration = Duration::from_secs(30);
 ///  which is a failure at a named ceiling and never a hang.
 ///  `ADD_WAIT` above stays the arm's own window for one add round,
 ///  and `STOP_WAIT_BOUND` the measure of one unit's stop:
-///  both are what the arm measures or watches, so neither is the command's ceiling.
+///  both are what the arm measures or watches,
+///  so neither is the command's ceiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,15 +178,19 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 
 /// What:
 ///  `fn the_child_has_ended_without_reaping(child: &Child) -> bool` answers whether the add this arm started has
-///  ended, read from the process's own record so the child stays unreaped for the wait that follows.
+///  ended,
+///  read from the process's own record so the child stays unreaped for the wait that follows.
 /// Why:
-///  the arm watches the add's own binding record and mounts its clone while the add runs, so it looks at the add on
+///  the arm watches the add's own binding record and mounts its clone while the add runs,
+///  so it looks at the add on
 ///  every turn of its poll,
 ///  and `Child::try_wait` reaps the add on the turn it ended,
 ///  which leaves the bounded wait beside it with no process whose start time it can read.
-///  `/proc/<pid>/stat`'s third field is the process's state, and `Z` (a zombie) or `X` (gone) is a process that has
+///  `/proc/<pid>/stat`'s third field is the process's state,
+///  and `Z` (a zombie) or `X` (gone) is a process that has
 ///  ended and is not yet reaped.
-///  A record that is not there is an ending too: the process left and nothing of it is left to wait for.
+///  A record that is not there is an ending too:
+///  the process left and nothing of it is left to wait for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,11 +223,14 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
 ///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
 ///  its status and both streams.
 /// Why:
-///  the add is watched while it runs, so its wait cannot be the one `output_of_within_bound` makes;
-///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  the add is watched while it runs,
+///  so its wait cannot be the one `output_of_within_bound` makes;
+///  this wait drains both pipes on threads of its own,
+///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
 ///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
-///  `refuse_a_second_ending` is the crate's own reading of the answer, so a round that reached the ceiling is a
+///  `refuse_a_second_ending` is the crate's own reading of the answer,
+///  so a round that reached the ceiling is a
 ///  named failure instead of a measurement.
 ///
 /// In TS you'd write (pseudocode):

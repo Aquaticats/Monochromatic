@@ -1,4 +1,13 @@
-//! Turns the main checkout into a btrfs subvolume, a kind of disk that copies a whole folder at once, and undoes it, and holds the subvolume_ files of that conversion with the pieces both conversions are made of: the disk's calls, the pass that copies a tree, the rewrite of Git's index, the stage identity, the claim one command at a time, and the journal's text.
+//! Turns the main checkout into a btrfs subvolume,
+//! a kind of disk that copies a whole folder at once,
+//! and undoes it,
+//! and holds the subvolume_ files of that conversion with the pieces both conversions are made of:
+//! the disk's calls,
+//! the pass that copies a tree,
+//! the rewrite of Git's index,
+//! the stage identity,
+//! the claim one command at a time,
+//! and the journal's text.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

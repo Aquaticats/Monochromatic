@@ -11,7 +11,8 @@
 //!  operating system's socket activation would leave it;
 //! the wrapper finds the socket and uses it.
 use crate::support_fixture_directories::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
-/// The name of the control this file asks about, by its place in the four the statement covers.
+/// The name of the control this file asks about,
+/// by its place in the four the statement covers.
 const THE_COMMIT_CONTROL: &str =
     crate::support_fixture_directories::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS
         [3];

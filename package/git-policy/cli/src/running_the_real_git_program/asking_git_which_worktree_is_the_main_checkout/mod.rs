@@ -1,4 +1,8 @@
-//! Asks real Git, in one query, which worktree of a repository is the main checkout, replaying the command line's global options so a `-C` chain and `--git-dir` apply as they will for the forwarded command, and reads that answer from the first stanza of the NUL-separated listing it printed.
+//! Asks real Git,
+//! in one query,
+//! which worktree of a repository is the main checkout,
+//! replaying the command line's global options so a `-C` chain and `--git-dir` apply as they will for the forwarded command,
+//! and reads that answer from the first stanza of the NUL-separated listing it printed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,7 +1,30 @@
-//! Keeps what one start carries so that a wrapper cannot start itself as Git: the marker's words, the memory record a launcher cannot clear, the check that stops the start and the words it refuses with, and the cache of what one Git executable printed for its version.
+//! Keeps what one start carries so that a wrapper cannot start itself as Git:
+//! the marker's words,
+//! the memory record a launcher cannot clear,
+//! the check that stops the start and the words it refuses with,
+//! and the cache of what one Git executable printed for its version.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
+//!
+//! - `start_marker.rs`:
+//!   the marker every start of the real Git carries:
+//!   its value,
+//!   the way it is read back,
+//!   and the one lookup of it in an environment.
+//!
+//! - `chain_starts_record.rs`:
+//!   the marker the last wrapper start wrote for its Git,
+//!   carried in a small memory file whose descriptor every child inherits.
+//!
+//! - `started_as_git.rs`:
+//!   the marker that every start of the real Git carries,
+//!   and the check that stops a monochromatic-git-policy-cli executable which finds it was started as that Git.
+//!
+//! - `git_version_cache.rs`:
+//!   a private,
+//!   per-user cache of the text `git version` prints,
+//!   keyed by the identity of the Git executable that printed it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

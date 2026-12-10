@@ -1,4 +1,7 @@
-//! Asks Git the object questions a landing and its client cannot answer from the pack and ref files the wrapper reads: a commit's own bytes, whether the objects a request names are gone, and whether the trees a commit embeds are complete.
+//! Asks Git the object questions a landing and its client cannot answer from the pack and ref files the wrapper reads:
+//! a commit's own bytes,
+//! whether the objects a request names are gone,
+//! and whether the trees a commit embeds are complete.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

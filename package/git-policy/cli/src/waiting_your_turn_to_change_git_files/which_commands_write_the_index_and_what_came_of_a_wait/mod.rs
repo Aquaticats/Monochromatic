@@ -1,4 +1,6 @@
-//! Answers whether a typed Git command writes the real index, which is why it takes the landing lock, and keeps the record of what came of one wait for any program's hold on the index lock.
+//! Answers whether a typed Git command writes the real index,
+//! which is why it takes the landing lock,
+//! and keeps the record of what came of one wait for any program's hold on the index lock.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,8 @@
-//! The background commit service at work: how it starts as a mode of the one program, the loop that accepts the connections a command makes, reads the batch it was given and lands each group, and the loop that does the work a landed commit leaves behind.
+//! The background commit service at work:
+//! how it starts as a mode of the one program,
+//! the loop that accepts the connections a command makes,
+//! reads the batch it was given and lands each group,
+//! and the loop that does the work a landed commit leaves behind.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

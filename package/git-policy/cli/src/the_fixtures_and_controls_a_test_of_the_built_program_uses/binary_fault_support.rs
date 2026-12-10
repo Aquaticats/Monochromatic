@@ -380,9 +380,13 @@ pub(super) fn fsck_after_a_fault(
     return native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
 }
 
-/// The recovery read, with the way each command is run given.
+/// The recovery read,
+/// with the way each command is run given.
 /// An empty `packs_before` sets nothing of a finished pack's shape aside.
-/// The read itself (`read_the_pack_directory`, `binary_commit_tests.rs`) waits, bounded, for a writer to end.
+/// The read itself (`read_the_pack_directory`,
+/// `binary_commit_tests.rs`) waits,
+/// bounded,
+/// for a writer to end.
 /// The settled runner (`run_commit`) waits,
 /// as every wrapped command of
 ///  the fixture does,

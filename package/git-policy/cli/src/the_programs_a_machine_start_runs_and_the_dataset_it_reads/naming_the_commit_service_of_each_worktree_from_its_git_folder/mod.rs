@@ -1,4 +1,8 @@
-//! Works out, from a worktree's own Git folder, the name that worktree's background commit service answers to, so one service runs per worktree, and the error a Git folder that cannot be reached gives.
+//! Works out,
+//! from a worktree's own Git folder,
+//! the name that worktree's background commit service answers to,
+//! so one service runs per worktree,
+//! and the error a Git folder that cannot be reached gives.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

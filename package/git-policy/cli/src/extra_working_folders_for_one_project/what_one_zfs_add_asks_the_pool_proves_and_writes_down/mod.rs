@@ -1,4 +1,13 @@
-//! What one ZFS add asks the pool, proves and writes down: the preflight that proves the machine and the source may be cloned, the account's delegation and the source's own refusals, every request to the pool with the answer read back and the two inventories, the stop a standing removal plan gives, the durable record and the facts every step is given and answers with, the steps that write the empty slot and its identity, Git's registration and the checkout snapshot with the frozen capture beside it, and the check of the filled worktree with what one fill reads and hands back.
+//! What one ZFS add asks the pool,
+//! proves and writes down:
+//! the preflight that proves the machine and the source may be cloned,
+//! the account's delegation and the source's own refusals,
+//! every request to the pool with the answer read back and the two inventories,
+//! the stop a standing removal plan gives,
+//! the durable record and the facts every step is given and answers with,
+//! the steps that write the empty slot and its identity,
+//! Git's registration and the checkout snapshot with the frozen capture beside it,
+//! and the check of the filled worktree with what one fill reads and hands back.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

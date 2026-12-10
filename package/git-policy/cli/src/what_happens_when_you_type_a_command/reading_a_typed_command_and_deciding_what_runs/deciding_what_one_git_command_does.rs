@@ -128,9 +128,12 @@ pub const RUNTIME_PROBE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_PROBE";
 ///  so no control could reach the one state the gate of 2026-11-11T10:29-05:00 reached on a machine slow to give a
 ///  process its threads;
 ///  the pause stands in for that machine.
-///  The name lives here, in the program, because a test-only switch's name is the program's,
+///  The name lives here,
+///  in the program,
+///  because a test-only switch's name is the program's,
 ///  and the library that builds the runtime takes the pause as a value and reads no environment.
-///  A release build compiles no read of it: `test_only_switches::text` answers nothing there.
+///  A release build compiles no read of it:
+///  `test_only_switches::text` answers nothing there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +146,12 @@ pub const RUNTIME_BUILD_PAUSE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_BUILD_
 ///  or none,
 ///  read from this process's own environment once at the start of the invocation.
 /// Why:
-///  The switch is this program's, so the read stands here and the library, which builds the runtime, is handed the value
-///  (`foundation/the_build_of_the_process_runtime.rs`, `state_the_pause`).
+///  The switch is this program's,
+///  so the read stands here and the library,
+///  which builds the runtime,
+///  is handed the value
+///  (`foundation/the_build_of_the_process_runtime.rs`,
+///  `state_the_pause`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

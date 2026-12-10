@@ -1,4 +1,10 @@
-//! Holds what one holder scan's answer names, a mount's id, root and mount point, the namespace that holds the clone and every read the scan could not complete, the budget and the read position the answer's reader spends, the refusals that answer a file which is not that answer, and the seam a forced removal hands the holders its own scan saw over.
+//! Holds what one holder scan's answer names,
+//! a mount's id,
+//! root and mount point,
+//! the namespace that holds the clone and every read the scan could not complete,
+//! the budget and the read position the answer's reader spends,
+//! the refusals that answer a file which is not that answer,
+//! and the seam a forced removal hands the holders its own scan saw over.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

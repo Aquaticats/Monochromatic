@@ -1,4 +1,8 @@
-//! Says where a transaction's hidden Git folder is, builds the request that runs Git inside it, with every variable that would send Git elsewhere removed, the redirect check a pool fill reads and hooks pointed at a folder that does not exist, and removes that folder once the commit is done with it.
+//! Says where a transaction's hidden Git folder is,
+//! builds the request that runs Git inside it,
+//! with every variable that would send Git elsewhere removed,
+//! the redirect check a pool fill reads and hooks pointed at a folder that does not exist,
+//! and removes that folder once the commit is done with it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

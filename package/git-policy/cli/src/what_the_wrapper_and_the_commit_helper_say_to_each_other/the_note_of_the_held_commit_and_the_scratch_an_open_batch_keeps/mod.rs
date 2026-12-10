@@ -1,4 +1,8 @@
-//! Keeps the note of a commit a reference lock held off its branch and the words about it, the text of a batch's intent, the private trees and side references a batch's commit is kept on and when a later command may remove them, proves from the file system whether a Git directory is gone, and runs the scan of processes that a look at an earlier service waits for under a ceiling.
+//! Keeps the note of a commit a reference lock held off its branch and the words about it,
+//! the text of a batch's intent,
+//! the private trees and side references a batch's commit is kept on and when a later command may remove them,
+//! proves from the file system whether a Git directory is gone,
+//! and runs the scan of processes that a look at an earlier service waits for under a ceiling.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

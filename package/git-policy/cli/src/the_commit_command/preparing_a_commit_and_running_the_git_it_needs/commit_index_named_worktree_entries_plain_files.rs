@@ -45,7 +45,9 @@ use std::path::Path;
 /// ```
 const FILE_LIMIT_BYTES: u64 = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
 
-/// The mode of a plain, non-executable file, which is the only one this stages.
+/// The mode of a plain,
+/// non-executable file,
+/// which is the only one this stages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,7 +67,10 @@ const EXECUTABLE_BITS: u32 = 0o111;
 ///  One named file's bytes and the stat data the index records for it,
 ///  or nothing when this route leaves the file to `git add`.
 /// Why:
-///   A link, a directory, an executable file, an absent one and a file past the bound are each a mode or a read only
+///   A link,
+///  a directory,
+///  an executable file,
+///  an absent one and a file past the bound are each a mode or a read only
 ///  Git answers,
 ///  so each answers with nothing here and costs the start that answered before.
 ///
@@ -122,12 +127,16 @@ fn stat_data_of(metadata: &std::fs::Metadata) -> StatData {
 /// Why:
 ///   An entry the index does not hold may be a path an ignore rule covers,
 ///  and Git's refusal of it is the command line's answer;
-///  an entry whose mode is not the plain-file one is a link, an executable file or a submodule,
+///  an entry whose mode is not the plain-file one is a link,
+///  an executable file or a submodule,
 ///  which Git decides,
-///  and an entry carrying a mark of its own (assume-valid, skip-worktree or a merge stage) is one a commit takes
+///  and an entry carrying a mark of its own (assume-valid,
+///  skip-worktree or a merge stage) is one a commit takes
 ///  another way.
-///  The mode and the marks are the entry's own, so what this writes changes the object and the stat data and nothing
-///  else, and a repository whose `core.fileMode` is off keeps the mode its index recorded.
+///  The mode and the marks are the entry's own,
+///  so what this writes changes the object and the stat data and nothing
+///  else,
+///  and a repository whose `core.fileMode` is off keeps the mode its index recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,4 +1,9 @@
-//! What the background commit service keeps while it lands: the queue and the answers a waiting command reads with their beats, the finished shadows drawn ahead, the scratch trees it keeps and collects, the numbers and the runtime build it obeys, and the way it shuts down and what a gone instance leaves behind.
+//! What the background commit service keeps while it lands:
+//! the queue and the answers a waiting command reads with their beats,
+//! the finished shadows drawn ahead,
+//! the scratch trees it keeps and collects,
+//! the numbers and the runtime build it obeys,
+//! and the way it shuts down and what a gone instance leaves behind.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

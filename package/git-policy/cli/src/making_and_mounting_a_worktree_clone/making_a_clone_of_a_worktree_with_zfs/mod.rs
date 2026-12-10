@@ -1,4 +1,5 @@
-//! The execution half of the ZFS add route: from the claimed slot to a verified fill.
+//! The execution half of the ZFS add route:
+//! from the claimed slot to a verified fill.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

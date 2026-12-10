@@ -3,7 +3,9 @@
 //! scans it,
 //! and writes the corrected files into the private index.
 //! Why:
-//! A candidate is read once, judged, and corrected in one place,
+//! A candidate is read once,
+//! judged,
+//! and corrected in one place,
 //! so the folders of that one reading stand together.
 //!
 //! Child folders,

@@ -1,4 +1,8 @@
-//! Reads one attributes file the way Git does: an absolute path Git configured or the `.gitattributes` of a held directory, each byte charged to the caller's bound, the name looked at before and after the read, and the lines parsed into attribute rules.
+//! Reads one attributes file the way Git does:
+//! an absolute path Git configured or the `.gitattributes` of a held directory,
+//! each byte charged to the caller's bound,
+//! the name looked at before and after the read,
+//! and the lines parsed into attribute rules.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

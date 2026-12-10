@@ -822,11 +822,13 @@ fn an_update_only_pass_replaces_an_older_entry_of_another_type() {
 ///  and the bytes it holds.
 /// Why:
 ///  The update-only pass decides an entry by comparing the source's modification time with the destination's
-///  (`subvolume_sync_pass_state_and_checks.rs`, `is_newer`),
+///  (`subvolume_sync_pass_state_and_checks.rs`,
+///  `is_newer`),
 ///  and no log of a red of the control below shows which of the two times was the later one:
 ///  its panic printed the two files' bytes and nothing else.
 ///  A reader of that red needs both names' times down to the nanosecond and both link counts to see which comparison
-///  the pass made, so the next red says them.
+///  the pass made,
+///  so the next red says them.
 ///  Every path it reads is one this control's own fixture made.
 ///
 /// In TS you'd write (pseudocode):

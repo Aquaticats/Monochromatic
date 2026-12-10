@@ -1,4 +1,10 @@
-//! Holds the values a commit's preparation and the service's landing both name, the base, the symbolic head, the mode, the conclusion, the ref storage format and one policy-added path, and the reading of the monotonic clock each capture is stamped with.
+//! Holds the values a commit's preparation and the service's landing both name,
+//! the base,
+//! the symbolic head,
+//! the mode,
+//! the conclusion,
+//! the ref storage format and one policy-added path,
+//! and the reading of the monotonic clock each capture is stamped with.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -295,14 +295,16 @@ fn worktree_added_from_the_main_checkout_receives_every_listed_rules_file() {
 /// What:
 ///  The ignored state the copy's own selection reads for one worktree,
 ///  as one line of repository paths with how many there are.
-///  It starts real Git in that worktree, so it is read only when a control has already failed.
+///  It starts real Git in that worktree,
+///  so it is read only when a control has already failed.
 /// Why:
 ///  A red of `worktree_added_from_a_linked_worktree_receives_all_ignored_state` met an empty standard error,
 ///  which says neither that nothing was copied nor that the copy's line was not printed;
 ///  the listing the wrapper itself finds in the source is the fact that tells those two apart,
 ///  and every path in it is one this control's own fixture made.
 ///  A green run gathers nothing it did not gather on `main`:
-///  the call stands among an assertion's format arguments, which are evaluated only once that assertion fails.
+///  the call stands among an assertion's format arguments,
+///  which are evaluated only once that assertion fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,4 +1,9 @@
-//! Runs the Git LFS upload a push needs before the push itself starts: checks that git-lfs can start, works out what it sends, runs it as one child it owns, says why an upload failed or was refused, and pushes once the upload is done.
+//! Runs the Git LFS upload a push needs before the push itself starts:
+//! checks that git-lfs can start,
+//! works out what it sends,
+//! runs it as one child it owns,
+//! says why an upload failed or was refused,
+//! and pushes once the upload is done.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

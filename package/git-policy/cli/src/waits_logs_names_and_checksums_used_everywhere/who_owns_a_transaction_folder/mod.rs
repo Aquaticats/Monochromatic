@@ -1,4 +1,6 @@
-//! The record of which process owns a commit-transaction folder or a waiting push record, the rule for owners in other containers, and the verdict an owner left when it decided.
+//! The record of which process owns a commit-transaction folder or a waiting push record,
+//! the rule for owners in other containers,
+//! and the verdict an owner left when it decided.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

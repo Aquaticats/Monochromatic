@@ -1,4 +1,9 @@
-//! Decides from the ref files, with no Git process, whether one of the names a merge, a rebase, a cherry-pick or a revert leaves behind may be there, and leaves the name to Git whenever it cannot prove it absent.
+//! Decides from the ref files,
+//! with no Git process,
+//! whether one of the names a merge,
+//! a rebase,
+//! a cherry-pick or a revert leaves behind may be there,
+//! and leaves the name to Git whenever it cannot prove it absent.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

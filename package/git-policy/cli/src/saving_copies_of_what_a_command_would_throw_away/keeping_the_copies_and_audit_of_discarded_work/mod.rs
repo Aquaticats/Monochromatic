@@ -1,4 +1,7 @@
-//! Saves a copy of work that a command would throw away, records what was discarded, keeps the report and the audit lines a person reads, and removes old copies.
+//! Saves a copy of work that a command would throw away,
+//! records what was discarded,
+//! keeps the report and the audit lines a person reads,
+//! and removes old copies.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

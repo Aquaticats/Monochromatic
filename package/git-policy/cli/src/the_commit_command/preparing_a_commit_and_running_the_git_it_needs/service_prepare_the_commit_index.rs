@@ -267,7 +267,8 @@ pub(crate) fn the_commit_index(
 ///  which is the caller's input and not the engine's,
 ///  so it ends as the finding that names the token;
 ///  every other failure of the staging stays an engine failure (issue 6283).
-///  The staging has two seams, one before the policies read the named files and one after,
+///  The staging has two seams,
+///  one before the policies read the named files and one after,
 ///  and both must end exactly as Git answered.
 ///
 /// In TS you'd write (pseudocode):

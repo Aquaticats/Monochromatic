@@ -1,4 +1,5 @@
-//! Reads this program's own records back to find which worktree a background commit service instance belongs to, and says whether that worktree is certainly gone.
+//! Reads this program's own records back to find which worktree a background commit service instance belongs to,
+//! and says whether that worktree is certainly gone.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,7 @@
-//! Reads the two files Git writes to link a worktree to its registration, the place a registration's gitdir file names and the registration a worktree's .git pointer names, refusing a path that climbs out of the file system root or reaches the registration through a link, and answers which object a path names now.
+//! Reads the two files Git writes to link a worktree to its registration,
+//! the place a registration's gitdir file names and the registration a worktree's .git pointer names,
+//! refusing a path that climbs out of the file system root or reaches the registration through a link,
+//! and answers which object a path names now.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,10 @@
-//! Holds the plain values a merge's steps hand each other: the command line read into the shape the wrapper may complete, the input, the outcome and the limits of a run, the record of a person's own uncommitted work, and whether another merge is open in this checkout, read without starting Git.
+//! Holds the plain values a merge's steps hand each other:
+//! the command line read into the shape the wrapper may complete,
+//! the input,
+//! the outcome and the limits of a run,
+//! the record of a person's own uncommitted work,
+//! and whether another merge is open in this checkout,
+//! read without starting Git.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

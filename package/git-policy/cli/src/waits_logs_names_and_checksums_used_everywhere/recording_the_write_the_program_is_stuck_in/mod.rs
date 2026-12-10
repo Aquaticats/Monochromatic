@@ -1,4 +1,6 @@
-//! Writes a small file that names the write the program is stuck in, keeps the detail of what that write does for as long as it lasts, and removes the file when the write ends.
+//! Writes a small file that names the write the program is stuck in,
+//! keeps the detail of what that write does for as long as it lasts,
+//! and removes the file when the write ends.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

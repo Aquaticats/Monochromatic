@@ -1,4 +1,7 @@
-//! Reads one `git clean` or `git config` form into the change it would make: the paths a clean's own dry run says it deletes, whole nested repositories included, and the file a config form reads or writes with the values it writes.
+//! Reads one `git clean` or `git config` form into the change it would make:
+//! the paths a clean's own dry run says it deletes,
+//! whole nested repositories included,
+//! and the file a config form reads or writes with the values it writes.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

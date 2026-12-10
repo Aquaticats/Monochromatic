@@ -1,4 +1,6 @@
-//! Prints the doctor report on hooks, settings, the disk and file watching.
+//! Prints the doctor report on hooks,
+//! settings,
+//! the disk and file watching.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

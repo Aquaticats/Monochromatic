@@ -467,10 +467,12 @@ impl CandidateStore {
     ///  so the policies read them without asking Git.
     /// Why:
     ///  A commit that reads its named worktree files in process holds each one's bytes and the object name they hash
-    ///  to, and the object itself is not in the store until something writes it;
+    ///  to,
+    ///  and the object itself is not in the store until something writes it;
     ///  a candidate whose bytes are remembered costs no `git cat-file` turn.
     ///  A reader that cannot start is not an error here:
-    ///  the read that needs it fails with its own words, and nothing is answered wrongly.
+    ///  the read that needs it fails with its own words,
+    ///  and nothing is answered wrongly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

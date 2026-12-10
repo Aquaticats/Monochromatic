@@ -1,4 +1,8 @@
-//! Holds what one coverage comparison reads: the sanoid.conf text in file order, the dataset tree one machine measured, the coverage the project decided with the section text it writes, and the sentences a correction prints.
+//! Holds what one coverage comparison reads:
+//! the sanoid.conf text in file order,
+//! the dataset tree one machine measured,
+//! the coverage the project decided with the section text it writes,
+//! and the sentences a correction prints.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

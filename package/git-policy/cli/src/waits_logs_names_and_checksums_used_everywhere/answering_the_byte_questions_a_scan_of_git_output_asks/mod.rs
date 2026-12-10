@@ -1,4 +1,12 @@
-//! Answers, once for the whole crate, the questions a scan of Git's output asks of a single byte: whether it ends a record of a -z listing, ends a line, separates two words, separates two segments of a path, or is one of the four bytes Git's own word splitting calls whitespace, with the controls that prove each answer.
+//! Answers,
+//! once for the whole crate,
+//! the questions a scan of Git's output asks of a single byte:
+//! whether it ends a record of a -z listing,
+//! ends a line,
+//! separates two words,
+//! separates two segments of a path,
+//! or is one of the four bytes Git's own word splitting calls whitespace,
+//! with the controls that prove each answer.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

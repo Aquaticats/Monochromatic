@@ -1,4 +1,12 @@
-//! Holds the way to one worktree's background commit service and the way to start and end it: the socket address it answers on and the claim a replacement takes on that address, the note that says which process is the service, the log its output goes to, the start as a detached process or through the service manager, the end through a handle the kernel ties to that process, the link a unit starts, and the stop of an earlier release's socket unit, with the removal of a commit's scratch tree once the landing that read it is over.
+//! Holds the way to one worktree's background commit service and the way to start and end it:
+//! the socket address it answers on and the claim a replacement takes on that address,
+//! the note that says which process is the service,
+//! the log its output goes to,
+//! the start as a detached process or through the service manager,
+//! the end through a handle the kernel ties to that process,
+//! the link a unit starts,
+//! and the stop of an earlier release's socket unit,
+//! with the removal of a commit's scratch tree once the landing that read it is over.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -256,7 +256,8 @@ fn a_line_handed_over_in_pieces_reaches_the_reader_whole() {
 ///   The stream takes the bound as an argument since this round,
 ///  and a control that hands one shorter than the program's ceiling is what shows the field is read:
 ///  an end that held the program's 250 ms itself would fail here.
-///  The reader holds a line, so the end has to wait for it and is measured.
+///  The reader holds a line,
+///  so the end has to wait for it and is measured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

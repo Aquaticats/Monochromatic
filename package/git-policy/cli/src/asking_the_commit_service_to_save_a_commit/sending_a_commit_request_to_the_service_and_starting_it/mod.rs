@@ -1,4 +1,8 @@
-//! Asks the background commit service to save a commit and starts it when nothing answers, sends the request, waits within a bound and says what the answer came to, and holds the route to the service, the words a failure gives a person and the record of a finished shadow tree.
+//! Asks the background commit service to save a commit and starts it when nothing answers,
+//! sends the request,
+//! waits within a bound and says what the answer came to,
+//! and holds the route to the service,
+//! the words a failure gives a person and the record of a finished shadow tree.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,8 @@
-//! Finishes, when the service starts and when a person asks, the batches an earlier release's commit service accepted and did not save, and says for each of them whether this instance finished it, dropped it or held it.
+//! Finishes,
+//! when the service starts and when a person asks,
+//! the batches an earlier release's commit service accepted and did not save,
+//! and says for each of them whether this instance finished it,
+//! dropped it or held it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

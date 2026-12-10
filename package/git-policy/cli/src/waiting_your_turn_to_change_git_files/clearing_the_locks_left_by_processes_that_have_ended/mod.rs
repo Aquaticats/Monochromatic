@@ -1,4 +1,7 @@
-//! Proves that the holder of a Git lock file has ended, from the records the wrapper keeps of the processes it started and from Git's own PID file, and removes the lock once that proof holds, with the lines a person reads about the lock that was cleared and the lock that stands.
+//! Proves that the holder of a Git lock file has ended,
+//! from the records the wrapper keeps of the processes it started and from Git's own PID file,
+//! and removes the lock once that proof holds,
+//! with the lines a person reads about the lock that was cleared and the lock that stands.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

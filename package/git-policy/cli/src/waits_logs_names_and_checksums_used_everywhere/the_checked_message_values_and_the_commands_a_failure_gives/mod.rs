@@ -1,4 +1,10 @@
-//! Holds the values both ends of the commit protocol check, the checks on every object name, plain path, identity and scratch directory, the programs and transport settings a push's children find through a request, and the commands, terms and wording a failure hands a person.
+//! Holds the values both ends of the commit protocol check,
+//! the checks on every object name,
+//! plain path,
+//! identity and scratch directory,
+//! the programs and transport settings a push's children find through a request,
+//! and the commands,
+//! terms and wording a failure hands a person.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

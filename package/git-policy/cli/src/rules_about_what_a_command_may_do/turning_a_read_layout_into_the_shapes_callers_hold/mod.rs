@@ -1,4 +1,7 @@
-//! Turns a repository layout already read from files into the shapes the wrapper's own callers hold: where the repository is, which sequencer state it is in, and the paths and object format one invocation records.
+//! Turns a repository layout already read from files into the shapes the wrapper's own callers hold:
+//! where the repository is,
+//! which sequencer state it is in,
+//! and the paths and object format one invocation records.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

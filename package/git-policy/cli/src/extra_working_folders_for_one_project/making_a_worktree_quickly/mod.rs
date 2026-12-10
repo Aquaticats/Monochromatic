@@ -1,4 +1,8 @@
-//! The rungs that make a new worktree: snapshot, clone, slow route, trash handling.
+//! The rungs that make a new worktree:
+//! snapshot,
+//! clone,
+//! slow route,
+//! trash handling.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

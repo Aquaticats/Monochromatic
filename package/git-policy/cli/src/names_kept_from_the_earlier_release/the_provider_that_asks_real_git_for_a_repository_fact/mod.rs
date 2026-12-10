@@ -1,4 +1,8 @@
-//! Holds the one provider that asks real Git for a repository fact: the executable path, the global options and the child environment it carries, the one counted query every fact goes through, and the message a fact reports when Git could not be started.
+//! Holds the one provider that asks real Git for a repository fact:
+//! the executable path,
+//! the global options and the child environment it carries,
+//! the one counted query every fact goes through,
+//! and the message a fact reports when Git could not be started.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

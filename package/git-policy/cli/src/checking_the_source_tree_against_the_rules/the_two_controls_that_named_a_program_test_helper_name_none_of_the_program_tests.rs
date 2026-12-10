@@ -166,10 +166,12 @@ pub(crate) const THE_TWO_CONTROLS: &[&str] = &[
 ];
 
 /// What:
-///  `THE_SIDECAR_IN_THE_LIBRARY` is the sidecar `THE_TWO_CONTROLS` names, at the path it stands at now:
+///  `THE_SIDECAR_IN_THE_LIBRARY` is the sidecar `THE_TWO_CONTROLS` names,
+///  at the path it stands at now:
 ///  it left this crate with round 11's lift and stands in the program watch library.
 /// Why:
-///  The anchor reads the file, and a file this crate no longer holds is read through the package it went to,
+///  The anchor reads the file,
+///  and a file this crate no longer holds is read through the package it went to,
 ///  one level up from the package folder and back down into `starting-and-watching-programs`.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,10 +181,12 @@ pub(crate) const THE_TWO_CONTROLS: &[&str] = &[
 const THE_SIDECAR_IN_THE_LIBRARY: &str = "../../../starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end_tests.rs";
 
 /// What:
-///  `THE_SUBJECT_IN_THE_DATA` is the module the placement data still places in the library, under the path it
+///  `THE_SUBJECT_IN_THE_DATA` is the module the placement data still places in the library,
+///  under the path it
 ///  stood at before the lift.
 /// Why:
-///  `ThePlan` reads the data's own keys, and the data keeps the row of a file a lift moved out of this crate.
+///  `ThePlan` reads the data's own keys,
+///  and the data keeps the row of a file a lift moved out of this crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

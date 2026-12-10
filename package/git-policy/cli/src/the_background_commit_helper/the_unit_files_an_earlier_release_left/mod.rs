@@ -1,4 +1,5 @@
-//! The folder and the two unit names the one service every worktree shared was written under by the releases before this one, spelled as those releases spelled them so a control that judges their retirement names the same files.
+//! The folder and the two unit names the one service every worktree shared was written under by the releases before this one,
+//! spelled as those releases spelled them so a control that judges their retirement names the same files.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -10,20 +10,40 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `changed_line_spans_of_a_file.rs`: Reading one file's changed new-side line spans out of a `git show --patch` text, so the review.
+//! - `changed_line_spans_of_a_file.rs`:
+//!   Reading one file's changed new-side line spans out of a `git show --patch` text,
+//!   so the review.
 //! - `standards_review_client_failure_words.rs`
-//! - `standards_review_client_name_lookup_on_the_blocking_pool.rs`: The name lookup of the standards-review call, run on the blocking pool through `run_blocking_job`.
+//! - `standards_review_client_name_lookup_on_the_blocking_pool.rs`:
+//!   The name lookup of the standards-review call,
+//!   run on the blocking pool through `run_blocking_job`.
 //! - `standards_review_run_containment.rs`
-//! - `text_rules_of_the_review_log.rs`: The few text behaviors of the standards-review log that JavaScript defines and Rust does not share.
-//! - `request_body_of_a_review.rs`: The Decisions API request body the standards-review shadow run sends, and the reading of the.
-//! - `which_commits_get_a_review.rs`: The pure part of the standards-review shadow run: which landed commits get an entry, and the capped.
-//! - `git_reads_of_a_review.rs`: The Git reads of the standards-review shadow run, in as few real-Git starts as the data allows: one.
-//! - `review_log_entries.rs`: The log entries of the standards-review shadow run, rendered as the root `mise.toml` task.
+//! - `text_rules_of_the_review_log.rs`:
+//!   The few text behaviors of the standards-review log that JavaScript defines and Rust does not share.
+//! - `request_body_of_a_review.rs`:
+//!   The Decisions API request body the standards-review shadow run sends,
+//!   and the reading of the.
+//! - `which_commits_get_a_review.rs`:
+//!   The pure part of the standards-review shadow run:
+//!   which landed commits get an entry,
+//!   and the capped.
+//! - `git_reads_of_a_review.rs`:
+//!   The Git reads of the standards-review shadow run,
+//!   in as few real-Git starts as the data allows:
+//!   one.
+//! - `review_log_entries.rs`:
+//!   The log entries of the standards-review shadow run,
+//!   rendered as the root `mise.toml` task.
 //! - `standards_review_append.rs`
-//! - `the_one_https_call_of_a_review.rs`: The one HTTPS call of the standards-review shadow run, made in-process on `hyper` and the process's.
+//! - `the_one_https_call_of_a_review.rs`:
+//!   The one HTTPS call of the standards-review shadow run,
+//!   made in-process on `hyper` and the process's.
 //! - `standards_review_run_options.rs`
 //! - `standards_review_run_gateway_step.rs`
-//! - `running_a_review_end_to_end.rs`: The standards-review shadow run, end to end and in-process: classify the landed commit's names.
+//! - `running_a_review_end_to_end.rs`:
+//!   The standards-review shadow run,
+//!   end to end and in-process:
+//!   classify the landed commit's names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

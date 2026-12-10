@@ -5,7 +5,8 @@
 //! and the version-bump check a later round brings here.
 //! Why:
 //! A commit or a push is judged by checks that run in one order,
-//! so the folders that decide what runs, and what each one decides,
+//! so the folders that decide what runs,
+//! and what each one decides,
 //! stand together.
 //!
 //! Child folders,

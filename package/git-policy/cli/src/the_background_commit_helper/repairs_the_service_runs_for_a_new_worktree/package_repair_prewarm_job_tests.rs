@@ -2274,11 +2274,13 @@ fn a_prewarm_whose_worktree_still_stands_fills_it() {
 ///  The one exclusive write this control hands the marker's claim,
 ///  using the program's own third way to publish:
 ///  the file is staged under a name of this run's own and moved there with a rename that refuses a name already taken.
-///  A stand-in for the program's `publish_by_checked_rename`, which a file system that answers neither a rename that
+///  A stand-in for the program's `publish_by_checked_rename`,
+///  which a file system that answers neither a rename that
 ///  refuses to replace nor a hard link takes instead.
 /// Why:
 ///  A file system can refuse both of the program's first two ways,
-///  and the project decided to keep the third (`doc/planning/cli-git-full-tokio.md`, "Keep the fallback (Recommended)").
+///  and the project decided to keep the third (`doc/planning/cli-git-full-tokio.md`,
+///  "Keep the fallback (Recommended)").
 ///  The marker's claim takes the write a caller hands in,
 ///  so this control proves the library asks that write and is answered by it,
 ///  rather than carrying two ways of its own that can drift from the program's three.
@@ -2320,7 +2322,8 @@ static THE_CALLERS_WRITE_WAS_ASKED: std::sync::atomic::AtomicBool =
 ///  A file system that refuses both of the program's first two ways of publishing is answered by the third,
 ///  because the marker's claim asks the write its caller hands in.
 /// Why:
-///  The library kept two of the program's three ways, and on a disk that answers neither of them the marker was never
+///  The library kept two of the program's three ways,
+///  and on a disk that answers neither of them the marker was never
 ///  written and the filling reported a failure where it filled before.
 ///  The write a caller hands in is the program's own,
 ///  which holds the name and publishes by a checked rename when the file system answers neither the rename that refuses

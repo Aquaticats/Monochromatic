@@ -1,4 +1,6 @@
-//! Adds every line of a log an earlier release wrote to the log this release writes, then removes the earlier log, so a repository whose history is split across both names has one log again.
+//! Adds every line of a log an earlier release wrote to the log this release writes,
+//! then removes the earlier log,
+//! so a repository whose history is split across both names has one log again.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

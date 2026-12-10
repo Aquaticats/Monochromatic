@@ -1,4 +1,6 @@
-//! Merges text three ways by line and, where both sides changed a line, word by word.
+//! Merges text three ways by line and,
+//! where both sides changed a line,
+//! word by word.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

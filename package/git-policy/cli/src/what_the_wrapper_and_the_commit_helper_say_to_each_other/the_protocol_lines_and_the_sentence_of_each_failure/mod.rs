@@ -1,4 +1,6 @@
-//! Writes a message as one line and reads the line a service sends back, field by field, and holds the sentence and the timing word that each failure of a commit ends with.
+//! Writes a message as one line and reads the line a service sends back,
+//! field by field,
+//! and holds the sentence and the timing word that each failure of a commit ends with.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,8 @@
-//! Connects to a worktree's service within a bound, reads and writes its lines, asks an older one to retire, and keeps the runtime folder, the note beside the socket and the address facts a command reaches that service by.
+//! Connects to a worktree's service within a bound,
+//! reads and writes its lines,
+//! asks an older one to retire,
+//! and keeps the runtime folder,
+//! the note beside the socket and the address facts a command reaches that service by.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

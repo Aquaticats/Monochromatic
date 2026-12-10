@@ -1,4 +1,6 @@
-//! Takes a test-only variable from this process's environment or from an environment a caller already holds, and answers nothing at all in a build without the feature, so a released program holds no read of one.
+//! Takes a test-only variable from this process's environment or from an environment a caller already holds,
+//! and answers nothing at all in a build without the feature,
+//! so a released program holds no read of one.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

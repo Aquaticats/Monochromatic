@@ -1,4 +1,10 @@
-//! Reads, from a worktree clone's record and from the machine, what a command that meets the clone has: which slot it is, the state it is in and its report with the dataset and the next safe action, the report of its link to its Git registration, and the paths one `git worktree repair` names.
+//! Reads,
+//! from a worktree clone's record and from the machine,
+//! what a command that meets the clone has:
+//! which slot it is,
+//! the state it is in and its report with the dataset and the next safe action,
+//! the report of its link to its Git registration,
+//! and the paths one `git worktree repair` names.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

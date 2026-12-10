@@ -1,6 +1,7 @@
 //! What:
 //!  The ban on a file outside an index file re-exporting a name or every name of a module:
-//!  a statement written `pub use`, `pub(crate) use` or `pub(super) use`
+//!  a statement written `pub use`,
+//!  `pub(crate) use` or `pub(super) use`
 //!  that names something of another file fails,
 //!  and so does one that ends `::*`,
 //!  and the message gives how many statements do it and one file and line to open.
@@ -11,9 +12,11 @@
 //!  (`AGENTS.md` rules `LYD` and `LYF`,
 //!  which the owner switched on for this crate on 2026-11-25).
 //!  A name belongs where it is defined:
-//!  a reader, a folder's `uses/` links and the file order of its top doc
+//!  a reader,
+//!  a folder's `uses/` links and the file order of its top doc
 //!  all rest on the path naming the module that defines the name.
-//!  An index file is a folder's door, and its re-exports stay.
+//!  An index file is a folder's door,
+//!  and its re-exports stay.
 //!
 //! Scope.
 //!  Every target the manifest names under this crate's source root,
@@ -28,20 +31,23 @@
 //!  A file is an index file when it is the library root `lib.rs` or is named `mod.rs`;
 //!  the root re-exports nothing and a folder's `mod.rs` is how the folder is entered.
 //!
-//! The rule, and what it is not.
+//! The rule,
+//!  and what it is not.
 //!  A statement of another file's name is a finding,
 //!  and its visibility is no part of the reading:
 //!  `pub(crate) use` and `pub(super) use` hide a use from the folder's links exactly as `pub use` does,
 //!  and the name each publishes is the name a consumer of it writes.
 //!  A statement that ends `::*` carries every name of a module,
 //!  which is the same hidden use at a width a reader cannot even list.
-//!  Three shapes are not findings, and each is a rule rather than a line to add to a list:
+//!  Three shapes are not findings,
+//!  and each is a rule rather than a line to add to a list:
 //!  a statement inside an inline `mod other { ... }` body of its own file is read like any other,
 //!  because a body compiles or not by its file's own gate
 //!  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs` holds six of the executable's target's statements that way);
 //!  a statement whose names come from a module written inside the same file re-exports nothing of another file,
 //!  so `saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_store.rs` and `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` are right to write one;
-//!  and a `pub use` inside a string, raw-string or character literal is no statement at all,
+//!  and a `pub use` inside a string,
+//!  raw-string or character literal is no statement at all,
 //!  so no line of a fixture is ever read.
 //!  What a file would have to look like to be missed:
 //!  a re-export whose statement text is written across a literal boundary
@@ -49,13 +55,16 @@
 //!  and one that stands in a file no target reaches.
 //!  Both are refusals of the reading rather than silent skips:
 //!  a module no `mod` declaration reaches fails `classified_sources`,
-//!  and the literal mask is the one the crate's own scan uses, so a literal it reads as open
+//!  and the literal mask is the one the crate's own scan uses,
+//!  so a literal it reads as open
 //!  makes this check an error rather than a pass.
 //!
 //! Anchor.
 //!  The scope must reach the library root's own file and its own words that name the rule
 //!  (`the_scope_reaches_the_library_roots_own_words`),
-//!  so a scope that reached nothing, or the wrong crate, fails here rather than passing every tree.
+//!  so a scope that reached nothing,
+//!  or the wrong crate,
+//!  fails here rather than passing every tree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -75,7 +84,8 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     source_root,
 };
 
-/// The library root, whose file is the one index file that is not named `mod.rs`.
+/// The library root,
+/// whose file is the one index file that is not named `mod.rs`.
 const LIBRARY_ROOT: &str = "lib.rs";
 
 /// The words the library root's own doc says about re-exporting,
@@ -85,7 +95,8 @@ const THE_ROOTS_OWN_WORDS: &str = "and this root re-exports nothing";
 /// The three visibilities a statement re-exports with,
 /// each with the space after `use` so a longer word is no match.
 /// Why the three and not every visibility:
-///  the plan's sentence is "no `pub use`, `pub(crate) use` or `pub(super) use` outside an index file",
+///  the plan's sentence is "no `pub use`,
+/// `pub(crate) use` or `pub(super) use` outside an index file",
 ///  and a `pub(in path) use` outside one is a statement of another file's name that no round has met.
 const RE_EXPORT_OPENINGS: &[&str] = &["pub use ", "pub(crate) use ", "pub(super) use "];
 
@@ -104,11 +115,13 @@ const RE_EXPORT_OPENINGS: &[&str] = &["pub use ", "pub(crate) use ", "pub(super)
 /// ```
 #[derive(Debug, PartialEq)]
 pub(crate) struct ReExport {
-    /// The file, relative to the crate's source root.
+    /// The file,
+    /// relative to the crate's source root.
     pub(crate) file: String,
     /// The line the statement starts on.
     pub(crate) line: usize,
-    /// The statement's own text, with its lines run together.
+    /// The statement's own text,
+    /// with its lines run together.
     pub(crate) text: String,
 }
 
@@ -259,7 +272,8 @@ fn path_of(statement: &str) -> Vec<String> {
 ///  something of another file.
 /// Why:
 ///  The one shape that is not a finding is a statement of a module written inside its own file,
-///  and the answer is the tree's: the module its path names has no file of its own,
+///  and the answer is the tree's:
+///  the module its path names has no file of its own,
 ///  and its own file writes a body for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -440,7 +454,8 @@ fn the_findings() -> Vec<ReExport> {
         .expect("the manifest's targets' sources");
 }
 
-/// No file outside an index file re-exports a name of another file, or every name of a module.
+/// No file outside an index file re-exports a name of another file,
+/// or every name of a module.
 #[test]
 fn no_file_outside_an_index_re_exports_a_name_by_name() {
     let findings: Vec<ReExport> = the_findings();
@@ -530,7 +545,8 @@ fn a_statement_inside_an_inline_module_is_read() {
     assert_eq!(found, vec![2]);
 }
 
-/// A `pub use` a fixture writes inside a string, a raw string or a character literal is no statement,
+/// A `pub use` a fixture writes inside a string,
+/// a raw string or a character literal is no statement,
 /// so no line of a fixture is ever read.
 #[test]
 fn a_pub_use_inside_a_literal_is_not_a_statement() {

@@ -1,4 +1,6 @@
-//! The protocol between the account wrapper and the root-run clone-mount handler: the mount intent, the receipts and the readiness record.
+//! The protocol between the account wrapper and the root-run clone-mount handler:
+//! the mount intent,
+//! the receipts and the readiness record.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

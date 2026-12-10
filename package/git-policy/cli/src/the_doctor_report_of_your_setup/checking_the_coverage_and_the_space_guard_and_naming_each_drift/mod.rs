@@ -1,4 +1,7 @@
-//! Checks one machine's measured datasets and sanoid.conf against the coverage the project decided, answers one finding per drift with the field that failed, what was measured and the line that corrects it, and reports what the space guard can actually prune.
+//! Checks one machine's measured datasets and sanoid.conf against the coverage the project decided,
+//! answers one finding per drift with the field that failed,
+//! what was measured and the line that corrects it,
+//! and reports what the space guard can actually prune.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

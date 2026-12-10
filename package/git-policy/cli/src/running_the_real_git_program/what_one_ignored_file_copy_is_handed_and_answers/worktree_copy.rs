@@ -59,13 +59,15 @@ impl GitStatus {
 
     /// What:
     ///  The status a Git step's ending gives:
-    ///  a code when Git exited, and no code when a signal ended it.
+    ///  a code when Git exited,
+    ///  and no code when a signal ended it.
     ///       `Option<i32>` is the sibling of a plain `i32`,
     ///  which states that a signal has no code at all.
     /// Why:
     ///   A caller compares statuses,
     ///  so a code the wrapper invented for a death by a signal would read as an ordinary run of Git;
-    ///  one place makes a status out of an ending, so every caller of a runner reads the same conversion.
+    ///  one place makes a status out of an ending,
+    ///  so every caller of a runner reads the same conversion.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

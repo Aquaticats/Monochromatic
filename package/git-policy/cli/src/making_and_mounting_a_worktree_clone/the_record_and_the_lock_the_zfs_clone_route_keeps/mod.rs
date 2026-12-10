@@ -29,112 +29,150 @@
 //!   the eight phases,
 //!   the seven settle reasons,
 //!   the three request forms and the keys' order.
+//!
 //! - `registration_gitdir.rs`:
 //!   the path one registration's `gitdir` file names.
+//!
 //! - `binding_bound.rs`:
 //!   the byte bounds computed from the kernel limits they rest on.
+//!
 //! - `binding_encoding.rs`:
 //!   the four encodings a record writes.
+//!
 //! - `binding_field_set.rs`:
 //!   the fields one binding parse has read so far,
 //!   each still optional until the whole record answers.
+//!
 //! - `binding_inventory.rs`:
 //!   the two inventories' grammar and reading.
+//!
 //! - `binding_record.rs`:
 //!   the binding's fields,
 //!   which phase proves each,
 //!   and its bytes.
+//!
 //! - `dataset_guid_reads.rs`:
 //!   the pool read the mounted arm compares a record's `cloneGuid=` with.
+//!
 //! - `lexical_path_resolution.rs`:
 //!   one path with `.` and `..` resolved,
 //!   and nothing read from the filesystem.
+//!
 //! - `lock_words.rs`:
 //!   the lock's sentence and the comparison that proves it the wrapper's.
+//!
 //! - `lock_installation.rs`:
 //!   the exclusive write that puts a lost lock back,
 //!   and the one line it prints.
+//!
 //! - `reading_a_bounded_file.rs`:
 //!   the bounded,
 //!   no-follow read of a small file,
 //!   and the causes its refusal names.
+//!
 //! - `lock_and_pointer_readings.rs`:
 //!   one registration's `locked` and one slot's `.git`,
 //!   each with its own bound.
-//! - `lock_state.rs`:
-//!   the states S1 to S9,
-//!   and the classes a caller acts on.
-//! - `lock_state_words.rs`:
-//!   the sentence each state prints.
-//! - `record_refusal.rs`:
-//!   why bytes are not a record,
-//!   and the sentence a person reads.
-//! - `binding_field_set_line.rs`:
-//!   one line's key and value recorded into those fields,
-//!   or the value the field cannot hold.
-//! - `binding_field_set_record.rs`:
-//!   the record the fields describe,
-//!   and the check that every field its phase needs is present.
-//! - `binding_inventory_parse.rs`:
-//!   reading one inventory's bytes as the file its name says it is.
-//! - `binding_parse.rs`:
-//!   reading one binding's bytes,
-//!   field by field and in order.
+//!
 //! - `registration_finder.rs`:
 //!   Git's sanitiser,
 //!   the candidate names and the rows a kill leaves.
+//!
+//! - `lock_state.rs`:
+//!   the states S1 to S9,
+//!   and the classes a caller acts on.
+//!
+//! - `lock_state_words.rs`:
+//!   the sentence each state prints.
+//!
+//! - `record_refusal.rs`:
+//!   why bytes are not a record,
+//!   and the sentence a person reads.
+//!
+//! - `binding_field_set_line.rs`:
+//!   one line's key and value recorded into those fields,
+//!   or the value the field cannot hold.
+//!
+//! - `binding_field_set_record.rs`:
+//!   the record the fields describe,
+//!   and the check that every field its phase needs is present.
+//!
+//! - `binding_inventory_parse.rs`:
+//!   reading one inventory's bytes as the file its name says it is.
+//!
+//! - `binding_parse.rs`:
+//!   reading one binding's bytes,
+//!   field by field and in order.
+//!
 //! - `registration_home.rs`:
 //!   the folder,
 //!   the four name forms and the plan folder.
+//!
 //! - `add_state_commands.rs`:
 //!   the command each state names.
+//!
 //! - `binding_record_fields.rs`:
 //!   a record's field lines,
 //!   whatever phase the record stands at,
 //!   and the refusals they owe.
+//!
 //! - `plan_folder_read.rs`:
 //!   the plan that names the add's clone,
 //!   and the fields its stop reads.
+//!
 //! - `record_publication.rs`:
 //!   the flushed replacing write,
 //!   the write-once inventories and the reading that refuses a foreign file.
+//!
 //! - `recorded_lock_facts.rs`:
 //!   the facts a lock's proof needs,
 //!   read from a record whatever its phase or refusal.
+//!
 //! - `clone_destruction_proof.rs`:
 //!   the proof that the recorded clone is gone,
 //!   as a value no caller can write.
+//!
 //! - `lock_release.rs`:
 //!   the release,
 //!   open only to a caller holding that proof.
+//!
 //! - `registration_proof_two_facts_refusals.rs`:
 //!   which fact of the two-fact proof differed,
 //!   and the sentence each answers.
+//!
 //! - `registration_removals.rs`:
 //!   the removals below held descriptors,
 //!   the names one run works from,
 //!   why a run stopped,
 //!   and the `modules` folder a submodule's own repository stands in,
 //!   which a run with no force keeps.
+//!
 //! - `registration_recipe.rs`:
 //!   the eight steps in their order,
 //!   the one lock completion,
 //!   and the question the folder above asks before the first step.
+//!
 //! - `registration_resume.rs`:
 //!   what the resume does with each row and with a listing that holds none.
+//!
 //! - `slot_state_mounts.rs`:
 //!   the mount table's rows,
 //!   the slot's own mount,
 //!   and where the clone dataset is mounted.
+//!
 //! - `registration_proof_two_facts.rs`:
 //!   the proof of a registration that needs no pointer.
+//!
 //! - `registration_entry_reading.rs`:
 //!   one `worktrees/<name>` entry as the finder's facts.
+//!
 //! - `registration_finding.rs`:
 //!   the walk of a slot's candidate names,
 //!   and the entry that attributes itself.
+//!
 //! - `lock_classification.rs`:
 //!   the one order `doctor` and the removal share.
+//!
 //! - `slot_state_readings.rs`:
 //!   the binding record's reading,
 //!   the removal plan's reading,

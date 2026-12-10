@@ -1,4 +1,6 @@
-//! Makes the file syncs of the records a landing writes in a background task once the commit has answered, one batch of handles at a time with a thread for each handle, and lets a control wait until every queued sync is done.
+//! Makes the file syncs of the records a landing writes in a background task once the commit has answered,
+//! one batch of handles at a time with a thread for each handle,
+//! and lets a control wait until every queued sync is done.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

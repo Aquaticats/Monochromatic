@@ -28,26 +28,76 @@
 //!
 //! - `attach_the_clones_words.rs`
 //! - `attach_the_clones_calls.rs`
-//! - `attach_the_clone.rs`: The product attach itself: the file-system context of a clone's dataset, its source, the create.
-//! - `attached_mount_identity.rs`: The mount of one folder as the route records it: the kernel's mount ID and its parent's, the mount.
-//! - `clone_folder_identity_acl.rs`: The two ACLs of a folder, read through its descriptor in the kernel's own extended-attribute.
-//! - `clone_folder_identity.rs`: The identity of one folder as the ZFS worktree route records it: its device, inode, owning user.
-//! - `clone_slot_git_pointer.rs`: The first observation's read of the slot's `.git` pointer: a bounded, regular, no-follow file.
-//! - `clone_slot_walk.rs`: The walk from the pinned checkout to one clone slot, holding a descriptor for the checkout, the.
-//! - `parent_adoption_facts.rs`: The shapes an adoption compares against: the owner, mode and ACLs a replacement must hold, and the.
-//! - `slot_identity_store_refusals.rs`: Why the slot identity store could not be read, written, or listed, and the sentence each cause.
-//! - `clone_slot_walk_refusals.rs`: Why the walk from the pinned checkout to a clone slot stopped, why a held slot is not the one the.
-//! - `attach_post_check.rs`: The check that runs after an attach: whether the mount the attach made is the one the canonical.
-//! - `misplaced_attach_rollback.rs`: The plan that takes down a mount which landed beside its slot, and the report a completed or a.
-//! - `parent_adoption_decision.rs`: The decision an administrator's `adopt-worktree-parent` mode makes: whether a `.claude/worktrees`.
-//! - `slot_identity_store_control.rs`: Whose the store folder and its records must be, which permission bits say another account could.
-//! - `slot_name.rs`: What makes a name no plain slot name, the one rule the store, the walk and the per-slot claim share.
+//! - `attach_the_clone.rs`:
+//!   The product attach itself:
+//!   the file-system context of a clone's dataset,
+//!   its source,
+//!   the create.
+//! - `attached_mount_identity.rs`:
+//!   The mount of one folder as the route records it:
+//!   the kernel's mount ID and its parent's,
+//!   the mount.
+//! - `clone_folder_identity_acl.rs`:
+//!   The two ACLs of a folder,
+//!   read through its descriptor in the kernel's own extended-attribute.
+//! - `clone_folder_identity.rs`:
+//!   The identity of one folder as the ZFS worktree route records it:
+//!   its device,
+//!   inode,
+//!   owning user.
+//! - `clone_slot_git_pointer.rs`:
+//!   The first observation's read of the slot's `.git` pointer:
+//!   a bounded,
+//!   regular,
+//!   no-follow file.
+//! - `clone_slot_walk.rs`:
+//!   The walk from the pinned checkout to one clone slot,
+//!   holding a descriptor for the checkout,
+//!   the.
+//! - `parent_adoption_facts.rs`:
+//!   The shapes an adoption compares against:
+//!   the owner,
+//!   mode and ACLs a replacement must hold,
+//!   and the.
+//! - `slot_identity_store_refusals.rs`:
+//!   Why the slot identity store could not be read,
+//!   written,
+//!   or listed,
+//!   and the sentence each cause.
+//! - `clone_slot_walk_refusals.rs`:
+//!   Why the walk from the pinned checkout to a clone slot stopped,
+//!   why a held slot is not the one the.
+//! - `attach_post_check.rs`:
+//!   The check that runs after an attach:
+//!   whether the mount the attach made is the one the canonical.
+//! - `misplaced_attach_rollback.rs`:
+//!   The plan that takes down a mount which landed beside its slot,
+//!   and the report a completed or a.
+//! - `parent_adoption_decision.rs`:
+//!   The decision an administrator's `adopt-worktree-parent` mode makes:
+//!   whether a `.claude/worktrees`.
+//! - `slot_identity_store_control.rs`:
+//!   Whose the store folder and its records must be,
+//!   which permission bits say another account could.
+//! - `slot_name.rs`:
+//!   What makes a name no plain slot name,
+//!   the one rule the store,
+//!   the walk and the per-slot claim share.
 //! - `clone_slot_walk_names.rs`
 //! - `clone_slot_walk_to_the_parent.rs`
 //! - `clone_slot_walk_after_the_attach.rs`
-//! - `slot_identity_store_records.rs`: One record file's grammar: the header line, the record kinds, a record's own encoding, and the.
-//! - `slot_identity_store_reading.rs`: Reading one record file below a held store folder, listing the folder's slot names, and removing.
-//! - `slot_identity_store.rs`: The folder that records one identity for the `.claude/worktrees` parent folder and one for each.
+//! - `slot_identity_store_records.rs`:
+//!   One record file's grammar:
+//!   the header line,
+//!   the record kinds,
+//!   a record's own encoding,
+//!   and the.
+//! - `slot_identity_store_reading.rs`:
+//!   Reading one record file below a held store folder,
+//!   listing the folder's slot names,
+//!   and removing.
+//! - `slot_identity_store.rs`:
+//!   The folder that records one identity for the `.claude/worktrees` parent folder and one for each.
 //! - `clone_slot_walk_to_the_slot.rs`
 //! - `slot_identity_store_publication_staging_file.rs`
 //! - `slot_identity_store_publication_one_winner.rs`

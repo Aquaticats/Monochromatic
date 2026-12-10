@@ -1,4 +1,12 @@
-//! Runs one ZFS clone add one step after another: the entry point that gates, preflights, claims and continues a resume, the steps that write each phase of the record, the fill that proves the clone, sets aside what the new worktree must not keep, restores it to the commit the caller asked for and checks the result, and the end that repairs the new worktree and hands its trash over.
+//! Runs one ZFS clone add one step after another:
+//! the entry point that gates,
+//! preflights,
+//! claims and continues a resume,
+//! the steps that write each phase of the record,
+//! the fill that proves the clone,
+//! sets aside what the new worktree must not keep,
+//! restores it to the commit the caller asked for and checks the result,
+//! and the end that repairs the new worktree and hands its trash over.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

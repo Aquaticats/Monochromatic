@@ -1,4 +1,12 @@
-//! Makes the merge the index would have refused: reads the branch and the merge settings, runs the checks on the paths it changes, works out the merge tree, hands on the message, the capture of a person's work and the merge commit, moves the checkout with Git's own two-way update, which keeps every file the merge does not change, and settles a step that stopped.
+//! Makes the merge the index would have refused:
+//! reads the branch and the merge settings,
+//! runs the checks on the paths it changes,
+//! works out the merge tree,
+//! hands on the message,
+//! the capture of a person's work and the merge commit,
+//! moves the checkout with Git's own two-way update,
+//! which keeps every file the merge does not change,
+//! and settles a step that stopped.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

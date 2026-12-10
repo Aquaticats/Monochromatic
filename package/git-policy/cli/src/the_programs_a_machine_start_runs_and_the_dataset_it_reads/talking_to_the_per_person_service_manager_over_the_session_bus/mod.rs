@@ -1,4 +1,12 @@
-//! Talks to the per-person service manager over the session bus: connects and authenticates as the current user, names the manager's own name, object path, interface, job mode and error names, writes the call and reads the reply in the bus's wire format, finds the address the session bus listens on, and answers a refused exchange as the error the caller acts on.
+//! Talks to the per-person service manager over the session bus:
+//! connects and authenticates as the current user,
+//! names the manager's own name,
+//! object path,
+//! interface,
+//! job mode and error names,
+//! writes the call and reads the reply in the bus's wire format,
+//! finds the address the session bus listens on,
+//! and answers a refused exchange as the error the caller acts on.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

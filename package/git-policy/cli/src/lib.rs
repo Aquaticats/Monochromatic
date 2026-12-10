@@ -17,31 +17,45 @@
 //!  and this root re-exports nothing.
 //!  `README.md` ("Source layout") says where a new file belongs.
 
-/// The crate's own name, so a file both this library and the executable's test target compile by
+/// The crate's own name,
+/// so a file both this library and the executable's test target compile by
 /// `#[path]` can spell a library path once and have it resolve in both crates.
 /// Why not `crate::`:
-///  the executable's target reads `crate::` as its own crate, and `git_policy_cli::` names the
-///  library there; this alias makes the same word name the library here too.
-///  An alias is no re-export: it publishes nothing, and no `use` statement joins an index file.
+///  the executable's target reads `crate::` as its own crate,
+/// and `git_policy_cli::` names the
+///  library there;
+/// this alias makes the same word name the library here too.
+///  An alias is no re-export:
+/// it publishes nothing,
+/// and no `use` statement joins an index file.
 extern crate self as git_policy_cli;
 
 //region What one command and its policies do
 
-/// The relay a typed network command gets when ssh carries its remote, and what each update of a typed push would send:
-/// Git with its error stream on a terminal, the bytes relayed, the sentence that names the next step,
+/// The relay a typed network command gets when ssh carries its remote,
+/// and what each update of a typed push would send:
+/// Git with its error stream on a terminal,
+/// the bytes relayed,
+/// the sentence that names the next step,
 /// and the commits and trees the destination does not already have.
 pub mod relaying_what_git_writes_while_a_typed_command_runs;
-/// Where this program starts: the first stop of a typed command,
-/// which reads what was typed and hands it to the real Git, runs another part or refuses and says why,
+/// Where this program starts:
+/// the first stop of a typed command,
+/// which reads what was typed and hands it to the real Git,
+/// runs another part or refuses and says why,
 /// and the background commit service at work as a mode of the same program.
 pub mod what_happens_when_you_type_a_command;
 
-/// The rules that refuse a command, add words to it, or say where it may run,
+/// The rules that refuse a command,
+/// add words to it,
+/// or say where it may run,
 /// including whether the repository's own path is a usable link right now,
 /// and the shapes a layout already read from files is turned into for the wrapper's own callers.
 pub mod rules_about_what_a_command_may_do;
-/// Saves a copy of work a command would throw away, records it and removes old copies,
-/// gathers the facts one worktree removal's audit line carries, and says where a clean put a nested repository.
+/// Saves a copy of work a command would throw away,
+/// records it and removes old copies,
+/// gathers the facts one worktree removal's audit line carries,
+/// and says where a clean put a nested repository.
 pub mod saving_copies_of_what_a_command_would_throw_away;
 
 /// The engine that runs the shipped policies,
@@ -51,7 +65,8 @@ pub mod saving_copies_of_what_a_command_would_throw_away;
 pub mod running_every_check_in_order;
 
 /// What a commit would save,
-///  read, scanned,
+///  read,
+///  scanned,
 ///  and corrected into the private index.
 pub mod reading_what_a_commit_would_save;
 
@@ -67,24 +82,36 @@ pub mod reviewing_landed_commits_against_standards;
 
 //region The commit path and the resident commit service
 
-/// Prepares a commit in a hidden second Git folder, re-applies prepared changes onto commits that landed meanwhile,
+/// Prepares a commit in a hidden second Git folder,
+/// re-applies prepared changes onto commits that landed meanwhile,
 /// keeps the references that hold a commit reachable until it lands,
 /// and keeps the record of the work a landed commit leaves the helper to finish later.
 pub mod a_hidden_copy_of_git_data_for_preparing_commits;
 /// Asks the background commit helper to save a commit and starts it when nothing answers,
-/// with what one commit is made of, the hidden Git folder it is prepared in, and the Git a start runs.
+/// with what one commit is made of,
+/// the hidden Git folder it is prepared in,
+/// and the Git a start runs.
 pub mod asking_the_commit_service_to_save_a_commit;
-/// The git commit command: prepares the commit aside, asks the helper to land it and says what the service answered,
-/// reads the line a client sent, and runs the Git LFS step a typed push needs.
+/// The git commit command:
+/// prepares the commit aside,
+/// asks the helper to land it and says what the service answered,
+/// reads the line a client sent,
+/// and runs the Git LFS step a typed push needs.
 pub mod the_commit_command;
 
-/// The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first,
+/// The push the wrapper makes after each commit,
+/// the push you type,
+/// and what happens when someone else pushed first,
 /// with the note that tells the helper which repositories still owe after-commit work,
-/// the Git directories a woken helper keeps, and the worktree each helper instance belongs to.
+/// the Git directories a woken helper keeps,
+/// and the worktree each helper instance belongs to.
 pub mod pushing_after_a_commit_and_pushing_by_hand;
-/// Git puts a lock file beside a file it changes; this waits for those, holds the one the commit helper needs,
+/// Git puts a lock file beside a file it changes;
+/// this waits for those,
+/// holds the one the commit helper needs,
 /// finds who holds one and clears the ones a process that ended left,
-/// asks Git the object questions a landing cannot answer from the files, keeps a commit on the wrapper's own reference,
+/// asks Git the object questions a landing cannot answer from the files,
+/// keeps a commit on the wrapper's own reference,
 /// and decides whether a commit's writes wait for the disk.
 pub mod waiting_your_turn_to_change_git_files;
 
@@ -92,16 +119,21 @@ pub mod waiting_your_turn_to_change_git_files;
 
 //region Pushes, merges and conflicts
 
-/// Git LFS keeps big files on a separate server; this decides when a push uploads them, reads what a push would upload,
+/// Git LFS keeps big files on a separate server;
+/// this decides when a push uploads them,
+/// reads what a push would upload,
 /// and runs the upload before the push starts.
 pub mod uploading_large_files;
 
-/// When two people changed the same file, this merges the text, tries again word by word,
+/// When two people changed the same file,
+/// this merges the text,
+/// tries again word by word,
 /// and finishes a merge a dead process left half done.
 pub mod combining_two_versions_of_the_same_file;
 /// Completes a merge or pull without touching staged work:
 /// reads the checkout where it would write and the record of a person's own work,
-/// makes the merge and puts it in the checkout, finishes or saves one another command left,
+/// makes the merge and puts it in the checkout,
+/// finishes or saves one another command left,
 /// and makes the automatic push a landed commit still owes.
 pub mod merging_without_touching_your_files;
 
@@ -109,10 +141,15 @@ pub mod merging_without_touching_your_files;
 
 //region Worktrees, filesystems and reports
 
-/// The programs a machine's start and shutdown run to reconnect worktree clones, the dataset the checkout sits on,
-/// and what a program reads from a machine or writes to one: the per-person service manager over the session bus,
-/// the errno and reason words a status line carries, a Git settings file's text,
-/// the directory a `.git` pointer file names, a review's credential, the limits of the saved copies,
+/// The programs a machine's start and shutdown run to reconnect worktree clones,
+/// the dataset the checkout sits on,
+/// and what a program reads from a machine or writes to one:
+/// the per-person service manager over the session bus,
+/// the errno and reason words a status line carries,
+/// a Git settings file's text,
+/// the directory a `.git` pointer file names,
+/// a review's credential,
+/// the limits of the saved copies,
 /// and the name a worktree's commit helper answers to.
 #[cfg(target_os = "linux")]
 pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
@@ -125,34 +162,55 @@ pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 ///  and it is Linux only,
 ///  like the record it reads.
 #[cfg(target_os = "linux")]
-/// Makes a worktree as a ZFS clone of the checkout, mounts and unmounts the clone's folder, and keeps the slot records, receipts and mount-table reads every step of that route goes through.
+/// Makes a worktree as a ZFS clone of the checkout,
+/// mounts and unmounts the clone's folder,
+/// and keeps the slot records,
+/// receipts and mount-table reads every step of that route goes through.
 pub mod making_and_mounting_a_worktree_clone;
 
-/// The link that joins a worktree to its Git registration: the underlay pointer a prune reads before it goes,
+/// The link that joins a worktree to its Git registration:
+/// the underlay pointer a prune reads before it goes,
 /// and the report of a link that broke.
 #[cfg(target_os = "linux")]
 pub mod the_link_between_a_worktree_and_its_git_registration;
 
-/// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
+/// btrfs is a kind of disk that can copy a whole folder instantly;
+/// this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;
-/// The extra working folders (worktrees) of one project: making, filling, converting, cleaning and removing them,
-/// refusing a move that would rename a clone's slot, the copies the helper makes ahead of an add,
+/// The extra working folders (worktrees) of one project:
+/// making,
+/// filling,
+/// converting,
+/// cleaning and removing them,
+/// refusing a move that would rename a clone's slot,
+/// the copies the helper makes ahead of an add,
 /// the attributes and the state each look is judged by,
 /// the locks cleared and the words read before a command reaches one,
 /// and the doctor report with the ZFS route section it prints.
 pub mod extra_working_folders_for_one_project;
-/// The Linux calls the program makes on files, folders and disks: copies that never follow a link,
-/// instant copies and swaps, which disk a folder sits on, the failure one call answers with,
-/// the two files that join a worktree to its registration, and the names a trash and its manifest share.
+/// The Linux calls the program makes on files,
+/// folders and disks:
+/// copies that never follow a link,
+/// instant copies and swaps,
+/// which disk a folder sits on,
+/// the failure one call answers with,
+/// the two files that join a worktree to its registration,
+/// and the names a trash and its manifest share.
 pub mod linux_file_and_disk_calls;
-/// Git keeps commits and settings as files in the hidden `.git` folder; this reads them directly and writes the index
-/// file back as Git writes it, which is faster than starting Git,
+/// Git keeps commits and settings as files in the hidden `.git` folder;
+/// this reads them directly and writes the index
+/// file back as Git writes it,
+/// which is faster than starting Git,
 /// and asks real Git which system settings and attribute files it compiles in.
 pub mod reading_what_git_saved_on_disk;
 
-/// What the doctor command prints about this machine and this checkout: the hooks, settings and file watching,
-/// the ZFS route's device, dataset and mount checks, the sanoid.conf sections that cover the home folder,
+/// What the doctor command prints about this machine and this checkout:
+/// the hooks,
+/// settings and file watching,
+/// the ZFS route's device,
+/// dataset and mount checks,
+/// the sanoid.conf sections that cover the home folder,
 /// and the coverage check with the corrections it writes and what the space guard can prune.
 pub mod the_doctor_report_of_your_setup;
 
@@ -160,67 +218,103 @@ pub mod the_doctor_report_of_your_setup;
 
 //region Reading and locking the repository, processes and shared building blocks
 
-/// The background helper itself: lands commits in batches, pushes them and tidies up,
+/// The background helper itself:
+/// lands commits in batches,
+/// pushes them and tidies up,
 /// settles the batches an earlier helper accepted and retires the units it left,
 /// runs one command and the package repair a new worktree hands it,
 /// keeps what it holds while it lands and sweeps up after the services of removed worktrees,
-/// runs the steps of one ZFS add, and asks systemd's user manager for the unit it runs in.
+/// runs the steps of one ZFS add,
+/// and asks systemd's user manager for the unit it runs in.
 pub mod the_background_commit_helper;
 
-/// Starts the wrapper's own push and fetch: where the real Git is and with which environment,
-/// the command line each of its children gets, the read-only questions it asks through,
+/// Starts the wrapper's own push and fetch:
+/// where the real Git is and with which environment,
+/// the command line each of its children gets,
+/// the read-only questions it asks through,
 /// and the stale lock files judged and cleared before it runs.
 pub mod starting_our_own_push_and_clearing_the_locks_before_it;
 
-/// Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified,
-/// finishes or cancels a removal that stopped, takes out a clone the kernel will not release,
-/// settles the records it leaves, destroys the origin snapshot each worktree command finds,
-/// spells the numbers a removal plan writes, and runs the root handler's sweep of the standing mounts.
+/// Removes a worktree's ZFS clone:
+/// proves the removal safe,
+/// destroys the snapshots it verified,
+/// finishes or cancels a removal that stopped,
+/// takes out a clone the kernel will not release,
+/// settles the records it leaves,
+/// destroys the origin snapshot each worktree command finds,
+/// spells the numbers a removal plan writes,
+/// and runs the root handler's sweep of the standing mounts.
 pub mod removing_a_worktree_clone_and_settling_what_it_leaves;
 
 /// Moves files kept under the old program name to the new name,
 /// checks whether the old commit helper still runs by reading one process's command line and retires the units and
-/// socket it left, and holds the one provider that asks real Git for a repository fact.
+/// socket it left,
+/// and holds the one provider that asks real Git for a repository fact.
 pub mod names_kept_from_the_earlier_release;
-/// This wrapper only pretends to be git; this finds the real one, starts it,
-/// and answers some questions without starting it: which Git a typed line names,
+/// This wrapper only pretends to be git;
+/// this finds the real one,
+/// starts it,
+/// and answers some questions without starting it:
+/// which Git a typed line names,
 /// the words of one step and the settings read once,
 /// the questions asked of a repository and the layout built from an answer Git gave,
-/// whether a worktree is clean enough to copy, a marker's absence decided from the ref files, a merge's values,
-/// a push run and stopped when it stalls, what a finished command hands back, and the plans a worktree command carries.
+/// whether a worktree is clean enough to copy,
+/// a marker's absence decided from the ref files,
+/// a merge's values,
+/// a push run and stopped when it stalls,
+/// what a finished command hands back,
+/// and the plans a worktree command carries.
 pub mod running_the_real_git_program;
 /// The parts of the program that run as the machine's administrator (root) for the clone route,
 /// the start probe and the kernel gate they begin with,
-/// the requests a mount handler reads and the live state of one clone slot, the origin mark a removal checks,
+/// the requests a mount handler reads and the live state of one clone slot,
+/// the origin mark a removal checks,
 /// and the scans of this machine's mounts and other mount namespaces they make.
 pub mod the_parts_that_run_as_root_and_the_scans_they_make;
-/// How long the program waits for a Git step and where that time went, the log lines and journal entries it writes,
-/// the names of this release and of what it keeps on disk, the times,
-/// the text and the byte questions other programs read, checksums, a path kept as exact or hexadecimal bytes,
-/// saving a file so a crash leaves no half of it, the arguments that switch hooks off,
-/// the marker that proves who holds a lock, the words of one Git step,
-/// the hidden Git folder a request runs in and the Git folder a worktree shares, one read of a test-only switch,
-/// the values both ends of the commit protocol check, what a start carries so the wrapper cannot start itself,
+/// How long the program waits for a Git step and where that time went,
+/// the log lines and journal entries it writes,
+/// the names of this release and of what it keeps on disk,
+/// the times,
+/// the text and the byte questions other programs read,
+/// checksums,
+/// a path kept as exact or hexadecimal bytes,
+/// saving a file so a crash leaves no half of it,
+/// the arguments that switch hooks off,
+/// the marker that proves who holds a lock,
+/// the words of one Git step,
+/// the hidden Git folder a request runs in and the Git folder a worktree shares,
+/// one read of a test-only switch,
+/// the values both ends of the commit protocol check,
+/// what a start carries so the wrapper cannot start itself,
 /// and the other small things every other entry may use.
 pub mod waits_logs_names_and_checksums_used_everywhere;
-/// The messages, log lines and saved still-to-do notes that pass between a command and the background commit helper:
-/// the protocol lines and the sentence of each failure, the note of a held commit and the scratch an open batch keeps,
-/// the socket paths and unit names of one instance, how a command reaches, starts and ends a helper,
-/// how a control ends or holds it, and how a commit's records reach the disk.
+/// The messages,
+/// log lines and saved still-to-do notes that pass between a command and the background commit helper:
+/// the protocol lines and the sentence of each failure,
+/// the note of a held commit and the scratch an open batch keeps,
+/// the socket paths and unit names of one instance,
+/// how a command reaches,
+/// starts and ends a helper,
+/// how a control ends or holds it,
+/// and how a commit's records reach the disk.
 pub mod what_the_wrapper_and_the_commit_helper_say_to_each_other;
-/// Reads the settings file where checks are turned on and off, and the hooks a repository sets.
+/// Reads the settings file where checks are turned on and off,
+/// and the hooks a repository sets.
 pub mod your_settings_for_this_wrapper;
 
 //endregion
 
 //region Test-only code, never part of the release executable
 
-/// The real Git a control measures against, the stand-in that records each start,
+/// The real Git a control measures against,
+/// the stand-in that records each start,
 /// and the fixtures a control builds its repository with.
 #[cfg(test)]
 pub mod the_real_git_and_the_stand_ins_a_control_starts;
 
-/// Checks the source text of this program's files, and of the packages beside it, for shapes the project forbids,
+/// Checks the source text of this program's files,
+/// and of the packages beside it,
+/// for shapes the project forbids,
 /// such as a test that waits with no bound.
 #[cfg(test)]
 pub mod checking_the_source_tree_against_the_rules;

@@ -1,4 +1,7 @@
-//! Reads, before the command acts on a tree, which ignored entries only that worktree holds and which stage containers a live command is still filling, so a removal keeps the person's own files and a conversion never steps into another command's work.
+//! Reads,
+//! before the command acts on a tree,
+//! which ignored entries only that worktree holds and which stage containers a live command is still filling,
+//! so a removal keeps the person's own files and a conversion never steps into another command's work.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

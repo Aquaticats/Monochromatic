@@ -1,4 +1,5 @@
-//! The repair of a new worktree, with fixture tools:
+//! The repair of a new worktree,
+//! with fixture tools:
 //! the switches it reads from a command line,
 //! nothing started for `--no-checkout`,
 //!  the tools run side by side,

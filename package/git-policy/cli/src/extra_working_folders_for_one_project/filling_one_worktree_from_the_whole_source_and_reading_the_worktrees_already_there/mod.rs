@@ -1,4 +1,15 @@
-//! Fills a new worktree from a copy of its source's files instead of Git's own checkout, with whether two paths may share data blocks, the empty subvolume Git fills, the target Git leaves, the check that both convert files alike, the swap and the index step, and reads the worktrees already there: the operands of a worktree command, the branch each registration holds, the processes working inside them, the two commands that finish or remove one an interrupted add left, and the record of one a removal kept.
+//! Fills a new worktree from a copy of its source's files instead of Git's own checkout,
+//! with whether two paths may share data blocks,
+//! the empty subvolume Git fills,
+//! the target Git leaves,
+//! the check that both convert files alike,
+//! the swap and the index step,
+//! and reads the worktrees already there:
+//! the operands of a worktree command,
+//! the branch each registration holds,
+//! the processes working inside them,
+//! the two commands that finish or remove one an interrupted add left,
+//! and the record of one a removal kept.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

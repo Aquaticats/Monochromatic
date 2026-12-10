@@ -1,4 +1,8 @@
-//! Reads what the machine itself says before a look at an earlier service can answer: the bytes of a path as a command line spells it, the part of that path the file system knows, the identity of each journal folder, and whether a socket of an earlier release's unit is listening now.
+//! Reads what the machine itself says before a look at an earlier service can answer:
+//! the bytes of a path as a command line spells it,
+//! the part of that path the file system knows,
+//! the identity of each journal folder,
+//! and whether a socket of an earlier release's unit is listening now.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

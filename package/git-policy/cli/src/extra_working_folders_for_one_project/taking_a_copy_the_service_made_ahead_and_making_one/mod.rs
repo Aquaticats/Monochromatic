@@ -1,4 +1,6 @@
-//! The copies the commit service makes ahead of a worktree add: the job that snapshots one source root in the pool, and the look that proves the newest copy equal to the source's index before an add claims it by one rename or waits for one.
+//! The copies the commit service makes ahead of a worktree add:
+//! the job that snapshots one source root in the pool,
+//! and the look that proves the newest copy equal to the source's index before an add claims it by one rename or waits for one.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,5 @@
-//! Reads branches, tags and the markers of a merge or rebase in progress.
+//! Reads branches,
+//! tags and the markers of a merge or rebase in progress.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

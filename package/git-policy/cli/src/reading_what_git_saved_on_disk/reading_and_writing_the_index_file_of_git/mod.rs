@@ -1,4 +1,5 @@
-//! Reads and writes the index file Git keeps in the hidden `.git` folder, with its extensions.
+//! Reads and writes the index file Git keeps in the hidden `.git` folder,
+//! with its extensions.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

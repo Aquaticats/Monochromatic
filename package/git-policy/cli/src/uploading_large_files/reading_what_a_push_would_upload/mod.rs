@@ -1,4 +1,8 @@
-//! Reads what a push would upload: which blobs are pointers, which objects the commits introduce, the refs and destination refs behind them, and the settings an upload is planned from.
+//! Reads what a push would upload:
+//! which blobs are pointers,
+//! which objects the commits introduce,
+//! the refs and destination refs behind them,
+//! and the settings an upload is planned from.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

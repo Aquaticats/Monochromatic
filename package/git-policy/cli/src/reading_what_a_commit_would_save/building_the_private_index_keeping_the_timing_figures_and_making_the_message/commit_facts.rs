@@ -74,7 +74,8 @@ pub struct PrivateIndexFacts<F: RepositoryFacts> {
     inner: F,
     /// `GIT_INDEX_FILE` and `GIT_OBJECT_DIRECTORY` of the candidate reads.
     private: Vec<(OsString, OsString)>,
-    /// The bytes this command already holds, by the object name they hash to,
+    /// The bytes this command already holds,
+    ///  by the object name they hash to,
     ///  which a commit that read its named worktree files in process answers with.
     known: Vec<(ObjectId, Rc<[u8]>)>,
 }
@@ -99,7 +100,8 @@ impl<F: RepositoryFacts> PrivateIndexFacts<F> {
     }
 
     /// What:
-    ///  The same facts, with the bytes this command already holds for the candidates it staged in process.
+    ///  The same facts,
+    ///  with the bytes this command already holds for the candidates it staged in process.
     /// Why:
     ///   A commit that reads its named worktree files before anything is staged has each candidate's bytes and object
     ///  name in hand,

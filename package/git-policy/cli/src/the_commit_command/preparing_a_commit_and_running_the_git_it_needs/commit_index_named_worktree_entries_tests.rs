@@ -7,7 +7,8 @@
 //!  A path it takes that Git decides differently loses Git's refusal of an ignored path,
 //!  a link's mode or an executable file's bit,
 //!  and a made-up entry it takes for an absent file loses the deletion Git stages.
-//!  The decisions are pure enough to hold one at a time, and the whole shape is held by the two binary controls
+//!  The decisions are pure enough to hold one at a time,
+//! and the whole shape is held by the two binary controls
 //!  `binary_budget_tests.rs` and `binary_commit_shape_tree_tests.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,7 +43,8 @@ const THE_PATH: &[u8] = b"a.txt";
 const THE_OBJECT: [u8; SHA1_NAME_LENGTH] = [0x33; SHA1_NAME_LENGTH];
 
 /// The stat data one held entry records,
-/// all of it made up and every field distinct, so a field copied from the wrong place shows.
+/// all of it made up and every field distinct,
+/// so a field copied from the wrong place shows.
 fn made_up_stat(size: u32) -> StatData {
     return StatData {
         ctime_sec: 1_700_000_000,
@@ -76,7 +78,8 @@ fn held_entry(
     };
 }
 
-/// A plain, non-executable file holding `bytes`,
+/// A plain,
+/// non-executable file holding `bytes`,
 /// written into `root`.
 fn a_plain_file(
     root: &Path,

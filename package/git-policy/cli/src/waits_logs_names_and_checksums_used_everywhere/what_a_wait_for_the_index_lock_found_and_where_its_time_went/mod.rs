@@ -1,4 +1,11 @@
-//! Writes down what a wait for Git's index lock found, with the marker the lock carries, how old the lock is, whether the holder it names is running, gone or unknown, and which processes have it open, and keeps the figures the wait's own time is split into, so the commit service's log line about the wait is written from them.
+//! Writes down what a wait for Git's index lock found,
+//! with the marker the lock carries,
+//! how old the lock is,
+//! whether the holder it names is running,
+//! gone or unknown,
+//! and which processes have it open,
+//! and keeps the figures the wait's own time is split into,
+//! so the commit service's log line about the wait is written from them.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

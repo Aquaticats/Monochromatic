@@ -1,4 +1,9 @@
-//! Declares the facts a policy may ask a repository through, with the shapes the answer about an abort's discarded work comes back in, and holds what the rules that refuse a command need for the work it would throw away: the paths an abort discards and the ways forward, the arguments that keep a clean's nested repositories, and the sentences for work an index mark or a submodule hides.
+//! Declares the facts a policy may ask a repository through,
+//! with the shapes the answer about an abort's discarded work comes back in,
+//! and holds what the rules that refuse a command need for the work it would throw away:
+//! the paths an abort discards and the ways forward,
+//! the arguments that keep a clean's nested repositories,
+//! and the sentences for work an index mark or a submodule hides.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

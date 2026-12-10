@@ -1,4 +1,8 @@
-//! Works out the paths and unit instance names the name of one worktree's commit service gives: the socket path and its length limit, the unit instances of this release and of the one before, the journal folder, the notes folder and the one program link a unit runs.
+//! Works out the paths and unit instance names the name of one worktree's commit service gives:
+//! the socket path and its length limit,
+//! the unit instances of this release and of the one before,
+//! the journal folder,
+//! the notes folder and the one program link a unit runs.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

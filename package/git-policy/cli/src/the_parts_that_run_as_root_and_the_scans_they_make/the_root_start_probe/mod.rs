@@ -1,4 +1,7 @@
-//! The root start probe: its nine arms, the private namespace and scratch tmpfs they run in, and the record the mode writes under /run.
+//! The root start probe:
+//! its nine arms,
+//! the private namespace and scratch tmpfs they run in,
+//! and the record the mode writes under /run.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

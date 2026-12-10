@@ -1,4 +1,8 @@
-//! Runs the configured policies at one point of a commit or push and decides the outcome: what one lifecycle offers the content policies and the candidates it prepared for them, the corrections a fixing pass proposes and a later pass reads, whether the command may go on, and the notice a command prints when this program cannot do that work yet.
+//! Runs the configured policies at one point of a commit or push and decides the outcome:
+//! what one lifecycle offers the content policies and the candidates it prepared for them,
+//! the corrections a fixing pass proposes and a later pass reads,
+//! whether the command may go on,
+//! and the notice a command prints when this program cannot do that work yet.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

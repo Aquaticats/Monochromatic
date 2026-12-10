@@ -34,7 +34,9 @@ use std::path::Path;
 /// What:
 ///  What Git itself would do to a named file's bytes before storing them.
 /// Why:
-///  A clean filter rewrites them, a line-ending attribute may, and a path either way is left to `git add`.
+///  A clean filter rewrites them,
+///  a line-ending attribute may,
+///  and a path either way is left to `git add`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,22 +46,28 @@ use std::path::Path;
 pub(crate) enum Rewrite {
     /// Git would store the worktree's bytes.
     AsItStands,
-    /// A clean filter rewrites them, whatever they hold.
+    /// A clean filter rewrites them,
+    /// whatever they hold.
     Filtered,
-    /// A line-ending attribute applies, so Git may rewrite them when they hold a carriage return.
+    /// A line-ending attribute applies,
+    /// so Git may rewrite them when they hold a carriage return.
     MaybeLineEndings,
 }
 
 /// What:
 ///  The paths among `spelled` that Git itself would store as other bytes than the worktree holds:
-///  a path a clean filter rewrites, and a path whose `text` or `eol` attribute lets Git change its line endings and
+///  a path a clean filter rewrites,
+///  and a path whose `text` or `eol` attribute lets Git change its line endings and
 ///  whose bytes hold a carriage return.
 /// Why:
-///  This staging writes the bytes it reads, and Git's own `git add` would run the filter first,
+///  This staging writes the bytes it reads,
+///  and Git's own `git add` would run the filter first,
 ///  so a path whose stored bytes differ from the worktree's is left to `git add` and keeps today's answer.
 ///  One `git check-attr` start answers the whole selection,
 ///  which is the same question Git asks for itself.
-///  A start that fails, and an attribute this reader does not understand, decline the whole route:
+///  A start that fails,
+///  and an attribute this reader does not understand,
+///  decline the whole route:
 ///  the commit then takes the path it took before this staging existed.
 ///
 /// In TS you'd write (pseudocode):

@@ -666,10 +666,12 @@ fn is_a_leftover(
 ///  How long a read waits for the writers a restart started to end,
 ///  before it judges the count it took.
 /// Why:
-///  The sweeps' recovery runs commands, and the service those start can still be packing when the read comes:
+///  The sweeps' recovery runs commands,
+///  and the service those start can still be packing when the read comes:
 ///  a repack renames a pack before its index and takes the multi-pack-index lock while it works,
 ///  so a count taken then names files a moment later's listing no longer holds.
-///  The bound is the wait's own, not the code's promise:
+///  The bound is the wait's own,
+///  not the code's promise:
 ///  twenty seconds is far past one maintenance of a fixture this size,
 ///  and a directory that still moves at it is a writer the red must name rather than wait for.
 ///
@@ -694,12 +696,14 @@ const A_WRITER_IS_LOOKED_FOR_EVERY: Duration = Duration::from_millis(10);
 
 /// What:
 ///  One reading of the pack directory and of `git count-objects -v`,
-///  with the directory taken before and after the count, so that the count and the listing of one
+///  with the directory taken before and after the count,
+///  so that the count and the listing of one
 ///  message cannot disagree.
 /// Why:
 ///  `git count-objects -v` names on standard error each file it counted,
 ///  and a listing taken a moment later is another instant's:
-///  with a writer still working, the two disagreed in every red of this round's first runs.
+///  with a writer still working,
+///  the two disagreed in every red of this round's first runs.
 ///  `changed` says whether the directory moved during the count,
 ///  which is how a read that waited out its bound tells a writer it could not wait out.
 ///
@@ -722,17 +726,24 @@ struct PackRead {
 }
 
 /// What:
-///  The pack directory and the count, read together while nothing writes:
-///  a writer is waited for, bounded,
-///  and a directory that still moves, or a count still above zero, at the bound is judged once more and said
+///  The pack directory and the count,
+///  read together while nothing writes:
+///  a writer is waited for,
+///  bounded,
+///  and a directory that still moves,
+///  or a count still above zero,
+///  at the bound is judged once more and said
 ///  to have changed.
 /// Why:
 ///  A count and a listing of two instants cannot judge a writer's state,
 ///  and a red that names a file its own next look does not hold sends its reader to the wrong writer.
-///  `until_the_count_is_zero` is the strict read's wait: a maintenance a landing started can be between writing
-///  its temporary pack and renaming it, so two looks agree while its work is unfinished,
+///  `until_the_count_is_zero` is the strict read's wait:
+///  a maintenance a landing started can be between writing
+///  its temporary pack and renaming it,
+///  so two looks agree while its work is unfinished,
 ///  and only a look that finds the count at zero knows that writer ended.
-///  The sweeps' read judges names, so it waits only for the directory to stand still.
+///  The sweeps' read judges names,
+///  so it waits only for the directory to stand still.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -781,7 +792,9 @@ fn read_the_pack_directory(
 ///  how many files Git counted,
 ///  the name and class of each,
 ///  the whole count beside the pack directory,
-///  and, for a read that excuses no name, that it judges the number itself.
+///  and,
+///  for a read that excuses no name,
+///  that it judges the number itself.
 /// Why:
 ///  A red of this shape must say which state it met,
 ///  and a count that named fewer files than it counted is a fact about the read itself;
@@ -907,13 +920,17 @@ fn assert_no_transaction_lock_shadow_or_keep(repo: &Path) -> PathBuf {
 ///  no lock,
 ///  no shadow repository,
 ///  no `.keep`,
-///  and `garbage: 0` from `git count-objects -v`, whatever name a counted file has.
+///  and `garbage: 0` from `git count-objects -v`,
+///  whatever name a counted file has.
 /// Why:
 ///  A control that lands a commit and reads the repository is not a fault sweep:
 ///  it has no fault that could have ended a writer mid-work,
 ///  so every file Git counts there is a leftover or a writer that had not ended.
-///  The read waits, bounded, for a writer that is still moving the directory
-///  (`read_the_pack_directory`), and then excuses no name at all:
+///  The read waits,
+///  bounded,
+///  for a writer that is still moving the directory
+///  (`read_the_pack_directory`),
+///  and then excuses no name at all:
 ///  a `tmp_pack_*` a wrapper-started Git left behind fails it as any other file does,
 ///  which is the strict side of this round's rule and the sweep's own read's is the excusing one.
 ///
@@ -1386,11 +1403,17 @@ fn a_new_pack_with_no_index_is_reported_when_no_listing_is_given() {
 /// Why:
 ///  `stage_tmp_packfiles` renames the pack into place before `rename_tmp_packfile_idx` renames its index,
 ///  so a kill inside that window leaves `pack-<checksum>.pack` beside `pack/tmp_idx_XXXXXX`-shaped files of
-///  the same checksum, and the whole run met exactly that twice
-///  (`fault_trace::a_service_killed_at_each_renameat2`, case 2 of 5, and `..._ftruncate`, case 4 of 4).
+///  the same checksum,
+///  and the whole run met exactly that twice
+///  (`fault_trace::a_service_killed_at_each_renameat2`,
+///  case 2 of 5,
+///  and `..._ftruncate`,
+///  case 4 of 4).
 ///  This wrapper's own commit writer writes `tmp-pack-<checksum>.pack` and never a `.tmp-<pid>-pack-` name,
 ///  so the same checksum under the repack's shape proves the repack wrote the pack.
-///  The listing given here is empty on purpose: the pack is new to the read, and the repack's names are the
+///  The listing given here is empty on purpose:
+///  the pack is new to the read,
+///  and the repack's names are the
 ///  only thing that sets it aside.
 ///
 /// In TS you'd write (pseudocode):

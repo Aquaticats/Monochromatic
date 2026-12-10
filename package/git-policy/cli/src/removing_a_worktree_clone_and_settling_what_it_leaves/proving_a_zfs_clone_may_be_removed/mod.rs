@@ -1,4 +1,7 @@
-//! The removal-side half of the ZFS worktree plan: the lineage proof, the inventory and bookmark rule, and the persisted destruction plan.
+//! The removal-side half of the ZFS worktree plan:
+//! the lineage proof,
+//! the inventory and bookmark rule,
+//! and the persisted destruction plan.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -6,229 +9,307 @@
 //! - `forced_act_traces.rs`:
 //!   the folder a forced removal's detached child files its answer and its own lines in,
 //!   which is the account's own record home and not the handler's `/run` folder.
+//!
 //! - `loss_names.rs`:
 //!   the list of names a removal prints as lost.
-//! - `origin_cleanup_attempt_counts.rs`:
-//!   the clone and hold counts and the mark that block before any request.
+//!
 //! - `plan_refusal.rs`:
 //!   why bytes are not a plan,
 //!   and the sentence a person reads.
+//!
 //! - `plan_lines.rs`:
 //!   the one line reader both halves of the parse share.
+//!
 //! - `plan_words.rs`:
 //!   the header line,
 //!   the eighteen keys in order,
 //!   the five snapshot outcomes and the five head words.
+//!
 //! - `plan_bounds.rs`:
 //!   the header and line bounds and the per-field widths they rest on.
+//!
 //! - `plan_name.rs`:
 //!   the file's GUID name,
 //!   a dataset's name and a snapshot's.
+//!
 //! - `plan_header_fields.rs`:
 //!   the header region read into one plan's fields.
+//!
 //! - `plan_record.rs`:
 //!   the plan's fields and its first write.
+//!
 //! - `plan_attempt_parse.rs`:
 //!   one attempt region read into one line per attempt.
+//!
 //! - `plan_parse.rs`:
 //!   the header completed into the plan's facts and the two halves joined.
+//!
 //! - `plan_reading.rs`:
 //!   the two-stage file read and the folder and owner checks.
+//!
 //! - `plan_publication.rs`:
 //!   the folder's creation and the one write a removal makes.
+//!
 //! - `plan_record_bytes.rs`:
 //!   the bytes a plan publishes.
+//!
 //! - `removal_force.rs`:
 //!   how many forces one command carried,
 //!   counted the way Git counts them,
 //!   and what each count passes.
+//!
 //! - `removal_inventory.rs`:
 //!   the clone's live snapshots and bookmarks by kind,
 //!   name,
 //!   GUID,
 //!   owning dataset and `createtxg`.
+//!
 //! - `removal_reads.rs`:
 //!   the pool reads the proof makes,
 //!   as a seam with one live implementation over the binding.
-//! - `origin_cleanup_attempt.rs`:
-//!   the seven steps of one attempt.
+//!
+//! - `origin_cleanup_attempt_counts.rs`:
+//!   the clone and hold counts and the mark that block before any request.
+//!
 //! - `origin_cleanup_attempt_identity.rs`:
 //!   the identity proof of the origin dataset and the recorded snapshot.
+//!
+//! - `origin_cleanup_attempt.rs`:
+//!   the seven steps of one attempt.
+//!
 //! - `removal_stop.rs`:
 //!   every way the removal stops.
+//!
 //! - `bookmark_rule.rs`:
 //!   the decided rule `A: Live or planned`.
+//!
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
+//!
 //! - `holder_report.rs`:
 //!   one scan's answer as a report that names holders reads it.
+//!
 //! - `removal_clock.rs`:
 //!   the three process facts a removal's plan records.
+//!
 //! - `removal_force_refusal_sentences.rs`:
 //!   the sentences of the five refusals a force count decides.
+//!
 //! - `removal_forced_acts.rs`:
 //!   the acts a removal does only because of a force,
 //!   and the lines a person reads about them.
+//!
 //! - `a_stops_first_act.rs`:
 //!   the words for what force did before a stop happened.
+//!
 //! - `removal_identities.rs`:
 //!   the identities the add recorded,
 //!   the origin-side inventory it recorded,
 //!   and the registration's own identity.
+//!
 //! - `removal_records_end.rs`:
 //!   the removal's own records,
 //!   removed as the last witness.
+//!
 //! - `removal_resume_live_intent.rs`:
 //!   whether a standing plan's clone still has the intent a removal may go on
 //!   from.
+//!
 //! - `removal_settle.rs`:
 //!   the Git settle of one removal.
+//!
 //! - `removal_slot_claim.rs`:
 //!   the per-slot claim the whole order takes first and releases last,
 //!   and what a release did.
+//!
 //! - `removal_report.rs`:
 //!   the lines a finished removal prints.
+//!
 //! - `removal_snapshot_settlement.rs`:
 //!   the names settled by their GUIDs and the amended plan a new own snapshot takes.
+//!
 //! - `removal_staging_folder.rs`:
 //!   the folder a removal's unmount binds,
 //!   made by the wrapper before it asks the handler for anything.
+//!
 //! - `removal_stop_sentences_for_the_holders.rs`:
 //!   the two sentences a removal prints when a fresh scan still finds the clone
 //!   held.
+//!
 //! - `the_clones_absence.rs`:
 //!   the absence proof a head destroy's word rests on:
 //!   the clone's name read back as its GUID,
 //!   the parent dataset that pins it,
 //!   and every child of that parent that could carry its GUID.
+//!
 //! - `the_clones_own_objects.rs`:
 //!   the two facts that tell a clone's own objects from the history it inherited:
 //!   the group each snapshot was made in,
 //!   and the GUIDs the origin side's inventory recorded.
+//!
 //! - `lineage_proof.rs`:
 //!   the three checks,
 //!   the origin-side comparison and the refusal each makes.
+//!
 //! - `removal_entry_types.rs`:
 //!   the entry's own vocabulary:
 //!   its prepared inputs and proof,
 //!   and what it does with a plan that stands.
+//!
 //! - `the_failed_acts_receipt_sentence.rs`:
 //!   the sentence a person reads about a forced act that stopped short,
 //!   and the one about a file that is no receipt.
+//!
 //! - `the_failed_acts_receipt_line.rs`:
 //!   the one line a command prints about that act:
 //!   the receipt the act's child filed,
 //!   read under the plan's own two identities,
 //!   and nothing stored.
+//!
 //! - `the_head_destroy_stop_sentences.rs`:
 //!   the two sentences a head destroy's own refusal prints.
+//!
 //! - `the_lineage_refusal_sentences.rs`:
 //!   the eight sentences of the refusals the proof makes before the first delete.
+//!
 //! - `the_lock_a_removal_refuses.rs`:
 //!   the refusal a removal owes a lock whose words are not its add's.
+//!
 //! - `the_plan_writes_of_the_head.rs`:
 //!   the plan writes a head destroy makes,
 //!   what a refused one answers,
 //!   and the stop that carries it beside the stop an arm took.
+//!
 //! - `removal_head_destroy.rs`:
 //!   the head destroy with its absence proof.
+//!
 //! - `removal_head_destroy_the_act_asks_again.rs`:
 //!   that destroy asked under the two numbers the forced act answers,
 //!   which is the ask a mount's last reference can refuse.
+//!
 //! - `the_record_of_a_handed_on_removal.rs`:
 //!   the small record one handed-on removal leaves under its slot's name,
 //!   its two writes and its end,
 //!   and the one line a command prints from it.
+//!
 //! - `the_scan_as_the_arm_asks_about_it.rs`:
 //!   one fresh holder scan in the two shapes the forced arm is asked about:
 //!   the rows it weighs,
 //!   and the reads that left a namespace's mounts unknown.
+//!
 //! - `the_holder_refusals_before_the_unmount.rs`:
 //!   the two positions a two-force removal asks the forced arm at before the clone leaves its slot:
 //!   the read and every refusal it makes,
 //!   before a person's lock is answered,
 //!   and the endings in place of the holders that read passed,
 //!   after the last refusal.
+//!
 //! - `the_self_cancelling_seam.rs`:
 //!   what a removal that a holder stops asks of the answer that puts the clone
 //!   back,
 //!   and which stop points this build reaches.
+//!
 //! - `the_sentences_of_a_plan_write_and_the_unmount.rs`:
 //!   the words of a refused plan write and of the clause that says the clone left its slot.
+//!
 //! - `the_settling_command_sentences.rs`:
 //!   the two sentences that name the settling command of a slot whose clone is gone.
+//!
 //! - `the_slot_claim_sentences.rs`:
 //!   the two sentences about who holds a slot's claim.
+//!
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
+//!
 //! - `unmount_request.rs`:
 //!   the removal intent and the verified answer.
+//!
 //! - `removal_entry_facts.rs`:
 //!   the loss a standing plan records,
 //!   the plan fields the first write carries,
 //!   and the answer to a plan that names another clone.
+//!
 //! - `removal_entry_unmount_and_plan.rs`:
 //!   the steps after a removal's proof that change something outside this process:
 //!   the staging folder the handler binds,
 //!   the unmount and its verified answer,
 //!   and the plan this run writes.
+//!
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
 //!   unmount and plan take,
 //!   and every step of it that changes nothing.
+//!
 //! - `removal_completion_inputs.rs`:
 //!   everything one whole removal drives,
 //!   as named seams a control answers without a pool.
+//!
 //! - `removal_act_the_order_asks_for.rs`:
 //!   the act's own caller,
 //!   asked once by the order after the plan it hands the child and before the first destroy.
+//!
 //! - `removal_destruction.rs`:
 //!   the deferred-origin check before every snapshot request,
 //!   the batch those requests destroy,
 //!   the fresh enumeration and the check before the head destroy,
 //!   and the head destroy itself,
 //!   asked under the two numbers the forced act answers.
+//!
 //! - `plan_names_and_states.rs`:
 //!   the plan's names and the state each one's history ends on.
+//!
 //! - `removal_origin_of_an_unproved_clone.rs`:
 //!   the one snapshot a destroyed clone's own `origin` property named,
 //!   destroyed after that clone when no other clone depends on it.
+//!
 //! - `removal_origin_step.rs`:
 //!   the answers removal origin step holds.
+//!
 //! - `removal_reading.rs`:
 //!   the removal's read-only reading:
 //!   what a removal would prove and lose,
 //!   and the lines a command prints instead of writing.
+//!
 //! - `removal_self_cancelling_step.rs`:
 //!   the one call each stop point makes,
 //!   turned into the stop a removal ends in.
+//!
 //! - `removal_completion_holder_scan.rs`:
 //!   the fresh all-namespace scan before each destroy,
 //!   its holders and the reads it could not finish,
 //!   and what two forces do with the holders a smaller count stops on.
+//!
 //! - `removal_settle_step.rs`:
 //!   the Git settle of one removal,
 //!   called only with the proof that this slot's clone is gone.
+//!
 //! - `removal_start_inputs.rs`:
 //!   the seams one removal's start reads,
 //!   and the two answers it can end in.
+//!
 //! - `removal_forced_start.rs`:
 //!   where a forced removal starts past a plan it may not read.
+//!
 //! - `removal_resume.rs`:
 //!   where a removal starts:
 //!   a fresh entry,
 //!   an adopted kept plan,
 //!   or the head-gone path.
+//!
 //! - `the_snapshot_requests_of_the_head_present_path.rs`:
 //!   the pass that settles the plan's names and sends its remaining snapshots,
 //!   and the plan writes it makes.
+//!
 //! - `removal_completion_head_gone.rs`:
 //!   the steps a removal takes when its plan's head word is already `gone`.
+//!
 //! - `removal_completion_head_present.rs`:
 //!   the steps one removal takes while its clone still stands.
+//!
 //! - `removal_completion.rs`:
 //!   the whole order from the plan to the report.
+//!
 //! - `removal_command_path.rs`:
 //!   the whole removal over the live seams a person's command runs.
 //!

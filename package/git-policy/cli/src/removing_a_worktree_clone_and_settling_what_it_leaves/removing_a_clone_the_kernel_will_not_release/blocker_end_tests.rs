@@ -11,10 +11,12 @@
 //!  which a child test holds in a PID namespace of its own,
 //!  where another task is created holding a pinned child's ended number.
 use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
-/// The name of the control this file asks about, by its place in the four the statement covers.
+/// The name of the control this file asks about,
+/// by its place in the four the statement covers.
 const THE_SIGNAL_CONTROL: &str =
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[0];
-/// The name of the control this file asks about, by its place in the four the statement covers.
+/// The name of the control this file asks about,
+/// by its place in the four the statement covers.
 const THE_PIN_CONTROL: &str =
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[1];
 

@@ -24,8 +24,10 @@
 //!  and a file the data does not place is outside this control's scope.
 //!  A file that moves away stops the control with the path it could not read,
 //!  so a file that moves to another crate reports rather than passes.
-//!  Only code lines are denied: a comment may name a document of this repository,
-//!  and several do (`doc/planning/cli-git-...md`), which is a path and not a program.
+//!  Only code lines are denied:
+//! a comment may name a document of this repository,
+//!  and several do (`doc/planning/cli-git-...md`),
+//! which is a path and not a program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,11 +39,13 @@ use super::no_library_file_names_a_program_file_for_a_value_the_program_hands_in
 use super::source_scan_tests::source_text;
 
 /// What:
-///  `THE_THREE_WORDS` is what a library may not write: the program's own name,
+///  `THE_THREE_WORDS` is what a library may not write:
+///  the program's own name,
 ///  the name an earlier release gave it,
 ///  and the prefix of every variable this program sets for its children and its runs.
 /// Why:
-///  The three are one class of fact, this program's own spelling,
+///  The three are one class of fact,
+///  this program's own spelling,
 ///  and the plan's change 3 names them together
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  section "Changes so that a library stands alone").
@@ -53,7 +57,8 @@ use super::source_scan_tests::source_text;
 const THE_THREE_WORDS: &[&str] = &["monochromatic-git-policy-cli", "cli-git", "CLI_GIT_"];
 
 /// What:
-///  `Excused` is one code line this ban allows, with the record that keeps it:
+///  `Excused` is one code line this ban allows,
+///  with the record that keeps it:
 ///  the file,
 ///  the line's number,
 ///  the word it writes,
@@ -64,7 +69,8 @@ const THE_THREE_WORDS: &[&str] = &["monochromatic-git-policy-cli", "cli-git", "C
 ///  so the list can only shrink and every entry names a decision rather than a wish.
 ///  The entry names the line as well as the file,
 ///  because a use removed and another of the same word added to the same file is a finding twice over:
-///  the line this entry names holds nothing, and the new use is excused by nothing.
+///  the line this entry names holds nothing,
+///  and the new use is excused by nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,7 +181,8 @@ fn findings_in(file: &str) -> Vec<Finding> {
 }
 
 /// What:
-///  `excused` answers the entry that keeps `finding`, or nothing when no entry does.
+///  `excused` answers the entry that keeps `finding`,
+///  or nothing when no entry does.
 /// Why:
 ///  An entry names one file and one line,
 ///  so a second line written exactly like an excused one needs its own entry.

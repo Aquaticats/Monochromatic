@@ -1,4 +1,11 @@
-//! Writes the marker the commit service puts in the index lock it holds, the identity of the process named there (its process number, when it started, and the boot, process namespace and machine those mean something in), the marked lock files kept ready before a landing asks for one, and the record of every process the wrapper started in a repository, so a later command can tell a holder that still runs from one that has ended.
+//! Writes the marker the commit service puts in the index lock it holds,
+//! the identity of the process named there (its process number,
+//! when it started,
+//! and the boot,
+//! process namespace and machine those mean something in),
+//! the marked lock files kept ready before a landing asks for one,
+//! and the record of every process the wrapper started in a repository,
+//! so a later command can tell a holder that still runs from one that has ended.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

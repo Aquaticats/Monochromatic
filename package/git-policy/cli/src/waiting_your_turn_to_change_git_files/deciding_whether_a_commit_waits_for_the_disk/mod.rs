@@ -1,4 +1,6 @@
-//! Decides whether the writes of a landing are queued for the background task or made before the landing answers, flushes the index only when core.fsync names it, and carries the controls that prove what a landing which publishes queues and what one which publishes nothing makes at once.
+//! Decides whether the writes of a landing are queued for the background task or made before the landing answers,
+//! flushes the index only when core.fsync names it,
+//! and carries the controls that prove what a landing which publishes queues and what one which publishes nothing makes at once.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

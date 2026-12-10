@@ -19,7 +19,8 @@
 //! ```
 #![cfg(unix)]
 use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
-/// The name of the control this file asks about, by its place in the four the statement covers.
+/// The name of the control this file asks about,
+/// by its place in the four the statement covers.
 const THE_WRITER_CONTROL: &str =
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[2];
 

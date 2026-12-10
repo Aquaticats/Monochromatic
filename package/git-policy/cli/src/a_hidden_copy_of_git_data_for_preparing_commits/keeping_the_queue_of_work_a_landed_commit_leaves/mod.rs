@@ -1,4 +1,12 @@
-//! Keeps the record of the work a landed commit leaves the service to finish later: the field a push record carries until the programs its push needs arrive, the words that record is named with, the item's record and the one line it is written as, the writing, taking, holding, settling and recovering of an item, and the names its writer wrote at the top of a worktree.
+//! Keeps the record of the work a landed commit leaves the service to finish later:
+//! the field a push record carries until the programs its push needs arrive,
+//! the words that record is named with,
+//! the item's record and the one line it is written as,
+//! the writing,
+//! taking,
+//! holding,
+//! settling and recovering of an item,
+//! and the names its writer wrote at the top of a worktree.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -44,7 +44,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
     Verdict,
     this_command,
 };
-/// The fields of one record, which the holding is written into.
+/// The fields of one record,
+/// which the holding is written into.
 use serde_json::{
     Map,
     Value,

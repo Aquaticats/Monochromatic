@@ -75,7 +75,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The bounded queue,
 /// its thread and its control hooks,
 /// which this file gives the service's log words and rules.
-/// The program name this service's own sentences begin with, which the queue states in its refusals.
+/// The program name this service's own sentences begin with,
+/// which the queue states in its refusals.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.

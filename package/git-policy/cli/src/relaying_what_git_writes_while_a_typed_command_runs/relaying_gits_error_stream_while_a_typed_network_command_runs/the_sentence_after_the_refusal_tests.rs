@@ -34,10 +34,12 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::source
 // ```
 use std::path::Path;
 
-/// A transcript that is OpenSSH's own line for something else, and so holds no refusal.
+/// A transcript that is OpenSSH's own line for something else,
+/// and so holds no refusal.
 ///
 /// Why:
-///  the probe's face answers a sentence only for a refusal, and this text is the arm it answers nothing for.
+///  the probe's face answers a sentence only for a refusal,
+///  and this text is the arm it answers nothing for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,7 +48,8 @@ use std::path::Path;
 const A_TRANSCRIPT_THAT_HOLDS_NO_REFUSAL: &str =
     "ssh: connect to host 127.0.0.1 port 2299: Connection refused";
 
-/// The declaration of the probe's face, which the folder's door may hold only if the declaration never left it.
+/// The declaration of the probe's face,
+/// which the folder's door may hold only if the declaration never left it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

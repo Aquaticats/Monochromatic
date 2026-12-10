@@ -33,7 +33,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 /// Why:
 ///  The queue takes both as an argument and a control's process starts no command,
 ///  so every body states them before its first line;
-///  the prefix is the program's own, which a control may name because it is the program's test.
+///  the prefix is the program's own,
+///  which a control may name because it is the program's test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

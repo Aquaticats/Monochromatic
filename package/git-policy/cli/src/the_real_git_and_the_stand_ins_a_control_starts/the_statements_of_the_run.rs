@@ -8,7 +8,8 @@
 //!  so the six `CLI_GIT_` variable names and the four PID-namespace control names
 //!  live here,
 //!  in the test support of the program that reads them
-//!  (`doc/planning/cli-git-source-layout-target-tree.md`, line 1836:
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  line 1836:
 //!  "Variable names such as `CLI_GIT_KEEP_FIXTURES` become values the caller passes in").
 //!  One value is handed in,
 //!  from the one function every test of this crate already reaches before it makes a fixture,
@@ -98,7 +99,8 @@ pub(crate) fn the_run_states_this() {
     });
 }
 
-/// The library's own taker, under a name of this file,
+/// The library's own taker,
+/// under a name of this file,
 /// so every reader of this module sees one call shape.
 fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
     hand_the_statements_to_the_library(statements);

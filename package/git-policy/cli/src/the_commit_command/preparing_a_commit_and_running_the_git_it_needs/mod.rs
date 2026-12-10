@@ -1,4 +1,10 @@
-//! Prepares the commit a person typed: reads the command line and the selection, builds the private index the project's rules correct, runs the git commit Git itself builds and waits for it under a ceiling, sends the request and retries when the branch moved, keeps the timing record, and gates what landed.
+//! Prepares the commit a person typed:
+//! reads the command line and the selection,
+//! builds the private index the project's rules correct,
+//! runs the git commit Git itself builds and waits for it under a ceiling,
+//! sends the request and retries when the branch moved,
+//! keeps the timing record,
+//! and gates what landed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -59,7 +65,8 @@
 //! - `commit_no_change.rs`:
 //!   the normalization-only transaction for a correction that removed every change.
 //! - `commit_objects_pack.rs`:
-//!   the one pack file a commit's staged worktree bytes are written into, and its index,
+//!   the one pack file a commit's staged worktree bytes are written into,
+//!   and its index,
 //!   so the entries naming them are ones `git write-tree` accepts.
 //! - `commit_pathspec_matching_nothing.rs`:
 //!   the pathspec a caller names that Git refuses for matching nothing,
@@ -311,7 +318,8 @@ pub mod commit_index_named_worktree_entries_paths_git_would_rewrite;
 /// so the policies know which of the paths it names they correct before `git add` stages any of them.
 pub mod commit_index_named_worktree_entries;
 
-/// The one pack file a commit's staged worktree bytes are written into, and its index,
+/// The one pack file a commit's staged worktree bytes are written into,
+/// and its index,
 /// so that the entries naming them are ones `git write-tree` accepts.
 pub mod commit_objects_pack;
 

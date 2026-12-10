@@ -524,10 +524,15 @@ pub(crate) struct HoldersWalk {
 ///  The environment variable the Restart Manager script reads the lock's path from,
 ///  which the scan hands in rather than spelling.
 /// Why:
-///  The name is this program's, so it stands here in the program and the library takes it as an argument
-///  (`index_lock_holders.rs`, `scan_restart_manager_holders`).
-///  The Windows route that reads it is untested: no gate compiles or runs that branch
-///  (the crate does not build for Windows; README, Requirements).
+///  The name is this program's,
+///  so it stands here in the program and the library takes it as an argument
+///  (`index_lock_holders.rs`,
+///  `scan_restart_manager_holders`).
+///  The Windows route that reads it is untested:
+///  no gate compiles or runs that branch
+///  (the crate does not build for Windows;
+///  README,
+///  Requirements).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -539,7 +544,9 @@ pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
 ///  The holder scan this program hands to every caller that takes one as a value,
 ///  with the program's own variable name filled in.
 /// Why:
-///  A scan travels as a function value (`gather_with`, `Platform::scan`, `remove_if_unheld`),
+///  A scan travels as a function value (`gather_with`,
+///  `Platform::scan`,
+///  `remove_if_unheld`),
 ///  and the name of the variable the Windows route reads is the program's,
 ///  so one named function here carries it and every value use names this function.
 ///
@@ -562,7 +569,8 @@ pub fn the_holder_scan(
 
 /// What:
 ///  The bounded holder scan the program hands to every caller that takes one as a value,
-///  with the program's own variable name filled in, and its reason as `the_holder_scan`'s.
+///  with the program's own variable name filled in,
+///  and its reason as `the_holder_scan`'s.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

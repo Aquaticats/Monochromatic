@@ -1,4 +1,9 @@
-//! Parses the words of one Git step: the subcommand and where it stands past the global options, the words after it, and their split into the options before a `--`, the other words before it, and the words after it.
+//! Parses the words of one Git step:
+//! the subcommand and where it stands past the global options,
+//! the words after it,
+//! and their split into the options before a `--`,
+//! the other words before it,
+//! and the words after it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

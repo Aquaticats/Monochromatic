@@ -1,4 +1,8 @@
-//! Holds what one command hands back when it runs: the exit status and the bytes of each stream of a command that only finishes, how a run the wrapper handed to Git ended, the facts a forward that stays alive around Git carries, and how that forward ended.
+//! Holds what one command hands back when it runs:
+//! the exit status and the bytes of each stream of a command that only finishes,
+//! how a run the wrapper handed to Git ended,
+//! the facts a forward that stays alive around Git carries,
+//! and how that forward ended.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

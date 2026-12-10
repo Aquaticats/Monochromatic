@@ -1,4 +1,6 @@
-//! Mount tables, the kind of disk, and why a disk call failed.
+//! Mount tables,
+//! the kind of disk,
+//! and why a disk call failed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,7 @@
-//! Reads one Git setting the way Git does: the `core.fsync` words turned into the components Git flushes, and one value's bytes read as the boolean, the integer or the plain path `git config --type` prints.
+//! Reads one Git setting the way Git does:
+//! the `core.fsync` words turned into the components Git flushes,
+//! and one value's bytes read as the boolean,
+//! the integer or the plain path `git config --type` prints.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

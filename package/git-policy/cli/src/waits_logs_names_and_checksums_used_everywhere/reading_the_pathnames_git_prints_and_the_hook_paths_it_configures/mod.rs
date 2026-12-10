@@ -1,4 +1,8 @@
-//! Reads pathnames the way Git prints them: one answer with its line-feed terminator removed, a pathname from raw bytes, the bytes of a file without the line breaks Git strips, and every value of core.hooksPath with the scope it came from and whether the wrapper's own override set it.
+//! Reads pathnames the way Git prints them:
+//! one answer with its line-feed terminator removed,
+//! a pathname from raw bytes,
+//! the bytes of a file without the line breaks Git strips,
+//! and every value of core.hooksPath with the scope it came from and whether the wrapper's own override set it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,10 @@
-//! Holds the two closed lists the wrapper's own lines and its policy runs are keyed by: the causes of an engine failure, each with the wire code, the JSON line and the hint its event carries, and the points at which policies run, which policy runs at each point, and which of those points this program serves.
+//! Holds the two closed lists the wrapper's own lines and its policy runs are keyed by:
+//! the causes of an engine failure,
+//! each with the wire code,
+//! the JSON line and the hint its event carries,
+//! and the points at which policies run,
+//! which policy runs at each point,
+//! and which of those points this program serves.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,9 @@
-//! Gathers the facts one audit line carries about a `git worktree remove`: the directory it names, whether the person forced it, the commit the removed worktree's `HEAD` held, and how many tracked paths differed, read under a bound.
+//! Gathers the facts one audit line carries about a `git worktree remove`:
+//! the directory it names,
+//! whether the person forced it,
+//! the commit the removed worktree's `HEAD` held,
+//! and how many tracked paths differed,
+//! read under a bound.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

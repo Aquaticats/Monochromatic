@@ -1,4 +1,7 @@
-//! Decides what finishes a landing: which reference locks still refuse a held commit's branch write and whether that write may be tried now, whether an open batch a killed or failed landing left may be replayed, and what a landed commit leaves the command to report.
+//! Decides what finishes a landing:
+//! which reference locks still refuse a held commit's branch write and whether that write may be tried now,
+//! whether an open batch a killed or failed landing left may be replayed,
+//! and what a landed commit leaves the command to report.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

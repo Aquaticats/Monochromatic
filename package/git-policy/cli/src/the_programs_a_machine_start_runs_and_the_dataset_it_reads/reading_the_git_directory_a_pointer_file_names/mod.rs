@@ -1,4 +1,8 @@
-//! Reads the Git directory a worktree's .git pointer file names, by Git's own rule for that file: the eight bytes it checks, every carriage return and line feed it strips at the end, and a directory name that is no text.
+//! Reads the Git directory a worktree's .git pointer file names,
+//! by Git's own rule for that file:
+//! the eight bytes it checks,
+//! every carriage return and line feed it strips at the end,
+//! and a directory name that is no text.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

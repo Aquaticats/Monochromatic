@@ -1,4 +1,6 @@
-//! Decides whether a push uploads its large files, with the switch that turns that step off and the words a parent prints around it, and reads what a transcript says when this machine does not know the remote's SSH host key.
+//! Decides whether a push uploads its large files,
+//! with the switch that turns that step off and the words a parent prints around it,
+//! and reads what a transcript says when this machine does not know the remote's SSH host key.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

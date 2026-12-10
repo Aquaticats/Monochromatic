@@ -1,4 +1,9 @@
-//! Runs the root handler's work: the one command line that reads its arguments as a mode and answers with that mode's exit status, the mode ZED's own start runs and the mode the boot unit runs after its checks, one whole sweep over every clone child of the pinned parent, one clone's turn with its claim and its receipt, and the unmount arm of that turn.
+//! Runs the root handler's work:
+//! the one command line that reads its arguments as a mode and answers with that mode's exit status,
+//! the mode ZED's own start runs and the mode the boot unit runs after its checks,
+//! one whole sweep over every clone child of the pinned parent,
+//! one clone's turn with its claim and its receipt,
+//! and the unmount arm of that turn.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

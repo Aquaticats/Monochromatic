@@ -1,4 +1,8 @@
-//! Runs the Git LFS step before a push a person typed: the check that git-lfs can start, the plan of what the upload sends, and the upload itself, with the caller's own streams.
+//! Runs the Git LFS step before a push a person typed:
+//! the check that git-lfs can start,
+//! the plan of what the upload sends,
+//! and the upload itself,
+//! with the caller's own streams.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

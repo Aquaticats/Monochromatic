@@ -1,4 +1,10 @@
-//! Runs the real Git a push needs, and the read-only questions it asks first, and ends any of those runs that stops showing work, keeping the output it printed, saying which server it held, measuring the least traffic that counts as progress, and sweeping the lock files a stopped push leaves behind.
+//! Runs the real Git a push needs,
+//! and the read-only questions it asks first,
+//! and ends any of those runs that stops showing work,
+//! keeping the output it printed,
+//! saying which server it held,
+//! measuring the least traffic that counts as progress,
+//! and sweeping the lock files a stopped push leaves behind.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

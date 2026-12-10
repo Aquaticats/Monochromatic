@@ -1,4 +1,7 @@
-//! Keeps a commit on a reference of the wrapper's own, the one a commit that did not land is kept on and the one a batch is kept on, writes that reference once more only when the wait for the write ended without an answer, and says what became of one Git step of the write.
+//! Keeps a commit on a reference of the wrapper's own,
+//! the one a commit that did not land is kept on and the one a batch is kept on,
+//! writes that reference once more only when the wait for the write ended without an answer,
+//! and says what became of one Git step of the write.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

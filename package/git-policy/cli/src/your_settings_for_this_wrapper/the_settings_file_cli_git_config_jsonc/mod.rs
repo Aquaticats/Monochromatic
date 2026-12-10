@@ -1,4 +1,7 @@
-//! Finds, reads and checks `monochromatic-git-policy-cli.config.jsonc`, and names the earlier `cli-git.config.jsonc` for a person to move over, never reading it.
+//! Finds,
+//! reads and checks `monochromatic-git-policy-cli.config.jsonc`,
+//! and names the earlier `cli-git.config.jsonc` for a person to move over,
+//! never reading it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

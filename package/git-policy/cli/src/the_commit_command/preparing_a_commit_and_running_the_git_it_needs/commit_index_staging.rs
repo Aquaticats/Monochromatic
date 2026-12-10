@@ -232,7 +232,8 @@ pub(crate) fn stage_into_the_private_index(
 /// Why:
 ///   A pass can propose a correction only for a path the private index holds against the recorded base,
 ///  so a commit that names its files knew no correction until `git add` had staged all of them.
-///  An element that names a directory, a pattern or a pathspec mode is Git's to match and leaves the whole route to
+///  An element that names a directory,
+///  a pattern or a pathspec mode is Git's to match and leaves the whole route to
 ///  the start that answered before,
 ///  as does any other decline this reader takes
 ///  (`commit_index_named_worktree_entries.rs`).
@@ -327,7 +328,8 @@ pub(crate) fn stage_the_named_files(
 ///  The selection's elements at these positions,
 ///  in the selection's order.
 /// Why:
-///   A start that stages only some of the command line's names reaches Git with the same words it had, minus the paths
+///   A start that stages only some of the command line's names reaches Git with the same words it had,
+///  minus the paths
 ///  whose entry is already written.
 ///
 /// In TS you'd write (pseudocode):

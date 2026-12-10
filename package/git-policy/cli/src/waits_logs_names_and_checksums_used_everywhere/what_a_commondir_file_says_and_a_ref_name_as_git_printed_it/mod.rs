@@ -1,4 +1,9 @@
-//! Answers two questions about names Git's own records carry: which Git folder a worktree's own Git folder belongs to, read from the `commondir` file and answered with the folder itself when a Git directory has none, and a branch, tag or other reference name kept as the bytes Git printed, with the spelling a person reads and the one a command line takes.
+//! Answers two questions about names Git's own records carry:
+//! which Git folder a worktree's own Git folder belongs to,
+//! read from the `commondir` file and answered with the folder itself when a Git directory has none,
+//! and a branch,
+//! tag or other reference name kept as the bytes Git printed,
+//! with the spelling a person reads and the one a command line takes.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

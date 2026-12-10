@@ -1,4 +1,7 @@
-//! Looks once at the origin cleanup folder in the name of each worktree command, reads and attempts every record it finds there, and prints the one line the project allows for a destruction, a refusal or a record whose reason changed.
+//! Looks once at the origin cleanup folder in the name of each worktree command,
+//! reads and attempts every record it finds there,
+//! and prints the one line the project allows for a destruction,
+//! a refusal or a record whose reason changed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

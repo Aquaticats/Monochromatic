@@ -1,5 +1,6 @@
 //! The two listings a package repair is given by the program and never reads itself:
-//! the tracked manifests, named from the top of the worktree whatever pathspec modes the caller set,
+//! the tracked manifests,
+//! named from the top of the worktree whatever pathspec modes the caller set,
 //! and read as a job of the process's blocking pool rather than on the task that polls the repairs.
 //!
 //! They stand beside the Git facts a repair is given,

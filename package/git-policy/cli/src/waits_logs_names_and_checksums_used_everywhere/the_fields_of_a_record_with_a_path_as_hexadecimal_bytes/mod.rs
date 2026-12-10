@@ -1,4 +1,8 @@
-//! Writes a path, or other bytes, into a field of a record as hexadecimal, and reads one back, so the record stays one line and a path that is not text survives it.
+//! Writes a path,
+//! or other bytes,
+//! into a field of a record as hexadecimal,
+//! and reads one back,
+//! so the record stays one line and a path that is not text survives it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

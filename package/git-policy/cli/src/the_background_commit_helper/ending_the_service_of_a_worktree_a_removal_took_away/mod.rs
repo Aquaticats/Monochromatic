@@ -1,4 +1,7 @@
-//! Ends the background commit service of a worktree once a removal has taken that worktree away: reads the instance's name from the registration before the removal starts, and stops the service only when the worktree's own Git directory is certainly gone, so a removal Git refused leaves its units alone and a removal Git performed stops them.
+//! Ends the background commit service of a worktree once a removal has taken that worktree away:
+//! reads the instance's name from the registration before the removal starts,
+//! and stops the service only when the worktree's own Git directory is certainly gone,
+//! so a removal Git refused leaves its units alone and a removal Git performed stops them.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

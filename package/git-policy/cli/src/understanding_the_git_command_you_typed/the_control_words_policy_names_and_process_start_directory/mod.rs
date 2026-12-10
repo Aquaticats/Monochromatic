@@ -1,4 +1,6 @@
-//! The control words only this wrapper understands, the names of the policies it ships, and the directory a command was started in.
+//! The control words only this wrapper understands,
+//! the names of the policies it ships,
+//! and the directory a command was started in.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

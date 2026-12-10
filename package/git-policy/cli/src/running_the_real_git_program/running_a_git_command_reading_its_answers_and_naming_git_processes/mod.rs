@@ -1,4 +1,9 @@
-//! Hands the person's command to real Git with its own arguments, streams and environment, ends the wrapper as that Git ended with its signals and exit codes, reads the answers of one `git rev-parse` report, holds the command a step hands the top level to run next, and says whether the name of a running process is Git's or one of its helpers.
+//! Hands the person's command to real Git with its own arguments,
+//! streams and environment,
+//! ends the wrapper as that Git ended with its signals and exit codes,
+//! reads the answers of one `git rev-parse` report,
+//! holds the command a step hands the top level to run next,
+//! and says whether the name of a running process is Git's or one of its helpers.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

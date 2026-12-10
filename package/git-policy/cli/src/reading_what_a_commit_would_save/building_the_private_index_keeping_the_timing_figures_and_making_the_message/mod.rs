@@ -1,4 +1,8 @@
-//! Holds what a commit is built from: the private index and object store the commit is read and written in, the question whether that index's stat data is still the worktree's and the refresh that answers it, the figures each stretch of the work is kept as for the commit's timing record, and the text of the commit message a command line asks for.
+//! Holds what a commit is built from:
+//! the private index and object store the commit is read and written in,
+//! the question whether that index's stat data is still the worktree's and the refresh that answers it,
+//! the figures each stretch of the work is kept as for the commit's timing record,
+//! and the text of the commit message a command line asks for.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

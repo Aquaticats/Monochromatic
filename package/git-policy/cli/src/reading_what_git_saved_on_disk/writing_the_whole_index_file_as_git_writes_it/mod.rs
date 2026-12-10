@@ -1,4 +1,10 @@
-//! Writes the whole index file as Git's own `do_write_index` writes it for the plain case: the version Git picks, every entry with its stat data and flags, the cache-tree, resolve-undo, untracked-cache and file-watch extensions in Git's order, and the trailing checksum.
+//! Writes the whole index file as Git's own `do_write_index` writes it for the plain case:
+//! the version Git picks,
+//! every entry with its stat data and flags,
+//! the cache-tree,
+//! resolve-undo,
+//! untracked-cache and file-watch extensions in Git's order,
+//! and the trailing checksum.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

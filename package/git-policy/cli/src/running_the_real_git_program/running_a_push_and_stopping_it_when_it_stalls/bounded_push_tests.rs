@@ -718,7 +718,8 @@ fn the_wait_line_names_the_connected_window_that_ends_the_wait() {
 ///  A stop's line begins with the word the caller stated for the program,
 ///  and a word that is not this program's is used as it stands.
 /// Why:
-///  The prefix is the program's, so it arrives in `PushStopWords` since this round,
+///  The prefix is the program's,
+///  so it arrives in `PushStopWords` since this round,
 ///  and a control that states another word is what shows the field is read.
 ///
 /// In TS you'd write (pseudocode):

@@ -63,9 +63,12 @@
 ///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
-///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
-///  of a command's line states none, so the bound is passed whole;
-///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  the bound a site of this file gets is a `Duration` beside the wait,
+///  and the wait's own reading
+///  of a command's line states none,
+///  so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it,
+///  so the two names
 ///  come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
@@ -353,7 +356,8 @@ const POLL: Duration = Duration::from_millis(100);
 ///  every wait of this file has a bound of its own,
 ///  and the handler of a full pool or a mount the kernel will not release would otherwise hold a whole guest run;
 ///  the value is the crate's own wall clock for one command the harness runs,
-///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
+///  ten minutes),
 ///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
 ///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
 ///  What this bound gives up is the supervisor's progress window:
@@ -361,7 +365,8 @@ const POLL: Duration = Duration::from_millis(100);
 ///  so a program that is alive and making no progress spends the whole clock before the arm fails,
 ///  which is a failure at a named ceiling and never a hang.
 ///  `UNMOUNT_WAIT` above stays the smaller bound for a cleanup that is the arm's own and not the route's:
-///  an unmount of one folder is not the handler's whole walk, so it keeps the window its own comment sizes.
+///  an unmount of one folder is not the handler's whole walk,
+///  so it keeps the window its own comment sizes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -376,10 +381,12 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 ///  three arms of this file change the guest's mounts while the handler walks,
 ///  and two of its commands are fed a passphrase on standard input,
 ///  so neither of them can be handed to a helper that starts the command itself;
-///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  this wait drains both pipes on threads of its own,
+///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
 ///  `None` for the group because the child was started by a plain `spawn` and leads no process group.
-///  `refuse_a_second_ending` is the crate's own reading of the answer, so an arm that reached the ceiling fails by name.
+///  `refuse_a_second_ending` is the crate's own reading of the answer,
+///  so an arm that reached the ceiling fails by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

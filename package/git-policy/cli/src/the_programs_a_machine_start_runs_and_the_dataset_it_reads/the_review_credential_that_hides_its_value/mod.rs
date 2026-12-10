@@ -1,4 +1,6 @@
-//! The gateway credential a standards review carries from the wrapper to the service, a value that prints as redacted and takes an explicit call to read, which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket.
+//! The gateway credential a standards review carries from the wrapper to the service,
+//! a value that prints as redacted and takes an explicit call to read,
+//! which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

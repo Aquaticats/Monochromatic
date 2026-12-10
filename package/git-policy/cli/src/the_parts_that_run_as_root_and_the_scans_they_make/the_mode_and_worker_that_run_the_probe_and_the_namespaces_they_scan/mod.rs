@@ -1,4 +1,6 @@
-//! Holds the `start-probe` mode that enforces the one deadline and writes the finished record under `/run`, the worker it forks to make the probe's mounts in a private namespace and report each arm on its status pipe, and the scans those two make of this process's own mount namespace and of every other namespace that lists the probe's ZFS source.
+//! Holds the `start-probe` mode that enforces the one deadline and writes the finished record under `/run`,
+//! the worker it forks to make the probe's mounts in a private namespace and report each arm on its status pipe,
+//! and the scans those two make of this process's own mount namespace and of every other namespace that lists the probe's ZFS source.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

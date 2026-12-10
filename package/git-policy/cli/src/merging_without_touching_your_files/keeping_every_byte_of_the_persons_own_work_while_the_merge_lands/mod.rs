@@ -1,4 +1,12 @@
-//! Reads from Git what the merge needs, judges every path it changes, takes a file aside before the merge replaces or deletes it, keeps a copy of a person's own bytes beside the path, merges their two layers, the worktree and the index, onto the merge's result, and holds the message, the records and the lines a merge that stopped or was saved leaves.
+//! Reads from Git what the merge needs,
+//! judges every path it changes,
+//! takes a file aside before the merge replaces or deletes it,
+//! keeps a copy of a person's own bytes beside the path,
+//! merges their two layers,
+//! the worktree and the index,
+//! onto the merge's result,
+//! and holds the message,
+//! the records and the lines a merge that stopped or was saved leaves.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

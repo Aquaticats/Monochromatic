@@ -1,4 +1,5 @@
-//! The root modes of the one wrapper executable, and the sweep that attaches and unmounts the standing clone mounts.
+//! The root modes of the one wrapper executable,
+//! and the sweep that attaches and unmounts the standing clone mounts.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -6,19 +7,24 @@
 //! - `a_path_inside_a_printed_command.rs`:
 //!   a path as the one word a shell reads back,
 //!   for a command this program prints for a person to paste.
+//!
 //! - `event_filter_decision.rs`:
 //!   the answer for one delivery,
 //!   the reason it gives and the one line each answer is written as.
+//!
 //! - `event_identity.rs`:
 //!   the pool and dataset one ZED delivery carries,
 //!   read from the environment ZED builds for a zedlet.
+//!
 //! - `handler_mode_arguments_requests.rs`:
 //!   what one invocation asks for,
 //!   and the identities each mode that takes an argument is handed.
+//!
 //! - `mount_propagation_set.rs`:
 //!   one mount's propagation as three flags,
 //!   the five words the record carries for the sets the kernel can produce,
 //!   and the reading of a table row's own tags.
+//!
 //! - `mount_descriptor_read.rs`:
 //!   one mount's facts read from a descriptor by `statx(2)` and
 //!   `statmount(2)`,
@@ -26,158 +32,210 @@
 //!   the set,
 //!   the peer group,
 //!   the master and the three names.
+//!
 //! - `checkout_mount_checks.rs`:
 //!   the five checks that prove which instance was read,
 //!   and the table row that must describe the same mount.
+//!
 //! - `parent_scope.rs`:
 //!   the pool and dataset the route's clone parent has,
 //!   read from the one dataset name the configuration carries.
+//!
 //! - `event_filter_scope.rs`:
 //!   the rule over those names,
 //!   which reads and opens nothing.
+//!
 //! - `per_slot_root_claim.rs`:
 //!   the root-owned directory of one claim file per slot,
 //!   and the exclusive lock a sweep holds while it acts.
+//!
 //! - `propagation_calls.rs`:
 //!   the kernel's acts behind one seam a control answers,
 //!   the set being a `mount_setattr(2)` on the descriptor and never a path.
+//!
 //! - `propagation_words.rs`:
 //!   the record's places,
 //!   its version,
 //!   kind and keys,
 //!   the bound of every field and the derived file bound,
 //!   the four outcome words and the words the `step` field carries.
+//!
 //! - `root_mode_names.rs`:
 //!   the one start name and the group word,
 //!   and the decision each start is read as.
+//!
 //! - `handler_install_paths.rs`:
 //!   the paths one root-owned build serves,
 //!   the checkout record's path,
 //!   the words and the version line.
+//!
 //! - `handler_mode_words.rs`:
 //!   the mode words,
 //!   the options each mode takes and the usage.
+//!
 //! - `handler_mode_argument_refusals.rs`:
 //!   why one invocation is not a mode,
 //!   and the words each cause answers.
+//!
 //! - `handler_mode_arguments_option_reads.rs`:
 //!   each mode's options read,
 //!   one mode at a time.
+//!
 //! - `handler_mode_arguments_write_boot_units_read.rs`:
 //!   the boot-units write's checkout and its two flags,
 //!   read in a file of their own.
+//!
 //! - `handler_mode_arguments.rs`:
 //!   the mode word's read,
 //!   and the words each mode takes.
+//!
 //! - `root_mode_caller.rs`:
 //!   the refusal a root mode answers a caller that is not root with.
+//!
 //! - `adopt_worktree_parent_mode.rs`:
 //!   the administrator's adoption,
 //!   decided by step 4's table and recorded here.
+//!
 //! - `shared_mounts_beneath.rs`:
 //!   the exact count and the first four names of the shared mounts beneath
 //!   the checkout,
 //!   each in the kernel's own spelling.
+//!
 //! - `propagation_record.rs`:
 //!   the record's fields and its one text.
+//!
 //! - `propagation_record_parse.rs`:
 //!   the parser that reads that text back,
 //!   and why a text is not a record this route wrote.
+//!
 //! - `propagation_record_file_refusals.rs`:
 //!   why the record's directory or its file could not be used,
 //!   with the sentence a person reads for each.
+//!
 //! - `propagation_record_file.rs`:
 //!   the root-owned `0755` directory under `/run`,
 //!   the `0644` record,
 //!   the staging sibling and the one rename,
 //!   and the read that proves what it reads.
+//!
 //! - `propagation_step_names.rs`:
 //!   the checkout and dataset a caller resolved,
 //!   the places,
 //!   the answer and the refusal.
+//!
 //! - `propagation_step_records.rs`:
 //!   the records the step files,
 //!   the sentence a refusal says and the line a mode says.
+//!
 //! - `propagation_step.rs`:
 //!   the step itself and its order.
+//!
 //! - `shutdown_unmount_answer.rs`:
 //!   what one mount's turn did,
 //!   what the whole pass did,
 //!   and the lines it answers.
+//!
 //! - `shutdown_unmount_places.rs`:
 //!   every place the pass reads and writes,
 //!   and this boot's own identifier.
-//! - `standing_mount_source_call_refusal.rs`: The seccomp filter a control installs so the mount-source call answers nothing, and the statement a.
+//!   - `standing_mount_source_call_refusal.rs`:
+//!     The seccomp filter a control installs so the mount-source call answers nothing,
+//!     and the statement a.
+//!
 //! - `sweep_attach_step_answers.rs`:
 //!   what one attach step is asked,
 //!   the answers it gives,
 //!   and the step and errno each refusal is written as.
+//!
 //! - `sweep_attach_step_calls.rs`:
 //!   the rollback's two calls and the one mount call,
 //!   each as a seam a control answers.
+//!
 //! - `sweep_attach_step_rollback.rs`:
 //!   the rollback of a mount the attach made that landed beside its slot,
 //!   read back before it is reported as taken down.
+//!
 //! - `sweep_checkout_mount.rs`:
 //!   the checkout's own mount,
 //!   its dataset and its propagation,
 //!   read from the kernel's table.
+//!
 //! - `sweep_clone_property_values.rs`:
 //!   the values the design gives a clone's properties and its origin snapshot.
+//!
 //! - `sweep_configuration_refusal.rs`:
 //!   why the sweep has no names to act on,
 //!   one cause per finding.
+//!
 //! - `sweep_configuration.rs`:
 //!   the names the sweep takes from the configuration and the mount table.
+//!
 //! - `propagation_step_before_a_sweep.rs`:
 //!   the checkout's private-propagation step at the head of the two modes that
 //!   decide about attaches,
 //!   and the seam a control hands its own step in through.
+//!
 //! - `sweep_configuration_refusal_words.rs`:
 //!   the words a person reads for each cause,
 //!   and the entries a configuration file can carry.
+//!
 //! - `sweep_dataset_facts.rs`:
 //!   what one dataset the sweep reached says about itself.
+//!
 //! - `sweep_clone_refusals.rs`:
 //!   why one child of the pinned parent is not a clone this sweep attaches,
 //!   and the words each cause answers.
+//!
 //! - `sweep_clone_check.rs`:
 //!   the checks one child of the pinned parent passes before it is attached.
+//!
 //! - `sweep_dataset_reader.rs`:
 //!   the pool reads one sweep makes and the parent's child listing.
+//!
 //! - `holder_scan_mode.rs`:
 //!   the all-namespace holder scan of one clone,
 //!   which step 9 builds.
+//!
 //! - `record_checkout_mode_places.rs`:
 //!   where one run reads and writes,
 //!   with the installed places by default.
+//!
 //! - `record_checkout_mode_record.rs`:
 //!   what the checkout record holds,
 //!   the field a later run finds different,
 //!   and the refusal each cause answers.
+//!
 //! - `mount_path_descendant_mode_refusals.rs`:
 //!   why the mode mounted nothing,
 //!   one variant per cause and the words each answers.
+//!
 //! - `mount_path_descendant_mode_properties.rs`:
 //!   the properties an explicit mount is refused by,
 //!   and the attributes a dataset's own properties resolve to.
+//!
 //! - `record_checkout_mode_paths_and_datasets.rs`:
 //!   what a checkout's path and a dataset's name have to be.
+//!
 //! - `record_checkout_mode_record_file.rs`:
 //!   the record as the file it is,
 //!   its folder's proofs and the three lines an answer prints.
+//!
 //! - `mount_path_descendant_mode_plan.rs`:
 //!   every proof the explicit mount makes before it acts,
 //!   and the two answers a proved state gives.
+//!
 //! - `mount_path_descendant_mount_placement.rs`:
 //!   the walk to the mountpoint through descriptors,
 //!   and the mount placed on the folder that walk opened.
+//!
 //! - `mount_path_descendant_mode.rs`:
 //!   the mode's own entry:
 //!   where a run reads and the lines it answers.
+//!
 //! - `record_checkout_mode_record_comparison.rs`:
 //!   the record the mode compares and writes,
 //!   and the write a `--replace` token admits.
+//!
 //! - `record_checkout_mode.rs`:
 //!   the checkout's path,
 //!   dataset,
@@ -185,108 +243,141 @@
 //!   container and pool,
 //!   recorded under root control,
 //!   and the GUID a legitimate restore replaces.
-//! - `shutdown_unmount_live_calls.rs`:
-//!   the store and the device that pass opens when it first needs them.
+//!
 //! - `shutdown_unmount_sources.rs`:
 //!   the calls the pass makes,
 //!   each a trait with a live implementation.
-//! - `shutdown_unmount_mode.rs`:
-//!   the shutdown unit's verified unmount,
-//!   which runs the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`.
+//!
+//! - `shutdown_unmount_live_calls.rs`:
+//!   the store and the device that pass opens when it first needs them.
+//!
 //! - `shutdown_unmount_request.rs`:
 //!   one pass's places and calls as one value.
-//! - `sweep_first_attach.rs`:
-//!   this boot's first attach,
-//!   claimed after the key check and written before the receipt.
-//! - `sweep_probe_refusals.rs`:
-//!   why a run attaches nothing,
-//!   one cause per finding,
-//!   and the words each cause answers with.
-//! - `sweep_covered_entry.rs`:
-//!   the checkout's covered entry read at a sweep's head:
-//!   the account it must belong to,
-//!   the verdict,
-//!   and the refusal an entry that is not proved protected answers with.
-//! - `sweep_probe_record.rs`:
-//!   this boot's identifier,
-//!   the start probe's record for it and the fingerprint it must agree with.
-//! - `sweep_preconditions.rs`:
-//!   what a run checks before any attach:
-//!   the pool,
-//!   the checkout,
-//!   and the covered entry.
-//! - `sweep_standing_mount_source.rs`:
-//!   one mount's source,
-//!   asked of the kernel by the mount's unique number.
-//! - `sweep_standing_mounts_kernel_table.rs`:
-//!   the kernel's mount table and the poll that says it changed,
-//!   and the seam a control answers with a table it built.
-//! - `sweep_standing_mounts.rs`:
-//!   whether a clone's own mount stands at its slot,
-//!   from one polled read of the kernel's mount table and that one mount's source.
-//! - `sweep_attach_step.rs`:
-//!   the attach step one clone goes through,
-//!   and the answer an occupied slot gets before the attach.
-//! - `sweep_turn_context_and_outcome.rs`:
-//!   what one clone's turn reads and writes,
-//!   the outcome it answers with,
-//!   and the step words a receipt names.
-//! - `sweep_intent_read_again.rs`:
-//!   the clone's identity and intent read again under the claim,
-//!   and whether the intent changed after the request a turn acted on.
-//! - `sweep_one_clone_answers.rs`:
-//!   what one clone's turn files:
-//!   a standing mount's `done` receipt,
-//!   this boot's `first-attach` record,
-//!   and the one receipt a request is answered with.
-//! - `sweep_attach_answer.rs`:
-//!   what one attach step's outcome files and answers.
-//! - `sweep_refused_clone_answers.rs`:
-//!   the answer to a clone the checks refused,
-//!   and the receipt an unavailable key alone files.
-//! - `sweep_slot_first_observation.rs`:
-//!   the slot's first observation:
-//!   its record,
-//!   its walk and its Git pointer.
-//! - `sweep_unmount_answers.rs`:
-//!   the unmount arm's GUID read and refusal answer.
-//! - `sweeps_folder.rs`:
-//!   the one root-owned folder the three records live in,
-//!   made when a fresh boot has none and proved through its own descriptor.
-//! - `merge_lines.rs`:
-//!   every line the device answers with,
-//!   each naming what it did and who covers a request it left standing.
-//! - `pass_mark.rs`:
-//!   the mark one trigger writes for a pass no pass has covered,
-//!   whose presence is its whole meaning.
-//! - `run_claim.rs`:
-//!   the route-wide run claim of one event-driven pass,
-//!   taken without waiting.
-//! - `merge_pass.rs`:
-//!   the taker:
-//!   one pass under the claim,
-//!   one more for a mark,
-//!   and the second claim attempt.
-//! - `the_boots_readiness.rs`:
-//!   the withdrawal of this boot's record and what that record proves.
+//!
 //! - `unmountable_mounts.rs`:
 //!   the mounts the pass may look at.
+//!
 //! - `one_mounts_checks.rs`:
 //!   the comparisons that prove one mount is the clone's own at its slot.
+//!
 //! - `one_mounts_unmount.rs`:
 //!   one mount's turn:
 //!   its claim,
 //!   its checks,
 //!   its unmount and its busy answer.
+//!
+//! - `sweep_probe_refusals.rs`:
+//!   why a run attaches nothing,
+//!   one cause per finding,
+//!   and the words each cause answers with.
+//!
+//! - `sweep_covered_entry.rs`:
+//!   the checkout's covered entry read at a sweep's head:
+//!   the account it must belong to,
+//!   the verdict,
+//!   and the refusal an entry that is not proved protected answers with.
+//!
+//! - `sweep_probe_record.rs`:
+//!   this boot's identifier,
+//!   the start probe's record for it and the fingerprint it must agree with.
+//!
+//! - `sweep_preconditions.rs`:
+//!   what a run checks before any attach:
+//!   the pool,
+//!   the checkout,
+//!   and the covered entry.
+//!
+//! - `the_boots_readiness.rs`:
+//!   the withdrawal of this boot's record and what that record proves.
+//!
 //! - `shutdown_unmount_turn.rs`:
 //!   the whole pass in the order the design gives.
+//!
+//! - `shutdown_unmount_mode.rs`:
+//!   the shutdown unit's verified unmount,
+//!   which runs the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`.
+//!
+//! - `sweep_first_attach.rs`:
+//!   this boot's first attach,
+//!   claimed after the key check and written before the receipt.
+//!
+//! - `sweep_standing_mount_source.rs`:
+//!   one mount's source,
+//!   asked of the kernel by the mount's unique number.
+//!
+//! - `sweep_standing_mounts_kernel_table.rs`:
+//!   the kernel's mount table and the poll that says it changed,
+//!   and the seam a control answers with a table it built.
+//!
+//! - `sweep_standing_mounts.rs`:
+//!   whether a clone's own mount stands at its slot,
+//!   from one polled read of the kernel's mount table and that one mount's source.
+//!
+//! - `sweep_attach_step.rs`:
+//!   the attach step one clone goes through,
+//!   and the answer an occupied slot gets before the attach.
+//!
+//! - `sweep_turn_context_and_outcome.rs`:
+//!   what one clone's turn reads and writes,
+//!   the outcome it answers with,
+//!   and the step words a receipt names.
+//!
+//! - `sweep_intent_read_again.rs`:
+//!   the clone's identity and intent read again under the claim,
+//!   and whether the intent changed after the request a turn acted on.
+//!
+//! - `sweep_one_clone_answers.rs`:
+//!   what one clone's turn files:
+//!   a standing mount's `done` receipt,
+//!   this boot's `first-attach` record,
+//!   and the one receipt a request is answered with.
+//!
+//! - `sweep_attach_answer.rs`:
+//!   what one attach step's outcome files and answers.
+//!
+//! - `sweep_refused_clone_answers.rs`:
+//!   the answer to a clone the checks refused,
+//!   and the receipt an unavailable key alone files.
+//!
+//! - `sweep_slot_first_observation.rs`:
+//!   the slot's first observation:
+//!   its record,
+//!   its walk and its Git pointer.
+//!
+//! - `sweep_unmount_answers.rs`:
+//!   the unmount arm's GUID read and refusal answer.
+//!
+//! - `sweeps_folder.rs`:
+//!   the one root-owned folder the three records live in,
+//!   made when a fresh boot has none and proved through its own descriptor.
+//!
+//! - `merge_lines.rs`:
+//!   every line the device answers with,
+//!   each naming what it did and who covers a request it left standing.
+//!
+//! - `pass_mark.rs`:
+//!   the mark one trigger writes for a pass no pass has covered,
+//!   whose presence is its whole meaning.
+//!
+//! - `run_claim.rs`:
+//!   the route-wide run claim of one event-driven pass,
+//!   taken without waiting.
+//!
+//! - `merge_pass.rs`:
+//!   the taker:
+//!   one pass under the claim,
+//!   one more for a mark,
+//!   and the second claim attempt.
+//!
 //! - `write_boot_units_mode_refusals.rs`:
 //!   why one boot-units write wrote nothing,
 //!   one cause per variant and the words each answers.
+//!
 //! - `write_boot_units_mode_writing.rs`:
 //!   one plan's files written under a root,
 //!   the guard of the folder and the read that decides write,
 //!   stand or differ.
+//!
 //! - `write_boot_units_mode.rs`:
 //!   the mode's own entry:
 //!   the record it reads and the files it writes or prints.

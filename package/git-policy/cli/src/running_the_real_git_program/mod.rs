@@ -1,4 +1,16 @@
-//! This wrapper only pretends to be git; this finds the real one, starts it, and answers some questions without starting it: which Git a typed line names, the words of one step and the settings read once, the questions asked of a repository and the layout built from an answer Git gave, whether a worktree is clean enough to copy, a marker's absence decided from the ref files, a merge's values, a push run and stopped when it stalls, what a finished command hands back, and the plans a worktree command carries.
+//! This wrapper only pretends to be git;
+//! this finds the real one,
+//! starts it,
+//! and answers some questions without starting it:
+//! which Git a typed line names,
+//! the words of one step and the settings read once,
+//! the questions asked of a repository and the layout built from an answer Git gave,
+//! whether a worktree is clean enough to copy,
+//! a marker's absence decided from the ref files,
+//! a merge's values,
+//! a push run and stopped when it stalls,
+//! what a finished command hands back,
+//! and the plans a worktree command carries.
 
 pub mod answering_questions_without_starting_git;
 pub mod asking_git_which_worktree_is_the_main_checkout;

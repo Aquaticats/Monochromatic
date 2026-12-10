@@ -1,4 +1,6 @@
-//! Answers two questions other files ask about what is running: which of two release texts of this program is the newer one, and whether any process on the machine has a file open for writing.
+//! Answers two questions other files ask about what is running:
+//! which of two release texts of this program is the newer one,
+//! and whether any process on the machine has a file open for writing.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

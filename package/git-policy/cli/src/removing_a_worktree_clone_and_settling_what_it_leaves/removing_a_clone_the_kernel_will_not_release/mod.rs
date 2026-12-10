@@ -1,4 +1,7 @@
-//! The forced arm of a clone removal: who the caller is, which holders a forced removal spares or ends, and every word it answers with.
+//! The forced arm of a clone removal:
+//! who the caller is,
+//! which holders a forced removal spares or ends,
+//! and every word it answers with.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

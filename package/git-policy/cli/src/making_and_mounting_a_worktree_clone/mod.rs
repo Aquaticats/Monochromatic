@@ -1,4 +1,7 @@
-//! Makes a worktree as a ZFS clone of the checkout, mounts and unmounts the clone's folder, and keeps the slot records, receipts and mount-table reads every step of that route goes through.
+//! Makes a worktree as a ZFS clone of the checkout,
+//! mounts and unmounts the clone's folder,
+//! and keeps the slot records,
+//! receipts and mount-table reads every step of that route goes through.
 
 pub mod attaching_a_zfs_clone_folder;
 pub mod making_a_clone_of_a_worktree_with_zfs;

@@ -148,10 +148,12 @@ const HOLDER_SECONDS: u64 = 900;
 ///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
 /// Why:
 ///  every wait of this file has a bound of its own,
-///  and the scan of a guest with two hundred live tasks, or a `zfs` a busy dataset holds answering, would otherwise
-///  hold a whole guest run;
+///  and the scan of a guest with two hundred live tasks,
+///  or a `zfs` a busy dataset holds answering,
+///  would otherwise hold a whole guest run;
 ///  the value is the crate's own wall clock for one command the harness runs,
-///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
+///  ten minutes),
 ///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
 ///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
 ///  What this bound gives up is the supervisor's progress window:
@@ -559,7 +561,8 @@ fn live_tasks() -> usize {
 struct Task {
     /// The launcher,
     /// which waits for the task and exits with it.
-    /// `Some` until `end` has reaped it, so the bounded wait can take it by value.
+    /// `Some` until `end` has reaped it,
+    /// so the bounded wait can take it by value.
     launcher: Option<Child>,
     /// The task's own pid,
     /// which is in the namespace the launcher made.

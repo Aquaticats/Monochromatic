@@ -1,4 +1,10 @@
-//! Holds the names every trash file shares, the directory a worktree's trash stands in, the reference a trash work item carries and the name of the file a trash writes about itself, with the record of a trash's manifest read back through the identity of the file it came from, a trash waiting for the commit service, and the manifest of what a leave-out made and moved, as the identities a work item carries and the handler reads back.
+//! Holds the names every trash file shares,
+//! the directory a worktree's trash stands in,
+//! the reference a trash work item carries and the name of the file a trash writes about itself,
+//! with the record of a trash's manifest read back through the identity of the file it came from,
+//! a trash waiting for the commit service,
+//! and the manifest of what a leave-out made and moved,
+//! as the identities a work item carries and the handler reads back.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

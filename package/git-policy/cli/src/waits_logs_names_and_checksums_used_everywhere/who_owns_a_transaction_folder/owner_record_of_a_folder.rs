@@ -40,7 +40,8 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     current_birth_identity,
     process_birth_identity,
 };
-/// The fields of one record, as the holding is read from its bytes.
+/// The fields of one record,
+/// as the holding is read from its bytes.
 use serde_json::{
     Map,
     Value,
@@ -545,7 +546,8 @@ pub fn proven_gone(holder: &str) -> bool {
 #[path = "owner_record_of_a_folder_tests.rs"]
 mod tests;
 
-/// The held record's controls, which moved beside the record they read.
+/// The held record's controls,
+/// which moved beside the record they read.
 #[cfg(test)]
 #[path = "held_push_holder_and_verdict_tests.rs"]
 mod held_record_tests;

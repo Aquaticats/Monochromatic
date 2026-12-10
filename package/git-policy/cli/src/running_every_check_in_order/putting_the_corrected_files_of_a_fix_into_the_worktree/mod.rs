@@ -1,4 +1,9 @@
-//! Puts the corrected files a fix settled on into the worktree, all of them or none: proves each file still holds the bytes the fix read, writes the corrected bytes into a journal inside the Git directory, swaps them in, and puts the displaced bytes back when a file changed under it.
+//! Puts the corrected files a fix settled on into the worktree,
+//! all of them or none:
+//! proves each file still holds the bytes the fix read,
+//! writes the corrected bytes into a journal inside the Git directory,
+//! swaps them in,
+//! and puts the displaced bytes back when a file changed under it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

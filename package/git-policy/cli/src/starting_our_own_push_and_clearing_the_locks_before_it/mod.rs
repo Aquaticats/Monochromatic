@@ -1,4 +1,8 @@
-//! Starts the wrapper's own push and fetch: where the real Git is and with which environment, the command line each of its children gets, the read-only questions it asks through, and the stale lock files judged and cleared before it runs.
+//! Starts the wrapper's own push and fetch:
+//! where the real Git is and with which environment,
+//! the command line each of its children gets,
+//! the read-only questions it asks through,
+//! and the stale lock files judged and cleared before it runs.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

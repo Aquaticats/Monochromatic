@@ -1,4 +1,10 @@
-//! Names the copies the commit service makes ahead of a worktree add, which of them a source owns, how old each is and which ones an add keeps no longer, and writes the record that asks the service for one, with the enqueue, the wake, and the ceilings and the pause a control may shorten.
+//! Names the copies the commit service makes ahead of a worktree add,
+//! which of them a source owns,
+//! how old each is and which ones an add keeps no longer,
+//! and writes the record that asks the service for one,
+//! with the enqueue,
+//! the wake,
+//! and the ceilings and the pause a control may shorten.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

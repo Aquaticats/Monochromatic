@@ -1,4 +1,7 @@
-//! Sweeps up after the commit services of worktrees that are gone: the journal folder and the entries of a stopped instance with what of them a person may still want, the survey that sorts instances by whether their unit or their worktree is still there, and the ending of a gone worktree's service through the note it left.
+//! Sweeps up after the commit services of worktrees that are gone:
+//! the journal folder and the entries of a stopped instance with what of them a person may still want,
+//! the survey that sorts instances by whether their unit or their worktree is still there,
+//! and the ending of a gone worktree's service through the note it left.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

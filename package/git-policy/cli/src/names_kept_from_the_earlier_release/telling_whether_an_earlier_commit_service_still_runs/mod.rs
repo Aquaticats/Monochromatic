@@ -1,4 +1,7 @@
-//! Reads one process's command line, up to the longest line a program can carry, and describes a running program that may be an earlier release's background commit program, so a command holds back rather than saving one commit twice.
+//! Reads one process's command line,
+//! up to the longest line a program can carry,
+//! and describes a running program that may be an earlier release's background commit program,
+//! so a command holds back rather than saving one commit twice.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

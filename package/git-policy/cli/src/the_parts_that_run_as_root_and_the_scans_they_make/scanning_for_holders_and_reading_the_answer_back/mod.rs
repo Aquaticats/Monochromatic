@@ -1,4 +1,9 @@
-//! Finds every mount namespace that holds a clone folder by reading one mount table per namespace a live thread stands in, matches the ZFS source rather than a slot's spelling, writes that answer as text carrying a version, the dataset's GUID and the scan's own nonce, reads it back line by line, and refuses a result written for another dataset or for an earlier request.
+//! Finds every mount namespace that holds a clone folder by reading one mount table per namespace a live thread stands in,
+//! matches the ZFS source rather than a slot's spelling,
+//! writes that answer as text carrying a version,
+//! the dataset's GUID and the scan's own nonce,
+//! reads it back line by line,
+//! and refuses a result written for another dataset or for an earlier request.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

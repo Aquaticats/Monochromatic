@@ -1,4 +1,11 @@
-//! Reads what stands at every path a merge or pull would write and stops it, naming every way forward, for a directory, a named pipe, a socket or an untracked or unsaved file it would destroy, opens the editor the merge's message comes from, works the merge out from objects, and writes the record and the merge commit before the checkout moves.
+//! Reads what stands at every path a merge or pull would write and stops it,
+//! naming every way forward,
+//! for a directory,
+//! a named pipe,
+//! a socket or an untracked or unsaved file it would destroy,
+//! opens the editor the merge's message comes from,
+//! works the merge out from objects,
+//! and writes the record and the merge commit before the checkout moves.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

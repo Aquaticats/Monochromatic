@@ -1,4 +1,10 @@
-//! Holds the interface through which a check asks real Git for a repository fact, with each fact's own question and reading, and the events a pass produces with the lines and the hints they become, beside the fixed argument transforms of a forwarded command, the rule about changing a file a fix did not select, the loop that repeats a pass until its content settles, and the scripted facts a policy's own control is handed.
+//! Holds the interface through which a check asks real Git for a repository fact,
+//! with each fact's own question and reading,
+//! and the events a pass produces with the lines and the hints they become,
+//! beside the fixed argument transforms of a forwarded command,
+//! the rule about changing a file a fix did not select,
+//! the loop that repeats a pass until its content settles,
+//! and the scripted facts a policy's own control is handed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,6 @@
-//! The option tables of Git commands, one per command, and the list of Git's own commands.
+//! The option tables of Git commands,
+//! one per command,
+//! and the list of Git's own commands.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -50,14 +52,20 @@
 //! - `conflict_side_modes.rs`:
 //!   the pathspec modes and their spellings,
 //!   which decide whether a token names one file.
-//! - `git_builtins.rs`: The names of the commands built into Git 2.56.0, and the test "is this word one of them".
-//! - `global_arguments.rs`: Locate Git 2.56.0 command boundaries without reconstructing native arguments.
+//! - `git_builtins.rs`:
+//!   The names of the commands built into Git 2.56.0,
+//!   and the test "is this word one of them".
+//! - `global_arguments.rs`:
+//!   Locate Git 2.56.0 command boundaries without reconstructing native arguments.
 //! - `command_add.rs`:
 //!   the Git 2.56.0 option table of `git add` and its bulk-staging facts.
 //! - `command_status.rs`:
 //!   the Git 2.56.0 option table of `git status`,
 //!   its facts and the advice-key reading.
-//! - `global_arguments_pathspec_modes.rs`: The pathspec-mode options of a global prefix: which of them the caller wrote, and what the prefix.
+//! - `global_arguments_pathspec_modes.rs`:
+//!   The pathspec-mode options of a global prefix:
+//!   which of them the caller wrote,
+//!   and what the prefix.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

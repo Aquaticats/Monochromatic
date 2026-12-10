@@ -999,12 +999,15 @@ fn the_status_change_stamp_moved(
 ///  and the kernel's documentation says a coarse time value is "updated every jiffy",
 ///  so any change inside one jiffy ends up with the same timestamp.
 ///  What no interface reports is a filesystem's own step of a stored time:
-///  the kernel truncates the stamp to the granularity the filesystem declared (`timestamp_truncate`, `sb->s_time_gran`),
+///  the kernel truncates the stamp to the granularity the filesystem declared (`timestamp_truncate`,
+/// `sb->s_time_gran`),
 ///  and no call answers that step,
 ///  so this control reads the stamp and waits for it to have moved instead of asking for a number.
 ///  The wait between two passes is therefore taken from the readings themselves,
 ///  and this is only the end of that loop:
-///  a probe of 200 writes on another machine's filesystem (this workstation's ZFS, kernel 7.3.6, and not the rented guest
+///  a probe of 200 writes on another machine's filesystem (this workstation's ZFS,
+/// kernel 7.3.6,
+/// and not the rented guest
 ///  the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
 ///  in 73 of 200 with a 0.5 ms pause,
 ///  and in none of 200 from 1 ms on,

@@ -1,4 +1,6 @@
-//! Sends the line a command printed once to the systemd journal as one entry that names the facts its caller states, as a datagram sent without waiting, so the line is findable after the command ends and never fails the command.
+//! Sends the line a command printed once to the systemd journal as one entry that names the facts its caller states,
+//! as a datagram sent without waiting,
+//! so the line is findable after the command ends and never fails the command.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

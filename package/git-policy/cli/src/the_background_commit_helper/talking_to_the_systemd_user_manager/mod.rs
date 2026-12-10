@@ -1,4 +1,6 @@
-//! Talks to the per-person service manager that starts and stops background programs, over the channel those programs use to call each other, naming the calls it makes and the errors it answers with.
+//! Talks to the per-person service manager that starts and stops background programs,
+//! over the channel those programs use to call each other,
+//! naming the calls it makes and the errors it answers with.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

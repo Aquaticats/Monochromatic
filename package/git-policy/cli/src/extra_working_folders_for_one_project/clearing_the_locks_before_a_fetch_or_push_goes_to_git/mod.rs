@@ -1,4 +1,6 @@
-//! Clears the reference locks a killed Git left behind before one fetch or push is handed to real Git, and writes the notice that goes ahead of Git's own refusal, with the command that clears a lock it will not remove.
+//! Clears the reference locks a killed Git left behind before one fetch or push is handed to real Git,
+//! and writes the notice that goes ahead of Git's own refusal,
+//! with the command that clears a lock it will not remove.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1326,11 +1326,13 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
 }
 
 /// What:
-///  The program's own part of a repair, as a stand-in for a control whose subject is the library's lane:
+///  The program's own part of a repair,
+///  as a stand-in for a control whose subject is the library's lane:
 ///  it records every notice it is asked for and hands nothing of the relink,
 ///  which these controls never ask of it.
 /// Why:
-///  A control of the toolchain lane asks the library's repair, and the library takes the program's part as a value;
+///  A control of the toolchain lane asks the library's repair,
+///  and the library takes the program's part as a value;
 ///  a stand-in keeps the library's own test files naming no file of the program,
 ///  and what the program does with a notice is the program's own control's subject.
 ///
@@ -1417,10 +1419,13 @@ impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_pack
 }
 
 /// What:
-///  The program's part of one repair, as a control of this file hands it to the library.
+///  The program's part of one repair,
+///  as a control of this file hands it to the library.
 /// Why:
 ///  The value is a shared pointer because a repair's waits run on the runtime and one of them is a job of the blocking
-///  pool; the stand-in is a unit value, so one per call is enough.
+///  pool;
+///  the stand-in is a unit value,
+///  so one per call is enough.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

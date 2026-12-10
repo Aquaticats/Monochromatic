@@ -82,7 +82,8 @@
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_receipt::TheActsAnswer;
-/// The folder the kernel keeps a task's records in, which the test-only reader below opens.
+/// The folder the kernel keeps a task's records in,
+/// which the test-only reader below opens.
 #[cfg(test)]
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::THE_RECORDS_ROOT;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::TheChildsRequest;

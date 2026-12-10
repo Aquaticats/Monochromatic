@@ -1,4 +1,6 @@
-//! Reads the text of a Git settings file and gives its entries in file order, with each key in the spelling `git config --list` prints and a bare name read as the boolean true, and gives up rather than guess on any spelling it cannot prove it reads as Git reads it.
+//! Reads the text of a Git settings file and gives its entries in file order,
+//! with each key in the spelling `git config --list` prints and a bare name read as the boolean true,
+//! and gives up rather than guess on any spelling it cannot prove it reads as Git reads it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

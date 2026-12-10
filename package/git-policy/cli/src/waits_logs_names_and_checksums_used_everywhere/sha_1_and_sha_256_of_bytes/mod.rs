@@ -1,4 +1,5 @@
-//! Computes SHA-1 and SHA-256 of bytes, written out in full.
+//! Computes SHA-1 and SHA-256 of bytes,
+//! written out in full.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

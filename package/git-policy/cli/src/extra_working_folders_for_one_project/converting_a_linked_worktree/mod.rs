@@ -1,4 +1,12 @@
-//! Runs the conversion of linked worktrees: the words a person types, the worktrees one run covers and how many run at once, a job per worktree through its phases, its copy, its compare and its swap, the removal of the old tree, the report, and the undo of a conversion that stopped.
+//! Runs the conversion of linked worktrees:
+//! the words a person types,
+//! the worktrees one run covers and how many run at once,
+//! a job per worktree through its phases,
+//! its copy,
+//! its compare and its swap,
+//! the removal of the old tree,
+//! the report,
+//! and the undo of a conversion that stopped.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,9 @@
-//! Looks at Git's index lock while another program holds it and waits, with the events that wake the wait, the ceiling it gives up at, the notices it prints, and the two looks a command makes without waiting, and says what each look proves.
+//! Looks at Git's index lock while another program holds it and waits,
+//! with the events that wake the wait,
+//! the ceiling it gives up at,
+//! the notices it prints,
+//! and the two looks a command makes without waiting,
+//! and says what each look proves.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

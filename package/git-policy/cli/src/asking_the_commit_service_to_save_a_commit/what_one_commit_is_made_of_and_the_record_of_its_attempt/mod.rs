@@ -1,4 +1,11 @@
-//! Holds what one commit is made of and the record of its attempt: the values, shapes and index listing an attempt is built from, the message and identity the commit carries, the commit an amend or a retry of a captured change makes, the small steps of a service commit, and the record of where its time went and why it stopped, a worktree with no route to the service among the reasons.
+//! Holds what one commit is made of and the record of its attempt:
+//! the values,
+//! shapes and index listing an attempt is built from,
+//! the message and identity the commit carries,
+//! the commit an amend or a retry of a captured change makes,
+//! the small steps of a service commit,
+//! and the record of where its time went and why it stopped,
+//! a worktree with no route to the service among the reasons.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

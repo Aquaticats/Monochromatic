@@ -344,7 +344,8 @@ fn a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped() {
 
 /// The name this binary's probe test answers to:
 /// the program's own test binary starts it with `--exact`,
-/// and the library's probe cannot be started from here, so this sidecar carries the probe.
+/// and the library's probe cannot be started from here,
+/// so this sidecar carries the probe.
 const PROGRAM_PROBE_NAME: &str =
     "starting_our_own_push_and_clearing_the_locks_before_it::push_patience_tests::disk_wait_probe";
 

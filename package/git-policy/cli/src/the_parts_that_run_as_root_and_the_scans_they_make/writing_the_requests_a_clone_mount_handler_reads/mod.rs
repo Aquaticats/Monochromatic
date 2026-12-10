@@ -1,4 +1,11 @@
-//! Writes the wrapper's side of the requests a clone-mount handler reads from a clone's own properties: the property payload one intent, to mount or to unmount, is written as, the payload an intent and a forced removal's own values are written as together, the payload one nudge is written as, and the sends on the clone, each one only after the compatibility gate passes.
+//! Writes the wrapper's side of the requests a clone-mount handler reads from a clone's own properties:
+//! the property payload one intent,
+//! to mount or to unmount,
+//! is written as,
+//! the payload an intent and a forced removal's own values are written as together,
+//! the payload one nudge is written as,
+//! and the sends on the clone,
+//! each one only after the compatibility gate passes.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

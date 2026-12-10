@@ -1,4 +1,6 @@
-//! Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime, from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it, and holds what a service whose transport settings are gone says and what a restart reads back from its journal.
+//! Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime,
+//! from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it,
+//! and holds what a service whose transport settings are gone says and what a restart reads back from its journal.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -49,62 +49,250 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `boot_setup_facts.rs`
-//! - `check_outcome.rs`: What one `doctor` check answered: a pass with what it read, a finding naming the failing field or.
-//! - `backup_coverage_checks.rs`
-//! - `binding_record_checks.rs`: The binding record one managed slot's add wrote, as the lines a person reads: the phase, the claim.
-//! - `boot_protection_checks.rs`
-//! - `cancel_command_checks.rs`
-//! - `checkout_record_checks.rs`
-//! - `clone_facts_live_pool.rs`
-//! - `delegation_checks_permissions.rs`
-//! - `delegation_reply.rs`: The kernel's delegation reply and the grant model it becomes: who a grant names, how widely it.
-//! - `delegation_checks_grant_commands.rs`
-//! - `delegation_checks_narrowing.rs`
-//! - `delegation_checks_forbidden_grants.rs`
-//! - `delegation_checks.rs`: The account's effective delegation over the route's datasets, including the grants an ancestor.
-//! - `handler_checks.rs`: The one executable the route's root modes run as, its installation, its root-owned configuration.
-//! - `handler_checks_paths_and_modes.rs`
-//! - `clone_facts_live_answers.rs`
-//! - `handler_checks_configuration.rs`
-//! - `handler_checks_folder_modes.rs`
-//! - `handler_checks_installation.rs`
-//! - `handler_checks_readiness.rs`
-//! - `handler_checks_unresolved_requests.rs`
-//! - `handler_checks_zed_wiring.rs`
-//! - `holder_checks.rs`: The namespaces that hold a clone, read from the all-namespace scan's result.
-//! - `identity_checks.rs`: The recorded parent and slot identities against the live folders, naming the failing field or path.
-//! - `managed_lock_checks.rs`: The line one managed clone slot's Git lock prints: the wrapper's verified lock, its cut-short twin.
-//! - `mount_checks.rs`: The checkout's own mount, its propagation, the caller's visibility and every dataset mounted under.
-//! - `registration_checks.rs`: The Git registration one managed slot's record names: the complete registration Git lists the.
-//! - `removal_plan_checks.rs`: The destruction plan one removal leaves for one clone, as the line a person reads: the moment it.
-//! - `blocked_removal_checks.rs`: The blocked-removal state one clone stands in: the `unmount` intent that stands on it, the.
-//! - `sanoid_report.rs`
-//! - `staging_folder_checks.rs`: The staging folders a removal leaves under the account's cache, and the propagation of the private.
-//! - `clone_state_checks.rs`: What one managed slot is, for the ZFS section of `doctor`'s report: the clone mounted at its slot.
-//! - `store_listing.rs`: The slot identity store's folder listing as plan step 18 reports it: the entry count beside the.
-//! - `store_staging_removal.rs`: The one removal plan step 18 performs: the two known staging forms a killed writer left in the slot.
-//! - `zfs_checks_limits.rs`
-//! - `boot_setup_checks.rs`
-//! - `later_checks_report_lines.rs`
-//! - `zfs_checks_reading.rs`
-//! - `clone_origin_checks.rs`: The origin each living clone names, and the state of its deferred-destroy mark: the origin dataset.
-//! - `clone_retention_checks.rs`: What one clone and its own snapshots retain, in named ZFS accounting fields: each object's `used`.
-//! - `clone_snapshot_checks.rs`: The clone's own snapshots, read from the pool, beside the states the destruction plan records for.
-//! - `route_checks_the_clones.rs`
-//! - `zfs_checks_dataset_roles.rs`
-//! - `snapshot_directory_checks.rs`: The `snapdir` of the checkout dataset and of the clone container, each reported where it is not.
-//! - `zfs_checks_dataset_properties.rs`
-//! - `zfs_checks.rs`: The checks plan step 18 runs before anything else: `/dev/zfs` and the account's open of it, the.
-//! - `zfs_checks_key_and_clones.rs`
-//! - `zfs_checks_machine_prerequisites.rs`
-//! - `route_checks.rs`: Every check plan step 18 adds, answered once from one set of facts and returned in report order.
-//! - `clone_facts_gathering.rs`
-//! - `clone_facts_gathering_holders.rs`
-//! - `clone_facts_gathering_records.rs`
-//! - `clone_facts_gathering_retention.rs`
-//! - `clone_facts_live_reads.rs`
-//! - `clone_facts_reads.rs`
+//! - `check_outcome.rs`:
+//!   what one check answered,
+//!   the checks' stable names and the line each report prints.
+//!
+//! - `zfs_checks_limits.rs`:
+//!   the numbers and words the kernel and the design fix.
+//!
+//! - `zfs_checks_reading.rs`:
+//!   what a read of one dataset answered,
+//!   and the rule that reads a failed read.
+//!
+//! - `zfs_checks_machine_prerequisites.rs`:
+//!   the device,
+//!   the ABI verdict and the pool.
+//!
+//! - `zfs_checks_dataset_roles.rs`:
+//!   a dataset's role and the facts a read of it answered.
+//!
+//! - `zfs_checks_dataset_properties.rs`:
+//!   one dataset against the properties its role requires.
+//!
+//! - `zfs_checks_key_and_clones.rs`:
+//!   the encryption key of each dataset,
+//!   and every clone's attach properties.
+//!
+//! - `zfs_checks.rs`:
+//!   the device,
+//!   the ABI verdict,
+//!   the pool,
+//!   the checkout and container datasets,
+//!   their keys and the clones' properties,
+//!   one report per dataset.
+//!
+//! - `snapshot_directory_checks.rs`:
+//!   the `snapdir` of the checkout dataset and of the clone container,
+//!   and the command that sets it where it is not `disabled`.
+//!
+//! - `mount_checks.rs`:
+//!   the checkout's mount,
+//!   its propagation,
+//!   the caller's visibility and the nested mounts' path reachability.
+//!
+//! - `store_listing.rs`:
+//!   the store folder's entry count,
+//!   a misfiled record,
+//!   a foreign entry,
+//!   the two known staging forms with their count and age,
+//!   and a dot entry that matches neither form.
+//!
+//! - `store_staging_removal.rs`:
+//!   the removal of the two known staging forms,
+//!   which only `doctor` calls.
+//!
+//! - `identity_checks.rs`:
+//!   the recorded parent and slot identities against the live folders,
+//!   naming the failing field or path component.
+//!
+//! - `delegation_reply.rs`:
+//!   the kernel's delegation reply and the grant model it becomes:
+//!   who a grant names,
+//!   how widely it reaches,
+//!   and the dataset that carries it.
+//!
+//! - `delegation_checks_permissions.rs`:
+//!   the permissions the route's account needs,
+//!   where the design grants each of them,
+//!   and the permissions the route must not have.
+//!
+//! - `delegation_checks_grant_commands.rs`:
+//!   how a required permission was met,
+//!   and the `zfs allow` and `zfs unallow` commands that move a grant.
+//!
+//! - `delegation_checks_narrowing.rs`:
+//!   the wider grants a person narrows,
+//!   and the lines that name them.
+//!
+//! - `delegation_checks_forbidden_grants.rs`:
+//!   the lineage-changing grants the account holds or would come to hold.
+//!
+//! - `delegation_checks.rs`:
+//!   the required and forbidden permissions,
+//!   the effective delegation including ancestor grants,
+//!   and the commands that settle each finding,
+//!   judged here.
+//!
+//! - `handler_checks_paths_and_modes.rs`:
+//!   the paths,
+//!   owners and modes every handler check compares against,
+//!   and what one look at a path answered.
+//!
+//! - `handler_checks_installation.rs`:
+//!   the installed executable and zedlet,
+//!   and the root modes the one executable must answer.
+//!
+//! - `handler_checks_configuration.rs`:
+//!   the handler's configuration file:
+//!   its owner,
+//!   its mode and whether its text parsed.
+//!
+//! - `handler_checks_folder_modes.rs`:
+//!   the readiness and results folders against root ownership and the modes
+//!   the design fixes.
+//!
+//! - `handler_checks_zed_wiring.rs`:
+//!   ZED's unit,
+//!   its enablement and the other zedlets an enablement runs.
+//!
+//! - `handler_checks_readiness.rs`:
+//!   the latest readiness record and whether it admits an attach.
+//!
+//! - `handler_checks_unresolved_requests.rs`:
+//!   the clone requests no receipt of this boot answers.
+//!
+//! - `handler_checks.rs`:
+//!   the handler's installation,
+//!   configuration,
+//!   root-owned folders,
+//!   ZED and service wiring,
+//!   the latest readiness and the unresolved requests,
+//!   named here.
+//!
+//! - `staging_folder_checks.rs`:
+//!   the staging folder under the account's cache and the propagation of its
+//!   live bind.
+//!
+//! - `holder_checks.rs`:
+//!   the namespaces that hold a clone,
+//!   from the all-namespace scan's result.
+//!
+//! - `clone_state_checks.rs`:
+//!   what one managed slot is:
+//!   the clone mounted at it,
+//!   unmounted from it,
+//!   staged under the cache,
+//!   and the add or removal that stopped part-way.
+//!
+//! - `registration_checks.rs`:
+//!   the Git registration one slot's record names,
+//!   complete,
+//!   pruned or pointing elsewhere.
+//!
+//! - `managed_lock_checks.rs`:
+//!   the sentence one slot's managed Git lock prints in each state,
+//!   and the missing pointer's sentence beside it.
+//!
+//! - `binding_record_checks.rs`:
+//!   the fields of the binding record one add wrote.
+//!
+//! - `removal_plan_checks.rs`:
+//!   the destruction plan one removal left and the outcome of each name in it.
+//!
+//! - `clone_snapshot_checks.rs`:
+//!   the clone's own snapshots beside the plan's states.
+//!
+//! - `clone_origin_checks.rs`:
+//!   the origin each clone names and its deferred-destroy mark.
+//!
+//! - `clone_retention_checks.rs`:
+//!   what one clone and its snapshots retain,
+//!   in named accounting fields.
+//!
+//! - `blocked_removal_checks.rs`:
+//!   the blocked-removal state:
+//!   the standing intent,
+//!   the snapshots already destroyed,
+//!   the holders,
+//!   and what may end them.
+//!
+//! - `boot_setup_facts.rs`:
+//!   the values the boot setup's unit texts are read from,
+//!   each dataset under the checkout with its `canmount` value,
+//!   and one reading of every file the plan writes.
+//!
+//! - `boot_setup_checks.rs`:
+//!   the boot and shutdown units against the files this build's plan writes
+//!   and against `canmount` on every dataset under the checkout.
+//!
+//! - `checkout_record_checks.rs`:
+//!   the checkout record the route's boot gate reads:
+//!   its path,
+//!   the checkout it names,
+//!   and the command that records one where none stands.
+//!
+//! - `boot_protection_checks.rs`:
+//!   the immutable covered entry's three answers.
+//!
+//! - `cancel_command_checks.rs`:
+//!   the cancel command this build carries,
+//!   answered from the words its own grammar states.
+//!
+//! - `backup_coverage_checks.rs`:
+//!   the backup coverage plan step 19 owes,
+//!   answered unknown because the arm
+//!   that reads it is not built.
+//!
+//! - `sanoid_report.rs`:
+//!   Sanoid's coverage comparison as this report takes it:
+//!   one answer and the corrections below it.
+//!
+//! - `later_checks_report_lines.rs`:
+//!   the report lines of the cancel command,
+//!   the boot setup,
+//!   the covered entry,
+//!   the backup coverage and Sanoid's coverage,
+//!   in the order the report prints them.
+//!
+//! - `route_checks_the_clones.rs`:
+//!   one group of lines per managed clone,
+//!   in the order a person reads one clone's removal state.
+//!
+//! - `route_checks.rs`:
+//!   one list of every check's answer for the report `doctor` prints.
+//!
+//! - `clone_facts_reads.rs`:
+//!   every read one managed clone's lines take,
+//!   as one seam a control scripts.
+//!
+//! - `clone_facts_gathering_holders.rs`:
+//!   the namespaces that hold one clone and its reader's own mounts.
+//!
+//! - `clone_facts_gathering_records.rs`:
+//!   the registration one record names and the origin with its mark.
+//!
+//! - `clone_facts_gathering_retention.rs`:
+//!   what one clone and its own snapshots retain.
+//!
+//! - `clone_facts_gathering.rs`:
+//!   one managed clone's fact set,
+//!   gathered from one request and one set of reads.
+//!
+//! - `clone_facts_live_answers.rs`:
+//!   what stands at a path,
+//!   and which tasks the caller's own session keeps.
+//!
+//! - `clone_facts_live_pool.rs`:
+//!   the two shapes the gatherer's pool reads take of the one gated device.
+//!
+//! - `clone_facts_live_reads.rs`:
+//!   the release answers to that seam,
+//!   from this machine's own readers.
+//!   In TS you'd write (pseudocode):
+//!   ```ts
+//!   const reports = routeChecks(facts); // [{ check: 'checkout-mount', outcome: { kind: 'pass', detail } }]
+//!   ```
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

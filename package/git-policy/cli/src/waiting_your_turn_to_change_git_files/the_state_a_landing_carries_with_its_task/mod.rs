@@ -1,4 +1,8 @@
-//! Holds the state one landing keeps while it runs, carried by the task that runs the landing, or by the one thread in the synchronous service loop, and never by the thread the code happens to be on, so two landings that interleave on one thread cannot overwrite one another's state.
+//! Holds the state one landing keeps while it runs,
+//! carried by the task that runs the landing,
+//! or by the one thread in the synchronous service loop,
+//! and never by the thread the code happens to be on,
+//! so two landings that interleave on one thread cannot overwrite one another's state.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

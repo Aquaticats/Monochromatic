@@ -1,4 +1,10 @@
-//! Holds what a merge made in isolation leaves and the words around it: the raw difference of its two commits read against each worktree path, the durable intent record, the vocabulary of what a recovery did, the place Git runs from, the wait for the index lock, and the refusal and notice sentences.
+//! Holds what a merge made in isolation leaves and the words around it:
+//! the raw difference of its two commits read against each worktree path,
+//! the durable intent record,
+//! the vocabulary of what a recovery did,
+//! the place Git runs from,
+//! the wait for the index lock,
+//! and the refusal and notice sentences.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

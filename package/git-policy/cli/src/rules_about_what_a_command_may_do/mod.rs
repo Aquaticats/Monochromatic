@@ -1,4 +1,8 @@
-//! The rules that refuse a command, add words to it, or say where it may run, including whether the repository's own path is a usable link right now, and the shapes a layout already read from files is turned into for the wrapper's own callers.
+//! The rules that refuse a command,
+//! add words to it,
+//! or say where it may run,
+//! including whether the repository's own path is a usable link right now,
+//! and the shapes a layout already read from files is turned into for the wrapper's own callers.
 
 pub mod checking_the_repository_link;
 pub mod rules_about_what_a_commit_may_contain;

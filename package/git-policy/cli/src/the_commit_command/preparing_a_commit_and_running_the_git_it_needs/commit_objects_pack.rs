@@ -1,5 +1,6 @@
 //! What:
-//!  The blobs of one commit's corrected files, written into a single pack file and its index in this process,
+//!  The blobs of one commit's corrected files,
+//!  written into a single pack file and its index in this process,
 //!  deflated on as many threads as the machine reports.
 //! Why:
 //!  A commit that names the files a policy corrects writes their bytes into the private index before the policies
@@ -7,11 +8,13 @@
 //!  so the correction is known before anything is staged and each corrected entry is staged once.
 //!  An entry written that way names a blob nothing has written yet,
 //!  and `git write-tree` refuses an index that names an object no store holds.
-//!  Measured on the round's rented machine (issue 6358's page, section 11):
+//!  Measured on the round's rented machine (issue 6358's page,
+//!  section 11):
 //!  10,000 such blobs written as loose objects cost 877 to 1,230 ms,
 //!  and the same 10,000 written into one pack with its index cost 293 to 298 ms,
 //!  because a loose object is a file and a rename each and a pack is one file and one rename.
-//!  So the blobs go into one pack, and the store Git reads is the commit's own object directory.
+//!  So the blobs go into one pack,
+//!  and the store Git reads is the commit's own object directory.
 //!  A commit that stages nothing from the worktree writes no pack,
 //!  and a commit whose only staged paths are the ones a policy corrected writes none either,
 //!  because the pass writes those blobs itself.
@@ -25,11 +28,13 @@
 //! writeAtomically(objects, `pack-${sum}.pack`, packOf(blobs)); writeAtomically(objects, `pack-${sum}.idx`, indexOf(blobs));
 //! ```
 
-/// The whole index file reader and writer this pack's entries are described by, and the checksum of its bytes.
+/// The whole index file reader and writer this pack's entries are described by,
+/// and the checksum of its bytes.
 use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::checksum_of;
 /// The number of object-name bytes the format takes.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
-/// The repository's object format, which decides the object-name length and the checksum.
+/// The repository's object format,
+/// which decides the object-name length and the checksum.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// `Vec<u8>` is the owned byte list every part of the pack is built from.
 use std::io::Write as _;
@@ -40,7 +45,8 @@ use std::path::{
 };
 
 /// What:
-///  The pack format's signature, which every pack file begins with.
+///  The pack format's signature,
+///  which every pack file begins with.
 /// Why:
 ///  Git refuses a file in the pack folder whose first four bytes are not this.
 ///
@@ -51,9 +57,11 @@ use std::path::{
 const PACK_SIGNATURE: &[u8; 4] = b"PACK";
 
 /// What:
-///  The pack format version Git writes today, which holds the whole size in the entry header.
+///  The pack format version Git writes today,
+///  which holds the whole size in the entry header.
 /// Why:
-///  Version 2 is what every Git since 1.6 reads, and version 3 exists only for a size field no blob here needs.
+///  Version 2 is what every Git since 1.6 reads,
+///  and version 3 exists only for a size field no blob here needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,9 +70,12 @@ const PACK_SIGNATURE: &[u8; 4] = b"PACK";
 const PACK_VERSION: u32 = 2;
 
 /// What:
-///  The object type of a blob in a pack entry's header, which is `OBJ_BLOB` in Git's own numbering.
+///  The object type of a blob in a pack entry's header,
+///  which is `OBJ_BLOB` in Git's own numbering.
 /// Why:
-///  A corrected file's bytes are always a blob; a tree, a commit and a tag are never written here.
+///  A corrected file's bytes are always a blob;
+///  a tree,
+///  a commit and a tag are never written here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,9 +84,11 @@ const PACK_VERSION: u32 = 2;
 const BLOB_TYPE: u64 = 3;
 
 /// What:
-///  The version 2 pack index's signature, which is `\377tOc`.
+///  The version 2 pack index's signature,
+///  which is `\377tOc`.
 /// Why:
-///  Git tells a version 2 index from a version 1 one by these four bytes, and refuses a file that has neither.
+///  Git tells a version 2 index from a version 1 one by these four bytes,
+///  and refuses a file that has neither.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,7 +99,9 @@ const INDEX_SIGNATURE: &[u8; 4] = &[0xff, b't', b'O', b'c'];
 /// What:
 ///  The pack index format version Git writes today.
 /// Why:
-///  Version 2 holds the fanout, the names and the CRC-32s; version 1 holds no CRC-32 and no large offsets.
+///  Version 2 holds the fanout,
+///  the names and the CRC-32s;
+///  version 1 holds no CRC-32 and no large offsets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,9 +110,11 @@ const INDEX_SIGNATURE: &[u8; 4] = &[0xff, b't', b'O', b'c'];
 const INDEX_VERSION: u32 = 2;
 
 /// What:
-///  How many buckets the index's fanout holds: one for each value of an object name's first byte.
+///  How many buckets the index's fanout holds:
+///  one for each value of an object name's first byte.
 /// Why:
-///  Git reads the fanout to find the range of names worth searching, so its own count is fixed by the format.
+///  Git reads the fanout to find the range of names worth searching,
+///  so its own count is fixed by the format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,7 +157,8 @@ struct Packed {
 }
 
 /// What:
-///  One blob's deflated entry bytes, before the pack is assembled.
+///  One blob's deflated entry bytes,
+///  before the pack is assembled.
 /// Why:
 ///  The header carries the size of the object and not of the deflated bytes,
 ///  so the size and the deflated body are kept apart until the pack places them.
@@ -152,14 +170,16 @@ struct Packed {
 struct Entry {
     /// The object's name.
     name: Vec<u8>,
-    /// The size of the object's own bytes, which the header names.
+    /// The size of the object's own bytes,
+    /// which the header names.
     size: u64,
     /// The deflated body.
     body: Vec<u8>,
 }
 
 /// What:
-///  The CRC-32 of some bytes, as a pack index records it.
+///  The CRC-32 of some bytes,
+///  as a pack index records it.
 /// Why:
 ///  A version 2 index holds one CRC-32 per object over that object's packed entry,
 ///  and `git verify-pack` checks it;
@@ -189,7 +209,8 @@ fn crc32(bytes: &[u8]) -> u32 {
 ///  the type and the low four bits of the size in the first byte,
 ///  then seven bits a byte while the size lasts.
 /// Why:
-///  Git reads the size this way, and the deflated bytes follow the header with nothing between them.
+///  Git reads the size this way,
+///  and the deflated bytes follow the header with nothing between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,7 +233,8 @@ fn entry_header(
 }
 
 /// What:
-///  How many threads the deflates may use: what the machine reports it can run,
+///  How many threads the deflates may use:
+///  what the machine reports it can run,
 ///  and never more than there are blobs.
 /// Why:
 ///  The number comes from the machine and not from a constant,
@@ -230,14 +252,17 @@ fn workers_for(blobs: usize) -> usize {
 }
 
 /// What:
-///  The blobs deflated, one window at a time, on `workers_for` threads,
+///  The blobs deflated,
+///  one window at a time,
+///  on `workers_for` threads,
 ///  each with the object name its bytes hash to.
 /// Why:
 ///  A deflate shares nothing with another blob's,
 ///  so the work splits by index and each thread writes only its own slots of the answer.
 ///  The window keeps a commit of a great many large files from holding every object's bytes twice,
 ///  and it starts a new set of threads only after the last window's are joined.
-///  A slot a thread did not fill is no answer at all, which the caller reads as a pack it must not write.
+///  A slot a thread did not fill is no answer at all,
+///  which the caller reads as a pack it must not write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,7 +302,8 @@ fn deflate_in_parallel(
 }
 
 /// What:
-///  One window of blobs, deflated across the threads the machine reports.
+///  One window of blobs,
+///  deflated across the threads the machine reports.
 /// Why:
 ///  `std::thread::scope` lets a thread borrow the caller's slices,
 ///  so no blob's bytes are copied to reach a worker and none outlive the call.
@@ -337,10 +363,14 @@ fn deflate_a_window(
 }
 
 /// What:
-///  The pack's bytes: its header, one entry a blob in the order given, and its own checksum.
+///  The pack's bytes:
+///  its header,
+///  one entry a blob in the order given,
+///  and its own checksum.
 /// Why:
 ///  One file and one rename is what this route buys over a loose file and a rename for every object,
-///  and the checksum is the pack's own name, which Git reads as the file's name.
+///  and the checksum is the pack's own name,
+///  which Git reads as the file's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,7 +403,12 @@ fn pack_of(
 }
 
 /// What:
-///  The pack's index, in version 2: the fanout, the names, the CRC-32s, the offsets and two checksums.
+///  The pack's index,
+///  in version 2:
+///  the fanout,
+///  the names,
+///  the CRC-32s,
+///  the offsets and two checksums.
 /// Why:
 ///  Git resolves an object's name to its offset in the pack through this file,
 ///  and reads a pack with no index beside it as unindexed,
@@ -423,7 +458,8 @@ fn index_of(
 }
 
 /// What:
-///  Writes `bytes` under `name` inside `folder`, beside the name and renamed onto it.
+///  Writes `bytes` under `name` inside `folder`,
+///  beside the name and renamed onto it.
 /// Why:
 ///  Git reads a half-written pack as an unindexed one and refuses the objects in it,
 ///  so neither file's name may ever hold anything but the whole file.
@@ -446,12 +482,15 @@ fn write_atomically(
 }
 
 /// What:
-///  One commit's own pack: the objects its entries name, added as it learns them and written whole.
+///  One commit's own pack:
+///  the objects its entries name,
+///  added as it learns them and written whole.
 /// Why:
 ///  The staging writes the worktree's bytes into it before the policies read the candidates,
 ///  and a pass that corrects a path adds the corrected bytes to the same pack,
 ///  so a correcting commit starts no `git hash-object` at all and every entry names an object that exists.
-///  A pack is written whole under a name its own checksum gives, and a later revision is a new name,
+///  A pack is written whole under a name its own checksum gives,
+///  and a later revision is a new name,
 ///  because Git reads a pack whose file changed under it as a store it must re-read.
 ///  Each revision is one assembly and one write,
 ///  which is 40 ms for 10,000 objects on the round's rented machine.
@@ -463,17 +502,21 @@ fn write_atomically(
 pub struct Pack {
     /// The folder the pack and its index stand in.
     folder: PathBuf,
-    /// The repository's object format, which every blob's name and the pack's checksum take.
+    /// The repository's object format,
+    /// which every blob's name and the pack's checksum take.
     format: ObjectFormat,
-    /// The entries, in the order they were added.
+    /// The entries,
+    /// in the order they were added.
     entries: Vec<Entry>,
 }
 
 impl Pack {
     /// What:
-    ///  A pack that writes into `objects` in `format`, holding nothing yet.
+    ///  A pack that writes into `objects` in `format`,
+    ///  holding nothing yet.
     /// Why:
-    ///   The folder is made on the first write, so a commit that stages nothing creates no directory.
+    ///   The folder is made on the first write,
+    ///  so a commit that stages nothing creates no directory.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -490,17 +533,22 @@ impl Pack {
         };
     }
 
-    /// The repository's object format, which the caller names its corrected blobs with.
+    /// The repository's object format,
+    /// which the caller names its corrected blobs with.
     pub(crate) fn format(&self) -> ObjectFormat {
         return self.format;
     }
 
     /// What:
-    ///  Deflates these objects, on the machine's own threads, and keeps them for the next write.
+    ///  Deflates these objects,
+    ///  on the machine's own threads,
+    ///  and keeps them for the next write.
     /// Why:
     ///  A pass's corrected bytes and the worktree's bytes are added at different moments
-    ///  and written together, so adding and writing are two steps.
-    ///  A slot a worker did not fill is no answer at all, and the caller then declines this route.
+    ///  and written together,
+    ///  so adding and writing are two steps.
+    ///  A slot a worker did not fill is no answer at all,
+    ///  and the caller then declines this route.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -524,7 +572,8 @@ impl Pack {
     ///  Writes every object this pack holds into one pack file and its index,
     ///  and answers whether both landed.
     /// Why:
-    ///  Git finds an object through the index, so a pack without one is a store it cannot search,
+    ///  Git finds an object through the index,
+    ///  so a pack without one is a store it cannot search,
     ///  and both files are renamed into place so neither name ever holds half a file.
     ///
     /// In TS you'd write (pseudocode):

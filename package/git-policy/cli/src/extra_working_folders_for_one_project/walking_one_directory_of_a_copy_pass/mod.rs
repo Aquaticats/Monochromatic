@@ -1,4 +1,9 @@
-//! Walks one directory of the pass that makes a copy match its source: opens the destination, lists the source, deletes what the deletion pass removes, hands each source entry to the step that copies it, and forgets a folder that held only another command's stage container.
+//! Walks one directory of the pass that makes a copy match its source:
+//! opens the destination,
+//! lists the source,
+//! deletes what the deletion pass removes,
+//! hands each source entry to the step that copies it,
+//! and forgets a folder that held only another command's stage container.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

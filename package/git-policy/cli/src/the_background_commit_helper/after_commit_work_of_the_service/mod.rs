@@ -1,4 +1,6 @@
-//! The work the service does after a landing: push, tidy-up and review.
+//! The work the service does after a landing:
+//! push,
+//! tidy-up and review.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

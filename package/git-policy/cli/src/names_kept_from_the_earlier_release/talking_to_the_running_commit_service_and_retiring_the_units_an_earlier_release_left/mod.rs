@@ -1,4 +1,5 @@
-//! Asks a commit service that already runs whether it accepts a connection and will compile this repository's rules, and retires the unit files an earlier release left on this machine together with the socket unit that still holds a worktree's address.
+//! Asks a commit service that already runs whether it accepts a connection and will compile this repository's rules,
+//! and retires the unit files an earlier release left on this machine together with the socket unit that still holds a worktree's address.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

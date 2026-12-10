@@ -8,26 +8,32 @@
 //!  and once in the pass that rewrote its entry.
 //!  The pass can only propose anything about a path that is a candidate,
 //!  and a candidate is an entry of the private index against the recorded base
-//!  (`commit_facts.rs`), so the pass could not know which of its named paths it corrects until `git add` had staged
+//!  (`commit_facts.rs`),
+//!  so the pass could not know which of its named paths it corrects until `git add` had staged
 //!  every one of them.
-//!  An entry written here holds the bytes the worktree holds, the object name those bytes hash to,
+//!  An entry written here holds the bytes the worktree holds,
+//!  the object name those bytes hash to,
 //!  and the file's own stat data,
 //!  so the path is a candidate before anything is staged,
 //!  and `git add` then stages only the named paths the pass left alone.
 //!  Nothing here starts a program:
-//!  the bytes are read, hashed and written as an index in this process,
+//!  the bytes are read,
+//!  hashed and written as an index in this process,
 //!  and the index is published unsynced because it is this commit's scratch file
 //!  (`publish_unsynced` in `index_reset_publish.rs`).
 //!
-//!  What this takes, and what it leaves to `git add`:
+//!  What this takes,
+//!  and what it leaves to `git add`:
 //!  an entry the private index already holds at the path,
 //!  with the plain-file mode `100644`,
 //!  no mark of its own,
 //!  whose worktree file is a regular file that is not executable and no larger than a bound of its own.
 //!  Every other named path is left where it was:
-//!  a path no entry holds may be one an ignore rule covers, and Git's own refusal of it must stand,
+//!  a path no entry holds may be one an ignore rule covers,
+//!  and Git's own refusal of it must stand,
 //!  a path the worktree no longer holds is staged as its deletion by Git,
-//!  a link, an executable file and a submodule are modes Git decides,
+//!  a link,
+//!  an executable file and a submodule are modes Git decides,
 //!  and an element that names a directory or a pattern is a pathspec only Git resolves.
 //!  A path Git itself would store as other bytes than the worktree holds is asked of Git in one `git check-attr`
 //!  start over the whole selection and left to `git add`,
@@ -45,14 +51,17 @@
 //! // publishUnsynced(commitIndex, writeIndex(entries), capturedTimes); return { taken, bytesByObject };
 //! ```
 
-/// A validated object name, for the bytes this process hashed.
+/// A validated object name,
+/// for the bytes this process hashed.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-/// The times of the index those records came from, which the published file takes as its own.
+/// The times of the index those records came from,
+/// which the published file takes as its own.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_checks::index_file_times;
-/// The selection's own elements, read as the paths one command line spells them.
+/// The selection's own elements,
+/// read as the paths one command line spells them.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_entries_at_named_paths::{
     layout_and_base,
     spelled_named_paths,
@@ -96,7 +105,8 @@ use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_w
 /// the rename over the private one,
 /// and no flush.
 use crate::the_background_commit_helper::landing_commits::index_reset_publish::publish_unsynced;
-/// The object name of bytes read as a blob, computed here and not by Git.
+/// The object name of bytes read as a blob,
+/// computed here and not by Git.
 use crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name;
 /// The index reader whose refusals are this write's:
 /// a split index,
@@ -135,7 +145,8 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 ///  the selection elements whose entries this wrote,
 ///  and the bytes each entry names.
 /// Why:
-///   `git add` stages every element the pass left alone, so the caller needs the ones this took out of that start,
+///   `git add` stages every element the pass left alone,
+///  so the caller needs the ones this took out of that start,
 ///  and the policies read each candidate's bytes from the list below instead of starting `git cat-file`.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,9 +154,11 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 /// type StagedNamedFiles = { taken: number[]; bytes: { object: ObjectId; content: Rc<[u8]> }[] };
 /// ```
 pub struct StagedNamedFiles {
-    /// The indices of the selection's elements whose entries this wrote, in the selection's order.
+    /// The indices of the selection's elements whose entries this wrote,
+    /// in the selection's order.
     pub(crate) taken: Vec<usize>,
-    /// The repository-relative path each of the selection's elements spells, in the selection's order,
+    /// The repository-relative path each of the selection's elements spells,
+    /// in the selection's order,
     /// and empty when this route is not taken at all.
     pub(crate) spelled: Vec<Vec<u8>>,
     /// The bytes each written entry names,
@@ -159,9 +172,11 @@ pub struct StagedNamedFiles {
 
 impl StagedNamedFiles {
     /// What:
-    ///  Nothing staged before the policies: the route today's `git add` takes.
+    ///  Nothing staged before the policies:
+    ///  the route today's `git add` takes.
     /// Why:
-    ///   A retry, a selection of patterns and every decline answer with this,
+    ///   A retry,
+    ///  a selection of patterns and every decline answer with this,
     ///  and a caller never has to ask whether there is a list.
     ///
     /// In TS you'd write (pseudocode):
@@ -179,9 +194,11 @@ impl StagedNamedFiles {
 
     /// What:
     /// What:
-    ///  Whether this route was taken at all: some element's entry was written here.
+    ///  Whether this route was taken at all:
+    /// some element's entry was written here.
     /// Why:
-    ///   The caller asks nothing further of an answer that took nothing, and stages the whole selection as before.
+    ///   The caller asks nothing further of an answer that took nothing,
+    /// and stages the whole selection as before.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -194,9 +211,12 @@ impl StagedNamedFiles {
     /// What:
     ///  The elements this route left to `git add` because their file is a mode only Git decides.
     /// Why:
-    ///   A link, an executable file, a path the worktree no longer holds and a path no entry holds are staged by
+    ///   A link,
+    ///  an executable file,
+    ///  a path the worktree no longer holds and a path no entry holds are staged by
     ///  `git add` exactly as before,
-    ///  and before the policies run, so each is a candidate too.
+    ///  and before the policies run,
+    ///  so each is a candidate too.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -220,11 +240,16 @@ impl StagedNamedFiles {
 /// Why:
 ///   The policies read a candidate only when the private index holds an entry for it against the recorded base,
 ///  so this is what lets the pass know a correction before `git add` stages anything.
-/// Then `git add` stages the named paths the pass left alone, and the corrected entries are written over the ones
+/// Then `git add` stages the named paths the pass left alone,
+///  and the corrected entries are written over the ones
 ///  here by the pass's own two starts.
-///  Every decline answers `StagedNamedFiles::none()`, and the caller then stages the whole selection as before:
-///  a selection of anything but single files, a layout this reader cannot answer for, a captured index whose times
-///  cannot be read (which the publication would otherwise date by its own write, and Git would then hash every file
+///  Every decline answers `StagedNamedFiles::none()`,
+///  and the caller then stages the whole selection as before:
+///  a selection of anything but single files,
+///  a layout this reader cannot answer for,
+///  a captured index whose times
+///  cannot be read (which the publication would otherwise date by its own write,
+///  and Git would then hash every file
 ///  it wrote),
 ///  an index this reader cannot take,
 ///  and a file this process cannot read.

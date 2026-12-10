@@ -1,4 +1,5 @@
-//! Opens and writes a file only when the thing at the name is a plain one, and keeps a path's bytes exact for Git and for the text a person reads.
+//! Opens and writes a file only when the thing at the name is a plain one,
+//! and keeps a path's bytes exact for Git and for the text a person reads.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

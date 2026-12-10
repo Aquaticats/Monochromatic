@@ -1,4 +1,7 @@
-//! The real Git a control starts, the stand-in that writes one line per start and then runs the real Git, and the fixture repositories, servers and programs a control needs.
+//! The real Git a control starts,
+//! the stand-in that writes one line per start and then runs the real Git,
+//! and the fixture repositories,
+//! servers and programs a control needs.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,5 @@
-//! Holds the closed sets of errno names and reason words a status line's words come from, with the reverse lookup that turns a call's number into its name and the rule that a number the tables omit stays unnamed.
+//! Holds the closed sets of errno names and reason words a status line's words come from,
+//! with the reverse lookup that turns a call's number into its name and the rule that a number the tables omit stays unnamed.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

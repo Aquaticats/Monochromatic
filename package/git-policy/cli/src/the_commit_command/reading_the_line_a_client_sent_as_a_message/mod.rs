@@ -1,4 +1,11 @@
-//! Reads and checks one line a client sent the commit service: the length ceiling, the protocol version, the kind of request, and every name, path, mode and object name the message carries, so a damaged or unknown line is refused rather than guessed at.
+//! Reads and checks one line a client sent the commit service:
+//! the length ceiling,
+//! the protocol version,
+//! the kind of request,
+//! and every name,
+//! path,
+//! mode and object name the message carries,
+//! so a damaged or unknown line is refused rather than guessed at.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

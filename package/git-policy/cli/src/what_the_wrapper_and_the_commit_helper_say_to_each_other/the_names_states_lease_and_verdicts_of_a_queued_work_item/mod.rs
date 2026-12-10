@@ -1,4 +1,10 @@
-//! Holds what a queued work item is called and how it is timed: the kinds and the handler names, the digest a push's id carries, the ids the queue still owes work for, the folders an item moves through with the names of its claim files, the clocks its lease is judged by, and the verdict a handler or a refused commit leaves beside it.
+//! Holds what a queued work item is called and how it is timed:
+//! the kinds and the handler names,
+//! the digest a push's id carries,
+//! the ids the queue still owes work for,
+//! the folders an item moves through with the names of its claim files,
+//! the clocks its lease is judged by,
+//! and the verdict a handler or a refused commit leaves beside it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

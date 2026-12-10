@@ -1,4 +1,6 @@
-//! Holds the folder of the pool the copies made ahead of an add stand in, the answer an add's look for one came to, and the work item and the hand-over that give the copies an add proved stale or keeps no longer to the commit service for deletion.
+//! Holds the folder of the pool the copies made ahead of an add stand in,
+//! the answer an add's look for one came to,
+//! and the work item and the hand-over that give the copies an add proved stale or keeps no longer to the commit service for deletion.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -27,21 +27,68 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `cancel_arguments.rs`: The grammar of `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`: one positional.
-//! - `cancel_refusal.rs`: Every state that prevents the cancel command, with its exit code and the sentence a person reads.
-//! - `the_destroy_outcomes.rs`: The destruction plan's tuples settled by the clone's live inventory: which snapshots the removal.
-//! - `the_plan_it_leaves.rs`: The one plan action a cancellation takes: remove a plan whose every name is still `planned` and.
-//! - `the_proof_inputs.rs`
-//! - `the_proof.rs`: Which slot, which clone, and which records the command proves, in the design's own order: the.
-//! - `the_proof_reads.rs`
-//! - `the_removal_claim.rs`: The slot's claim as the cancel command sees it: the whole removal's own claim, taken through the.
-//! - `the_reversing_request.rs`: The one request that reverses a removal: a `mount` intent under a fresh nonce, the wait for its.
-//! - `the_slot_mount.rs`: Where one clone stands, read from this process's mount table: at its slot, nowhere, elsewhere, or.
-//! - `the_staged_state.rs`: The staging folder a cancellation meets: whether one stands, its `rmdir`-only settlement on the.
-//! - `the_cancelling_sequence.rs`: The order both actors share: one `mount` request under a fresh nonce, its verified answer, the.
-//! - `the_cancel_command.rs`: The guarded `cancel-worktree-removal <slot>` command: the records' proof, the removal claim, the.
-//! - `the_cancelled_removal.rs`: What a removal restores when it cancels itself, and what a forced removal's failure leaves: the.
-//! - `the_self_cancelling_answer.rs`
+//! - `cancel_arguments.rs`:
+//!   the command's grammar and every caller mistake.
+//!
+//! - `cancel_refusal.rs`:
+//!   every state that prevents the command,
+//!   with its exit code and the sentence a person reads.
+//!
+//! - `the_removal_claim.rs`:
+//!   the per-clone removal claim,
+//!   taken through the repository's own generation claim.
+//!
+//! - `the_destroy_outcomes.rs`:
+//!   the plan's tuples settled by the clone's live inventory.
+//!
+//! - `the_proof_inputs.rs`:
+//!   what the proof reads and everything one proof establishes.
+//!
+//! - `the_proof_reads.rs`:
+//!   the records,
+//!   the plan,
+//!   the request and the clone's identity,
+//!   each read and refused.
+//!
+//! - `the_proof.rs`:
+//!   which slot,
+//!   which clone,
+//!   which records,
+//!   proved in the design's own order.
+//!
+//! - `the_reversing_request.rs`:
+//!   one `mount` request under a fresh nonce and the answer it must carry.
+//!
+//! - `the_staged_state.rs`:
+//!   the staging folder,
+//!   its record and its claim settled on the answer.
+//!
+//! - `the_slot_mount.rs`:
+//!   where the clone stands,
+//!   read from the caller's mount table.
+//!
+//! - `the_plan_it_leaves.rs`:
+//!   the one plan action a cancellation takes.
+//!
+//! - `the_cancelling_sequence.rs`:
+//!   the order the two actors share.
+//!
+//! - `the_cancel_command.rs`:
+//!   the command itself,
+//!   its report and its exit codes.
+//!
+//! - `the_cancelled_removal.rs`:
+//!   what a removal restores when it cancels itself,
+//!   and what a forced removal's failure leaves.
+//!
+//! - `the_self_cancelling_answer.rs`:
+//!   the answer a removal that a holder stopped asks for,
+//!   over this folder's own reversal.
+//!   In TS you'd write (pseudocode):
+//!   ```ts
+//!   const outcome = cancelTheRemoval({ checkout, commonDir, home, request, reads, mounts, claim, mountRequest, staged });
+//!   console.error(outcome.reportLines().join('\n'));
+//!   ```
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

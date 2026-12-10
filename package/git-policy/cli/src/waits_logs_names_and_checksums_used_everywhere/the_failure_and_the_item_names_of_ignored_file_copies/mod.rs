@@ -1,4 +1,7 @@
-//! Holds the words every other file of the ignored-file copy shares: the one failure type with its complete message, the process that owns an item written into the item's own name, and the prefix every private stage container's name begins with.
+//! Holds the words every other file of the ignored-file copy shares:
+//! the one failure type with its complete message,
+//! the process that owns an item written into the item's own name,
+//! and the prefix every private stage container's name begins with.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

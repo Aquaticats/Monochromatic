@@ -6,7 +6,8 @@
 //!  this control puts a real question to Git from an item of the run
 //!  and proves that every item is answered by the Git child it awaited.
 //!  It stands beside the program's own file for an awaited Git step,
-//!  `transaction_git_awaiting.rs`, and no longer beside the library's runner
+//!  `transaction_git_awaiting.rs`,
+//!  and no longer beside the library's runner
 //!  (`foundation/parallel_runner_on_the_runtime_awaiting.rs`),
 //!  because it needs the program's Git context and its fixture repository,
 //!  and a library that stands on its own may name no file of the program.
@@ -41,7 +42,8 @@ use std::sync::Arc;
 ///  The siblings a reader might expect are `u32` and `u64`:
 /// Why:
 ///  The runner takes a count of items and a count of workers,
-///  and its vectors are indexed by `usize`, the width that addresses any element of memory on either a 32-bit or a
+///  and its vectors are indexed by `usize`,
+///  the width that addresses any element of memory on either a 32-bit or a
 ///  64-bit machine.
 ///
 /// In TS you'd write (pseudocode):
@@ -53,12 +55,15 @@ const ITEMS: usize = 4;
 /// What:
 ///  `fn single_lanes(count: usize) -> Arc<[Vec<usize>]>` builds one lane for each of `count` items,
 ///  each lane holding that item's index alone.
-///  `Vec<usize>` is a growable list of counts, `Arc<[Vec<usize>]>` is one shared, fixed-length list of those lanes,
+///  `Vec<usize>` is a growable list of counts,
+///  `Arc<[Vec<usize>]>` is one shared,
+///  fixed-length list of those lanes,
 ///  and its siblings `Rc<[Vec<usize>]>` and `Box<[Vec<usize>]>` are single-threaded and unshared.
 /// Why:
 ///  A lane runs its items one after another,
 ///  so one lane per item is what lets all four items be in flight at once;
-///  the run hands the same lanes to every task it starts, which is why they are shared behind one `Arc`.
+///  the run hands the same lanes to every task it starts,
+///  which is why they are shared behind one `Arc`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,9 +102,11 @@ fn single_lanes(count: usize) -> Arc<[Vec<usize>]> {
 ///  `struct AskGit` is the work of one item:
 ///  it puts one question to real Git and answers what Git printed,
 ///  and it holds the Git context the step runs under plus the folder of the repository it asks.
-///  `GitContext` and `PathBuf` are owned values, whose siblings `&GitContext` and `&Path` are borrowed.
+///  `GitContext` and `PathBuf` are owned values,
+///  whose siblings `&GitContext` and `&Path` are borrowed.
 /// Why:
-///  The item travels into a task of the runtime, which needs its own values (`'static`),
+///  The item travels into a task of the runtime,
+///  which needs its own values (`'static`),
 ///  so the context and the path are owned here rather than borrowed.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,14 +133,16 @@ struct AskGit {
 impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
     /// What:
     ///  `fn run<'a>(&'a self, index, item, say)` is what one item does:
-    ///  it answers a future of one optional text, boxed and pinned so the runner may hold it on the heap,
+    ///  it answers a future of one optional text,
+    ///  boxed and pinned so the runner may hold it on the heap,
     ///  and `'a` is the lifetime of everything it borrows from the item.
     ///  The siblings a reader might expect for the answer are `String` (a present text) and `Result<String, _>` (a
     ///  failure to say with).
     /// Why:
     ///  `Option<String>` is the answer this run reports per item,
     ///  because a question that failed leaves no text to report and no failure of the run:
-    ///  the control asserts on the answers, so a refusal from Git has to be visible as "no answer".
+    ///  the control asserts on the answers,
+    ///  so a refusal from Git has to be visible as "no answer".
     fn run<'a>(
         &'a self,
         _index: usize,
@@ -197,10 +206,13 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
 
 /// What:
 ///  `struct SeenAnswers` is the consumer of the run's events:
-///  it keeps one answer for each item that ended, in the order the ends arrived.
-///  `Vec<String>` is a growable list of owned texts; `#[derive(Default)]` gives it the empty list to start from.
+///  it keeps one answer for each item that ended,
+///  in the order the ends arrived.
+///  `Vec<String>` is a growable list of owned texts;
+///  `#[derive(Default)]` gives it the empty list to start from.
 /// Why:
-///  The control's whole assertion is on the answers of the items, so the consumer keeps exactly those.
+///  The control's whole assertion is on the answers of the items,
+///  so the consumer keeps exactly those.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,20 +221,25 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
 #[derive(Default)]
 struct SeenAnswers {
     /// What:
-    ///  `answers: Vec<String>` holds one text per item that ended, and `String` is an owned text whose sibling
+    ///  `answers: Vec<String>` holds one text per item that ended,
+    ///  and `String` is an owned text whose sibling
     ///  `&str` borrows the bytes.
     /// Why:
-    ///  The control reads these answers after the run ended, so it owns them.
+    ///  The control reads these answers after the run ended,
+    ///  so it owns them.
     answers: Vec<String>,
 }
 
 impl OrderedEvents<Option<String>> for SeenAnswers {
     /// What:
     ///  `fn on_event(&mut self, event)` reads one event of the run:
-    ///  a beginning, a line said while the item works, or the end of an item with its answer.
+    ///  a beginning,
+    ///  a line said while the item works,
+    ///  or the end of an item with its answer.
     ///  `&mut self` borrows the consumer so the event may be written into it.
     /// Why:
-    ///  Only an ended item has an answer, so the control keeps the text of `Event::End` and of nothing else.
+    ///  Only an ended item has an answer,
+    ///  so the control keeps the text of `Event::End` and of nothing else.
     fn on_event(
         &mut self,
         event: Event<'_, Option<String>>,
@@ -253,7 +270,8 @@ impl OrderedEvents<Option<String>> for SeenAnswers {
 }
 
 /// What:
-///  The control: an item itself may await a Git child,
+///  The control:
+///  an item itself may await a Git child,
 ///  which is why this awaited form of the runner exists beside the blocking one.
 /// Why:
 ///  A job of the blocking pool cannot await anything,

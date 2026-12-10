@@ -1,4 +1,6 @@
-//! Pushes a landed commit in the background, retries, and merges when someone else pushed first.
+//! Pushes a landed commit in the background,
+//! retries,
+//! and merges when someone else pushed first.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -1,4 +1,5 @@
-//! The references the wrapper writes to keep a commit reachable, and the pruning that keeps them from accumulating.
+//! The references the wrapper writes to keep a commit reachable,
+//! and the pruning that keeps them from accumulating.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

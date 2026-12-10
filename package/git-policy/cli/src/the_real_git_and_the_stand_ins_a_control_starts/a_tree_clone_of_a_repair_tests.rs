@@ -390,7 +390,8 @@ fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person(
 /// How long one copy of a source file is given to answer,
 /// on a fixture whose source name holds a named pipe,
 /// which is the one object a plain open waits for a writer on.
-/// Why this figure: the answer is one `open` of a name this control made,
+/// Why this figure:
+/// the answer is one `open` of a name this control made,
 /// so a copy that answers at all answers in milliseconds;
 /// a copy that waits for a writer never answers,
 /// and this ceiling is what turns that wait into a failed assertion rather than a held suite.
@@ -409,7 +410,8 @@ const A_COPY_ANSWERS_WITHIN: Duration = Duration::from_secs(20);
 /// mkfifo(name, 0o600)
 /// ```
 fn named_pipe_at(path: &Path) {
-    /// The bytes of a pathname, for the C interface.
+    /// The bytes of a pathname,
+    /// for the C interface.
     use std::os::unix::ffi::OsStrExt as _;
     let named: std::ffi::CString = std::ffi::CString::new(path.as_os_str().as_bytes())
         .expect("a fixture path holds no NUL byte");
