@@ -10,11 +10,11 @@
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! section "Tests that name a higher crate").
 
-use crate::repair::package_repair_pnpm::repair_pnpm;
-use crate::repair::package_repair_report::Finding;
-use crate::repair::package_repair_report::Outcome;
-use crate::repair::package_repair_report::Tool;
-use crate::repair::package_repair_request::RepairEnvironment;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_pnpm::repair_pnpm;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Tool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

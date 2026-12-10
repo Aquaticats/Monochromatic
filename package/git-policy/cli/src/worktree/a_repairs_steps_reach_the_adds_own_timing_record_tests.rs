@@ -7,8 +7,8 @@
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! section "Tests that name a higher crate").
 
-use crate::repair::package_repair_report::WhatTheRepairDid;
-use crate::repair::package_repair_request::RepairSwitch;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::WhatTheRepairDid;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use crate::transaction::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::Scene;
 use crate::transaction::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::a_repository_at;

@@ -11,7 +11,7 @@
 //! where `git worktree remove --force -- -rf` names the worktree `-rf`,
 //! and a worktree folder may be called `-rf`
 //!  (issue 6832,
-//! measured in `worktree/shell_quote_tests.rs`).
+//! measured in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command_tests.rs`).
 //!  A round that quoted 66 printed commands left that half open,
 //! and no guard rechecked the class,
 //! so the same
@@ -1069,8 +1069,8 @@ fn every_printed_command_ends_its_options_before_the_operand_a_person_named() {
     assert!(
         found.is_empty(),
         "a value a printed command names is read by the program as an option when it begins with a dash, so every \
-         printed command builds its operand part through `crate::worktree::shell_quote::operand_after_the_end_of_options`, or \
-         through `crate::worktree::shell_quote::operand_under_a_dot_slash` where the program refuses the mark, or holds a `--` \
+         printed command builds its operand part through `monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options`, or \
+         through `monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash` where the program refuses the mark, or holds a `--` \
          word before the value; a place that must stay goes on `KEPT_PLACES` under the class whose reason keeps it, \
          and the list only shrinks (issue 6832):\n{}",
         found.join("\n")
@@ -1144,7 +1144,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
             ),
             (
                 "built.rs",
-                "pub fn said(operand: &std::path::Path) -> String {\n    let operand_part: String = crate::worktree::shell_quote::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());\n    return format!(\"run `rm --recursive {operand_part}`\");\n}\n",
+                "pub fn said(operand: &std::path::Path) -> String {\n    let operand_part: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());\n    return format!(\"run `rm --recursive {operand_part}`\");\n}\n",
             ),
             (
                 "marked.rs",
@@ -1190,7 +1190,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
             ),
             (
                 "quoted_program.rs",
-                "pub fn said(program: &str) -> String {\n    let quoted_program: String = crate::worktree::shell_quote::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
+                "pub fn said(program: &str) -> String {\n    let quoted_program: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
             ),
             ("lib.rs", "pub mod bare_program;\npub mod quoted_program;\n"),
         ],

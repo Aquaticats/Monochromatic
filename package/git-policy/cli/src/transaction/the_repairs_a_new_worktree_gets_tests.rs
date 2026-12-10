@@ -14,8 +14,8 @@
 //! section "Tests that name a higher crate").
 
 use crate::landing::work_item_record::work_directory;
-use crate::repair::package_repair::repair_copied_folder;
-use crate::repair::package_repair_report::Finding;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding;
 /// What:
 ///  `finished_within_at` runs work of a control on a thread of its own under a deadline it states,
 ///  and `FIXTURE_GIT_BOUND` is the span the test-folders library gives one command a control builds.
@@ -32,16 +32,16 @@ use crate::repair::package_repair_report::Finding;
 /// ```
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Outcome,
     Tool,
     WhatTheRepairDid,
 };
-use crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce;
-use crate::repair::package_repair_request::RepairEnvironment;
-use crate::repair::package_repair_request::RepairRequest;
-use crate::repair::package_repair_request::RepairSwitch;
-use crate::repair::package_repair_request::workers_for;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::workers_for;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use crate::testing::test_support::git_context;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -334,8 +334,8 @@ fn the_common_directory_ask(
 /// Why:
 ///  A control whose subject is the program's part must exercise the program's own value.
 fn the_program() -> std::sync::Arc<
-    dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
+    dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+>{
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
 
@@ -363,7 +363,7 @@ pub(crate) fn the_repair_of_with(
     switch: RepairSwitch,
     sink: &mut SharedSink,
     the_program: &std::sync::Arc<
-        dyn crate::repair::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
+        dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
     >,
 ) -> WhatTheRepairDid {
     let context = git_context();
@@ -377,7 +377,7 @@ pub(crate) fn the_repair_of_with(
         the_common_directory_ask(&context, scene.destination.as_path()),
     );
     let request: RepairRequest<'_> = RepairRequest {
-        manifest_directories: crate::repair::package_repair_request::lent_manifest_directories(
+        manifest_directories: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::lent_manifest_directories(
             &manifest_directories,
         ),
         common_directory: &common_directory,

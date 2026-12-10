@@ -8,9 +8,9 @@
 //! section "Tests that name a higher crate").
 
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::worktree::shell_quote::operand_after_the_end_of_options;
-use crate::worktree::shell_quote::shell_quote;
-use crate::worktree::shell_quote::tests::WORDS_CEILING;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::WORDS_CEILING;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,

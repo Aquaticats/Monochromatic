@@ -113,7 +113,7 @@ pub(super) fn words_of(arguments: &[OsString]) -> String {
         if index > 0 {
             text.push(' ');
         }
-        text.push_str(crate::worktree::shell_quote::shell_quote(word.as_bytes()).as_str());
+        text.push_str(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word.as_bytes()).as_str());
     }
     return text;
 }

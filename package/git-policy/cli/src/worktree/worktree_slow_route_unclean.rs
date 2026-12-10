@@ -55,7 +55,7 @@ pub(crate) fn status_failed(
         sentence: format!(
             "Git could not list the uncommitted changes of {subject} ({}). Run `git -C {} status` to read its error and fix what it names, or wait if another Git command is running there, {THEN_QUICK}.",
             plain(reason),
-            crate::worktree::shell_quote::operand_under_a_dot_slash(
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(
                 root.as_os_str().as_encoded_bytes()
             )
         ),

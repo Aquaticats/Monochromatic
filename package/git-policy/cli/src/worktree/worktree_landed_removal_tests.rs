@@ -2211,7 +2211,7 @@ fn a_refused_landed_sweep_names_a_command_that_finishes_the_removal() {
     let notice: String =
         crate::worktree::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
     println!("{notice}");
-    let quoted: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let quoted: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         landed.worktree.as_os_str().as_encoded_bytes(),
     );
     let finishes: String = format!("git worktree remove {quoted}");

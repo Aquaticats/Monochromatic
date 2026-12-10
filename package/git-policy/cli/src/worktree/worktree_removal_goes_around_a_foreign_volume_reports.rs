@@ -27,7 +27,7 @@
 //! ```
 
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
-use crate::worktree::shell_quote::shell_quote;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use crate::worktree::worktree_removal_only_deletions::Reported;
 use std::path::Path;
 
@@ -181,7 +181,7 @@ pub struct BesideAVolume<'a> {
 ///  nothing was removed when the tree shows otherwise,
 /// nor that entries are missing when none is.
 /// Every command it prints takes the operand part the person typed,
-///  through `crate::worktree::shell_quote::operand_after_the_end_of_options`,
+///  through `monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options`,
 ///  so a worktree whose name holds a space,
 ///  a quote or a line break pastes as one word,
 ///  and one that begins with a dash is the worktree the sentence names rather than an option.
@@ -206,7 +206,7 @@ pub fn refused_beside_a_volume_report(
     // ```ts
     // const operandPart = operandAfterTheEndOfOptions(operand);
     // ```
-    let operand_part: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let operand_part: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         operand.as_os_str().as_encoded_bytes(),
     );
     let way_on: String = match (beside.begun, beside.reported) {

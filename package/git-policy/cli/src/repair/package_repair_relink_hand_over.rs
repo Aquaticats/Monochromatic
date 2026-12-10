@@ -45,7 +45,7 @@ use crate::repair::package_repair_relink::{
 /// Import the tool a relink asks for,
 /// the value the library asks the program through,
 /// and the two shapes its answer takes.
-use crate::repair::package_repair_relink_here::RelinkTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 /// Import the directory a notice waits in,
 /// the one its writer names it by,
 /// and the words of a notice.
@@ -59,19 +59,19 @@ use crate::repair::package_repair_relink_record::{
 };
 /// Import what the commit service is asked to fill,
 /// which the Cargo repair decided and the service writes into a record.
-use crate::repair::package_repair_prewarm_entry::PrewarmEntry;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
 /// Import what a repair reports and the tool each line is about.
-use crate::repair::package_repair_report::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
 /// Import what a repair reads and is asked.
-use crate::repair::package_repair_request::RepairRequest;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
-use crate::repair::package_repair_step_times::StepTimesMeasured;
-use crate::repair::package_repair_the_programs_own_part::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::{
     TakingBackTheRecord,
     TheProgramsOwnPartOfARepair,
     WhatTheCommitServiceAnswered,

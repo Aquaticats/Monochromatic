@@ -124,7 +124,7 @@ fn words_of(
     branch: &str,
     why: &str,
 ) -> String {
-    let operand: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+    let operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
         worktree.as_os_str().as_encoded_bytes(),
     );
     return format!(

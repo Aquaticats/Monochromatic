@@ -128,7 +128,7 @@ use super::every_test_wait_is_bounded_scan_tests::{
     unbounded_starts,
 };
 // What:
-//  `use super::no_lifted_library_file_names_a_program_text_helper_tests::{THE_LIFTED_KEY, THE_LIFTED_LIST};` borrows the
+//  `use super::the_plan_the_placement_data_gives_each_file_tests::{THE_LIFTED_KEY, THE_LIFTED_LIST};` borrows the
 //  two names the guard beside this one already holds for the decision file and for the key its libraries stand under
 //  (siblings a reader might expect:
 //  a second pair of constants written here, which would be a second spelling of one path;
@@ -141,14 +141,14 @@ use super::every_test_wait_is_bounded_scan_tests::{
 // ```ts
 // import { THE_LIFTED_KEY, THE_LIFTED_LIST } from './no-lifted-library-file-names-a-program-text-helper-tests.ts'
 // ```
-use super::no_lifted_library_file_names_a_program_text_helper_tests::{
-    THE_LIFTED_KEY,
-    THE_LIFTED_LIST,
-};
 use super::test_children_owned_tests::{
     test_root,
     test_source_paths,
     test_sources_in,
+};
+use super::the_plan_the_placement_data_gives_each_file_tests::{
+    THE_LIFTED_KEY,
+    THE_LIFTED_LIST,
 };
 // What:
 //  `CrateRoot` is one file the compiler starts from, and `manifest_roots` is the reader that takes them out of a

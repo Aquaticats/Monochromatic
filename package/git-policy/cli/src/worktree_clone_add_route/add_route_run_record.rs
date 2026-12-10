@@ -113,7 +113,7 @@ pub(super) fn resume_the_record(
             "the record was written by an add given `{}` and this add was given `{}`; Ways forward: run the same add again, which continues that record, or remove the worktree with `git worktree remove {}` and then delete the binding record at {} yourself, because Git's removal leaves that record and no command of this release removes it",
             record.request.encode(),
             request.encode(),
-            crate::worktree::shell_quote::operand_after_the_end_of_options(route.slot.as_bytes()),
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes()),
             binding_path(route.common_dir.as_path(), route.slot.as_str()).display()
         )));
     }

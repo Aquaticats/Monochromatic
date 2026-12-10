@@ -18,7 +18,7 @@
 use super::*;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
-use crate::repair::package_repair_relink_here::RelinkTool;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,
@@ -27,7 +27,7 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
-use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// Import the maker of the staging file the notice's writer fills beside it.
 use crate::foundation::private_storage::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.

@@ -20,7 +20,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::repair::package_repair_prewarm_entry::{
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::{
     PrewarmEntry,
     decode,
 };

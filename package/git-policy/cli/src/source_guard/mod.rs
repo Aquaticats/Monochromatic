@@ -576,34 +576,8 @@ pub(crate) mod the_policy_folder_stands_no_more_tests;
 /// which round 11's lift cannot carry;
 /// never in the release build.
 #[cfg(test)]
-#[path = "no_lifted_library_file_names_a_program_text_helper_tests.rs"]
-pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
-
-/// The ban on a release file the placement data puts in a lifted library naming the program's diagnostic door
-/// (`foundation/diagnostic_log`) or its error-line macro (`service_error!`),
-/// which the owner's answer of 2026-11-07 closes by `tracing`;
-/// never in the release build.
-#[cfg(test)]
-#[path = "no_lifted_library_file_names_the_programs_diagnostic_door_tests.rs"]
-pub(crate) mod no_lifted_library_file_names_the_programs_diagnostic_door_tests;
-
-/// The ban on a release file the placement data puts in a lifted library naming the program's file-saving helpers,
-/// `plain_file`,
-/// `rename_that_never_replaces`,
-/// `private_storage`,
-/// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
-/// never in the release build.
-#[cfg(test)]
-#[path = "no_lifted_library_file_names_a_program_file_saving_helper_tests.rs"]
-pub(crate) mod no_lifted_library_file_names_a_program_file_saving_helper_tests;
-
-/// The ban on a release file the placement data puts in a lifted library naming the program's folder-saving helpers,
-/// `a_record_made_durable_with_a_sync` and `a_record_or_folder_the_account_alone_may_read_and_write`,
-/// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
-/// never in the release build.
-#[cfg(test)]
-#[path = "no_lifted_library_file_names_a_program_folder_saving_helper_tests.rs"]
-pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests;
+#[path = "the_plan_the_placement_data_gives_each_file_tests.rs"]
+pub(crate) mod the_plan_the_placement_data_gives_each_file_tests;
 
 /// The ban on a release file the placement data puts in a lifted library naming the program's stop of a push,
 /// the lock files a stopped push can leave,
@@ -613,14 +587,6 @@ pub(crate) mod no_lifted_library_file_names_a_program_folder_saving_helper_tests
 #[cfg(test)]
 #[path = "no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests;
-
-/// The ban on a release file the plan places in `fix-packages-after-copying-a-folder` naming a file the plan places
-/// in the program,
-/// which the decision of 2026-12-07 splits by moving the repair's own work into the library;
-/// never in the release build.
-#[cfg(test)]
-#[path = "no_library_file_names_the_repair_the_service_runs_tests.rs"]
-pub(crate) mod no_library_file_names_the_repair_the_service_runs_tests;
 
 /// The ban on either of the two control files split round 5 leaves in
 /// `starting-and-watching-programs` naming a file the placement data puts in the program,

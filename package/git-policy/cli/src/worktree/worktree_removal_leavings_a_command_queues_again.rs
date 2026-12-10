@@ -310,7 +310,7 @@ fn queue_one_leaving(
             answer.said.push(format!(
                 "{SAID} the removal that recorded {named} renamed the subvolume {recorded} aside, and a directory that is not that subvolume stands there now, so it was left exactly as it is; `btrfs subvolume delete {operand_named}` removes a directory of your own there.",
                 named = target.display(),
-                operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             forget_the_leaving(common_dir, id);
             return;
@@ -319,7 +319,7 @@ fn queue_one_leaving(
             answer.said.push(format!(
                 "{SAID} {named} is where a removal renamed the subvolume of a worktree aside, and it cannot be looked at ({reason}), so no delete of it was queued; `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
                 named = target.display(),
-                operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             return;
         }
@@ -375,7 +375,7 @@ fn queue_the_delete_of_one_standing_leaving(
             "{SAID} the subvolume a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
             leaving.tries,
             named = target.display(),
-            operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+            operand_named = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
         ));
         return;
     }
@@ -389,7 +389,7 @@ fn queue_the_delete_of_one_standing_leaving(
             answer.said.push(format!(
                 "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
                 named = target.display(),
-                operand_named = crate::worktree::shell_quote::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
         }
     }

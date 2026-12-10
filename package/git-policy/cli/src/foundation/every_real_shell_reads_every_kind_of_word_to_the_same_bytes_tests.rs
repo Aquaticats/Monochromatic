@@ -9,8 +9,8 @@
 //! section "Tests that name a higher crate").
 
 use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::worktree::shell_quote::shell_quote;
-use crate::worktree::shell_quote::tests::WORDS_CEILING;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::WORDS_CEILING;
 use std::process::Command;
 
 /// What:

@@ -21,10 +21,6 @@ use std::path::{
     PathBuf,
 };
 
-use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::{
-    ThePlan,
-    sources_with_text,
-};
 use crate::source_guard::source_scan_banned_lines_tests::{
     HoldingLine,
     lines_holding_one_of,
@@ -38,6 +34,10 @@ use crate::source_guard::source_scan_tests::{
     real_roots,
     source_root,
     write_tree,
+};
+use crate::source_guard::the_plan_the_placement_data_gives_each_file_tests::{
+    ThePlan,
+    sources_with_text,
 };
 
 /// The call whose presence is a finding.

@@ -75,7 +75,7 @@ use super::{
 };
 /// The one walk of this crate's release sources,
 /// which the scope below filters by module name and by the ban's words.
-use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::sources_with_text;
+use crate::source_guard::the_plan_the_placement_data_gives_each_file_tests::sources_with_text;
 
 /// The executable entry point,
 /// whole.

@@ -10,7 +10,7 @@
 //!  (`foundation/diagnostic_log.rs`,
 //!  `state_the_service_log_entry`).
 //!  The library's own control reads the event it says and names no program file
-//!  (`repair/package_repair_toolchain_copy_removal_tests.rs`);
+//!  (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain_copy_removal_tests.rs`);
 //!  what the event becomes is this file's subject,
 //!  because the entry point,
 //!  its priority and the capture of the entries are the program's.

@@ -87,13 +87,6 @@
 //! assert(found.every((site) => ledgerNames(site)), found.join('\n'));
 //! ```
 
-/// The placement reading and the line reader the text-helper guard of this folder holds,
-/// which this check asks of its own three module names,
-/// and the reader its file reader is.
-use super::no_lifted_library_file_names_a_program_text_helper_tests::{
-    ThePlan,
-    read_text,
-};
 use super::source_scan_tests::tree::classified_sources;
 /// The walk that lists every source of the crate with its kind,
 /// so the library's sidecars are read as the split's own command reads them,
@@ -101,6 +94,13 @@ use super::source_scan_tests::tree::classified_sources;
 use super::source_scan_tests::{
     real_roots,
     source_root,
+};
+/// The placement reading and the line reader the text-helper guard of this folder holds,
+/// which this check asks of its own three module names,
+/// and the reader its file reader is.
+use super::the_plan_the_placement_data_gives_each_file_tests::{
+    ThePlan,
+    read_text,
 };
 /// The borrowed and owned file system paths this reading builds and opens.
 use std::path::{

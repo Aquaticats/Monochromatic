@@ -48,6 +48,9 @@ export const pathCrates = [
   // Round 11 lifted the program watch library out of the subject's own crate, so the subject links it as a path crate
   // like the others and the control below reads its manifest too.
   'starting-and-watching-programs/core-rust',
+  // Round 11's last lift took the copied-folder repair library out of the subject's own crate, so the subject links it
+  // as a path crate like the others and the control below reads its manifest too.
+  'fix-packages-after-copying-a-folder/core-rust',
   'forbidden-strings/cli',
   'forbidden-strings/core',
   'linter/monochromatic-lint',
@@ -121,6 +124,13 @@ const crateEntryNames = {
     'src',
   ],
   'starting-and-watching-programs/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  // The copied-folder repair library round 11 lifted: the dependency layer copies its manifest and lock beside it, and
+  // the controls of the subject that read a lifted package's files read its `src`.
+  'fix-packages-after-copying-a-folder/core-rust': [
     'Cargo.toml',
     'Cargo.lock',
     'src',

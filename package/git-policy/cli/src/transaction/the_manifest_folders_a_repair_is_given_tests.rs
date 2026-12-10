@@ -9,7 +9,7 @@
 //! section "Tests that name a higher crate").
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::repair::package_repair_cargo_workspaces::MANIFEST;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_workspaces::MANIFEST;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::PATIENCE;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_test_support::hold_the_only_place;
 use crate::testing::test_support::fixture_repository_makers::repository;
