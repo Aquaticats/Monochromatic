@@ -39,26 +39,30 @@
 //! ```
 
 use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
-use git_policy_cli::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
-    AUTO_SNAPSHOT_OFF,
-    AUTO_SNAPSHOT_PROPERTY,
+use git_policy_cli::the_doctor_report_of_your_setup::checking_the_coverage_and_the_space_guard_and_naming_each_drift::coverage_checks::check_coverage;
+use git_policy_cli::the_doctor_report_of_your_setup::checking_the_coverage_and_the_space_guard_and_naming_each_drift::coverage_finding::{
     CoverageAnswer,
-    CoverageDecision,
-    CoverageFacts,
     CoverageFinding,
-    Exclusion,
-    ExclusionMount,
     FIELD_EXCLUSION_MARKER,
     FIELD_RECURSION,
     FIELD_SECTION_ORDER,
     FIELD_STORE_COVERAGE,
+};
+use git_policy_cli::the_doctor_report_of_your_setup::checking_the_coverage_and_the_space_guard_and_naming_each_drift::space_guard_scope::{
+    ScopeAnswer,
+    SpaceGuardFacts,
+    check_space_guard_scope,
+};
+use git_policy_cli::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
+    AUTO_SNAPSHOT_OFF,
+    AUTO_SNAPSHOT_PROPERTY,
+    CoverageDecision,
+    CoverageFacts,
+    Exclusion,
+    ExclusionMount,
     GENERATED_HEADER,
     MeasuredDataset,
     MeasuredTree,
-    ScopeAnswer,
-    SpaceGuardFacts,
-    check_coverage,
-    check_space_guard_scope,
     decided_coverage,
     generated_text,
     read_sanoid_conf,

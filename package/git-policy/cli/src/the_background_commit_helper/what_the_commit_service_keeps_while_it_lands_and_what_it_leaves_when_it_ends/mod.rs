@@ -169,4 +169,4 @@ pub mod service_is_gone_after_a_stop;
 /// the socket file and the claim file a gone instance's service left.
 pub mod service_files_a_gone_instance_left;
 
-pub(crate) mod service_warm_request_control_window;
+pub mod service_warm_request_control_window;

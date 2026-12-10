@@ -25,8 +25,8 @@ use crate::support_observation::{Observed, observe_raw};
 use crate::support_fixture_directories::fixture;
 use crate::support_running_a_command_and_reading_the_answer::{git, stderr_of};
 use super::support::wrapped;
-use git_policy_cli::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::manual_push_failure_hint;
-use git_policy_cli::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::engine_failure_hint;
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::manual_push_failure_hint;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::engine_failure_hint;
 use git_policy_cli::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 
 /// Runs one wrapped command in the repository with its hint fields kept,

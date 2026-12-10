@@ -23,7 +23,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
 use crate::support_fixture_directories::{fixture, remove};
 use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_direct, run_wrapped, silent_success, stderr_of};
-use git_policy_cli::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 
 use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     CONTROL_SPELLINGS,
