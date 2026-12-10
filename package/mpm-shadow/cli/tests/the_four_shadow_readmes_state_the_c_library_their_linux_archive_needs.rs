@@ -10,6 +10,11 @@
 //! one README loses its floor,
 //! one names a floor another release raised,
 //! or a build job gains a `musl` target that makes "no archive of it runs on a `musl` machine" false.
+//! Each matrix entry is read as a target and the runner it is built on,
+//! and the runner is compared as a whole value:
+//! `ubuntu-24.04-arm` holds `ubuntu-24.04` inside itself,
+//! so a check for that substring passes while the `x86_64` runner has moved to `ubuntu-latest`,
+//! and the archive then links a newer glibc than the four READMEs name.
 //! This file reads the four READMEs at run time from paths built on `CARGO_MANIFEST_DIR`,
 //! never with `include_str!`,
 //! because three of them live outside this crate and an `include_str!` of a file outside the crate would make
@@ -18,19 +23,25 @@
 //! `every_include_in_this_file_names_a_file_inside_the_src_folder_the_crate_ships`).
 //! The workflow and the decision page are read the same way,
 //! so the sentence is held against the two files that decide it and not only against itself.
-//! A path that is not there is skipped rather than failed:
-//! the packaged crate carries this README and none of the other three,
-//! nor the workflow and the decision page,
-//! and a control of the crate cannot fail on files the crate does not ship.
+//! The release workflow is also what tells a workspace checkout from a crate unpacked on its own:
+//! where it sits above this crate,
+//! the three sibling READMEs and the decision page are files the checkout holds,
+//! so one of them renamed or moved is a finding rather than a run that checked three of four documents,
+//! and where it does not,
+//! the packaged crate carries this README alone and the four other files are skipped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const floor = 'glibc 2.39'
-//! for (const readme of theReadmes()) expect(readText(readme)).toContain(floor)
+//! const inWorkspace = exists(repoRoot + '/.github/workflows/cargo-publish.yml')
+//! const readmes = theReadmes()
+//! const findings = theReadmeFindings({ own: readmes[0], siblings: readmes.slice(1), in_a_workspace_checkout: inWorkspace })
 //! for (const job of THE_FOUR_BUILD_JOBS) {
-//!   const block = matrixBlock(workflow, job)
-//!   expect(block).toContain('ubuntu-24.04'); expect(block).not.toContain('-musl')
+//!   for (const { target, runner } of theMatrixEntries(matrixBlock(workflow, job))) {
+//!     expect(THE_LINUX_ARCHIVES).toContainEqual({ target, runner })
+//!     expect(target).not.toContain('musl')
+//!   }
 //! }
+//! expect(findings).toEqual([])
 //! ```
 
 /// Imports the file-system module that reads a file's text and asks whether a path exists.
@@ -87,17 +98,25 @@ const THE_FOUR_BUILD_JOBS: [&str; 4] = [
 ];
 
 /// What:
-/// The runner the four matrices name,
-/// which is what fixes the floor at glibc 2.39.
+/// The two Linux archives the four matrices build,
+/// each as the target it is built for and the runner it is built on.
 /// Why:
-/// A matrix that moved to another Ubuntu release would raise or lower every archive's floor,
-/// and the README's figure would then be a memory instead of a statement.
+/// The floor sentence names one figure for both archives,
+/// so a target and its runner are what decide the floor together:
+/// a runner that moved and a pair of runners swapped between the two targets are both states the four READMEs
+/// would then state wrongly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_RUNNER = 'ubuntu-24.04'
+/// const THE_LINUX_ARCHIVES = [
+///   { target: 'x86_64-unknown-linux-gnu', runner: 'ubuntu-24.04' },
+///   { target: 'aarch64-unknown-linux-gnu', runner: 'ubuntu-24.04-arm' },
+/// ]
 /// ```
-const THE_RUNNER: &str = "ubuntu-24.04";
+const THE_LINUX_ARCHIVES: [(&str, &str); 2] = [
+    ("x86_64-unknown-linux-gnu", "ubuntu-24.04"),
+    ("aarch64-unknown-linux-gnu", "ubuntu-24.04-arm"),
+];
 
 /// What:
 /// The measurement `doc/decision/container-base-distro.md` records for the floor it names.
@@ -127,6 +146,36 @@ fn crate_folder() -> PathBuf {
 }
 
 /// What:
+/// The repository root this crate sits under,
+/// which is three folders above `package/<name>/cli`.
+/// Why:
+/// The release workflow and the decision page sit at fixed paths under it,
+/// and one of the two is read in every checkout that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repositoryRoot = () => join(crateFolder(), '../../..')
+/// ```
+fn repository_root() -> PathBuf {
+    return crate_folder().join("../../..");
+}
+
+/// What:
+/// The release workflow whose four matrices decide the floor the READMEs state.
+/// Why:
+/// Its presence is what tells a workspace checkout from a crate unpacked on its own:
+/// the checkout holds it and the three sibling crates' READMEs beside this one,
+/// and a tarball of this crate holds neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theReleaseWorkflow = () => join(repositoryRoot(), '.github/workflows/cargo-publish.yml')
+/// ```
+fn the_release_workflow() -> PathBuf {
+    return repository_root().join(".github/workflows/cargo-publish.yml");
+}
+
+/// What:
 /// The four READMEs,
 /// as this crate's own and the three tools' beside it.
 /// Why:
@@ -153,7 +202,7 @@ fn the_readmes() -> Vec<PathBuf> {
 /// One job's matrix block of the release workflow,
 /// which is the text from the job's name up to the line that gives its `runs-on`.
 /// Why:
-/// The targets and the runner are what decide the floor,
+/// The targets and the runners are what decide the floor,
 /// and a check over the whole workflow would read another job's `musl` target as this job's.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,67 +221,334 @@ fn matrix_block<'a>(
 }
 
 /// What:
+/// One entry of a job's matrix:
+/// the target it builds and the runner it builds on.
+/// Why:
+/// The two words decide an archive's floor together,
+/// and a finding names both so a reader knows which build moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AMatrixEntry = { target: string; runner: string };
+/// ```
+struct AMatrixEntry<'a> {
+    /// What:
+    /// The Rust target the archive is built for.
+    /// Why:
+    /// The `musl` clause is about the word this value holds.
+    target: &'a str,
+    /// What:
+    /// The GitHub runner the entry builds that target on.
+    /// Why:
+    /// The value is compared whole,
+    /// because one runner's label sits inside the other's.
+    runner: &'a str,
+}
+
+/// What:
+/// Every matrix entry of one job's block,
+/// read from the `- target:` and `runner:` lines in the order the workflow writes them.
+/// Why:
+/// Reading the two lines as pairs is what makes a moved runner a finding even when another runner's label
+/// holds the moved value inside itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMatrixEntries(block: string): AMatrixEntry[] {
+///   const entries = []; let target = ''
+///   for (const line of block.split('\n')) {
+///     const word = line.trim()
+///     const targetWord = word.startsWith('- target:') ? word.slice('- target:'.length).trim() : undefined
+///     if (targetWord !== undefined) { target = targetWord; continue }
+///     if (word.startsWith('runner:')) entries.push({ target, runner: word.slice('runner:'.length).trim() })
+///   }
+///   return entries
+/// }
+/// ```
+fn the_matrix_entries(block: &str) -> Vec<AMatrixEntry<'_>> {
+    let mut entries: Vec<AMatrixEntry<'_>> = Vec::new();
+    let mut target: &str = "";
+    for line in block.lines() {
+        let word: &str = line.trim();
+        let target_word: Option<&str> = word.strip_prefix("- target:");
+        if let Some(value) = target_word {
+            target = value.trim();
+            continue;
+        }
+        let runner_word: Option<&str> = word.strip_prefix("runner:");
+        let Some(value) = runner_word else {
+            continue;
+        };
+        entries.push(AMatrixEntry {
+            target,
+            runner: value.trim(),
+        });
+    }
+    return entries;
+}
+
+/// What:
+/// The two runners the floor rests on,
+/// joined as one phrase a failure can print.
+/// Why:
+/// A finding names the runners a moved value should have been one of,
+/// and the list is read from the table so it cannot drift away from what is checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRunnersTheFloorRestsOn = () => THE_LINUX_ARCHIVES.map(archive => archive.runner).join('` and `')
+/// ```
+fn the_runners_the_floor_rests_on() -> String {
+    let runners: Vec<&str> = THE_LINUX_ARCHIVES
+        .iter()
+        .map(|archive| return archive.1)
+        .collect();
+    return runners.join("` and `");
+}
+
+/// What:
+/// One build job's name and the matrix block its archives are built from.
+/// Why:
+/// A finding names the job whose matrix it read,
+/// and the runner and target words of one job are read together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ABuildJobMatrix = { job: string; block: string };
+/// ```
+struct ABuildJobMatrix<'a> {
+    /// What:
+    /// The job's name as the workflow spells it (`ms-build-binary`).
+    /// Why:
+    /// A failure sends its reader to that job's matrix.
+    job: &'a str,
+    /// What:
+    /// The job's matrix block.
+    /// Why:
+    /// The entries below are read from this text alone.
+    block: &'a str,
+}
+
+/// What:
+/// Every finding one job's matrix gives:
+/// a runner outside the two the floor rests on,
+/// a target built on the other target's runner,
+/// a `musl` target,
+/// or one of the two Linux archives the floor is stated for missing from the matrix.
+/// Why:
+/// One run of the control reports every state of that matrix instead of the first,
+/// and each line names the job and the value that broke the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theMatrixFindings(matrix: ABuildJobMatrix): string[] {
+///   const findings = []; const entries = theMatrixEntries(matrix.block)
+///   for (const entry of entries) {
+///     if (entry.target.includes('musl')) findings.push(`the ${matrix.job} matrix names the ${entry.target} target`)
+///     const stated = THE_LINUX_ARCHIVES.find(a => a.target === entry.target)
+///     if (stated && stated.runner !== entry.runner) findings.push(`that archive's floor is the ${stated.runner} runner`)
+///     if (!stated && !THE_LINUX_ARCHIVES.some(a => a.runner === entry.runner)) findings.push(`the ${entry.runner} runner is no runner the floor rests on`)
+///   }
+///   for (const archive of THE_LINUX_ARCHIVES) if (!entries.some(e => e.target === archive.target)) findings.push(`the matrix builds the ${archive.target} archive`)
+///   return findings
+/// }
+/// ```
+fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
+    let entries: Vec<AMatrixEntry<'_>> = the_matrix_entries(matrix.block);
+    let the_runners: String = the_runners_the_floor_rests_on();
+    let mut findings: Vec<String> = Vec::new();
+    for entry in &entries {
+        if entry.target.contains("musl") {
+            findings.push(format!(
+                "the `{}` matrix names the `{}` target, which makes `{}` false",
+                matrix.job, entry.target, THE_CLAUSES[1]
+            ));
+        }
+        let stated_runner: Option<&str> = THE_LINUX_ARCHIVES
+            .iter()
+            .find(|archive| return archive.0 == entry.target)
+            .map(|archive| return archive.1);
+        match stated_runner {
+            Some(expected_runner) if entry.runner != expected_runner => findings.push(format!(
+                "the `{}` matrix builds `{}` on the `{}` runner, and that archive's floor is the `{}` runner",
+                matrix.job, entry.target, entry.runner, expected_runner
+            )),
+            Some(_) => {}
+            None => {
+                let known_runner: bool = THE_LINUX_ARCHIVES
+                    .iter()
+                    .any(|archive| return archive.1 == entry.runner);
+                if !known_runner {
+                    findings.push(format!(
+                        "the `{}` matrix names the `{}` runner for `{}`, and the floor rests on the `{the_runners}` runners",
+                        matrix.job, entry.runner, entry.target
+                    ));
+                }
+            }
+        }
+    }
+    for (target, _) in THE_LINUX_ARCHIVES {
+        let present: bool = entries.iter().any(|entry| return entry.target == target);
+        if !present {
+            findings.push(format!(
+                "the `{}` matrix builds the `{target}` archive, which is one of the two the floor is stated for",
+                matrix.job
+            ));
+        }
+    }
+    return findings;
+}
+
+/// What:
+/// The READMEs one run of this file holds the floor sentence against,
+/// and whether that run reads a workspace checkout.
+/// Why:
+/// This crate's README is carried by every unpacked copy of the crate and its three siblings' only by the checkout
+/// that holds all four crates,
+/// so an absence is a finding in one case and expected in the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheShadowReadmes = { own: string; siblings: string[]; in_a_workspace_checkout: boolean };
+/// ```
+struct TheShadowReadmes<'a> {
+    /// What:
+    /// The README this crate ships.
+    /// Why:
+    /// Every unpacked copy of the crate carries it,
+    /// so its absence is a finding wherever this file runs.
+    own: &'a PathBuf,
+    /// What:
+    /// The three READMEs of the sibling shadow crates.
+    /// Why:
+    /// A workspace checkout holds them and a tarball of this crate holds none of them.
+    siblings: &'a [PathBuf],
+    /// What:
+    /// Whether the release workflow sits above this crate,
+    /// which is what a workspace checkout holds and an unpacked crate does not.
+    /// Why:
+    /// The workflow's own presence is the one fact that tells the two apart without a list of folders.
+    in_a_workspace_checkout: bool,
+}
+
+/// What:
+/// Every finding the READMEs give:
+/// a document that is absent where this run should hold it,
+/// and a document that exists but lost the floor,
+/// a clause or the record's path.
+/// Why:
+/// A renamed or moved sibling folder used to leave three of four READMEs checked and the run green,
+/// and a document that exists with a stale sentence is the drift a person reads before installing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theReadmeFindings(readmes: TheShadowReadmes): string[] {
+///   const findings = []
+///   if (!exists(readmes.own)) findings.push(`this crate's README is at ${readmes.own}`)
+///   for (const sibling of readmes.siblings) {
+///     if (!exists(sibling) && readmes.in_a_workspace_checkout) findings.push(`this checkout holds ${sibling}`)
+///   }
+///   for (const path of theDocumentsThatExist(readmes)) {
+///     for (const clause of [THE_FLOOR, ...THE_CLAUSES, THE_RECORD]) if (!readText(path).includes(clause)) findings.push(`${path} states ${clause}`)
+///   }
+///   return findings
+/// }
+/// ```
+fn the_readme_findings(readmes: &TheShadowReadmes<'_>) -> Vec<String> {
+    let mut findings: Vec<String> = Vec::new();
+    let mut documents: Vec<&PathBuf> = Vec::new();
+    if readmes.own.exists() {
+        documents.push(readmes.own);
+    } else {
+        findings.push(format!(
+            "`{}` is the README this crate ships, which every unpacked copy of the crate carries",
+            readmes.own.display()
+        ));
+    }
+    for sibling in readmes.siblings {
+        if sibling.exists() {
+            documents.push(sibling);
+            continue;
+        }
+        if readmes.in_a_workspace_checkout {
+            findings.push(format!(
+                "`{}` is the README of a sibling shadow crate, which this checkout holds",
+                sibling.display()
+            ));
+        }
+    }
+    for document in documents {
+        let text: String = fs::read_to_string(document)
+            .unwrap_or_else(|error| panic!("`{}` is read: {error}", document.display()));
+        for clause in [THE_FLOOR, THE_CLAUSES[0], THE_CLAUSES[1], THE_RECORD] {
+            if !text.contains(clause) {
+                findings.push(format!("`{}` states `{clause}`", document.display()));
+            }
+        }
+    }
+    return findings;
+}
+
+/// What:
 /// Each of the four READMEs states the floor and its two clauses and cites the record,
-/// and the record and the release workflow still say what the statements rest on.
+/// the four matrices still build each Linux archive on the runner that fixes the floor,
+/// and the record still says what the statements rest on.
 /// Why:
 /// This is the one file that holds all four sentences together;
 /// a run of it is what keeps one README's floor from drifting away from the three others'.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const findings = []
-/// for (const readme of theReadmes()) { if (!exists(readme)) continue; const text = readText(readme); for (const clause of [THE_FLOOR, ...THE_CLAUSES, THE_RECORD]) if (!text.includes(clause)) findings.push(...) }
+/// const findings = theReadmeFindings(theReadmesOfThisRun())
+/// for (const job of THE_FOUR_BUILD_JOBS) findings.push(...theMatrixFindings({ job, block: matrixBlock(workflow, job) }))
 /// expect(findings).toEqual([])
 /// ```
 #[test]
 fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
-    // What: the failures, one line per document and clause, so one run reports every one of them.
-    // Why: Four documents can drift in four ways, and stopping at the first would hide the rest.
+    // What: the failures, one line per document, clause and matrix, so one run reports every one of them.
+    // Why: Four documents and four matrices can drift in many ways, and stopping at the first would hide the rest.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const findings: string[] = []
     // ```
     let mut findings: Vec<String> = Vec::new();
-    // What: this crate's README, which the package carries, is read first and is required.
-    // Why: The packaged crate holds this README and none of the other three,
-    //  so it is the one arm of this control that runs wherever the crate is unpacked.
+    // What: the release workflow's path, whose presence tells a workspace checkout from a crate unpacked on its own.
+    // Why: The three sibling READMEs and the decision page are required where it sits and expected to be absent where
+    //  it does not, and one fact decides both.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(exists(theReadmes()[0])).toBe(true)
+    // const workflowFile = theReleaseWorkflow(); const inWorkspace = exists(workflowFile)
+    // ```
+    let workflow_file: PathBuf = the_release_workflow();
+    let in_a_workspace_checkout: bool = workflow_file.exists();
+    // What: the four READMEs, this crate's own first, and the findings their presence and their sentences give.
+    // Why: This crate's README is required everywhere and the three siblings only where the checkout holds them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [own, ...siblings] = theReadmes()
+    // findings.push(...theReadmeFindings({ own, siblings, in_a_workspace_checkout }))
     // ```
     let readmes: Vec<PathBuf> = the_readmes();
-    let required: &PathBuf = readmes
-        .first()
+    let (own, siblings): (&PathBuf, &[PathBuf]) = readmes
+        .split_first()
         .expect("the list of four READMEs starts with this crate's own");
-    assert!(
-        required.exists(),
-        "the README this crate ships is at `{}`",
-        required.display()
-    );
-    for path in &readmes {
-        if !path.exists() {
-            continue;
-        }
-        let text: String = fs::read_to_string(path)
-            .unwrap_or_else(|error| panic!("`{}` is read: {error}", path.display()));
-        for clause in [THE_FLOOR, THE_CLAUSES[0], THE_CLAUSES[1], THE_RECORD] {
-            if !text.contains(clause) {
-                findings.push(format!("`{}` states `{clause}`", path.display()));
-            }
-        }
-    }
-    // What: the release workflow, read at run time from the repository root this crate sits under.
-    // Why: The four matrices are what makes the sentence true, and a file the packaged crate does not carry is skipped.
+    findings.extend(the_readme_findings(&TheShadowReadmes {
+        own,
+        siblings,
+        in_a_workspace_checkout,
+    }));
+    // What: the four matrices, read from the workflow the checkout holds.
+    // Why: A job renamed and a runner moved are what make the four sentences false, and a crate unpacked on its own
+    //  carries no workflow to read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const workflowFile = crateFolder() + '/../../../.github/workflows/cargo-publish.yml'
+    // for (const job of THE_FOUR_BUILD_JOBS) findings.push(...theMatrixFindings({ job, block: matrixBlock(workflow, job) }))
     // ```
-    let root: PathBuf = crate_folder().join("../../..");
-    let workflow_file: PathBuf = root.join(".github/workflows/cargo-publish.yml");
-    if workflow_file.exists() {
+    if in_a_workspace_checkout {
         let workflow: String = fs::read_to_string(&workflow_file)
             .unwrap_or_else(|error| panic!("`{}` is read: {error}", workflow_file.display()));
         for job in THE_FOUR_BUILD_JOBS {
@@ -243,27 +559,23 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
                 ));
                 continue;
             };
-            if !block.contains(THE_RUNNER) {
-                findings.push(format!(
-                    "the `{job}` matrix names the `{THE_RUNNER}` runner the floor rests on"
-                ));
-            }
-            if block.contains("-musl") {
-                findings.push(format!(
-                    "the `{job}` matrix names no `musl` target, which is what makes `{}` true",
-                    THE_CLAUSES[1]
-                ));
-            }
+            findings.extend(the_matrix_findings(&ABuildJobMatrix {
+                job,
+                block,
+            }));
         }
     }
     // What: the decision page the four READMEs cite, with the measurement the floor rests on.
-    // Why: A figure whose record lost its measurement is a figure nobody can check, and the record is not shipped.
+    // Why: A figure whose record lost its measurement is a figure nobody can check, and a checkout that holds the
+    //  record and lost the page or the line is the drift this control exists for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const decision = root + '/doc/decision/container-base-distro.md'
+    // const decision = join(repositoryRoot(), THE_RECORD)
+    // if (exists(decision)) expect(readText(decision)).toContain(THE_MEASUREMENT)
+    // else if (in_a_workspace_checkout) findings.push(`this checkout holds ${decision}`)
     // ```
-    let decision_file: PathBuf = root.join(THE_RECORD);
+    let decision_file: PathBuf = repository_root().join(THE_RECORD);
     if decision_file.exists() {
         let decision: String = fs::read_to_string(&decision_file)
             .unwrap_or_else(|error| panic!("`{}` is read: {error}", decision_file.display()));
@@ -273,9 +585,15 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
                 decision_file.display()
             ));
         }
+    } else if in_a_workspace_checkout {
+        findings.push(format!(
+            "`{}` is the decision page the four READMEs cite, which this checkout holds",
+            decision_file.display()
+        ));
     }
     // What: `assert!` stops the test with every line that failed, and passes when the list is empty.
-    // Why: A red run has to name the document and the clause, and a green one has to mean all four still agree.
+    // Why: A red run has to name the document, the clause or the matrix, and a green one has to mean all four still
+    //  agree with the two files that decide them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -285,5 +603,244 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
         findings.is_empty(),
         "the four READMEs and the records their floor rests on do not agree:\n{}",
         findings.join("\n")
+    );
+}
+
+/// What:
+/// The runner each of the two Linux archives would be built on,
+/// as a fixture for the matrix check.
+/// Why:
+/// A control names the one runner that moved and leaves the other at the value the floor rests on,
+/// so a failure is about one move and not about a fixture that drifted on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheRunnersOfTheTwoArchives = { x86_64: string; aarch64: string };
+/// ```
+struct TheRunnersOfTheTwoArchives<'a> {
+    /// What:
+    /// The runner for the `x86_64-unknown-linux-gnu` archive.
+    /// Why:
+    /// A control that moves it has to name it here and nowhere else.
+    x86_64: &'a str,
+    /// What:
+    /// The runner for the `aarch64-unknown-linux-gnu` archive.
+    /// Why:
+    /// A control that moves it has to name it here and nowhere else.
+    aarch64: &'a str,
+}
+
+/// What:
+/// The two runners the table says the floor rests on,
+/// which is the state a control starts from and moves one runner of.
+/// Why:
+/// A control overrides the runner it moves and keeps the other one true,
+/// so the fixture says what a move is against the checked table and not against a second copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theTwoRunnersTheFloorRestsOn = () => ({ x86_64: THE_LINUX_ARCHIVES[0].runner, aarch64: THE_LINUX_ARCHIVES[1].runner })
+/// ```
+fn the_two_runners_the_floor_rests_on() -> TheRunnersOfTheTwoArchives<'static> {
+    return TheRunnersOfTheTwoArchives {
+        x86_64: THE_LINUX_ARCHIVES[0].1,
+        aarch64: THE_LINUX_ARCHIVES[1].1,
+    };
+}
+
+/// What:
+/// A job's matrix block holding the two Linux archives with the runners given,
+/// laid out the way `.github/workflows/cargo-publish.yml` writes them.
+/// Why:
+/// The fixture spells the block the way the real workflow does,
+/// so a control is read on the same lines and the same indentation the workflow holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aMatrixWith = (runners: TheRunnersOfTheTwoArchives): string =>
+///   `        include:\n        - target: x86_64-unknown-linux-gnu\n          runner: ${runners.x86_64}\n` +
+///   `        - target: aarch64-unknown-linux-gnu\n          runner: ${runners.aarch64}\n`
+/// ```
+fn a_matrix_with(runners: &TheRunnersOfTheTwoArchives<'_>) -> String {
+    return format!(
+        "        include:\n        - target: {}\n          runner: {}\n        - target: {}\n          runner: {}\n",
+        THE_LINUX_ARCHIVES[0].0, runners.x86_64, THE_LINUX_ARCHIVES[1].0, runners.aarch64
+    );
+}
+
+/// What:
+/// The control that the matrix check passes on the two archives the floor rests on,
+/// which is what shows that its other controls fail for a move and not for the fixture.
+/// Why:
+/// A check that reports every matrix says nothing about a moved runner,
+/// so this arm proves the reader can be green,
+/// and the three arms that prove it goes red rest on that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theMatrixFindings({ job, block: aMatrixWith(theTwoRunnersTheFloorRestsOn()) })).toEqual([])
+/// ```
+#[test]
+fn the_floor_control_passes_on_the_two_archives_the_glibc_floor_rests_on() {
+    let matrix: String = a_matrix_with(&the_two_runners_the_floor_rests_on());
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[0],
+        block: &matrix,
+    });
+    assert!(
+        findings.is_empty(),
+        "a matrix of the two archives, each on the runner its floor rests on, is no finding: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that the `x86_64` runner moved to `ubuntu-latest` is a finding,
+/// while the `aarch64` runner keeps `ubuntu-24.04-arm`.
+/// Why:
+/// `ubuntu-24.04-arm` holds `ubuntu-24.04` inside it,
+/// so a check for that substring passed while this runner moved and every `x86_64` archive linked a newer glibc
+/// than the four READMEs name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith({ ...theTwoRunnersTheFloorRestsOn(), x86_64: 'ubuntu-latest' })
+/// expect(theMatrixFindings({ job, block })).toHaveLength(1)
+/// ```
+#[test]
+fn the_floor_control_sees_the_x86_64_runner_moved_off_the_runner_the_floor_rests_on() {
+    let matrix: String = a_matrix_with(&TheRunnersOfTheTwoArchives {
+        x86_64: "ubuntu-latest",
+        ..the_two_runners_the_floor_rests_on()
+    });
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[0],
+        block: &matrix,
+    });
+    assert_eq!(
+        findings.len(),
+        1,
+        "a matrix whose x86_64 runner moved and whose aarch64 runner kept its own is one finding: {findings:?}"
+    );
+    assert!(
+        findings[0].contains("ubuntu-latest") && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
+        "the finding names the runner that moved and the job it moved in: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that the `aarch64` runner moved to `ubuntu-26.04-arm` is a finding,
+/// while the `x86_64` runner keeps `ubuntu-24.04`.
+/// Why:
+/// The `aarch64` archive's floor moves with its runner,
+/// and a check on the `x86_64` label alone would stay green through that move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith({ ...theTwoRunnersTheFloorRestsOn(), aarch64: 'ubuntu-26.04-arm' })
+/// expect(theMatrixFindings({ job, block })).toHaveLength(1)
+/// ```
+#[test]
+fn the_floor_control_sees_the_aarch64_runner_moved_off_the_runner_the_floor_rests_on() {
+    let matrix: String = a_matrix_with(&TheRunnersOfTheTwoArchives {
+        aarch64: "ubuntu-26.04-arm",
+        ..the_two_runners_the_floor_rests_on()
+    });
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[0],
+        block: &matrix,
+    });
+    assert_eq!(
+        findings.len(),
+        1,
+        "a matrix whose aarch64 runner moved and whose x86_64 runner kept its own is one finding: {findings:?}"
+    );
+    assert!(
+        findings[0].contains("ubuntu-26.04-arm") && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
+        "the finding names the runner that moved and the job it moved in: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that a matrix which gained a `musl` target is a finding.
+/// Why:
+/// The four READMEs say no archive of any of the four tools runs on a `musl` machine,
+/// and the target that would make that false is the state this arm holds the reader to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + '        - target: x86_64-unknown-linux-musl\n          runner: ubuntu-24.04\n'
+/// expect(theMatrixFindings({ job, block })).toHaveLength(1)
+/// ```
+#[test]
+fn the_floor_control_sees_a_musl_target_added_to_a_matrix() {
+    let matrix: String = format!(
+        "{}        - target: x86_64-unknown-linux-musl\n          runner: {}\n",
+        a_matrix_with(&the_two_runners_the_floor_rests_on()),
+        THE_LINUX_ARCHIVES[0].1
+    );
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[0],
+        block: &matrix,
+    });
+    assert_eq!(
+        findings.len(),
+        1,
+        "a matrix of the two archives that gained a `musl` target is one finding: {findings:?}"
+    );
+    assert!(
+        findings[0].contains("x86_64-unknown-linux-musl") && findings[0].contains(THE_CLAUSES[1]),
+        "the finding names the target that was added and the clause it makes false: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that a sibling shadow README absent from a workspace checkout is a finding,
+/// and that the same absence in a crate unpacked on its own is not.
+/// Why:
+/// A renamed or moved `package/<name>/cli` used to leave three of four READMEs checked and the run green,
+/// and a tarball of this crate carries this README alone,
+/// so the two runs have to be told apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const absent = theReadmes().slice(1).map(path => join(dirname(path), 'a-readme-this-checkout-does-not-hold.md'))
+/// expect(theReadmeFindings({ own, siblings: absent, in_a_workspace_checkout: true })).toHaveLength(3)
+/// expect(theReadmeFindings({ own, siblings: absent, in_a_workspace_checkout: false })).toEqual([])
+/// ```
+#[test]
+fn the_floor_control_sees_a_sibling_readme_missing_from_a_workspace_checkout() {
+    let readmes: Vec<PathBuf> = the_readmes();
+    let (own, siblings): (&PathBuf, &[PathBuf]) = readmes
+        .split_first()
+        .expect("the list of four READMEs starts with this crate's own");
+    let absent: Vec<PathBuf> = siblings
+        .iter()
+        .map(|sibling| return sibling.with_file_name("a-readme-this-checkout-does-not-hold.md"))
+        .collect();
+    let findings_in_a_workspace_checkout: Vec<String> = the_readme_findings(&TheShadowReadmes {
+        own,
+        siblings: &absent,
+        in_a_workspace_checkout: true,
+    });
+    assert_eq!(
+        findings_in_a_workspace_checkout.len(),
+        absent.len(),
+        "a workspace checkout that lost each sibling README is one finding per document: {findings_in_a_workspace_checkout:?}"
+    );
+    for finding in &findings_in_a_workspace_checkout {
+        assert!(
+            finding.contains("a-readme-this-checkout-does-not-hold.md")
+                && finding.contains("sibling shadow crate"),
+            "the finding names the document this checkout lost: {finding}"
+        );
+    }
+    let findings_in_an_unpacked_crate: Vec<String> = the_readme_findings(&TheShadowReadmes {
+        own,
+        siblings: &absent,
+        in_a_workspace_checkout: false,
+    });
+    assert!(
+        findings_in_an_unpacked_crate.is_empty(),
+        "a crate unpacked on its own carries this README alone, so its siblings' absence is no finding: {findings_in_an_unpacked_crate:?}"
     );
 }
