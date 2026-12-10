@@ -77,11 +77,12 @@ pub(crate) mod fixture_root_taking_any_name;
 /// its own,
 /// where a mount it makes is seen by no other namespace.
 /// Why:
-/// Two controls of this crate mount something,
+/// Three controls of this crate mount something,
 /// and no control may mount anything in the namespace this machine's other work sees:
 /// the one that makes a name the fixture root's file system refuses,
-/// and the one that binds a folder of the same file system below a claimed tree (issue 6891).
-/// The two differ only in what they mount and why,
+/// the one that binds a folder of the same file system below a claimed tree (issue 6891),
+/// and the one whose fixture folder has to sit on a mount that records reads (issue 6738).
+/// They differ only in what they mount and why,
 /// so the re-execution stands here once.
 ///
 /// In TS you'd write (pseudocode):
@@ -89,6 +90,24 @@ pub(crate) mod fixture_root_taking_any_name;
 /// // test-scratch/in-a-private-mount-namespace.test-support.ts, imported by the controls that mount something
 /// ```
 pub(crate) mod in_a_private_mount_namespace;
+
+/// What:
+/// `mod a_folder_whose_mount_records_reads;` declares the question whether a fixture folder's mount records that a file
+/// was read,
+/// and the re-execution that mounts a tmpfs at that folder when it does not.
+/// Why:
+/// The age rule judges an access time only on a mount that records one,
+/// so a control of its branches cannot run where the host's mount records none,
+/// as this machine's home dataset does not (issue 6738);
+/// a control that quietly passed there would prove nothing about the rule.
+/// It is a submodule of this one because the folder it asks about is this module's own,
+/// and because the crate root's code lines are at their limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-scratch/a-folder-whose-mount-records-reads.test-support.ts, imported by the age pass's controls
+/// ```
+pub(crate) mod a_folder_whose_mount_records_reads;
 
 /// What:
 /// `mod stated_state_directory;` declares the state directory a test states for its own process,

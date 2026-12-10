@@ -1,11 +1,15 @@
 //! The tests of where the age rule meets a pass:
 //! the line a pass prints before the wait has passed,
+//! the line it prints once the bar has passed,
 //! the line it prints under `noatime`,
 //! and the line it prints when there is no shared build folder at all.
 //! Why:
-//! A person reading the journal has to be told which of the three reasons kept the pass from judging,
+//! A person reading the journal has to be told which reason kept the pass from judging,
 //! and no test needs the real build folder to say it:
 //! the wait and the mount are the pass's own inputs.
+//! The folder a control hands the pass is one whose mount records reads,
+//! which this machine's home dataset does not (`a_folder_whose_mount_records_reads.rs`),
+//! so the arm that needs reads recorded reaches it here instead of failing for the host's mount (issue 6738).
 
 /// Paths and times.
 use std::path::{
@@ -33,6 +37,7 @@ use crate::lean_test_support::{
     make_profile,
     state_the_times,
 };
+use crate::test_scratch::a_folder_whose_mount_records_reads::in_a_folder_whose_mount_records_reads;
 use crate::test_scratch::scratch;
 /// What:
 /// `use crate::test_scratch::stated_state_directory::own;` imports the fixture that gives this process a state directory of the test's own.
@@ -47,23 +52,74 @@ use crate::test_scratch::scratch;
 /// ```
 use crate::test_scratch::stated_state_directory::own;
 
-/// Runs the units pass over no profile directory at all,
+/// What:
+/// `fn pass_lines(state: Option<&Path>, build: &Path) -> Vec<String>` runs the units pass over no profile directory at all,
 /// which is enough for the lines the age rule adds,
 /// and keeps the lines.
-fn pass_lines(state: Option<&Path>) -> Vec<String> {
-    let root = scratch();
-    let build: PathBuf = root.path().join("build");
-    std::fs::create_dir_all(&build).expect("a build folder");
+/// Why:
+/// The build folder is the caller's,
+/// so a control hands it a folder whose mount records reads,
+/// and the lines are about that folder rather than about the mount this machine's home has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function passLines(state: string | undefined, build: string): string[]
+/// ```
+fn pass_lines(
+    state: Option<&Path>,
+    build: &Path,
+) -> Vec<String> {
+    std::fs::create_dir_all(build).expect("a build folder");
     let profiles: Vec<(PathBuf, u64, ProfilePlace)> = Vec::new();
     let pass = sweep_and_cap(
         &profiles,
-        Some(&build),
+        Some(build),
         state,
         true,
         &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
         &real_environment(),
     );
     return pass.lines;
+}
+
+/// What:
+/// `fn a_build_folder_whose_mount_records_reads() -> Option<(tempfile::TempDir, PathBuf)>` is one scratch folder and the build
+/// folder inside it,
+/// whose mount records that a file was read,
+/// or nothing when this process was only the outer half that started the one which makes such a mount.
+/// Why:
+/// Four controls of this module need a build folder whose mount records reads,
+/// and that answer does not exist on a mount that records none,
+/// so where the host records none the folder is made on a tmpfs inside a namespace of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aBuildFolderWhoseMountRecordsReads(): { root: TempDir; build: string } | undefined
+/// ```
+fn a_build_folder_whose_mount_records_reads() -> Option<(tempfile::TempDir, PathBuf)> {
+    let root: tempfile::TempDir = scratch();
+    let build: PathBuf = root.path().join("build");
+    std::fs::create_dir_all(&build).expect("a build folder");
+    if !in_a_folder_whose_mount_records_reads(&build) {
+        // What: `return None;` is the "nothing to read here" variant of `Option`, the sibling of `Some(...)` below.
+        // Why: this half only started the inner one, which ran this control and passed, and a second run here would prove
+        //  nothing twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What: `Some((root, build))` wraps the folder and the build folder in the present variant of `Option`, and this tail
+    //  expression is the return.
+    // Why: the caller keeps `root` alive for the whole test, because dropping it removes the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { root, build };
+    // ```
+    return Some((root, build));
 }
 
 /// What:
@@ -106,7 +162,9 @@ fn a_mount_that_records_no_read_prints_one_line_and_removes_nothing() {
     // const ownState = own();
     // ```
     let _own_state = own();
-    let lines: Vec<String> = pass_lines(None);
+    let root = scratch();
+    let build: PathBuf = root.path().join("build");
+    let lines: Vec<String> = pass_lines(None, &build);
     let joined: String = lines.join("\n");
     assert!(joined.contains("age by access time"), "{joined}");
     // What: the summary says which reason kept the pass from judging,
@@ -127,6 +185,20 @@ fn a_mount_that_records_no_read_prints_one_line_and_removes_nothing() {
 
 #[test]
 fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
+    // What: `let Some((_root, build)) = ... else { return; }` destructures the present variant of `Option` into two bindings,
+    //  and ends the test when the value is the absent one.
+    // Why: the absent answer means this process was only the outer half of the mount fixture, and the inner half already ran
+    //  this test and passed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fixture = aBuildFolderWhoseMountRecordsReads();
+    // if (fixture === undefined) return;
+    // const { root, build } = fixture;
+    // ```
+    let Some((_root, build)) = a_build_folder_whose_mount_records_reads() else {
+        return;
+    };
     // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
     // Why: a pass that read the account's directory would weigh its ages against a record a person's own passes left.
     //
@@ -135,9 +207,6 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
     // const state = own();
     // ```
     let state = own();
-    let root = scratch();
-    let build: PathBuf = root.path().join("build");
-    std::fs::create_dir_all(&build).expect("a build folder");
     // What: a record of this build folder says reads were first seen recorded an hour ago.
     // Why: every access time on the folder predates that moment,
     // so nothing may be judged by age and the pass has to say what is left of the bar.
@@ -161,7 +230,7 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
         },
     )
     .expect("save the record");
-    let lines: Vec<String> = pass_lines(Some(state.directory()));
+    let lines: Vec<String> = pass_lines(Some(state.directory()), &build);
     let joined: String = lines.join("\n");
     // What: the pass says the bar has not passed and how much of it is left.
     // Why: "an access time older than two days proves that nothing read the unit within the last day" only once the bar has
@@ -184,6 +253,10 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
 
 #[test]
 fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
+    // What: the same destructuring of the mount fixture as above; the absent answer ends the outer half.
+    let Some((_root, build)) = a_build_folder_whose_mount_records_reads() else {
+        return;
+    };
     // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
     // Why: the bar this test waits past is weighed against the record the pass reads, which must be its fixture's.
     //
@@ -192,9 +265,6 @@ fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
     // const state = own();
     // ```
     let state = own();
-    let root = scratch();
-    let build: PathBuf = root.path().join("build");
-    std::fs::create_dir_all(&build).expect("a build folder");
     let (mount, _recording) =
         crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
     crate::lean_age_record::save_record(
@@ -205,7 +275,7 @@ fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
         },
     )
     .expect("save the record");
-    let joined: String = pass_lines(Some(state.directory())).join("\n");
+    let joined: String = pass_lines(Some(state.directory()), &build).join("\n");
     // What: the pass says every unit was judged by the newer of its two times.
     // Why: a pass whose bar has passed and which says nothing would read like the waiting one.
     //
@@ -277,9 +347,11 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
     // const state = own();
     // ```
     let state = own();
-    let root = scratch();
-    let build: PathBuf = root.path().join("build");
-    std::fs::create_dir_all(&build).expect("a build folder");
+    // What: the same destructuring of the mount fixture as above, keeping the scratch folder this test still makes a checkout
+    //  profile in; the absent answer ends the outer half.
+    let Some((root, build)) = a_build_folder_whose_mount_records_reads() else {
+        return;
+    };
     let (mount, _recording) =
         crate::lean_age_record::recording_of(&build).expect("a mount holds it");
     crate::lean_age_record::save_record(
@@ -344,7 +416,9 @@ fn the_line_about_recording_names_the_unit_rule_and_not_a_pass_count() {
     // const state = own();
     // ```
     let state = own();
-    let lines: Vec<String> = pass_lines(Some(state.directory()));
+    let root = scratch();
+    let build: PathBuf = root.path().join("build");
+    let lines: Vec<String> = pass_lines(Some(state.directory()), &build);
     let line: String = the_line_about_recording(&lines);
     // What: the age rule's own line names the bar and what it kept, not only a count.
     // Why: a count alone cannot tell a pass that judged nothing from one that judged everything.
@@ -371,10 +445,12 @@ fn the_line_about_recording_names_the_unit_rule_and_not_a_pass_count() {
 /// (M-2 of the second-pass read of `0.1.5-alpha.29`).
 #[test]
 fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() {
-    let root = scratch();
+    // What: the same destructuring of the mount fixture as above, keeping the scratch folder this test's state directory lives
+    //  in; the absent answer ends the outer half.
+    let Some((root, build)) = a_build_folder_whose_mount_records_reads() else {
+        return;
+    };
     let state: PathBuf = root.path().join("state");
-    let build: PathBuf = root.path().join("build");
-    std::fs::create_dir_all(&build).expect("a shared build folder");
     // What: `wall` is the clock this machine reports and `step` the two days the wall clock was set forward by.
     // Why: the pass weighs an age against the wall clock less this step, and the fixture states both.
     //

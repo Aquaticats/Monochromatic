@@ -178,6 +178,18 @@ so nothing restates it as a bare number.
   Every access time written before that moment is a leftover of a mount that recorded none,
   so it says nothing about what was read.
   That is why the rule waits.
+- A control of the rule that needs reads recorded cannot use this machine's home dataset,
+  which records none,
+  so `src/test_scratch/a_folder_whose_mount_records_reads.rs` makes the fixture's build folder a tmpfs
+  inside a user and mount namespace of its own,
+  and it does so only after the rule's own reading of that folder's mount found no read recorded there.
+  Four controls of the age pass run on that folder:
+  the three that read a record of when reads were first seen recorded,
+  and the one that shows the rule does not reach a checkout's own `target/` directory.
+  A host that lets no unprivileged user namespace prints `cargo-shadow tests: not run [<name>]: ...`
+  instead of failing for its mount
+  (issue 6738,
+  README's "Which host each check runs on").
 
 ## How the tool knows since when reads are recorded
 
