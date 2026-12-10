@@ -2006,6 +2006,12 @@ and `exec`s the arm's program;
 the probe reads the child's profile and state,
 kills only the middle with `SIGKILL`,
 and looks at the child every 5 ms for two seconds.
+The `#[ignore]`d test the part above names,
+in `src/native/testing/test_support_tests.rs`,
+went with the lift that moved the test helpers out of the crate,
+so no test repeats that measurement now:
+the arms below are what a reader repeats,
+and each names the program it starts.
 
 ```text
 arm                             signal   profile of the child   after the middle was killed
