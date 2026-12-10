@@ -1629,21 +1629,36 @@ monochromatic-git-policy-cli: the commit service tries this push again by itself
 ```
 
 And at the next command the person reads the record of that try,
-whose shipped words are the unfinished push's (`push_failure_notice_words.rs:151`),
-proposed with the cause added:
+whose shipped words state the refusal:
+the server refused the push,
+so nothing of the commit was delivered,
+and the commit service keeps trying it (`worded_refused_with_retry` in `push_failure_notice_words.rs`,
+shown whole in [the LFS note][],
+"What the commit service does with this refusal since 2026-11-29T20:58:46-05:00").
+The record's own first sentence is:
 
 ```text
-The backup push of branch <branch> for commit <oid> did not finish, so the remote may or may not have taken that commit. The commit is saved in this repository and nothing was lost, and the commit service keeps the push in its retry plan, so it tries again on its own. The server could not check the integrity of the Git LFS objects this push references.
+The backup push of branch <branch> for commit <oid> was refused by the server, so that commit exists only on this computer for now. It is saved in this repository and nothing was lost, and the commit service keeps trying this push by itself.
 ```
+
+The cause this section adds follows in the plan's own line under it,
+with the server's lines.
 
 That record reaches the person,
 and it is not a terminal one:
 it says the service is still trying,
 and the person reads it again after every try.
-One of its sentences needs its words changed for this cause,
+
+A note added 2026-12-10T18:36:47-05:00,
+unapproved and non-final as a note;
+the owner declares completion.
+This section first proposed the record with the unfinished push's sentence,
+and said one of its sentences needed its words changed,
 because a refusal did not leave the remote unsure whether it took the commit:
-the server refused it,
-and "may or may not have taken" is the unfinished push's sentence and not a refusal's.
+the server refused it.
+The shipped words make that change,
+so the unfinished push's sentence stands only in the record of a push that was stopped or failed for a reason that can pass,
+where nothing is known about the remote.
 
 #### What it gives up
 
@@ -1655,7 +1670,8 @@ It also asks the host for a push every ten minutes while the branch stays refuse
 at the ten-minute pause a push of the median `4.2` seconds fills under one percent of the time,
 and at the longest one-time reading of `601.7` seconds it fills about half.
 It gives up the distinction between a cause that clears and one that does not,
-and its record's own words need the repair named under "What a person reads".
+and its record's own words needed the repair named under "What a person reads",
+which has shipped.
 
 #### The case of 2026-11-27T17:43:56
 
