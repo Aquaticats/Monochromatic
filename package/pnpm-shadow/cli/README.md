@@ -59,7 +59,7 @@ when pnpm is about to resolve or change dependencies from `package.json`.
 The command word is the first word that is not an option or an option's value,
 looking through one `recursive` word.
 These commands warn
-(read from `pnpm --help` of pnpm 12.16.1,
+(read from `pnpm --help` of pnpm 12.28.0,
 aliases included):
 `add`,
 `install` (`i`),
@@ -74,9 +74,11 @@ aliases included):
 `import`,
 `link` (`ln`),
 `unlink` (`dislink`),
-and `ci` (`clean-install`,
+`ci` (`clean-install`,
 `ic`,
-`install-clean`).
+`install-clean`),
+and `pipeline`,
+whose first step is a frozen install.
 
 - Any other command,
   such as `run`,
@@ -822,20 +824,60 @@ The control for both routes is `tests/never_start_another_shadow/a_copy_that_car
 
 ## Cost
 
-Measured on 2026-11-01 on this repository (22,508 walked entries,
-257 `package.json`),
-pnpm 12.16.1,
-100 interleaved pairs per command (the real pnpm and the shadow back to back,
-order alternating),
-median of the paired difference:
-`pnpm --version` 0.85 ms over 6.6 ms,
-`pnpm root` 0.59 ms over 11.8 ms,
-`pnpm install --help` 0.78 ms over 6.6 ms.
-`/usr/bin/true` takes about 0.5 ms to start,
-so the wrapper's fixed cost is near the cost of starting any process.
-A command that warns pays for the walk:
-the parallel walk's median was 10.0 ms against 78.9 ms for the serial walk (30 alternating rounds).
-The numbers and their spread are in `doc/handover/catalog-specifier-policy.md`.
+Measured on 2026-12-10T12:50:40-05:00 on this host,
+against pnpm 12.28.0 and the `pnpm-shadow` 0.1.3-alpha.7 release binary built from this branch,
+as 101 interleaved pairs per command.
+The control arm is the real pnpm started by its path,
+the candidate arm is the shadow reached through a link named `pnpm`,
+and the two run back to back,
+swapping order every pair,
+so both members of a pair meet the load of the same moment.
+
+- `pnpm --version`:
+  a median paired difference of 1.41 ms,
+  which is 1.13 times the real pnpm's own time,
+  over arm medians of 13.64 ms against 11.89 ms.
+- `pnpm root`:
+  0.31 ms,
+  1.02 times,
+  over 19.20 ms against 19.32 ms.
+- `pnpm install --help`:
+  1.65 ms,
+  1.15 times,
+  over 13.65 ms against 12.64 ms.
+
+The arm medians drift with this host's load,
+and the control median of `pnpm root` caught a slow phase,
+so the paired difference is the number read here.
+A shadowed call costs up to 1.6 ms more than the same call to the real pnpm,
+1.41 ms at the median of the three,
+near the 1.40 ms that starting `/usr/bin/true` takes here.
+The pair-to-pair ratios spread far wider than those differences do,
+0.38 to 5.35 over the three commands,
+because this host stalls a process for tens of milliseconds now and then:
+a positive control in the same round,
+the real pnpm against itself,
+had a median paired difference of -0.33 ms and a median paired ratio of 0.97,
+with its own pairs from 0.41 to 2.61.
+So the smallest difference this method resolves on this host is about half a millisecond.
+
+A command that warns pays for the walk and the scan before pnpm starts.
+Over 33 interleaved pairs,
+`pnpm add` with no package name stops in pnpm's own argument check.
+In this worktree it took 43.17 ms,
+against 15.28 ms through the same binary in a folder with no workspace above it:
+a median paired difference of 26.93 ms and a median paired ratio of 2.96.
+The same binary against itself in that folder gave a median paired difference of 0.15 ms,
+with a median paired ratio of 1.01.
+This worktree holds 38,534 files,
+274 of them `package.json` manifests,
+and no finding.
+The walk is the parallel one,
+chosen on 2026-11-01 after it measured 10.0 ms against 78.9 ms for the serial walk on the tree of that day
+(30 alternating rounds,
+`doc/handover/catalog-specifier-policy.md`).
+The method and the per-arm times are in `doc/what-a-shadowed-pnpm-call-costs-of-2026-12-10.md`,
+with the positive controls that make them readable.
 
 ## Limits
 

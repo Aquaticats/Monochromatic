@@ -1,9 +1,9 @@
 [tasks.build]
-description = "Build the mpm-shadow binary in release mode"
+description = "Build the pnpm-shadow binary in release mode"
 run = "cargo build --release"
 
 [tasks."build:debug"]
-description = "Build the mpm-shadow binary in debug mode"
+description = "Build the pnpm-shadow binary in debug mode"
 run = "cargo build"
 
 [tasks.lint]

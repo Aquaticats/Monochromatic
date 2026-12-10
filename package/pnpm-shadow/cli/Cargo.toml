@@ -59,7 +59,7 @@ ignore = { workspace = true }
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
 
 # Reads the `real` field of a launcher record (`<launcher>.launch`, a JSON object written by mpm-shadow), so a launcher is judged by the
-# program it leads to (src/shadow_identity.rs).
+# program it leads to (src/shadow_identity/launcher_chain.rs).
 serde_json = { workspace = true }
 
 # The one `unsafe` call in this crate: `euidaccess`, which asks whether this account may execute a candidate program,
