@@ -20,8 +20,8 @@
 //!
 //! A note file is found rather than remembered:
 //! every release source that names the hand-over's own vocabulary is one,
-//! so the split that moved `write_stderr` out of `commit/commit_command.rs` into
-//! `commit/commit_command_words.rs` covered the receiver the day it landed
+//! so the split that moved `write_stderr` out of `the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs` into
+//! `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_command_words.rs` covered the receiver the day it landed
 //! (issue 6599).
 //! The lane is the vocabulary a file names,
 //! so a file that writes the shared handle without naming any of its words is one this guard does not read;
@@ -79,7 +79,7 @@ use super::{
 ///  `NOTE_LANE` is the vocabulary that makes a release file a note file:
 ///  the hand-over's type,
 ///  the measured stream built over it,
-///  and the two writers `commit/commit_command_words.rs` hands a line to.
+///  and the two writers `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_command_words.rs` hands a line to.
 /// Why:
 ///  A file that says a note names one of these,
 ///  so the set of note files is read from the tree instead of from a list somebody maintains,
@@ -183,10 +183,10 @@ const THE_SHARED_HANDLE_BY_PATH: &[&str] = &["/dev/stderr", "/dev/fd/2", "/proc/
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NOTE_FILES = ['commit/commit_command.rs', 'landing/service_commit_input_notes_and_embedded_commit.rs', ...];
+/// const THE_NOTE_FILES = ['the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs', 'landing/service_commit_input_notes_and_embedded_commit.rs', ...];
 /// ```
 const THE_NOTE_FILES: &[&str] = &[
-    "commit/commit_command.rs",
+    "the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs",
     "invocation/wrapped_command_notices_snapshots_and_manual_push.rs",
     "landing/service_commit_input_notes_and_embedded_commit.rs",
     "landing/service_commit_rebuild_ceiling.rs",
@@ -476,7 +476,7 @@ fn the_lane_is_what_the_hand_over_makes_it() {
         .map(|(file, _)| return file.as_str())
         .collect();
     assert!(
-        notes.contains(&"commit/commit_command.rs"),
+        notes.contains(&"the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs"),
         "the commit command hands no note over: {notes:?}"
     );
     assert!(

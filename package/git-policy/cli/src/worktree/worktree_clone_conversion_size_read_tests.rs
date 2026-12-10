@@ -707,7 +707,7 @@ fn the_read_beside_the_check_leaves_another_steps_note_alone() {
         || {
             let root: PathBuf = fixture("note");
             let repo: PathBuf = a_clean_source(root.as_path(), "note");
-            crate::commit::git_step_failure::note_failed_step("git add", Some(1));
+            crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::note_failed_step("git add", Some(1));
             let sizes: BlobSizes =
                 start_beside_the_check(&git_context(), &main_identity(repo.as_path()))
                     .expect("a read starts")
@@ -715,8 +715,8 @@ fn the_read_beside_the_check_leaves_another_steps_note_alone() {
                     .expect("the sizes");
             assert_eq!(sizes.len(), 2, "both tracked paths have a size");
             assert_eq!(
-                crate::commit::git_step_failure::drain_failed_step(),
-                Some(crate::commit::git_step_failure::FailedStep {
+                crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::drain_failed_step(),
+                Some(crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::FailedStep {
                     name: String::from("git add"),
                     status: Some(1)
                 }),

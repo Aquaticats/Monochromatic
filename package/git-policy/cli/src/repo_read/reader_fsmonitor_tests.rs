@@ -16,7 +16,7 @@
 //! expect(startsFor({ core: { fsmonitor: true } })).toEqual(startsFor({}));
 //! ```
 
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationLayout,
     capture_invocation_layout,
 };

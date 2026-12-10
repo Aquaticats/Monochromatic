@@ -100,7 +100,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "own-record",
     ),
-    ("commit/conclusion_cleanup.rs", 2, "own-record"),
+    (
+        "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_cleanup.rs",
+        2,
+        "own-record",
+    ),
     (
         "running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs",
         1,

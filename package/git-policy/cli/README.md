@@ -7072,12 +7072,12 @@ none is waited out or retried on the moved head yet:
   `-a` with paths,
   a pathless `-i` or `-o` where Git allows no empty change,
   and `--pathspec-file-nul` without `--pathspec-from-file`
-  (`src/commit/rule_commit_region_git_refuses.rs`).
+  (`src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/rule_commit_region_git_refuses.rs`).
   The words are never kept here:
   the same command line is given to the installed Git with `--dry-run`,
   which runs Git's own validation,
   rolls its index lock back and never looks for a commit
-  (`src/commit/commit_form_refusal_from_git.rs`),
+  (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_form_refusal_from_git.rs`),
   so a release that rewords a message changes nothing in the wrapper.
   `--dry-run` is the **first** token of that question,
   which is the one place no option of yours can take it as its value and no `--`
@@ -11457,7 +11457,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   read from the index or objects,
   and the scanner run over it.
   Its `candidate_consumer_tests.rs` is the `native_candidates` test root.
-- `src/commit/`,
+- `src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/`,
   `src/shadow/`,
   `src/transaction/`:
   the wrapper's commit path,

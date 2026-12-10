@@ -16,20 +16,20 @@
 //! ```
 
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
-use crate::commit::capture_invocation::InvocationCapture;
-use crate::commit::commit_conclusion::events_with_summary;
-use crate::commit::commit_no_change::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_summary;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_no_change::{
     NO_CHANGE_CODE,
     NO_CHANGE_CORE_ID,
     no_change_message,
 };
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
     failed,
 };
-use crate::commit::private_index_request::{
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::{
     CaptureIndexes,
     indexed_request,
 };
@@ -188,7 +188,7 @@ pub fn config_needs_native(snapshot: Option<&ConfigSnapshot>) -> bool {
             }
             continue;
         }
-        if crate::commit::native_commit_configuration::is_native_commit_key(entry.key.as_str()) {
+        if crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_configuration::is_native_commit_key(entry.key.as_str()) {
             return true;
         }
     }
@@ -227,7 +227,7 @@ pub(crate) fn pathspec_file_for(
             cwd.join(named)
         }));
     }
-    let snapshot: PathBuf = scratch.join(crate::commit::commit_index::PATHSPEC_INPUT_NAME);
+    let snapshot: PathBuf = scratch.join(crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::PATHSPEC_INPUT_NAME);
     write_private_file(snapshot.as_path(), standard_input.unwrap_or_default())?;
     return Ok(Some(snapshot));
 }
@@ -281,7 +281,7 @@ pub(crate) fn the_pathspec_file(
     }
     return match pathspec_file_for(scratch, cwd, source.as_deref(), standard_input) {
         Ok(made) => Ok(made),
-        Err(error) => Err(crate::commit::commit_transaction::failed(format!(
+        Err(error) => Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::failed(format!(
             "reading the pathspec file failed: {error}"
         ))),
     };

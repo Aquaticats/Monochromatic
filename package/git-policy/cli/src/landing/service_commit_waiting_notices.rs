@@ -15,7 +15,7 @@
 //! await submitSayingWhereItStands(config, request, trace) // notices on a thread of their own
 //! ```
 
-use crate::commit::commit_timing_submit::SubmitTrace;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;

@@ -1883,11 +1883,11 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
     let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
-    let capture: crate::commit::capture_invocation::InvocationCapture =
-        crate::commit::capture_invocation::capture_invocation_base(
+    let capture: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::capture_invocation_base(
             &world.context.git,
             world.repo.as_path(),
-            crate::commit::capture_invocation::capture_invocation_layout(
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::capture_invocation_layout(
                 &world.context.git,
                 world.repo.as_path(),
                 false,
@@ -1895,13 +1895,13 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
             .expect("layout"),
         )
         .expect("capture");
-    let indexes: crate::commit::private_index_request::CaptureIndexes =
-        crate::commit::private_index_request::CaptureIndexes {
+    let indexes: crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes =
+        crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes {
             captured_index: commit_index.clone(),
             commit_index: commit_index.clone(),
             object_directory: world.root.join("objects"),
         };
-    let stopped: crate::commit::commit_transaction::TransactionStop =
+    let stopped: crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop =
         crate::landing::service_prepare_exclude_or_stop_for_test::exclude_or_stop_for_test(
             &context,
             &capture,
@@ -1911,7 +1911,7 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
         )
         .expect_err("a refused repair stops the command");
     let text: String = match stopped {
-        crate::commit::commit_transaction::TransactionStop::Failed {
+        crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop::Failed {
             message,
             ..
         } => message,

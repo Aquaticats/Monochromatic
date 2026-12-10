@@ -22,12 +22,12 @@ use super::{
     apply_fixed_transforms,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
-use crate::commit::rule_commit_index::IndexVsHead;
-use crate::commit::rule_commit_only_message::{
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::IndexVsHead;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::messages_of_the_commit_only_rule::{
     ALL_FLAG_MESSAGE,
     NO_PATHSPEC_MESSAGE,
 };
-use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{

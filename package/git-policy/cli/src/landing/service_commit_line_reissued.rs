@@ -31,11 +31,11 @@
 //! const line = await reissuedArguments({ context, cwd, arguments, subcommand, file, prepared, interactive });
 //! ```
 
-use crate::commit::commit_args::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_args::{
     normalise_commit_args,
     takes_next_token,
 };
-use crate::commit::commit_transaction::TransactionStop;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
 use crate::landing::service_amend::split_author;
 use crate::landing::service_amend_replayed::stored_commit_fields;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::{

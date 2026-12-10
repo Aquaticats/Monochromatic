@@ -64,31 +64,31 @@ export const plantedLandingControls: readonly PlantedControl[] = [
   },
   {
     name: 'post-commit stage ignores the forbidden-strings rules variable',
-    file: 'src/commit/post_commit.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs',
     from: '    checks.scanner_settings.rules_variable = environment_value(request.environment, RULES_VARIABLE);',
     to: '    checks.scanner_settings.rules_variable = None;',
-    failing: 'commit::post_commit::tests::the_rules_variable_reaches_the_post_commit_scanner',
+    failing: 'the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_rules_variable_reaches_the_post_commit_scanner',
   },
   {
     name: 'post-commit stage ignores the configured forbidden-strings options',
-    file: 'src/commit/post_commit.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs',
     from: '    checks.scanner_settings.options = request.config.forbidden_strings.clone();',
     to: '    checks.scanner_settings.options = PolicyConfig::defaults().forbidden_strings;',
-    failing: 'commit::post_commit::tests::the_configured_rules_file_reaches_the_post_commit_scanner',
+    failing: 'the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_configured_rules_file_reaches_the_post_commit_scanner',
   },
   {
     name: 'post-commit stage runs the Markdown policy with no rule selected',
-    file: 'src/commit/post_commit.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs',
     from: '    checks.markdown.options = request.config.markdown_autofix.clone();',
     to: '    checks.markdown.options = request.config.markdown_autofix.clone();\n    checks.markdown.options.rules.clear();',
-    failing: 'commit::post_commit::tests::a_landed_markdown_file_is_checked_in_process',
+    failing: 'the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_landed_markdown_file_is_checked_in_process',
   },
   {
     name: 'post-commit stage ignores the configured Markdown options',
-    file: 'src/commit/post_commit.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs',
     from: '    checks.markdown.options = request.config.markdown_autofix.clone();',
     to: '    checks.markdown.options = PolicyConfig::defaults().markdown_autofix;',
-    failing: 'commit::post_commit::tests::the_markdown_options_reach_the_post_commit_policy',
+    failing: 'the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::the_markdown_options_reach_the_post_commit_policy',
   },
   {
     name: 'manual-push probe Git children drop the invocation environment',
@@ -109,17 +109,17 @@ export const plantedLandingControls: readonly PlantedControl[] = [
     // The guard's text moved when a commit came to list its candidates with one listing of the index it staged
     // (`25d09397fd`): the changed paths ride on the request as the bytes they are, where each one was spelled into a
     // `:(top,literal)` pathspec on a command line before, so the control plants the lossy spelling of those bytes.
-    file: 'src/commit/commit_transaction.rs',
+    file: 'src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_transaction.rs',
     from: 'paths: paths.to_vec(),',
     to: 'paths: paths.iter().map(|path| String::from_utf8_lossy(path.as_slice()).into_owned().into_bytes()).collect(),',
-    failing: 'commit::commit_transaction::tests::the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8',
+    failing: 'asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::tests::the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8',
   },
   {
     name: 'a correction of a name that is not UTF-8 is staged under its exact bytes',
     // The guard's text moved when one pass came to write every entry through one `update-index --index-info`
     // record (`868cc5434f`): the path is appended to that record as bytes, where it was pushed as a
     // `--cacheinfo` argument before, so the control plants the lossy spelling of those bytes instead.
-    file: 'src/commit/private_index_stage.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/private_index_stage.rs',
     from: '        input.extend_from_slice(correction.path.as_slice());',
     to: '        input.extend_from_slice(String::from_utf8_lossy(correction.path.as_slice()).as_bytes());',
     failing: 'event_path_commit::a_commit_correction_of_a_name_that_is_not_utf8_reports_the_exact_bytes',

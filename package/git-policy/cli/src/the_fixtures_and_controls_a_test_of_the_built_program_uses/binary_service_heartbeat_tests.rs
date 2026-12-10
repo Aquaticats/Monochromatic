@@ -22,7 +22,7 @@
 //! const outcome = await submit(config, request); // while the fake service sends beats, however long
 //! ```
 
-use git_policy_cli::commit::commit_timing_submit::SubmitTrace;
+use git_policy_cli::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
@@ -1436,7 +1436,7 @@ fn traced_client(
 fn trace_after(
     label: &str,
     notices: Vec<ServiceMessage>,
-) -> git_policy_cli::commit::commit_timing_submit::SubmitTrace {
+) -> git_policy_cli::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace{
     let name: String = address(label);
     let service: UnixListener = listen(name.as_str());
     let waiting = traced_client(config(name.as_str()));

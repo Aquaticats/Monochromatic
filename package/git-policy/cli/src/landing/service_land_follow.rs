@@ -29,12 +29,12 @@
 //! await resetEntriesAwaiting(git, repository, index, newCommit, paths); await removeConclusionState(git, repository, cleanup);
 //! ```
 
-use crate::commit::commit_index_stat_refresh::{
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_refresh::{
     StatRefresh,
     refresh_stat_data_when_stale,
 };
-use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
-use crate::commit::conclusion_cleanup::reproduce_conclusion_cleanup;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_staging::WorktreeStaging;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::reproduce_conclusion_cleanup;
 use crate::conflict::autostash_carry::carry_stash;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::landing::service_index_hold::IndexLock;

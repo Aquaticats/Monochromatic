@@ -22,10 +22,10 @@
 //! ```
 
 /// Invocation capture.
-use crate::commit::capture_invocation::InvocationCapture;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
 /// The build phase's stretches,
 /// which the creation marks as it goes.
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
 use crate::shadow::shadow_create_for_one_commit::{
     carry_the_commit_parts,

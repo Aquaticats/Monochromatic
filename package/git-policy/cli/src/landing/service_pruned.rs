@@ -60,7 +60,7 @@ use std::sync::atomic::{
 };
 
 /// The layout of the captured invocation a request was prepared from.
-use crate::commit::capture_invocation::InvocationLayout;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationLayout;
 
 /// Counts how often this process reached `ServiceStaged`,
 /// which numbers the marker files of a commit prepared again.

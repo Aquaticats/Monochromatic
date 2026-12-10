@@ -5,12 +5,12 @@
 //!  `git add --interactive` and `git add --patch` read the standard input of the process that starts them,
 //!  by design:
 //!  the person's terminal answers the selection
-//!  (`commit/commit_index_selection.rs`,
+//!  (`the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_selection.rs`,
 //!  `prepare_interactive_selection`).
 //!  `cargo test` runs a crate's tests as threads of one process,
 //!  so that process's standard input is the terminal the run was started from:
 //!  measured on 2026-11-26,
-//!  `commit::commit_index::tests::interactive_selection_succeeds_without_changes` printed its `What now>` prompt,
+//!  `the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::interactive_selection_succeeds_without_changes` printed its `What now>` prompt,
 //!  never ended,
 //!  and the run's watchdog aborted the module run after 120 s with no `test result` line (issue 6510).
 //!  A control that starts `run_the_body_in_a_child_of_its_own` first starts the selection in a child of the test
@@ -77,10 +77,10 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FILES_THAT_START_THE_INTERACTIVE_SELECTION = [['commit/commit_index_tests.rs', 'two controls start the selection, once over a clean index and once over a pathspec file that cannot be read']];
+/// const FILES_THAT_START_THE_INTERACTIVE_SELECTION = [['the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_tests.rs', 'two controls start the selection, once over a clean index and once over a pathspec file that cannot be read']];
 /// ```
 const FILES_THAT_START_THE_INTERACTIVE_SELECTION: &[(&str, &str)] = &[(
-    "commit/commit_index_tests.rs",
+    "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_tests.rs",
     "two controls start the selection, once over a clean index and once over a pathspec file that cannot be read",
 )];
 

@@ -379,7 +379,7 @@ fn the_changes_of_a_worktree_hold_a_name_that_is_not_text() {
     ) {
         return;
     }
-    use crate::commit::private_index_request::CaptureIndexes;
+    use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes;
     use crate::landing::service_prepare_changes_config_and_pathspec_steps::changes_of;
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
@@ -3215,11 +3215,11 @@ fn a_cleanup_that_fails_does_not_make_the_index_update_replayable() {
     // A conclusion whose scratch directory exists and whose state cannot be reproduced removes nothing and says so.
     let scratch: PathBuf = world.root.join("scratch");
     let copies: PathBuf =
-        scratch.join(crate::commit::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+        scratch.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
     std::fs::create_dir_all(copies.as_path()).expect("a copy directory");
     // A record that is not JSON is damage in every backend, so this batch's cleanup cannot be done.
     std::fs::write(
-        copies.join(crate::commit::conclusion_cleanup::STORE_RECORD_FILENAME),
+        copies.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::STORE_RECORD_FILENAME),
         b"{",
     )
     .expect("a torn record");
@@ -3828,11 +3828,11 @@ fn a_restart_after_a_switch_keeps_the_batch_open_while_its_cleanup_is_pending() 
         parse_intent(std::fs::read_to_string(&open).expect("read").as_str()).expect("parse");
     let scratch: PathBuf = world.root.join("scratch");
     let copies: PathBuf =
-        scratch.join(crate::commit::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+        scratch.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
     std::fs::create_dir_all(copies.as_path()).expect("a copy directory");
     // A record that is not JSON is damage in every backend, so this batch's cleanup cannot be done.
     std::fs::write(
-        copies.join(crate::commit::conclusion_cleanup::STORE_RECORD_FILENAME),
+        copies.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::STORE_RECORD_FILENAME),
         b"{",
     )
     .expect("a torn record");

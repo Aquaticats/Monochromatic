@@ -6,7 +6,7 @@
 //! and has its own controls (`commit_pathspec_matching_nothing_tests.rs`).
 
 use super::*;
-use crate::commit::commit_index_selection::IndexSelection;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::IndexSelection;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

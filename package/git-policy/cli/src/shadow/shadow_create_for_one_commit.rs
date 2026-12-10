@@ -18,12 +18,12 @@
 //! ```
 
 /// Invocation capture.
-use crate::commit::capture_invocation::InvocationCapture;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
 /// The build phase's stretches,
 /// which the carried parts are named under.
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// The conclusion state the commit copies into its shadow.
-use crate::commit::conclusion_copy::copy_conclusion_state;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::copy_conclusion_state;
 /// The facts a shadow is made from.
 use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The shadow ref store's writer,
@@ -55,7 +55,7 @@ use std::path::Path;
 /// const conclusionStatePresent = (gitDir) => REMOVED_CONCLUSION_FILES.some((name) => exists(join(gitDir, name)));
 /// ```
 pub(super) fn conclusion_state_present(git_dir: &Path) -> bool {
-    for name in crate::commit::conclusion_cleanup::REMOVED_CONCLUSION_FILES {
+    for name in crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::REMOVED_CONCLUSION_FILES {
         if git_dir.join(name).exists() {
             return true;
         }

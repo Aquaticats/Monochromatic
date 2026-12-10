@@ -146,7 +146,9 @@ fn the_scratch_commit_step_is_stopped_at_a_floor_or_three_times_the_slowest_step
             >= SLOWEST_COMMIT_STEP_THAT_ENDED_BY_ITSELF * SCRATCH_COMMIT_STEP_MARGIN,
         "the ceiling is the later of the margin over the slowest ordinary step and the floor"
     );
-    let source: &str = include_str!("../commit/commit_preparation.rs");
+    let source: &str = include_str!(
+        "../the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs"
+    );
     assert!(
         source.contains("SCRATCH_COMMIT_STEP_CEILING"),
         "the step that runs the scratch commit takes this ceiling"

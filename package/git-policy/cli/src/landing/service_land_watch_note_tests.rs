@@ -261,7 +261,7 @@ fn store_of(world: &World) -> PathBuf {
 ///   The wake is the step that sends the work loop to look at the repository,
 /// which is what makes up for a note the landing gave up on,
 /// so a control of that promise has to take the step,
-///  and the promotion is the step beside it in the same command (`commit/commit_command.rs`,
+///  and the promotion is the step beside it in the same command (`the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs`,
 /// `post_commit`).
 /// The gate itself is not run:
 /// the controls here are of the note and not of the checks,

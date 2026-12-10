@@ -3,7 +3,7 @@
 //! and the member it makes is one a commit then takes.
 
 use super::*;
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
@@ -155,7 +155,7 @@ fn template_of_fixture(repo: &Path) -> ShadowTemplate {
 }
 
 /// The facts the invocation's own capture reads in `repo`.
-fn capture_layout(repo: &Path) -> crate::commit::capture_invocation::InvocationLayout {
+fn capture_layout(repo: &Path) -> crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationLayout{
     return capture_invocation_layout(&git_context(), repo, false).expect("layout");
 }
 

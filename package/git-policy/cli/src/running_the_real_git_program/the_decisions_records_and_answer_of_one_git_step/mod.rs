@@ -1,0 +1,18 @@
+//! Holds what one Git step is given and what is kept about it: the command it is about to run, the bound it is waited for, whether it may run again or be ended, which step failed and with what status, the words of a long step named without the person's own, how long each step took, and the exit status and bytes a captured Git query gave.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `git_step_failure.rs`:
+//!   the last Git step of this process that failed,
+//!   and the status it exited with,
+//!   for the timing record.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the_decisions_records_and_answer_of_one_git_step/index.ts: one `export * from './file'` per module below.
+//! ```
+/// The last Git step of this process that failed,
+/// and the status it exited with,
+/// for the timing record.
+pub mod git_step_failure;

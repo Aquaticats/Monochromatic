@@ -100,7 +100,7 @@ pub fn run_git(
     //  command stops (`git_step_failure.rs`). A run beside another step of the command is not that step, so it leaves the
     //  note where it found it (`GitRequest::beside_another_step`).
     if !request.beside_another_step {
-        crate::commit::git_step_failure::clear_failed_step();
+        crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::clear_failed_step();
     }
     let entered: bool = crate::worktree::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> = run_git_pausing(
@@ -552,11 +552,11 @@ pub(crate) fn checked_from(
     let output: GitOutput = match outcome {
         Ok(finished) => finished,
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-            crate::commit::git_step_failure::note_failed_step(step.as_str(), None);
+            crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::note_failed_step(step.as_str(), None);
             return Err(GitFailure(error.to_string()));
         }
         Err(error) => {
-            crate::commit::git_step_failure::note_failed_step(step.as_str(), None);
+            crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::note_failed_step(step.as_str(), None);
             return Err(GitFailure(format!(
                 "{} could not start: {error}",
                 command_text(arguments)
@@ -564,7 +564,7 @@ pub(crate) fn checked_from(
         }
     };
     if !output.succeeded() {
-        crate::commit::git_step_failure::note_failed_step(step.as_str(), output.code);
+        crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::note_failed_step(step.as_str(), output.code);
         return Err(GitFailure(format!(
             "{} failed: {}",
             command_text(arguments),

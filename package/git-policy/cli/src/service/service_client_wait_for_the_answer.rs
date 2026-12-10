@@ -60,7 +60,7 @@ pub fn holder_kind_after(
         Some(_) | None => holder_kind_of(text),
     };
 }
-use crate::commit::commit_timing_submit::SubmitTrace;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_interrupted::waking_the_read_of;
 use crate::service::service_client_listen_and_ask_to_retire::{

@@ -14,7 +14,7 @@
 //! await theSameConclusion({ context, cwd, capture, expected, branch });
 //! ```
 
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     TransactionStop,
     failed,
 };
@@ -43,11 +43,11 @@ use std::path::Path;
 pub(crate) fn the_same_conclusion(
     context: &GitContext,
     cwd: &Path,
-    capture: &crate::commit::capture_invocation::InvocationCapture,
+    capture: &crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture,
     expected: &str,
     branch: &str,
 ) -> Result<(), TransactionStop> {
-    let now: String = crate::commit::conclusion_copy::conclusion_state_text(
+    let now: String = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::conclusion_state_text(
         context,
         cwd,
         capture.layout.git_dir.as_path(),
@@ -61,7 +61,7 @@ pub(crate) fn the_same_conclusion(
         crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::ConclusionStateChanged {
             branch: branch.to_string(),
         };
-    return Err(crate::commit::commit_transaction::client_stop(failure));
+    return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(failure));
 }
 
 /// The failure of reading the conclusion state,

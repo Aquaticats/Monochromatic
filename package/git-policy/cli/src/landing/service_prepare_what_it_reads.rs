@@ -22,22 +22,22 @@
 //! const setup = readTheSetup(invocation, inputs); // the layout, the selection, the capture, the scratch, the two indexes
 //! ```
 
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     base_revision,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit::commit_index_listings::list_unmerged_index_paths;
-use crate::commit::commit_prepare_part_durations::PreparePartClock;
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::list_unmerged_index_paths;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_prepare_part_durations::PreparePartClock;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     Selection,
     TransactionStop,
     decide_selection,
     failed,
 };
-use crate::commit::private_index_request::CaptureIndexes;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes;
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
 use crate::health::external_hooks::warn_external_hooks;
@@ -203,7 +203,7 @@ pub(crate) fn read_the_setup(
         captured_index: scratch.0.join("captured.index"),
         commit_index: scratch
             .0
-            .join(crate::commit::commit_index::COMMIT_INDEX_NAME),
+            .join(crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::COMMIT_INDEX_NAME),
         object_directory: capture.layout.object_directory.clone(),
     };
     let pathspec_file: Option<PathBuf> = the_pathspec_file(

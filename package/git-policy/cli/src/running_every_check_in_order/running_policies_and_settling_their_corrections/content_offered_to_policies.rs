@@ -393,8 +393,8 @@ impl ContentState {
             // first, which the timing record would otherwise blame by name (`prepare_work_spans.rs`).
             let began: std::time::Instant = std::time::Instant::now();
             let prepared: Result<PreparedCandidates, CandidateError> = facts.candidates(request);
-            crate::commit::prepare_work_spans::note_span(
-                crate::commit::prepare_work_spans::CANDIDATES_PREPARED,
+            crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::note_span(
+                crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::CANDIDATES_PREPARED,
                 began.elapsed(),
             );
             // `Some(...)` stores the one attempt's result, success or failure.

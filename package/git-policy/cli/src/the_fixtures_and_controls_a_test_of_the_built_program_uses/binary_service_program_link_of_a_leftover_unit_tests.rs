@@ -62,7 +62,7 @@ use crate::support_observation::{
     observe,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use git_policy_cli::commit::commit_timing::TIMING_FILE;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 use git_policy_cli::service::service_instance::{
     SOCKET_DIRECTORY,
@@ -434,7 +434,7 @@ fn record_a_line(
 ///  A failure that names these numbers says whether a silent address was dialled again or dialled once,
 ///  and it never guesses about the host;
 ///  the command writes them itself
-///  (`src/commit/commit_timing_record_line.rs`).
+///  (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_timing_record_line.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

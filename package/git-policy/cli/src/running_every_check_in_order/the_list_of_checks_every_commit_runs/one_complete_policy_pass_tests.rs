@@ -23,7 +23,7 @@ use super::{
 };
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
-use crate::commit::rule_commit_only_message::ALL_FLAG_MESSAGE;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::messages_of_the_commit_only_rule::ALL_FLAG_MESSAGE;
 use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
 use crate::invocation::effective_target::ToolCacheDirectory;

@@ -14043,7 +14043,7 @@ so at most the one line already inside a write can still reach the reader after 
 and the writer ends there rather than living on beside a reader that stopped reading;
 a member the kernel refuses a pidfd for is never signalled by its number,
 and its silence is never read as an end;
-a commit that may open the editor has no ceiling (`src/commit/native_commit_waiting_notice.rs`).
+a commit that may open the editor has no ceiling (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice.rs`).
 
 ##### The wait that owns the step enforces the ceiling
 
@@ -20154,7 +20154,7 @@ No lock stands in this route:
 the lock inventory guard covers `src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/, src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/`,
 `src/policy/`,
 `src/markdown/`,
-`src/standards_review/` and `src/commit/`,
+`src/standards_review/` and `src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/`,
 and a lock there must be listed with its reason beside it.
 
 ## Policy order and stopping
@@ -23034,7 +23034,7 @@ and every message shows it in the word the crate's one quoter spells for a shell
 The same holds for the arguments of the command:
 a message,
 a message file's name or a `--pathspec-from-file` name reaches real Git with the bytes the person typed
-(`src/commit/commit_args.rs`,
+(`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_args.rs`,
 `src/landing/service_prepare_changes_config_and_pathspec_steps.rs`).
 
 The capture's own `rev-parse` report names the repository the caller selected
@@ -23069,7 +23069,7 @@ It uses:
   because `git write-tree` answers with the empty tree for an index that is gone
   and a listing against it names every path of the base as deleted,
   which would land a commit that deletes the whole checkout and report success
-  (`the_private_index_is_there` in `src/commit/commit_index_listings.rs`);
+  (`the_private_index_is_there` in `src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_index_listings.rs`);
 - the real object store.
   Every monochromatic-git-policy-cli Git command that writes or reads the private index's objects
   (`read-tree`,
@@ -23464,13 +23464,13 @@ with `-a` or with `--interactive`,
 `-a` with pathspec arguments,
 a pathless `-i` or `-o` where Git allows no empty change,
 and `--pathspec-file-nul` without `--pathspec-from-file`
-(`src/commit/rule_commit_region_git_refuses.rs`).
+(`src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/rule_commit_region_git_refuses.rs`).
 No message is kept in the wrapper:
 the same command line is given to the installed Git with `--dry-run` added,
 which runs Git's own validation,
 rolls its index lock back and never looks for a commit,
 and the status and the bytes Git printed are handed on unchanged
-(`src/commit/commit_form_refusal_from_git.rs`),
+(`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_form_refusal_from_git.rs`),
 so a release that rewords a message changes nothing here.
 The question is `commit`,
 then `--dry-run`,
@@ -25860,7 +25860,7 @@ and each ends with the closing sentence its own failure gives a person,
 for the preparation,
 and "Nothing in the repository changed."
 for the capture.
-Both ask `the_private_index_is_there` in `src/commit/commit_index_listings.rs`.
+Both ask `the_private_index_is_there` in `src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_index_listings.rs`.
 The preparation's question stands at the start of each read that builds what the commit lands,
 not once before them,
 so a copy that goes after one question is still refused by the read it was asked for
@@ -26876,7 +26876,7 @@ a stop by a signal is written before the command ends by that signal,
 so an interrupted commit leaves a record like any other;
 `stop` is null for a command that ended without landing and without failing,
 because nothing stopped it;
-the failing step is the note the Git runner keeps (`src/commit/git_step_failure.rs`),
+the failing step is the note the Git runner keeps (`src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/git_step_failure.rs`),
 dropped as soon as another step starts,
 and every field is a name the wrapper compiled in or a number,
 never a message,
@@ -27037,7 +27037,7 @@ with more than one attempt `prepareMs` and `buildMs` are sums over attempts,
 written once before the first preparation
 (`note_route` at `package/git-policy/cli/src/landing/service_commit.rs:181`,
 whose call site runs only while `attempt == 0`,
-and `package/git-policy/cli/src/commit/commit_timing.rs:441-443`,
+and `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_timing.rs:441-443`,
 which writes the field only while it is zero),
 and no single pair of offsets states where each build began.
 `buildParts` states the Git steps that began inside the build,

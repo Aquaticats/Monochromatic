@@ -41,9 +41,9 @@
 
 /// The build phase's stretches by name
 /// for that record.
-use crate::commit::commit_build_part_durations::BuildPartClock;
-use crate::commit::commit_timing::CommitTiming;
-use crate::commit::commit_transaction::{
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::CommitTiming;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
@@ -173,7 +173,7 @@ pub fn service_commit<F: RepositoryFacts>(
                 // The policies could not read an object this commit had just written: something removed it meanwhile.
                 //  The captured bytes are gone, and the worktree is not read again to replace them.
                 if content_was_removed(result.events.as_slice()) {
-                    return Err(crate::commit::commit_transaction::client_stop(
+                    return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(
                         ClientFailure::ContentPruned,
                     ));
                 }
@@ -381,7 +381,7 @@ pub fn service_commit<F: RepositoryFacts>(
             WhatTheServiceSaid::Rebuild => {}
         }
     }
-    return Err(crate::commit::commit_transaction::client_stop(
+    return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(
         ClientFailure::BranchKeepsChanging {
             branch: String::from("the branch"),
             times: timing.attempts,

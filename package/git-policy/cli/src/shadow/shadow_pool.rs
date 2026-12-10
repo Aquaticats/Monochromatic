@@ -40,7 +40,7 @@
 /// The build's named stretches,
 /// which the fill names its own work under
 /// and the claim names a refusal in.
-use crate::commit::commit_build_part_durations::{
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::{
     BuildPartClock,
     note_build_part,
 };
@@ -358,7 +358,7 @@ pub fn fill(
     let mut clock: BuildPartClock = BuildPartClock::begin("shadow fill");
     let made: Result<(), GitFailure> =
         create_shadow_template(context, template, staging.as_path(), &mut clock);
-    let _parts = crate::commit::commit_build_part_durations::drain_build_parts();
+    let _parts = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::drain_build_parts();
     if let Err(error) = made {
         let _removed: std::io::Result<()> = remove_tree(staging.as_path());
         return Err(error);

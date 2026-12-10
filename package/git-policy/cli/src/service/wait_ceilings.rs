@@ -386,7 +386,7 @@ const fn at_least(
 /// ```
 pub fn stall_ceiling_of(ceiling: Duration) -> Duration {
     #[cfg(all(test, target_os = "linux"))]
-    if let Some(planted) = crate::commit::native_commit_waiting_notice_watch::the_controls_window::the_stall_ceiling_the_control_planted() {
+    if let Some(planted) = crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_watch::the_controls_window::the_stall_ceiling_the_control_planted() {
         return planted;
     }
     return at_least(ceiling, SCRATCH_COMMIT_STEP_STALL_CEILING);

@@ -59,7 +59,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     CommitRegion,
     parse_commit_region,
 };
-use crate::commit::commit_transaction::decide_selection;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::decide_selection;
 use crate::config::config_schema::PolicyConfig;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// Import the record of an invocation that used no wrapper control.
@@ -475,7 +475,7 @@ fn a_read_only_selection_of_the_commands_own_words_says_to_edit_and_stage() {
         let rendered: String = rendered_finding(
             &scene,
             Trigger::PreForward,
-            crate::commit::commit_transaction::staged_at_base(
+            crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::staged_at_base(
                 Some(the_commit_of_the_scene(&scene)),
                 &[THE_FILE.as_bytes().to_vec()],
             ),

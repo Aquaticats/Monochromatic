@@ -2,7 +2,7 @@
 //!  every constant equals what real Git hashes in a repository of that object format.
 
 use super::*;
-use crate::commit::capture_invocation::capture_invocation_layout;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::capture_invocation_layout;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

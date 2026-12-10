@@ -30,7 +30,7 @@
 //! const merged = await mergeOntoBranch(captured, currentTip);   // { tree } | { conflict }
 //! ```
 
-use crate::commit::commit_transaction::TransactionResult;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionResult;
 use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::landing::service_prepare_ready_shapes::ReplayConflict;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;

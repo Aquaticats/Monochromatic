@@ -16,14 +16,14 @@
 //! ```
 
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit::commit_convergence::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_convergence::{
     CommitConvergence,
     CommitConvergenceInput,
     converge_commit_policies,
 };
-use crate::commit::commit_facts::PrivateIndexFacts;
-use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
-use crate::commit::commit_transaction::{
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_facts::PrivateIndexFacts;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     base_object,
@@ -31,7 +31,7 @@ use crate::commit::commit_transaction::{
     settled_passes,
     staged_at_base,
 };
-use crate::commit::private_index_stage::PrivateStage;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::private_index_stage::PrivateStage;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{

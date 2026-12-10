@@ -368,7 +368,7 @@ fn is_a_staging_index_of(
     return file.parent() == Some(request.scratch.as_path())
         && file.file_name()
             == Some(std::ffi::OsStr::new(
-                crate::commit::commit_index::COMMIT_INDEX_NAME,
+                crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::COMMIT_INDEX_NAME,
             ))
         && !file.to_string_lossy().contains('\0');
 }

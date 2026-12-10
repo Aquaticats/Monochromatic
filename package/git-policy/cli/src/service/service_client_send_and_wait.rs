@@ -17,7 +17,7 @@
 //! const result = await submitTraced(config, request, notices, trace); // landed, or prepare again, or a ClientFailure
 //! ```
 
-use crate::commit::commit_timing_submit::SubmitTrace;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::service_messages_of_a_wait_for_the_service::silent_notice;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;

@@ -24,9 +24,9 @@
 //! ```
 
 /// A command that stops without a result.
-use crate::commit::commit_transaction::TransactionStop;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
 /// A request with the private index and object directory of a capture.
-use crate::commit::private_index_request::indexed_request;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 /// The words of a failure.
 /// The name of a reference as a message states it.
 use crate::landing::service_commit_input_notes_and_embedded_commit::switched_branch_name;
@@ -166,7 +166,7 @@ pub async fn what_the_branch_shows_awaiting(
 /// The plain failure of a branch that moved under a commit that cannot be made again on another tip.
 pub(crate) fn branch_moved(ready: &Ready) -> TransactionStop {
     let branch: String = ready.reference.short().spoken();
-    return crate::commit::commit_transaction::client_stop(ClientFailure::BranchMoved {
+    return crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(ClientFailure::BranchMoved {
         branch,
     });
 }
@@ -214,7 +214,7 @@ pub(crate) fn refused_when_the_branch_switched(
         now: switched_branch_name(reference),
         file: fixed_message.map(display_text),
     };
-    return Some(crate::commit::commit_transaction::client_stop(failure));
+    return Some(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(failure));
 }
 
 /// What:

@@ -10,7 +10,7 @@ use crate::worktree::worktree_completion_file_inspection::is_conflict_error;
 ///  which decides whether its copy is recorded at all.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The reading that makes the completion records of a pass.
-use crate::commit::commit_worktree_records::selected_worktree_records;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records;
 /// The correction a fix hands its install.
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 /// The object format a repository names its blobs under.

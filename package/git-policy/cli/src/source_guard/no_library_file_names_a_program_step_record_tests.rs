@@ -307,12 +307,12 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_PROGRAM_STEP_RECORD_FILES: readonly string[] = ['commit/scratch_step_look_below.rs', 'commit/scratch_step_stall_decided_once.rs', 'commit/scratch_step_held_by_the_kernel.rs', 'transaction/transaction_git_request_and_reply_types.rs'];
+/// const THE_PROGRAM_STEP_RECORD_FILES: readonly string[] = ['the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_look_below.rs', 'the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_stall_decided_once.rs', 'the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_held_by_the_kernel.rs', 'transaction/transaction_git_request_and_reply_types.rs'];
 /// ```
 const THE_PROGRAM_STEP_RECORD_FILES: &[&str] = &[
-    "commit/scratch_step_look_below.rs",
-    "commit/scratch_step_stall_decided_once.rs",
-    "commit/scratch_step_held_by_the_kernel.rs",
+    "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_look_below.rs",
+    "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_stall_decided_once.rs",
+    "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_held_by_the_kernel.rs",
     "transaction/transaction_git_request_and_reply_types.rs",
 ];
 

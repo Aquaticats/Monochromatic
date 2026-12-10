@@ -7,12 +7,12 @@
 //!  and a held tree is renewed until it is released.
 
 use super::*;
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;

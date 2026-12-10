@@ -127,7 +127,7 @@ pub(crate) enum AfterAPrepareAgain {
     Retry(crate::landing::service_replay_the_captured_change::Captured),
     /// The command stops,
     /// naming the branch.
-    Stopped(crate::commit::commit_transaction::TransactionStop),
+    Stopped(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop),
 }
 
 /// What:
@@ -137,7 +137,7 @@ pub(crate) fn after_a_prepare_again(
     native: bool,
     amend: bool,
     ready: &crate::landing::service_prepare_ready_shapes::Ready,
-    invocation: &crate::commit::commit_transaction::CommitInvocation<'_>,
+    invocation: &crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::CommitInvocation<'_>,
     landed: Vec<crate::service::service_protocol_messages_and_name_checks::LandedCapture>,
     attempt: usize,
     first_build_began: std::time::Instant,
@@ -154,7 +154,7 @@ pub(crate) fn after_a_prepare_again(
                 branch,
                 times: attempt + 1,
             };
-        return AfterAPrepareAgain::Stopped(crate::commit::commit_transaction::client_stop(
+        return AfterAPrepareAgain::Stopped(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(
             failure,
         ));
     }

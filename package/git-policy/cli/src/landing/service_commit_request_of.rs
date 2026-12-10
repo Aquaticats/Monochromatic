@@ -19,9 +19,9 @@
 
 /// The build phase's stretches,
 /// which the work that builds the commit marks as it goes.
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// How a stopped transaction ends.
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };

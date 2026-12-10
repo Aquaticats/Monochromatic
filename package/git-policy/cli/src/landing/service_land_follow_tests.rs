@@ -572,7 +572,7 @@ fn concluded_merge_with_the_scratch_gone(name: &str) -> (PathBuf, PathBuf, Clean
     std::fs::write(git_dir.join("MERGE_MSG"), "Merge branch 'other'\n").expect("state");
     let scratch: PathBuf = root.join("scratch");
     let copies: PathBuf =
-        scratch.join(crate::commit::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+        scratch.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
     std::fs::create_dir_all(copies.as_path()).expect("copies");
     std::fs::create_dir_all(scratch.join("shadow").as_path()).expect("shadow");
     for state in ["MERGE_HEAD", "MERGE_MSG"] {
@@ -580,7 +580,7 @@ fn concluded_merge_with_the_scratch_gone(name: &str) -> (PathBuf, PathBuf, Clean
     }
     // The record of the pseudorefs the store holds, which the files backend holds none of.
     std::fs::write(
-        copies.join(crate::commit::conclusion_cleanup::STORE_RECORD_FILENAME),
+        copies.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::STORE_RECORD_FILENAME),
         "{}\n",
     )
     .expect("store record");
@@ -610,7 +610,7 @@ fn a_copy_of_the_conclusion_state_that_fails_half_way_publishes_nothing() {
     let git_dir: PathBuf = repo.join(".git");
     let scratch: PathBuf = root.join("scratch");
     let copies: PathBuf =
-        scratch.join(crate::commit::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+        scratch.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
     std::fs::create_dir_all(copies.as_path()).expect("copies");
     std::fs::write(
         copies.join("MERGE_HEAD"),
@@ -618,7 +618,7 @@ fn a_copy_of_the_conclusion_state_that_fails_half_way_publishes_nothing() {
     )
     .expect("copy");
     std::fs::write(
-        copies.join(crate::commit::conclusion_cleanup::STORE_RECORD_FILENAME),
+        copies.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::STORE_RECORD_FILENAME),
         "{}\n",
     )
     .expect("store record");

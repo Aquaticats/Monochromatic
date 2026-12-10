@@ -240,3 +240,18 @@ The commit `refactor(cli): the source folder 'command' moves into the folders th
 //!  The wrapper judges commands one by one,
 //!  so everything that is about a single Git command lives together.
 ````
+
+### `commit/mod.rs`
+
+The commit `refactor(cli): the source folder 'commit' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The wrapper's commit path:
+//!  arguments,
+//!  preparation,
+//!  convergence,
+//!  conclusion and timing.
+//! Why:
+//!  A commit is the central transaction of the wrapper.
+````

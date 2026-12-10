@@ -23,7 +23,7 @@
 //! so a file a split makes inside those modules is covered without anyone remembering it
 //! (issue 6599:
 //! the ban named ten files,
-//! and the split of `commit/commit_command.rs` and `landing/service_commit.rs` left four receivers
+//! and the split of `the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs` and `landing/service_commit.rs` left four receivers
 //! no ban read).
 //! The folders that path stood in scatter into other folders when the split's move carries them,
 //! and a module name is what such a move leaves alone,
@@ -333,11 +333,11 @@ const LINKS_A_FILE_MAY_NOT_MAKE: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'commit/conclusion_copy.rs', text: 'symlink', line: '...', why: '...' }];
+/// const MAY_HOLD = [{ file: 'a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs', text: 'symlink', line: '...', why: '...' }];
 /// ```
 const MAY_HOLD: &[MayHold] = &[
     MayHold {
-        file: "commit/conclusion_copy.rs",
+        file: "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs",
         text: "symlink",
         line: "std::os::unix::fs::symlink(std::fs::read_link(entry.path())?, &target)?;",
         why: "it copies the source's own links into the private index so a commit sees the tree it was made \
@@ -679,7 +679,9 @@ fn the_ban_reads_a_receiver_of_the_split_and_the_entry_names_the_line_it_excuses
         "a link in a file the ban's folders hold is a finding whatever the file is named"
     );
     let second_use: Vec<(String, String)> = vec![(
-        String::from("commit/conclusion_copy.rs"),
+        String::from(
+            "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs",
+        ),
         String::from(
             "fn copied(from: &std::path::Path, to: &std::path::Path) {\n    let _ = std::fs::symlink(from, to);\n    let _ = std::fs::symlink(from, to);\n}\n",
         ),
@@ -694,7 +696,9 @@ fn the_ban_reads_a_receiver_of_the_split_and_the_entry_names_the_line_it_excuses
         "both links are findings, because the entry names the one line the file's link stands on: {two:?}"
     );
     let one_line: Vec<(String, String)> = vec![(
-        String::from("commit/conclusion_copy.rs"),
+        String::from(
+            "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs",
+        ),
         String::from(
             "fn copied(from: &std::path::Path, to: &std::path::Path) { let _ = std::fs::symlink(from, to); let _ = std::fs::symlink(from, to); }\n",
         ),
@@ -709,7 +713,7 @@ fn the_ban_reads_a_receiver_of_the_split_and_the_entry_names_the_line_it_excuses
         "the line that holds both links is the one finding: {twice_on_one_line:?}"
     );
     assert!(
-        twice_on_one_line[0].contains("commit/conclusion_copy.rs"),
+        twice_on_one_line[0].contains("a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs"),
         "the finding names the file a reader opens: {twice_on_one_line:?}"
     );
 }

@@ -61,7 +61,7 @@ pub(crate) fn make_the_service_exist(
     host: Option<&ServiceHost>,
     provisioned: bool,
     timing: &mut std::time::Duration,
-) -> Result<bool, crate::commit::commit_transaction::TransactionStop> {
+) -> Result<bool, crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop>{
     if provisioned {
         return Ok(true);
     }
@@ -77,7 +77,7 @@ pub(crate) fn make_the_service_exist(
     *timing += began.elapsed();
     return match made {
         Ok(()) => Ok(true),
-        Err(failure) => Err(crate::commit::commit_transaction::client_stop(failure)),
+        Err(failure) => Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(failure)),
     };
 }
 

@@ -39,10 +39,10 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// Import the command a rule guards before it runs.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// Import whether the index differs from `HEAD`.
-use crate::commit::rule_commit_index::IndexVsHead;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::IndexVsHead;
 /// Import the state of a merge,
 ///  a cherry-pick or a revert that waits for its concluding commit.
-use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
 /// Import the location a policy asks for once.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the transaction Git context the interface hands to recovery work.

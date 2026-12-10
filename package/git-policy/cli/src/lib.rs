@@ -83,12 +83,16 @@ pub mod standards_review;
 
 //region The commit path and the resident commit service
 
-/// The wrapper's commit path:
-///  arguments,
-///  preparation,
-///  convergence,
-///  conclusion and timing.
-pub mod commit;
+/// Prepares a commit in a hidden second Git folder, re-applies prepared changes onto commits that landed meanwhile,
+/// keeps the references that hold a commit reachable until it lands,
+/// and keeps the record of the work a landed commit leaves the helper to finish later.
+pub mod a_hidden_copy_of_git_data_for_preparing_commits;
+/// Asks the background commit helper to save a commit and starts it when nothing answers,
+/// with what one commit is made of, the hidden Git folder it is prepared in, and the Git a start runs.
+pub mod asking_the_commit_service_to_save_a_commit;
+/// The git commit command: prepares the commit aside, asks the helper to land it and says what the service answered,
+/// reads the line a client sent, and runs the Git LFS step a typed push needs.
+pub mod the_commit_command;
 
 /// The shadow repository and the replay of captured changes onto it.
 pub mod shadow;

@@ -3,7 +3,7 @@
 //! and every leftover of a use is refused by name.
 
 use super::*;
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
 use crate::testing::test_support::fixture;
@@ -59,7 +59,7 @@ fn repository_of(root: &Path) -> PathBuf {
 fn template_of(repo: &Path) -> ShadowTemplate {
     let context = git_context();
     let layout =
-        crate::commit::capture_invocation::capture_invocation_layout(&context, repo, false)
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::capture_invocation_layout(&context, repo, false)
             .expect("layout");
     return ShadowTemplate::of(&context, &layout).expect("template");
 }
@@ -383,7 +383,7 @@ fn a_rotation_of_the_wrappers_own_timing_log_between_the_fill_and_the_claim_refu
     let template: ShadowTemplate = template_of(repo.as_path());
     // The log itself, which a commit of this repository has already written: a member of this moment links it, and
     //  the rotation of the same log is what a later command writes beside it.
-    let log: String = String::from(crate::commit::commit_timing::TIMING_FILE);
+    let log: String = String::from(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE);
     std::fs::write(template.common_dir.join(log.as_str()), b"{\"round\":1}\n")
         .expect("the wrapper's own timing log");
     let member: PathBuf = creation(root.as_path(), &template, "created");

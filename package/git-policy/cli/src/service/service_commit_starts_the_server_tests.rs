@@ -88,11 +88,11 @@ fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {
     let host: ServiceHost = a_host(root.as_path());
     let log: PathBuf = host.server().log();
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
-    let refused: crate::commit::commit_transaction::TransactionStop =
+    let refused: crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop =
         make_the_service_exist(Some(&host), false, &mut timing)
             .expect_err("a server that never greets fails the commit");
     let said: String = match refused {
-        crate::commit::commit_transaction::TransactionStop::Client(failure) => {
+        crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop::Client(failure) => {
             crate::landing::service_messages::render(&failure)
         }
         other => {

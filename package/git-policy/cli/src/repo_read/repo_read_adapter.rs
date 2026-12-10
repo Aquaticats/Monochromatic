@@ -14,7 +14,7 @@
 //! const location = locationOf(layout); // same value `parseLocationOutput(rev-parse output)` gives
 //! ```
 
-use crate::commit::rule_commit_sequencer::{
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::{
     SequencerFacts,
     SequencerState,
     sequencer_state,

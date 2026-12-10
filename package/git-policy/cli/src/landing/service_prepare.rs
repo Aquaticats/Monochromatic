@@ -34,18 +34,18 @@
 //! const prepared = await prepare(invocation, checks, request, scratchName, attempt);
 //! ```
 
-use crate::commit::commit_conclusion::events_with_changed_summary;
-use crate::commit::commit_index_selection::{IndexSelection, prepare_interactive_selection};
-use crate::commit::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
-use crate::commit::commit_index_listings::the_private_index_or_refuse;
-use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
-use crate::commit::commit_prepare_part_durations::PreparePartClock;
-use crate::commit::commit_transaction::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_prepare_part_durations::PreparePartClock;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
 };
-use crate::commit::commit_worktree_records::selected_worktree_records;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records;
 use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
     normalized,

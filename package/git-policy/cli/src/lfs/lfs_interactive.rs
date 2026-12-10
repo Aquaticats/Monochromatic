@@ -21,7 +21,7 @@
 //! ```
 
 /// The invocation's directory option.
-use crate::commit::commit_command_directory::effective_directory;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_command_directory::effective_directory;
 /// The builder of real-Git commands.
 use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:

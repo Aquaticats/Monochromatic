@@ -3,8 +3,8 @@
 //!  a control that steps a step of a notice takes the window first,
 //!  or starts a child of its own.
 //! Why:
-//!  `commit/native_commit_waiting_notice_control_window.rs` and
-//!  `commit/scratch_step_look_below_control_window.rs` each keep one window for the whole process:
+//!  `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice_control_window.rs` and
+//!  `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_look_below_control_window.rs` each keep one window for the whole process:
 //!  the ceiling a control plants,
 //!  the bound a step the kernel holds is waited for,
 //!  the looks a control states cannot be made,
@@ -12,7 +12,7 @@
 //!  A control that plants one takes its window,
 //!  and a control that reads one without taking it fails by which control ran first:
 //!  measured on 2026-11-26,
-//!  `commit::native_commit_waiting_notice::tests::the_notice_reports_the_programs_that_ran_below_the_step`
+//!  `the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice::tests::the_notice_reports_the_programs_that_ran_below_the_step`
 //!  credited one 250 ms interval of a step it had watched for 1.2 s,
 //!  because `commit_preparation_tests` planted six looks that cannot be made while its notice looked
 //!  (issue 6509).
@@ -78,7 +78,7 @@ const EXCUSED_BY_A_WINDOW_OR_A_CHILD: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NOTICE_WINDOW = { what: 'the control window a notice reads', named: STEPPED, excusedBy: EXCUSED_BY_A_WINDOW_OR_A_CHILD, required: '...', files: [['commit/native_commit_waiting_notice_tests.rs', '...']] };
+/// const THE_NOTICE_WINDOW = { what: 'the control window a notice reads', named: STEPPED, excusedBy: EXCUSED_BY_A_WINDOW_OR_A_CHILD, required: '...', files: [['the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice_tests.rs', '...']] };
 /// ```
 const THE_NOTICE_WINDOW: Requirement = Requirement {
     what: "the control window a notice's step is looked at and stopped through",
@@ -88,7 +88,7 @@ const THE_NOTICE_WINDOW: Requirement = Requirement {
                that order) or start the control's body in a child of its own (`run_the_body_in_a_child_of_its_own`, \
                `testing/process_wide_state_child_test_support.rs`, issue 6509)",
     files: &[(
-        "commit/native_commit_waiting_notice_tests.rs",
+        "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice_tests.rs",
         "seven controls step a notice and read the ceiling and looks the window decides",
     )],
 };

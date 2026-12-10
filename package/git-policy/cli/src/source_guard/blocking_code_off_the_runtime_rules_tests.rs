@@ -225,12 +225,12 @@ pub(super) struct Allowed {
 pub(super) const ALLOWED: &[Allowed] = &[
     // The threads of a step the move has not converted yet.
     Allowed {
-        file: "commit/native_commit_waiting_notice.rs",
+        file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice.rs",
         rule: "thread-start",
         why: "the waiting notice writes from a thread of its own until the commit ends; the notice's own task replaces it when the commit path is a task",
     },
     Allowed {
-        file: "commit/commit_objects_pack.rs",
+        file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_objects_pack.rs",
         rule: "thread-start",
         why: "the deflates of one commit's staged blobs, which share nothing and run on as many threads as the machine \
               reports; a job of the blocking pool replaces them when the commit path is a task",

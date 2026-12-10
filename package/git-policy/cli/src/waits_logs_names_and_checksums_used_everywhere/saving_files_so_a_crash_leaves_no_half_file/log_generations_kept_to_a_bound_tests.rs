@@ -26,7 +26,7 @@ use super::{
     move_aside_between,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
-use crate::commit::commit_timing::TIMING_FILE;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     UNPINNED_LOG,

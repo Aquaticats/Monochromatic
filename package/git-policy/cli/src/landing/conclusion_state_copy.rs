@@ -27,7 +27,7 @@
 //! const copy = await keepConclusionState(cleanup, journal, seq); await dropConclusionState(journal, seq);
 //! ```
 
-use crate::commit::conclusion_cleanup::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::{
     CONCLUSION_COPY_DIRECTORY,
     CONCLUSION_STATE_FILES,
 };

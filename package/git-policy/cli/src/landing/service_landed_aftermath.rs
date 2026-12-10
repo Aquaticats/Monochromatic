@@ -21,7 +21,7 @@
 //! ```
 
 /// The command being run.
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
@@ -276,7 +276,7 @@ pub(crate) fn after_a_silent_or_failed_service(
         // The branch holds the commit this command prepared, so the commit was made, and the command succeeds.
         return Ok(the_landed_commit(placed));
     };
-    return Err(crate::commit::commit_transaction::client_stop(reported));
+    return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(reported));
 }
 
 /// What:

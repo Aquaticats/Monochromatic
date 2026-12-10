@@ -14,8 +14,8 @@
 //! ```
 
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
-use crate::commit::rule_commit_index::IndexVsHead;
-use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::IndexVsHead;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
 /// The configuration one policy's severity is replaced in.
 use crate::config::config_schema::PolicyConfig;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{

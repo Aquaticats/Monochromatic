@@ -5,20 +5,20 @@
 //! and the commits two members build are the same commit.
 
 use super::*;
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit::commit_build_part_durations::BuildPartClock;
-use crate::commit::commit_index::initialize_commit_index;
-use crate::commit::commit_index_selection::IndexSelection;
-use crate::commit::commit_preparation::{
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::initialize_commit_index;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::IndexSelection;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,
     run_native_commit,
 };
-use crate::commit::private_index_request::CaptureIndexes;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
@@ -1060,12 +1060,12 @@ fn a_refused_member_is_named_in_the_build_parts() {
                 b"0123456789012345678901234567890123456789\n",
             )
             .expect("state");
-            let _before = crate::commit::commit_build_part_durations::drain_build_parts();
+            let _before = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::drain_build_parts();
             assert!(
                 !take(&template, root.join("shadow").as_path()),
                 "a member with state is refused"
             );
-            let (parts, _dropped) = crate::commit::commit_build_part_durations::drain_build_parts();
+            let (parts, _dropped) = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::drain_build_parts();
             assert!(
                 parts.iter().any(|part| {
                     return part.name == "shadow pool refused";

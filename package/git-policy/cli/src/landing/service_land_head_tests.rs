@@ -180,11 +180,11 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     git(world.repo.as_path(), &["branch", "other"]);
     let scratch: PathBuf = world.root.join("scratch");
     let copies: PathBuf =
-        scratch.join(crate::commit::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+        scratch.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
     std::fs::create_dir_all(copies.as_path()).expect("a copy directory");
     // A record that is not JSON is damage in every backend, so this batch's cleanup cannot be done.
     std::fs::write(
-        copies.join(crate::commit::conclusion_cleanup::STORE_RECORD_FILENAME),
+        copies.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::STORE_RECORD_FILENAME),
         b"{",
     )
     .expect("a torn record");

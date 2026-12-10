@@ -13,7 +13,7 @@ use super::tests::{
     shared,
 };
 use super::*;
-use crate::commit::commit_transaction::TransactionStop;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
 use crate::landing::service_replay_the_captured_change::{
     Captured,
     MergeSite,

@@ -20,7 +20,7 @@
 //! return answerAfterFailure({ failure, sent, ready, invocation, ... }) // the commit the journal names, or the failure's own words
 //! ```
 
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
@@ -88,7 +88,7 @@ pub(crate) struct FailedAttempt<'a> {
 /// throw new TransactionStop(render(ClientFailure.ContentPruned))
 /// ```
 pub(crate) fn content_was_pruned() -> TransactionStop {
-    return crate::commit::commit_transaction::client_stop(ClientFailure::ContentPruned);
+    return crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(ClientFailure::ContentPruned);
 }
 
 /// What:

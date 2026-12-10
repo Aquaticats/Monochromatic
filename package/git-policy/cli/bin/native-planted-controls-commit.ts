@@ -34,23 +34,23 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: "the all flag is removed from the commit region",
-    file: "src/commit/commit_args.rs",
+    file: "src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_args.rs",
     // The token is compared as bytes since `cb235065f9` read every commit token as bytes, so the guard reads
     // `bytes` and an empty value is never mistaken for the flag.
     from: "if bytes == b\"--all\" {",
     to: "if false {",
-    failing: "commit::commit_args::tests::without_all_flag_removes_only_the_all_letter",
+    failing: "the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_args::tests::without_all_flag_removes_only_the_all_letter",
   },
   {
     name: "index commits without staging skip the staging step",
     // The staging decision moved to `commit_index_staging.rs` when the index commit was split by role, and the guard
     // keeps its text.
-    file: "src/commit/commit_index_staging.rs",
+    file: "src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_staging.rs",
     from: "if !selection.stage_into_index {",
     to: "if false {",
     // The index commit this guard serves names paths, so the control names the test that builds one; the plain index
     // commit stages nothing either way, so a control naming it catches no removal of this guard.
-    failing: "commit::commit_index::tests::an_index_commit_without_staging_stages_none_of_the_paths_it_names",
+    failing: "the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::an_index_commit_without_staging_stages_none_of_the_paths_it_names",
   },
   {
     name: "a branch base is written to the shadow branch",
@@ -72,10 +72,10 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: "the sequencer is copied into the shadow",
-    file: "src/commit/conclusion_copy.rs",
+    file: "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/conclusion_copy.rs",
     from: "    if sequencer_present {",
     to: "    if false {",
-    failing: "commit::conclusion_copy::tests::sequencer_is_copied_recursively",
+    failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::tests::sequencer_is_copied_recursively",
   },
   {
     name: "the repository extensions are copied into the shadow config",
@@ -88,17 +88,17 @@ export const plantedCommitControls: readonly PlantedControl[] = [
     name: "amend wins over the conclusion markers",
     // What the head and the conclusion markers decide moved to `capture_invocation_head_and_conclusion.rs` when the
     // capture invocation was split by role, and the test module stays declared by `capture_invocation.rs`.
-    file: "src/commit/capture_invocation_head_and_conclusion.rs",
+    file: "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/capture_invocation_head_and_conclusion.rs",
     from: "if amend {",
     to: "if false {",
-    failing: "commit::capture_invocation::tests::conclusion_markers_decide_the_kind",
+    failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::tests::conclusion_markers_decide_the_kind",
   },
   {
     name: "a failed interactive selection is reported",
-    file: "src/commit/commit_index_selection.rs",
+    file: "src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_selection.rs",
     from: "    if !status.success() {",
     to: "    if false {",
-    failing: "commit::commit_index::tests::interactive_selection_reports_a_failed_git_add",
+    failing: "the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests::interactive_selection_reports_a_failed_git_add",
   },
   {
     name: "a missing shared info directory is tolerated",
@@ -157,10 +157,10 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: 'post-commit gate blocks the backup on a blocking event',
-    file: 'src/commit/post_commit.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/post_commit.rs',
     from: 'let blocked = pass_exit_code(events.as_slice(), end) != 0;',
     to: 'let blocked = false;',
-    failing: 'commit::post_commit::tests::a_blocked_landed_commit_ends_with_an_explicit_commit_landed_event',
+    failing: 'the_commit_command::preparing_a_commit_and_running_the_git_it_needs::post_commit::tests::a_blocked_landed_commit_ends_with_an_explicit_commit_landed_event',
   },
   {
     name: 'manual-push scope reads the final tree when no base is published',

@@ -17,7 +17,7 @@
 //! const again = afterAMovedBranch(moved); // the capture the next attempt replays
 //! ```
 
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
@@ -136,7 +136,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
     let branch: String = ready.reference.short().spoken();
     if amended.is_some() {
         if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-            return Err(crate::commit::commit_transaction::client_stop(
+            return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(
                 ClientFailure::BranchKeepsChanging {
                     branch,
                     times: attempt + 1,
@@ -156,7 +156,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
             return Err(branch_moved(ready));
         };
         if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-            return Err(crate::commit::commit_transaction::client_stop(
+            return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(
                 ClientFailure::BranchKeepsChanging {
                     branch,
                     times: attempt + 1,
@@ -197,7 +197,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
         && (!parents_are_fixed || conclusion_may_move)
     {
         if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-            return Err(crate::commit::commit_transaction::client_stop(
+            return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(
                 ClientFailure::BranchKeepsChanging {
                     branch,
                     times: attempt + 1,
@@ -254,7 +254,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
                         file: file.display().to_string(),
                         amend: sent.amend,
                     };
-                    return Err(crate::commit::commit_transaction::client_stop(failure));
+                    return Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::client_stop(failure));
                 }
                 Err(error) => warn(
                     "serviceCommit",

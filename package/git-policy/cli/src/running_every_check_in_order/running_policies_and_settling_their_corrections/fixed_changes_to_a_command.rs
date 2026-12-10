@@ -51,7 +51,7 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_keep_ignored_files::keep_ignored_files;
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_status_hints::status_hints_off;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
-use crate::commit::rule_commit_only::{
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_only_what_was_named::{
     CommitOnlyDecision,
     decide_commit_only,
     resolve_index_state,

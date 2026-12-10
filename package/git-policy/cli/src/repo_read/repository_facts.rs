@@ -42,12 +42,12 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     dirty_query_arguments,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use crate::commit::rule_commit_index::{
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::{
     IndexVsHead,
     index_query_arguments,
     index_state_from_exit,
 };
-use crate::commit::rule_commit_sequencer::{
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::{
     SequencerFacts,
     SequencerState,
     sequencer_head_paths,

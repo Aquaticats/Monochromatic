@@ -22,8 +22,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     start_conflicted_merge,
 };
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
-use crate::commit::rule_commit_index::IndexVsHead;
-use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_the_index_the_same_as_head::IndexVsHead;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
 /// The provider under test,
 ///  the fact types and the real-Git fixture helpers.
 use crate::repo_read::repository_facts_git_provider::{

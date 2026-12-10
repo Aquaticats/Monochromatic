@@ -16,11 +16,11 @@
 //! const again = retryOfAPreparedTree(tree);  // the same, over a tree this command built
 //! ```
 
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::commit::private_index_request::indexed_request;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::landing::service_prepare_ready_shapes::Ready;
 use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
@@ -263,7 +263,7 @@ pub fn captured_tree(
     commit_index: &Path,
     object_directory: &Path,
 ) -> Result<String, TransactionStop> {
-    if !crate::commit::commit_index_listings::the_private_index_is_there(commit_index) {
+    if !crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_is_there(commit_index) {
         return Err(failed(format!(
             "The change this commit captured cannot be read back: the private index of the attempt that captured it, {}, is not there, \
              so this commit was not made. Run the commit again. {NOTHING_CHANGED}",

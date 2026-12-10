@@ -26,12 +26,12 @@ use super::service_prepare_selection_refusals::{
     pathspec_matching_nothing_ending,
 };
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit::commit_index_selection::IndexSelection;
-use crate::commit::commit_index::initialize_commit_index;
-use crate::commit::commit_index_retry::initialize_retry_index;
-use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
-use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
-use crate::commit::commit_transaction::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::IndexSelection;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::initialize_commit_index;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_retry::initialize_retry_index;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_failure::SelectionStagingFailure;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,

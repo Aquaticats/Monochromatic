@@ -14,7 +14,7 @@
 //! ```
 
 /// The invocation layout the facts are read from.
-use crate::commit::capture_invocation::InvocationLayout;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationLayout;
 /// The bytes of a path,
 /// for a file that names one.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;

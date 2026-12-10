@@ -38,7 +38,7 @@ use crate::support_fixture_service::{
 use crate::support_fixture_service_log::SERVICE_LOG_FILE;
 use crate::support_fixture_service_start::restart_ended_services;
 use crate::support_observation::observe;
-use git_policy_cli::commit::commit_timing::TIMING_FILE;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE;
 use git_policy_cli::config::config_file::CONFIG_FILE_NAME;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
 use git_policy_cli::landing::service_index_staging::STAGED_INFIX;

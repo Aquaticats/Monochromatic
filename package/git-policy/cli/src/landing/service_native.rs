@@ -26,24 +26,24 @@
 //! const { commit, parents } = await buildWithGit({ context, cwd, capture, scratch, commitIndex, arguments });
 //! ```
 
-use crate::commit::capture_invocation::InvocationCapture;
-use crate::commit::commit_args::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_args::{
     resolve_private_commit_args,
     split_commit_invocation,
     without_all_flag,
 };
 /// The build phase's stretches,
 /// which the creation and Git's build mark as they go.
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// The private index this module's child reads,
 /// and the question asked before it starts.
-use crate::commit::commit_index_listings::the_private_index_or_refuse;
-use crate::commit::commit_preparation::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,
     run_native_commit,
 };
-use crate::commit::commit_transaction::TransactionStop;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
 use crate::invocation::global_arguments::global_layout;
 /// Reaching the marker a control can take the private index away at,
 /// before Git's own read of it.

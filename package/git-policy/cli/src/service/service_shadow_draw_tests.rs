@@ -6,7 +6,7 @@
 //! is controlled where a connection is (`service_server_connection_handling_tests.rs`).
 
 use super::*;
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
     capture_invocation_layout,

@@ -2,14 +2,14 @@
 //!  The ban on a control reading the preparation's named steps in the run's own process:
 //!  a control that asks about that ledger starts a child of its own first.
 //! Why:
-//!  `commit/prepare_work_spans.rs` keeps one `static` ledger for the whole process,
+//!  `reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/prepare_work_spans.rs` keeps one `static` ledger for the whole process,
 //!  which every preparation notes into and every timing record empties,
 //!  and `cargo test` runs a crate's tests as threads of one process.
 //!  So a control that asserts the steps its own preparation noted reads the steps of every other test
 //!  that ran a preparation beside it,
 //!  and a control that asserts an empty ledger reads whatever another test left there:
 //!  measured on 2026-11-26,
-//!  `commit::commit_index::tests` failed `every_selection_mode_states_its_one_read_and_its_seed_walk`
+//!  `the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::tests` failed `every_selection_mode_states_its_one_read_and_its_seed_walk`
 //!  with a second `index read` in both threaded runs (issue 6507),
 //!  and one process holding a preparation's test and another's record failed the record's list.
 //!  The container gate starts each test in a process of its own,
@@ -85,19 +85,19 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FILES_THAT_READ_THE_LEDGER = [['commit/commit_index_tests.rs', 'one control counts the steps of one preparation'], ...];
+/// const FILES_THAT_READ_THE_LEDGER = [['the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_tests.rs', 'one control counts the steps of one preparation'], ...];
 /// ```
 const FILES_THAT_READ_THE_LEDGER: &[(&str, &str)] = &[
     (
-        "commit/commit_index_tests.rs",
+        "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_tests.rs",
         "one control counts the steps one preparation notes",
     ),
     (
-        "commit/commit_timing_tests.rs",
+        "asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_timing_tests.rs",
         "one control states the steps its record holds",
     ),
     (
-        "commit/prepare_work_spans_tests.rs",
+        "reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/prepare_work_spans_tests.rs",
         "three controls ask how the ledger adds, bounds and empties its steps",
     ),
 ];
@@ -163,14 +163,14 @@ fn the_scan_finds_a_control_that_asks_without_a_child_of_its_own() {
     let planted: &str = "\
 #[test]\n\
 fn asks_in_the_run_s_own_process() {\n\
-    let taken = crate::commit::prepare_work_spans::drain_spans();\n\
+    let taken = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::drain_spans();\n\
 }\n\
 \n\
 #[test]\n\
 fn asks_in_a_child_of_its_own() {\n\
     /// The doc comment names drain_spans( and it is no call.\n\
     run_the_body_in_a_child_of_its_own(module_path!(), \"asks_in_a_child_of_its_own\", || {\n\
-        let taken = crate::commit::prepare_work_spans::drain_spans();\n\
+        let taken = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::drain_spans();\n\
     });\n\
 }\n\
 \n\

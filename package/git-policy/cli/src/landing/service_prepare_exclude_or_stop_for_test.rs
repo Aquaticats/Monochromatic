@@ -15,9 +15,9 @@
 //! ```
 
 /// The captured invocation and the private indexes it built.
-use crate::commit::capture_invocation::InvocationCapture;
-use crate::commit::commit_transaction::TransactionStop;
-use crate::commit::private_index_request::CaptureIndexes;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes;
 /// The step itself,
 /// which the landing's owed-index update owns.
 use crate::landing::owed_index_update::exclude_or_stop;

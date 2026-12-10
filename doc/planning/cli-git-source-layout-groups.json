@@ -183,9 +183,9 @@
   "items": {
     "stale_ref_lock_message::shell_quote": "pid_namespace",
     "service_route::remember_own_executable": "real_git",
-    "rule_commit_sequencer::SequencerFacts": "repo_read_adapter",
-    "rule_commit_sequencer::SequencerState": "repo_read_adapter",
-    "rule_commit_sequencer::sequencer_state": "repo_read_adapter",
+    "is_a_merge_or_rebase_in_progress::SequencerFacts": "repo_read_adapter",
+    "is_a_merge_or_rebase_in_progress::SequencerState": "repo_read_adapter",
+    "is_a_merge_or_rebase_in_progress::sequencer_state": "repo_read_adapter",
     "worktree_convert_journal::CLAIM_PREFIX": "subvolume_preflight",
     "git_system_config::system_config_for": "(removed)",
     "entry::plan_invocation": "(removed)",

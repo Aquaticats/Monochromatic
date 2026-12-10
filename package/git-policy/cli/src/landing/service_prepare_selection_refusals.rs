@@ -17,26 +17,26 @@
 //! const ending = namedIgnoredEnding(...) ?? stagedDeletionEnding(...) ?? pathspecMatchingNothingEnding(...);
 //! ```
 
-use crate::commit::commit_index_selection::IndexSelection;
-use crate::commit::commit_named_ignored_files::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::IndexSelection;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_named_ignored_files::{
     NAMED_IGNORED_CODE,
     NAMED_IGNORED_CORE_ID,
     named_ignored_files,
     named_ignored_message,
 };
-use crate::commit::commit_pathspec_matching_nothing::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_pathspec_matching_nothing::{
     PATHSPEC_MATCHING_NOTHING_CODE,
     PATHSPEC_MATCHING_NOTHING_CORE_ID,
     pathspec_matching_nothing_message,
 };
-use crate::commit::commit_selection_staging_selection::selection_elements;
-use crate::commit::commit_staged_deletions::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_selection::selection_elements;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_staged_deletions::{
     STAGED_DELETION_CODE,
     STAGED_DELETION_CORE_ID,
     staged_deletion_message,
     staged_deletions_present_on_disk,
 };
-use crate::commit::commit_transaction::TransactionResult;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionResult;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure};
 use std::path::Path;

@@ -18,15 +18,15 @@
 //! ```
 
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit::commit_transaction::{
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
-use crate::commit::conclusion_cleanup::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::{
     CONCLUSION_STATE_FILES,
     SEQUENCER_DIRECTORY,
 };
-use crate::commit::conclusion_copy::the_state_of_a_conclusion;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::the_state_of_a_conclusion;
 use crate::landing::service_prepare_ready_shapes::ReadyShape;
 use crate::landing::service_replay_conclusion::the_state_read_failure;
 use crate::service::service_protocol_messages_and_name_checks::Cleanup;

@@ -441,8 +441,8 @@ pub fn run_policy_stage(
         //  one policy says which; the name is the word the person's configuration and the tool's events use.
         let began: std::time::Instant = std::time::Instant::now();
         let outcome: PolicyOutcome = checks.check(*policy, request.trigger);
-        crate::commit::prepare_work_spans::note_span(
-            crate::commit::prepare_work_spans::policy_span_name(
+        crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::note_span(
+            crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::policy_span_name(
                 policy_descriptor(*policy).name,
                 request.trigger,
             )

@@ -5,7 +5,7 @@
 //!  and that creating it leaves the real refs and index unchanged.
 
 use super::*;
-use crate::commit::capture_invocation::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };

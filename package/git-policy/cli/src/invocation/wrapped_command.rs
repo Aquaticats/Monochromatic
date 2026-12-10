@@ -31,8 +31,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     PushRegion,
     parse_push_region,
 };
-use crate::commit::commit_command_input::CommitCommand;
-use crate::commit::commit_command::run_commit_command;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_command_input::CommitCommand;
+use crate::the_commit_command::running_the_commit_command_and_saying_what_the_service_answered::commit_command::run_commit_command;
 use crate::config::config_loading::{
     ConfigLoading,
     classify_config_loading,

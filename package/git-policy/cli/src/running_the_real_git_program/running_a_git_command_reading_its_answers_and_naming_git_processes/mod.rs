@@ -6,6 +6,8 @@
 //! - `a_command_to_run_next.rs`:
 //!   the command a step hands the top level to run next:
 //!   its arguments and the environment it runs with.
+//! - `git_report_answers.rs`:
+//!   the answers of one `git rev-parse` report the invocation capture reads.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,3 +16,6 @@
 /// The command a step hands the top level to run next:
 /// its arguments and the environment it runs with.
 pub mod a_command_to_run_next;
+
+/// The answers of one `git rev-parse` report the invocation capture reads.
+pub mod git_report_answers;

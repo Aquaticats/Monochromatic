@@ -31,9 +31,9 @@
 //! await writeOwed({ gitDir, index, old, new, paths }); const left = await leftovers(owed, realIndex); await reset(left);
 //! ```
 
-use crate::commit::capture_invocation::InvocationCapture;
-use crate::commit::commit_transaction::TransactionStop;
-use crate::commit::private_index_request::CaptureIndexes;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::CaptureIndexes;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -193,6 +193,6 @@ pub fn exclude_or_stop(
     );
     return match repair {
         Ok(excluded) => Ok((excluded, note)),
-        Err(reason) => Err(crate::commit::commit_transaction::failed(reason)),
+        Err(reason) => Err(crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::failed(reason)),
     };
 }

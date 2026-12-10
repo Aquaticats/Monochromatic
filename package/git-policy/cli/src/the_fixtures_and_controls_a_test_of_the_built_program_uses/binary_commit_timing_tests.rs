@@ -63,7 +63,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     group_of,
     spawn_owned,
 };
-use git_policy_cli::commit::commit_timing::TIMING_FILE;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
 /// A command run to its end under a ceiling of its own.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -852,7 +852,7 @@ fn a_slow_build_step_is_named_in_the_record_with_its_duration() {
     path.push(":");
     path.push(fixture.root.join("bin"));
     command.env("PATH", path).env(
-        git_policy_cli::commit::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
         CONTROL_CEILING_SECONDS,
     );
     let served = observe(&mut command, b"");
@@ -1156,7 +1156,7 @@ fn a_build_stopped_in_its_scratch_commit_still_states_its_time() {
     path.push(":");
     path.push(fixture.root.join("bin"));
     command.env("PATH", path).env(
-        git_policy_cli::commit::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
         STOP_CEILING_SECONDS,
     );
     let served = observe(&mut command, b"");
@@ -3232,7 +3232,7 @@ fn commit_noticing(
         .env("CLI_GIT_WAIT_NOTICE_SECONDS", "1")
         .env("GIT_EDITOR", "/usr/bin/true");
     command.env(
-        git_policy_cli::commit::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
+        git_policy_cli::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_ceiling::SCRATCH_CEILING_VARIABLE,
         CONTROL_CEILING_SECONDS,
     );
     if slow_git {

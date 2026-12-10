@@ -9,7 +9,7 @@
 //! const request = ownPathspecs(indexedRequest(cwd, ['add', '--all', '--', ...paths.map((path) => `:(top,literal)${path}`)], index, objects));
 //! ```
 
-use crate::commit::private_index_request::indexed_request;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,

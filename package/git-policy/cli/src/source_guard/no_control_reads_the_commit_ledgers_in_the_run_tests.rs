@@ -4,8 +4,8 @@
 //! Why:
 //!  Four ledgers keep a commit's figures until its timing record takes them,
 //!  and each is one list for the whole process:
-//!  `commit/commit_index_builds.rs` (how each build of the private index was made),
-//!  `commit/commit_prepare_part_durations.rs` and `commit/commit_build_part_durations.rs`
+//!  `reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_index_builds.rs` (how each build of the private index was made),
+//!  `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_prepare_part_durations.rs` and `reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_build_part_durations.rs`
 //!  (the stretches of a preparation and of a build),
 //!  and `transaction/transaction_step_durations.rs` (the Git steps a stretch takes out of itself).
 //!  Every commit notes into them and every timing record empties them,
@@ -19,9 +19,9 @@
 //!  `commit_index_builds::tests` read another control's builds in five of its seven failures,
 //!  and one read an empty list because another control's record had taken its build.
 //!  One more fact of the same shape is no figure:
-//!  `commit/git_step_failure.rs` keeps the note of the last Git step that failed,
+//!  `running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/git_step_failure.rs` keeps the note of the last Git step that failed,
 //!  and a control that clears it empties the note a control beside it has just written,
-//!  so `commit::git_step_failure::tests::a_note_never_carries_a_path_or_a_line_break`
+//!  so `running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::tests::a_note_never_carries_a_path_or_a_line_break`
 //!  failed with `the note just written` in a threaded run of `commit::` on 2026-11-26.
 //!  The container gate starts each test in a process of its own,
 //!  so the gate cannot show it.
@@ -92,11 +92,11 @@ const THE_INDEX_BUILDS: Requirement = Requirement {
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[
         (
-            "commit/commit_index_builds_tests.rs",
+            "reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_index_builds_tests.rs",
             "eight controls count the builds of one command",
         ),
         (
-            "commit/commit_timing_tests.rs",
+            "asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_timing_tests.rs",
             "one control states the builds its record holds",
         ),
     ],
@@ -122,7 +122,7 @@ const THE_PREPARE_PARTS: Requirement = Requirement {
     excused_by: &[IN_A_CHILD_OF_ITS_OWN],
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[(
-        "commit/commit_prepare_part_durations_tests.rs",
+        "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_prepare_part_durations_tests.rs",
         "five controls ask how the list adds, bounds, empties and writes its stretches",
     )],
 };
@@ -148,7 +148,7 @@ const THE_BUILD_PARTS: Requirement = Requirement {
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[
         (
-            "commit/commit_build_part_durations_tests.rs",
+            "reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_build_part_durations_tests.rs",
             "five controls ask how the list adds, bounds, empties and writes its stretches",
         ),
         (
@@ -177,11 +177,11 @@ const THE_STEPS: Requirement = Requirement {
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[
         (
-            "commit/commit_build_part_durations_tests.rs",
+            "reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_build_part_durations_tests.rs",
             "one control measures the step a stretch took out of itself",
         ),
         (
-            "commit/commit_prepare_part_durations_tests.rs",
+            "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_prepare_part_durations_tests.rs",
             "one control measures the step a stretch took out of itself",
         ),
         (
@@ -202,7 +202,7 @@ const THE_STEPS: Requirement = Requirement {
 ///  The note of the last step that failed is one for the whole process,
 ///  so a control that clears it empties a note another control has just written:
 ///  measured on 2026-11-26,
-///  `commit::git_step_failure::tests::a_note_never_carries_a_path_or_a_line_break` failed with
+///  `running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::tests::a_note_never_carries_a_path_or_a_line_break` failed with
 ///  `the note just written` in a threaded run (issue 6509).
 const THE_FAILED_STEP: Requirement = Requirement {
     what: "the note of the last Git step that failed",
@@ -224,7 +224,7 @@ const THE_FAILED_STEP: Requirement = Requirement {
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[
         (
-            "commit/git_step_failure_tests.rs",
+            "running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/git_step_failure_tests.rs",
             "four controls ask how the note is kept, dropped and taken",
         ),
         (
@@ -288,7 +288,7 @@ fn the_scan_finds_a_control_that_asks_without_a_child_of_its_own() {
     let planted: &str = "\
 #[test]\n\
 fn asks_for_the_index_builds() {\n\
-    let taken = crate::commit::commit_index_builds::drain_index_builds();\n\
+    let taken = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_builds::drain_index_builds();\n\
 }\n\
 \n\
 #[test]\n\
@@ -315,7 +315,7 @@ fn asks_for_the_failed_step() {\n\
 fn asks_in_a_child_of_its_own() {\n\
     /// The doc comment names drain_build_parts( and it is no call.\n\
     run_the_body_in_a_child_of_its_own(module_path!(), \"asks_in_a_child_of_its_own\", || {\n\
-        let taken = crate::commit::commit_build_part_durations::drain_build_parts();\n\
+        let taken = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::drain_build_parts();\n\
     });\n\
 }\n\
 \n\

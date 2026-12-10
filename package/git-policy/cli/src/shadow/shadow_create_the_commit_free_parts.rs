@@ -21,7 +21,7 @@
 
 /// The build phase's stretches,
 /// which the creation marks as it goes.
-use crate::commit::commit_build_part_durations::BuildPartClock;
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// The `git init` a reftable shadow is made by.
 use crate::shadow::shadow_create_init::init_with_git;
 /// The private mode of the shadow's own directory and files.

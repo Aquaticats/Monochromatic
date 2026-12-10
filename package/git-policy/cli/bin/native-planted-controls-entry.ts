@@ -93,11 +93,11 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'the native commit names a hooks directory that can exist',
-    file: 'src/commit/commit_preparation.rs',
+    file: 'src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs',
     // The push spans three lines since the crate was formatted with the root `rustfmt.toml` (`57bf0918fc`).
     from: '    arguments.push(OsString::from(format!(\n        "core.hooksPath={NO_HOOKS_DIRECTORY}"\n    )));',
     to: '    arguments.push(OsString::from("core.hooksPath=.git/hooks"));',
-    failing: 'commit::commit_preparation::tests::native_commit_arguments_name_the_shadow_and_turn_traditional_hooks_off',
+    failing: 'the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_preparation::tests::native_commit_arguments_name_the_shadow_and_turn_traditional_hooks_off',
   },
   {
     name: 'a hook switched off by name is reported',

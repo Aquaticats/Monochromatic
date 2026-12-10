@@ -246,7 +246,7 @@ fn the_scan_sees_the_client_and_flags_a_planted_import() {
         "main.rs",
         "invocation/entry.rs",
         "invocation/forwarding.rs",
-        "commit/commit_command.rs",
+        "the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs",
     ];
     for file in client_path_files {
         assert!(

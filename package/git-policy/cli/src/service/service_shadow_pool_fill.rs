@@ -26,7 +26,7 @@
 
 /// Answers of one `git rev-parse` report,
 /// read as the bytes Git wrote.
-use crate::commit::git_report_answers::{
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_report_answers::{
     absolute_reported,
     answers_of,
     object_format_of,
