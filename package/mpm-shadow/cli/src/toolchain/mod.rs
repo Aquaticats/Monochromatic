@@ -169,8 +169,7 @@ pub mod the_programs_a_finished_install_recorded;
 /// What:
 /// The answer to that check's one question,
 /// the folder's name limit,
-/// which a build made for controls can
-/// plant.
+/// which a build made for controls can plant.
 /// Why:
 /// The check's claim is that the limit is the file system's,
 /// and a control cannot make this machine's file system answer anything but 255 bytes without a mount.
@@ -407,8 +406,7 @@ mod install_tests;
 #[cfg(test)]
 mod cargo_git_tests;
 
-/// One control per install route for the rule that a tool is installed only when what the plan exposes for it
-/// exists,
+/// One control per install route for the rule that a tool is installed only when what the plan exposes for it exists,
 /// and that a failed install of the route does not read as one.
 #[cfg(test)]
 mod the_routes_a_failed_install_cannot_read_as_installed_tests;
@@ -518,12 +516,64 @@ mod cargo_installs_tests;
 /// and the retirement of those the lock no longer declares.
 pub mod postinstall_links;
 
+/// What:
+/// The one lock on a scope's launchers and the links that reach them,
+/// and the lock a read-merge-write of the record of postinstall links takes.
+/// Why:
+/// Two runs of one scope write the same launcher names and link names,
+/// and the wait,
+/// the holder's record and the refusal are written once here.
+pub mod an_exclusive_lock;
+
+/// What:
+/// The bytes of one record file,
+/// read whole only while the file is no larger than a caller's bound.
+/// Why:
+/// A record another program can grow must never hold a command that reads it.
+pub mod a_record_read_with_a_bound;
+
+/// What:
+/// Removing one entry of a folder only while it still is the entry that was judged:
+/// the identity a judgement keeps,
+/// the second name a hard link gives it,
+/// and the repair of the hidden names a kill leaves.
+/// Why:
+/// A name is not its entry,
+/// and an unlink of a name another program has taken removes a file this tool never judged.
+pub mod taking_an_entry_aside;
+
+/// What:
+/// The one phase `install` writes the launchers and the links in:
+/// the postinstall links,
+/// the exposure folder,
+/// and the retirement of a launcher,
+/// its record and its links once the lock no longer declares its tool.
+/// Why:
+/// All three decide about the same names,
+/// so all three happen under the one lock on them.
+pub mod links_and_launchers;
+
 /// The failure of a repository crate whose `cargo binstall` found no usable release archive.
 pub mod binstall_no_archive;
 
 /// The unit tests of the retirement of stale postinstall links.
 #[cfg(all(test, unix))]
 mod postinstall_links_tests;
+
+/// The unit tests of the retirement of a launcher,
+/// its record and the links that reach it.
+#[cfg(all(test, unix))]
+mod links_and_launchers_tests;
+
+/// The unit tests of the one lock on the launchers and links,
+/// and of the record's own lock.
+#[cfg(all(test, unix))]
+mod an_exclusive_lock_tests;
+
+/// The unit tests of the judgement of an entry,
+/// of taking it aside by a hard link and of the hidden names a kill leaves.
+#[cfg(all(test, unix))]
+mod taking_an_entry_aside_tests;
 
 /// The unit tests of the `cargo binstall` command:
 /// which crates may fall back to compiling.

@@ -43,12 +43,8 @@ use super::super::cargo_installs::{
 };
 /// Imports the bundle of seams the installers receive.
 use super::super::context::Context;
-/// Imports the exposure directory,
-/// the postinstall commands and the bin check that follow the installs.
-use super::super::exposure::{
-    rebuild_exposure,
-    run_postinstall_commands,
-};
+/// Imports the postinstall commands that follow the locked phase.
+use super::super::exposure::run_postinstall_commands;
 /// Imports `install_tool` from `super::super::install`.
 use super::super::install::install_tool;
 /// Imports the artifact row of this host,
@@ -58,6 +54,9 @@ use super::super::install_support::artifact_for_host;
 use super::super::layout::applies_to_family;
 /// Imports the install directory of one tool version.
 use super::super::layout::tool_install_dir;
+/// Imports the one phase that writes the launchers and the links,
+/// under the one lock on them.
+use super::super::links_and_launchers::across_the_links_and_the_launchers;
 /// Imports the record one successful install writes.
 use super::super::manager_installs::record_an_install;
 /// Imports the locked tool the sync installs,
@@ -72,8 +71,6 @@ use super::super::observe::{
     observe_tool,
     satisfies_lock,
 };
-/// Imports `sync_postinstall_links` from `super::super::postinstall_links`.
-use super::super::postinstall_links::sync_postinstall_links;
 /// Imports the program that shows an install of a tool finished,
 /// the removal of the older versions of a tool this repository publishes,
 /// and the question that says whether this run is the one that publishes it.
@@ -317,8 +314,7 @@ fn settle_the_newest_only_rule(
 /// in install order.
 /// Why:
 /// `update` calls it with `only` set to install just the npm and PyPI tools its lookups need;
-/// `install` calls it
-///           with `None`.
+/// `install` calls it with `None`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -499,18 +495,12 @@ pub fn sync_tools(
             }
         }
     }
-    match sync_postinstall_links(ctx, &entries) {
-        Ok(notices) => {
-            report.retired_links = notices.retired;
-            report.warnings.extend(notices.warnings);
-        }
-        Err(error) => report
-            .failed
-            .push(("postinstall links".to_string(), error.text())),
-    }
     // What: the manager installs the lock no longer asks for,
     //  which retire before the farm is rebuilt because the rebuild removes the links they are read from.
     // Why: a full sync only: `update`'s partial sync installs a few prerequisites and decides nothing about the rest.
+    //  It stands before the locked phase rather than inside it,
+    //  because removing a manager install runs that manager and can take minutes,
+    //  and the lock on the launchers and links is held over file operations only.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -519,25 +509,26 @@ pub fn sync_tools(
     if only.is_none() {
         super::the_manager_installs_it_retires::retire_the_manager_installs(ctx, &mut report);
     }
-    // What: the rebuild's own report, whose removals are named, and the error that stopped it, if any.
-    // Why: a removal made before a later failure left the folder, and the run that failed still has to name it.
+    // What: the postinstall links, the exposure farm's rebuild and the retirement of a launcher, its record and
+    //  its links, all under the one lock on the launchers and links.
+    // Why: the three write the same names, so one lock covers them, and a run that cannot take it writes nothing
+    //  and retires nothing (the owner's answer of 2026-11-15).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const exposure = rebuildExposure(ctx, entries);
-    // report.removedExposureLinks.push(...exposure.report.linksRemoved);
-    // if (exposure.error) report.failed.push(['exposure directory', exposure.error.message]);
+    // const phase = acrossTheLinksAndTheLaunchers(ctx, entries);
+    // report.retiredLinks.push(...phase.retiredLinks);
+    // report.retiredLaunchers = phase.retiredLaunchers;
     // ```
-    let exposure = rebuild_exposure(ctx, &entries);
+    let phase = across_the_links_and_the_launchers(ctx, &entries);
+    report.retired_links.extend(phase.retired_links);
     report
         .removed_exposure_links
-        .extend(exposure.report.links_removed);
-    report.exposure_links_left = exposure.report.links_left;
-    if let Some(error) = exposure.error {
-        report
-            .failed
-            .push(("exposure directory".to_string(), error.text()));
-    }
+        .extend(phase.removed_exposure_links);
+    report.exposure_links_left = phase.exposure_links_left;
+    report.retired_launchers = phase.retired_launchers;
+    report.warnings.extend(phase.warnings);
+    report.failed.extend(phase.failed);
     // Only a full sync writes the tool environment: it is built from the whole lock, and `update`'s partial sync
     // (which installs just the tools its lookups need) must not rewrite it from a subset.
     if only.is_none() {

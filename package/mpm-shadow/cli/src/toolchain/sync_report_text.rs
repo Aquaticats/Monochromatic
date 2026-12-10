@@ -64,6 +64,17 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     for line in &report.retired_links {
         text.push_str(&format!("toolchain install: {line}\n"));
     }
+    // What: the launchers, their records and the links that reached them, one line each.
+    // Why: they stand after the retired postinstall links, because a link of a tool the lock no longer
+    //  declares is retired before the launcher it reaches, and the report reads in the order the run worked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of report.retiredLaunchers) text += `toolchain install: ${line}\n`;
+    // ```
+    for line in &report.retired_launchers {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
     for line in &report.manager_installs_forgotten {
         text.push_str(&format!("toolchain install: {line}\n"));
     }
