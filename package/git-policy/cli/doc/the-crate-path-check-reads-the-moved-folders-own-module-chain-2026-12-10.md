@@ -134,6 +134,17 @@ so the parent whose child has not moved yet is refused there.
 The owner decides whether that control reads the tree the walk leaves,
 or whether the guard learns which folders the order moves before this one.
 
+The chains this check reads are the folder's own path under `src/`,
+which is the chain a move rewrites.
+A folder a `mod` line declares under a name of its own,
+with a `#[path]` that names another folder's `mod.rs`,
+would carry a `crate::` chain this check does not read,
+and the broad pattern it replaces did.
+No such line stands in this crate:
+`rg '#\[path = "[^"]*/'` over `package/git-policy/cli/src` answers 5,
+and all five name a file of another folder for a `mod tests`,
+while `rg '#\[path = "[^"]*mod\.rs"'` answers none.
+
 `bracedUseRewritesOf` (`:5484`) still reads a folder's own name after any ancestor chain at all,
 in the braced `use` item a move of some files rewrites.
 No run has met the file that reading would rewrite wrongly:
