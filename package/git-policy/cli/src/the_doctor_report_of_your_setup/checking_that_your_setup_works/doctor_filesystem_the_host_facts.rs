@@ -38,6 +38,9 @@ use std::path::{
     PathBuf,
 };
 
+/// The mount option that lets a regular user delete a subvolume in one step.
+pub const REMOVAL_OPTION: &str = "user_subvol_rm_allowed";
+
 /// The marker file that systemd creates on an ostree or bootc host.
 const OSTREE_BOOTED_PATH: &str = "/run/ostree-booted";
 

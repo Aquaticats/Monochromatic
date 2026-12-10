@@ -30,7 +30,7 @@ pub(crate) const VALUE_OPTIONS: &[&[u8]] = &[
 
 /// Complete no-value globals accepted by that same release,
 ///  not a cross-version fallback list.
-const FLAG_OPTIONS: &[&[u8]] = &[
+pub(super) const FLAG_OPTIONS: &[&[u8]] = &[
     b"-p",
     b"--paginate",
     b"-P",
@@ -50,7 +50,7 @@ const FLAG_OPTIONS: &[&[u8]] = &[
 /// The no-value globals of `FLAG_OPTIONS` that make Git refuse an alias expansion,
 ///  because they change a variable of the environment Git runs the expansion in
 ///  (`envchanged` in git.c::handle_options).
-const ENVIRONMENT_FLAGS: &[&[u8]] = &[
+pub(super) const ENVIRONMENT_FLAGS: &[&[u8]] = &[
     b"-P",
     b"--no-pager",
     b"--no-lazy-fetch",
@@ -67,7 +67,7 @@ const ENVIRONMENT_FLAGS: &[&[u8]] = &[
 
 /// The separated-value globals of `VALUE_OPTIONS` that change such a variable,
 ///  `-C` beside them because it moves the directory instead.
-const ENVIRONMENT_VALUE_OPTIONS: &[&[u8]] = &[
+pub(super) const ENVIRONMENT_VALUE_OPTIONS: &[&[u8]] = &[
     b"--git-dir",
     b"--work-tree",
     b"--namespace",
@@ -76,7 +76,7 @@ const ENVIRONMENT_VALUE_OPTIONS: &[&[u8]] = &[
 ];
 
 /// Inline-value forms explicitly recognized by the native release.
-const INLINE_OPTIONS: &[&[u8]] = &[
+pub(super) const INLINE_OPTIONS: &[&[u8]] = &[
     b"--git-dir=",
     b"--work-tree=",
     b"--namespace=",
@@ -85,7 +85,7 @@ const INLINE_OPTIONS: &[&[u8]] = &[
 ];
 
 /// The inline-value globals of `INLINE_OPTIONS` that change such a variable.
-const ENVIRONMENT_INLINE_OPTIONS: &[&[u8]] = &[
+pub(super) const ENVIRONMENT_INLINE_OPTIONS: &[&[u8]] = &[
     b"--git-dir=",
     b"--work-tree=",
     b"--namespace=",

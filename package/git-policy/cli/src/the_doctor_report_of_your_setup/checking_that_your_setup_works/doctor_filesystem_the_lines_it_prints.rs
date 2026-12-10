@@ -17,10 +17,12 @@
 //! const text = renderSection(facts);
 //! ```
 
-/// The facts the wording is written from.
+/// The facts the wording is written from,
+/// and the option the whole section is about.
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_host_facts::{
     FilesystemFacts,
     MountSummary,
+    REMOVAL_OPTION,
     kernel_value,
 };
 /// The conversion command a person runs,
@@ -39,9 +41,6 @@ use std::path::Path;
 /// The first words of the first line of the section,
 /// which a caller can cut the section off at.
 pub const SECTION_MARKER: &str = "git monochromatic-git-policy-cli doctor: filesystem:";
-
-/// The mount option that lets a regular user delete a subvolume in one step.
-pub const REMOVAL_OPTION: &str = "user_subvol_rm_allowed";
 
 /// The wording for a filesystem that is neither btrfs nor overlayfs.
 fn other_lines(facts: &FilesystemFacts) -> Vec<String> {

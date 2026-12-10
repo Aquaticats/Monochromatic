@@ -12,12 +12,12 @@ use super::*;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_host_facts::{
     FilesystemFacts,
     MountSummary,
+    REMOVAL_OPTION,
     gather_facts,
     kernel_value,
     parse_rootflags,
 };
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_lines_it_prints::{
-    REMOVAL_OPTION,
     SECTION_MARKER,
     render_section,
 };

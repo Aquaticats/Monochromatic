@@ -183,6 +183,14 @@ pub(super) fn live_identity_of(pid: u32) -> Option<String> {
     return process_birth_identity(i64::from(pid)).ok().flatten();
 }
 
+/// The marker of a chain,
+/// where the caller has no use for the environment it was read from.
+fn marker_of_pair(found: (StartMarker, Vec<(OsString, OsString)>)) -> StartMarker {
+    let (marker, environment) = found;
+    drop(environment);
+    return marker;
+}
+
 /// What:
 ///  The marker held by the nearest process above this one,
 /// or nothing when none of them holds one.

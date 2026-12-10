@@ -192,14 +192,6 @@ fn starts_of(marker: StartMarker) -> u32 {
     return marker.starts;
 }
 
-/// The marker of a chain,
-/// where the caller has no use for the environment it was read from.
-fn marker_of_pair(found: (StartMarker, Vec<(OsString, OsString)>)) -> StartMarker {
-    let (marker, environment) = found;
-    drop(environment);
-    return marker;
-}
-
 /// The marker of a chain and the borrowed environment it was read from,
 /// for the callers that only need the marker.
 fn marker_of_borrowed_pair<'a>(found: (StartMarker, &'a [(OsString, OsString)])) -> StartMarker {
