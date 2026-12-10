@@ -24,7 +24,7 @@
 use std::ffi::OsString;
 
 /// What:
-/// `pub const INSTALL_CLASS_VERBS: [&str; 23] = [...]` is the fixed list of pnpm commands,
+/// `pub const INSTALL_CLASS_VERBS: [&str; 24] = [...]` is the fixed list of pnpm commands,
 /// with their aliases,
 /// that resolve
 /// or change dependencies from `package.json`.
@@ -32,7 +32,7 @@ use std::ffi::OsString;
 /// `Vec<&str>`) because the list never grows at
 /// run time.
 /// Why:
-/// Read from `pnpm --help` of pnpm 12.16.1:
+/// Read from `pnpm --help` of pnpm 12.28.0:
 /// `add`,
 /// `install` (`i`),
 /// `install-test` (`it`),
@@ -46,10 +46,12 @@ use std::ffi::OsString;
 /// `import`,
 /// `link` (`ln`),
 /// `unlink` (`dislink`),
-/// and `ci`
+/// `ci`
 /// (`clean-install`,
 /// `ic`,
-/// `install-clean`).
+/// `install-clean`),
+/// and `pipeline`,
+/// whose first step is a frozen install of the versions the manifests name.
 /// `fetch`,
 /// `prune`,
 /// `deploy` and the read-only commands read the lockfile or
@@ -61,7 +63,7 @@ use std::ffi::OsString;
 /// ```ts
 /// export const INSTALL_CLASS_VERBS = ['add', 'install', 'i', ...] as const;
 /// ```
-pub const INSTALL_CLASS_VERBS: [&str; 23] = [
+pub const INSTALL_CLASS_VERBS: [&str; 24] = [
     "add",
     "install",
     "i",
@@ -85,6 +87,7 @@ pub const INSTALL_CLASS_VERBS: [&str; 23] = [
     "clean-install",
     "ic",
     "install-clean",
+    "pipeline",
 ];
 
 /// The commands that run another command over every project:
@@ -98,7 +101,7 @@ pub const RECURSIVE_VERBS: [&str; 3] = ["recursive", "multi", "m"];
 /// Why:
 /// The verb is the first word that is not an option,
 /// so the value of `--dir x` or `--filter y` must not be mistaken for it.
-/// Read from `pnpm --help` of pnpm 12.16.1;
+/// Read from `pnpm --help` of pnpm 12.28.0;
 /// an option written `--name=value` is one word and needs no entry.
 /// A new pnpm
 /// option that takes a value must be added here (the same rule `mpm-shadow` keeps for mpm).
