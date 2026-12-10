@@ -1,6 +1,9 @@
 //! What:
 //! The ban on a document a reader of this crate meets as current saying what another shadow crate prints,
-//! beside the reading that the ban covers every source file the crate has.
+//! beside the reading that holds the files it covers to the files the crate has:
+//! the README,
+//! the sources,
+//! the tests and the pages.
 //! Why:
 //! This crate's README is copied into the release archive beside the binary
 //! (`.github/workflows/cargo-publish.yml`),
