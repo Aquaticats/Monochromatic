@@ -1,0 +1,127 @@
+# A rented checks run finds no `node` and no repository linter on the search path it hands its fixtures
+
+Unapproved and non-final:
+ the owner declares completion.
+Written on 2026-12-10 by the round for the post-split rented checks run,
+ over the `gr-check-1` machine this round made and destroyed,
+ with `package/git-policy/cli` at `0.6.1-alpha.67` and the toolchain `toolchain.lock.json` pins.
+
+## Symptom
+
+Three groups of the package's TypeScript unit test files failed on a rented machine while they pass on this workstation.
+
+The two source-move suites failed inside their own fixture:
+
+```text
+Error: git rev-parse HEAD exited 127: env: 'node': No such file or directory
+```
+
+Each of those suites writes a stand-in `git` whose first line is `#!/usr/bin/env node`,
+and the fixture hands every `git` call a search path of its own.
+
+Every `the-crate-split-rounds-left-*.unit.test.ts` reading failed at the linter:
+
+```text
+spawn monochromatic-lint ENOENT
+```
+
+## Root cause
+
+Two paths this workstation supplies that a rented machine does not,
+and the same mistake in both:
+a program named by a bare name,
+resolved through a search path that only this machine fills.
+
+**The fixtures' `node`.**
+`package/git-policy/cli/bin/native-source-file-move.unit.test.ts`,
+`bin/native-source-folder-move.unit.test.ts` and `bin/native-move-every-source-folder.unit.test.ts` each wrote their
+stand-in's search path as the stand-in's own folder,
+then `/usr/bin:/bin`.
+Here `/usr/bin/node` answers,
+so `env node` starts the image's own Node and the suite passes.
+A rented machine keeps the pinned release under `/home/ubuntu/git-policy-cli-rented/node`
+(`RENTED_NODE_PREFIX`) with a link at `/usr/local/bin/node`,
+and neither folder was on that path,
+so `env node` found nothing at all and the stand-in never ran.
+
+**The linter.**
+`package/git-policy/cli/bin/the-crate-split-rounds-left-linter-reading.ts` starts the repository linter
+by the name `monochromatic-lint`,
+which `roundTwo`'s own default names,
+and many of the round-reading suites run it without naming a path.
+Here the name resolves through the gitignored `.cache/toolchain-bin` directory that this repository's mise environment
+puts first on the search path (`.config/mise/conf.d/20-env.toml`,
+`_.path`),
+which `mise run toolchain:install` fills.
+That directory is gitignored,
+so the worktree snapshot a rented machine receives does not carry it,
+and a stock Ubuntu image has no `monochromatic-lint` package:
+nothing on the machine answered to the name.
+
+Both failures are the same class as the root-owned folder of
+`doc/troubleshooting/a-root-run-gate-program-creates-a-folder-the-accounts-checks-cannot-write.md`:
+a rented machine's environment is not this workstation's,
+and a test that borrows this workstation's shape fails there.
+
+## Verification
+
+The two readings that prove the fixes,
+without a rented machine:
+
+```bash
+mise run //package/git-policy/cli:test:unit -- \
+  package/git-policy/cli/bin/native-source-file-move.unit.test.ts \
+  package/git-policy/cli/bin/native-source-folder-move.unit.test.ts \
+  package/git-policy/cli/bin/native-move-every-source-folder.unit.test.ts \
+  package/git-policy/cli/bin/native-rented-gate-prepare.unit.test.ts
+```
+
+The three move suites each hold a case that asks the first `node` of the fixture's own search path to print
+`process.execPath`,
+and compares it with the Node running the test.
+Before the fix that case failed here with `/usr/bin/node` against the pinned release:
+a positive control for the reading,
+since the defect it names is a search path holding the wrong runtime or none.
+
+The gate-preparation suite holds three cases:
+the script downloads the lock's own linter archive with that archive's digest and links it at
+`/usr/local/bin/monochromatic-lint`;
+the pin reading returns exactly the lock's row;
+and both of the gate's scripts hand their checks a search path that holds `/usr/local/bin`.
+
+The rented-machine reading is this round's `gr-check-1` checks run:
+the three move suites and every `the-crate-split-rounds-left-*.unit.test.ts` file passed,
+and the checks' log holds no `ENOENT` and no `env: 'node': No such file or directory`.
+The round's report records that log beside this doc's commit.
+
+## What does not work
+
+- **Adding `/home/ubuntu/git-policy-cli-rented/node/bin` to the fixtures' paths by hand.**
+  It names one machine's folder in a test,
+  and the test would then fail on any other machine.
+  `dirname(process.execPath)` is the runtime the test itself runs under,
+  so it is right everywhere.
+  The machine's own `/usr/local/bin/node` link is not enough either:
+  a fixture may run under a different Node than the one that link names,
+  and nothing proves they are the same release.
+- **Letting each round-reading file install the linter itself.**
+  A reading is a reader of the tree and writes nothing;
+  an install inside one would run three times in one checks run,
+  beside the gate's own containers.
+- **`mise run toolchain:install` on the machine.**
+  `mpm-shadow install` converges **every** locked tool the host applies to (its own help says so),
+  which for this repository is hundreds of archives and several gigabytes.
+  The gate's preparation needs one program,
+  and the lock's `cargo:monochromatic-lint` archive row is where the version
+  and digest for it already stand (`AGENTS.md` rule `CM7`).
+- **Putting the linter in the pushed tree's `.cache/toolchain-bin`.**
+  The tree is replaced whole at the start of every call,
+  so the install would run again on each call,
+  and the folder would be the account's copy of a machine-wide tool.
+
+## Upstream filing decision
+
+Nothing to file.
+Every file named here is this repository's own,
+and the behaviour each one has is the behaviour it was written for.
+This doc is the durable record.
