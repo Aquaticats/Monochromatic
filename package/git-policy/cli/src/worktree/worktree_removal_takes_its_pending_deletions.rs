@@ -35,13 +35,13 @@
 //! const below = await takeThePendingDeletionsBelow({ commonDir, held, target }); // clear | foreign | unreadable
 //! ```
 
-use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
-use crate::subvolume::fs_kind::is_subvolume_root;
-use crate::subvolume::subvolume_remove_around_look::{
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_id;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_around_look::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_removal_holds_the_worktree::Held;
 // What:     `use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{DELETING_PREFIX, leave_a_subvolume_for_the_service};`
 //           imports the prefix of a leaving name and the step that moves one out of a tree.

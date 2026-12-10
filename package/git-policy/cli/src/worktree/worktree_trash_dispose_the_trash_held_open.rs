@@ -20,12 +20,12 @@
 //! function prepareTrashRemoval({ repository, gitDir, manifest }): HeldTrash | undefined;
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     device_of,
     identity_of,
 };
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };

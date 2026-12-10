@@ -14,13 +14,13 @@
 //! const cloneCheap = cloneRefusal(identity, plan);
 //! ```
 
-use crate::subvolume::fs_kind::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,
     may_clone,
 };
-use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use crate::worktree::worktree_clone_block_cloning::{
     ZFS_BLOCK_CLONING_SWITCH,
     block_cloning_refusal_at,

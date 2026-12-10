@@ -34,12 +34,12 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
 };
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::converting_the_main_checkout::subvolume_file_write_steps::write_beside_then_rename;
 use crate::worktree::worktree_convert_inspection::converting_path;
 use std::path::{
     Path,

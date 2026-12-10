@@ -22,11 +22,11 @@ use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 // ```ts
 // import type { RemovePlan } from '../worktree_command_facts';
 // ```
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     subvolume_create_at,
     subvolume_id,
 };
-use crate::subvolume::fs_btrfs_test_support::removal_allowed;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::removal_allowed;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
@@ -978,7 +978,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_leaves_the_around_routes_own_ending() 
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let plan: RemovePlan = plan_for(&worktree);
     let emptied: PathBuf = volume.clone();
-    crate::subvolume::subvolume_remove_listing_test_support::act_after_the_around_pass(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_the_around_pass(
         move |_target: &Path| {
             // The volume the pass went around is emptied and its root removed, as another command's `btrfs subvolume delete` of an
             //  emptied one does: the kernel allows `rmdir` of an empty subvolume root.
@@ -994,7 +994,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_leaves_the_around_routes_own_ending() 
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
     assert!(
         ended.starts_with("RemovedAroundNothingLeft"),
@@ -1029,7 +1029,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_ends_the_same_way_in_a_plain_directory
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let plan: RemovePlan = plan_for(&worktree);
     let emptied: PathBuf = volume.clone();
-    crate::subvolume::subvolume_remove_listing_test_support::act_after_the_around_pass(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_the_around_pass(
         move |_target: &Path| {
             std::fs::remove_file(emptied.join("precious.txt"))
                 .expect("the file the person put there");
@@ -1043,7 +1043,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_ends_the_same_way_in_a_plain_directory
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
     assert!(
         ended.starts_with("RemovedAroundNothingLeft"),
@@ -1272,15 +1272,15 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         .next()
         .expect("one registration")
         .file_name();
-    let admin_identity = crate::subvolume::fs_beneath_identity::identity_of(
-        &crate::subvolume::fs_beneath_open::open_root(
+    let admin_identity = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(
+        &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
             common_dir.join("worktrees").join(id.as_os_str()).as_path(),
         )
         .expect("the registration"),
     )
     .expect("its identity");
-    let worktree_identity = crate::subvolume::fs_beneath_identity::identity_of(
-        &crate::subvolume::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree"),
+    let worktree_identity = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(
+        &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree"),
     )
     .expect("its identity");
     crate::worktree::worktree_removal_around_begun::record_around_begun(

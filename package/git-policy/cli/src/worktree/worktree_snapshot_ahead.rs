@@ -68,8 +68,8 @@ use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_record::work_directory;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::subvolume_sha::sha256;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::worktree::worktree_snapshot_ahead_asks::DELETE_REFERENCE;`
 //           imports the reference a record of a subvolume delete carries.

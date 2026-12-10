@@ -28,11 +28,11 @@
 //! const held = openThePath(slot); const watches = sameObject(recorded, held) ? 'same' : 'blind';
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_of,
 };
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use std::path::Path;
 

@@ -34,8 +34,8 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_pool::pool_root_for;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     subvolume_create_at,
     subvolume_id,
 };
@@ -2043,7 +2043,7 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
     // Why: Only the name is this control's subject; the record must otherwise be exactly the one the hand-over wrote.
     let earlier: WorkItem = WorkItem {
         oid: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-            crate::subvolume::subvolume_sha::sha1(earlier_bytes.as_slice()).as_slice(),
+            crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(earlier_bytes.as_slice()).as_slice(),
         ),
         ..handed.clone()
     };
@@ -2466,7 +2466,7 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
     );
     // The reason the kernel refused is gone, and the queued delete takes the directory.
     let held: File = File::open(hidden.as_path()).expect("the renamed subvolume");
-    crate::subvolume::fs_btrfs_ioctl::snapshot_destroy_in(
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_destroy_in(
         &held,
         OsStr::new("nested"),
         nested.as_path(),
@@ -2515,8 +2515,11 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         }
         .id(),
     );
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
-        .expect("a named pipe where a removal record goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        record.as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a removal record goes");
     let inside: PathBuf = common.clone();
     let answered =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

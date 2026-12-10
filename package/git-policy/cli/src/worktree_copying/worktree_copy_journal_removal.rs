@@ -107,8 +107,8 @@ pub fn prepare_stage_removal(stage_container: &Path) -> Result<(), WorktreeCopyE
 pub fn remove_stage(stage_container: &Path) -> Result<(), WorktreeCopyError> {
     // A stage made by a snapshot is a subvolume; where the mount allows it one call removes the whole tree.
     #[cfg(target_os = "linux")]
-    if crate::subvolume::fs_kind::is_subvolume_root(stage_container).unwrap_or(false)
-        && crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(stage_container).is_ok()
+    if crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root(stage_container).unwrap_or(false)
+        && crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at(stage_container).is_ok()
     {
         return Ok(());
     }

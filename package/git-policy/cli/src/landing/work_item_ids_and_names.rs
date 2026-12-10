@@ -15,7 +15,7 @@
 //! ```
 
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::subvolume::subvolume_sha::sha256;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 
 /// The most characters an object name has:
 /// 64 hexadecimal digits of a SHA-256 name.

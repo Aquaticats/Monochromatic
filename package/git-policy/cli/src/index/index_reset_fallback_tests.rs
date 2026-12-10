@@ -187,7 +187,7 @@ fn an_unknown_required_extension_is_left_to_git() {
     let (body, _) = bytes.split_at(bytes.len() - 20);
     let mut patched: Vec<u8> = body.to_vec();
     patched.extend_from_slice(b"xtra\0\0\0\0");
-    patched.extend_from_slice(crate::subvolume::subvolume_sha::sha1(patched.as_slice()).as_slice());
+    patched.extend_from_slice(crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(patched.as_slice()).as_slice());
     std::fs::write(path, patched).expect("write");
     declines(&scene, "required extension");
     finish(scene);

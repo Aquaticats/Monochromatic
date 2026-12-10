@@ -129,7 +129,7 @@ pub struct UnfilledCopy {
     /// The worktree that was left without part of its source's ignored state.
     pub destination: PathBuf,
     /// The identity of that worktree when the copy gave up.
-    pub destination_identity: crate::subvolume::fs_beneath_identity::ObjectId,
+    pub destination_identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
     /// The worktree whose ignored state was being copied.
     pub source: PathBuf,
     /// What the installation ended with.
@@ -276,8 +276,8 @@ pub fn decode_unfilled(text: &str) -> Result<UnfilledCopy, String> {
     let destination: PathBuf =
         path_of_hex(field_of(text, DESTINATION_FIELD).ok_or("it names no worktree")?)
             .ok_or("its worktree is not a path")?;
-    let identity: crate::subvolume::fs_beneath_identity::ObjectId = field_of(text, IDENTITY_FIELD)
-        .and_then(crate::subvolume::fs_beneath_identity::ObjectId::decode)
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = field_of(text, IDENTITY_FIELD)
+        .and_then(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId::decode)
         .ok_or("it holds no identity of the worktree")?;
     let source: PathBuf =
         path_of_hex(field_of(text, SOURCE_FIELD).ok_or("it names no source worktree")?)

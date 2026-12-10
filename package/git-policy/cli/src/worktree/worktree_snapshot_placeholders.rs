@@ -53,9 +53,9 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use crate::worktree::worktree_snapshot_placeholders_entries::BTRFS_STAND_IN_INODE;

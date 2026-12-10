@@ -33,7 +33,7 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathFacts,
     PathState,
 };
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_unmount::staging_folder_name::{
     STAGING_FOLDER_PREFIX,
     guid_of_folder_name,

@@ -230,7 +230,7 @@ a `--rollback` and a `--remove-old`:
 the notice comes before the first step that writes,
 keeps,
 swaps or deletes anything (`MIGRATE_RISK_NOTICE`,
-`src/subvolume/subvolume_arguments.rs`);
+`src/converting_the_main_checkout/subvolume_arguments.rs`);
 a `--dry-run` and a refusal change nothing,
 so neither says it.
 - `git monochromatic-git-policy-cli convert-worktree-to-subvolume`,
@@ -1327,7 +1327,7 @@ which keeps every object of an overlay whose layers lie on two file systems
 (the kernel's `Documentation/filesystems/overlayfs.rst` says a non-directory there reports the layer's `st_dev`)
 and a btrfs subvolume nested in a checkout
 (a subvolume has a device number of its own and a clone crosses it,
-`src/subvolume/fs_beneath_identity.rs` and `src/worktree/worktree_clone_domain.rs`);
+`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_identity.rs` and `src/worktree/worktree_clone_domain.rs`);
 two mounts are still one file system when both are btrfs and the mount table names one source for them;
 every other pair is two file systems and the entry is left out.
 The mount table is read once for the walk and only when an entry first answers another device number.
@@ -2553,12 +2553,12 @@ so a rewrite in place that keeps the size and lands in the same tick as the stat
 reads,
 and only a later look at the file sees it.
 The directories on the way are kept open from one tracked path to the next,
-at most 32 by `MOST_DIRECTORIES_HELD` in `src/subvolume/fs_beneath_directory_chain.rs`,
+at most 32 by `MOST_DIRECTORIES_HELD` in `src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_directory_chain.rs`,
 and a path deeper than that is walked one directory at a time,
 with the kept directories released before that walk starts,
 so the proof holds no more descriptors than that bound whatever the tree's depth,
 and a path past the bound is answered at a descriptor limit that leaves room for the walk alone
-(`src/subvolume/fs_beneath_directory_chain.rs`).
+(`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_directory_chain.rs`).
 The rungs of the add keep the stat-only check.
 A real run takes no lock.
 It owns the conversion through a numbered claim file in the administrative directory
@@ -4087,7 +4087,7 @@ with the same force:
 - Every volume below the registration can be left alone,
   except in the folder this program owns there
   (`src/worktree/worktree_remove_reports.rs`,
-  `src/subvolume/subvolume_remove_walk.rs`).
+  `src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/emptying_a_held_folder_step_by_step.rs`).
   The wrapper's own folder there is taken first,
   and what remains is walked by the same proof,
   because the registration is emptied after the destroy:
@@ -4611,7 +4611,7 @@ and it holds on both routes alike:
 the removal a person typed and the one a merge's sweep or the commit service performs.
 
 What stands there is found before anything is decided,
-by the walk of `src/subvolume/subvolume_remove_walk.rs`:
+by the walk of `src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/emptying_a_held_folder_step_by_step.rs`:
 every directory below the worktree root is opened below its parent without following a link and without crossing a
 mount (`openat2` with `RESOLVE_NO_XDEV`),
 and a directory on another device is a nested subvolume.

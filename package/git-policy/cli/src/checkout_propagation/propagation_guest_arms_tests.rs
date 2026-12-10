@@ -58,7 +58,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
     propagation_service,
     propagation_service_path,
 };
-use crate::subvolume::fs_beneath_mount_facts::unique_mount_number_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use std::path::{
     Path,
     PathBuf,

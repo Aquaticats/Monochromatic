@@ -24,13 +24,13 @@
 //! confirm(held, registration);              // throws the reason the names are not the proven objects any more
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
     identity_of,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_file_at,
     open_root,

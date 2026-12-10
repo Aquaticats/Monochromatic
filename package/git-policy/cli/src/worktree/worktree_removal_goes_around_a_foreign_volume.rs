@@ -42,13 +42,13 @@
 //! const report = aroundIncompleteReport({ target, admin, commonDir, left, reason });
 //! ```
 
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_remove_around_look::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_around_look::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume::subvolume_remove_walk::find_boundary_below_except;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::find_boundary_below_except;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_removal_clears_the_ahead_pool::data_folders;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,

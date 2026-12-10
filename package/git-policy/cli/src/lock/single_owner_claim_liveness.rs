@@ -46,7 +46,7 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     process_birth_identity,
 };
 /// The refusal a claim that cannot be judged fails with.
-use crate::subvolume::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 /// The path of the claim file a refusal names.
 use std::path::Path;
 

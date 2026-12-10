@@ -20,13 +20,13 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 #[cfg(any(test, feature = "measurement-routes"))]
 #[cfg(any(test, feature = "measurement-routes"))]
-use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;
-use crate::subvolume::subvolume_index_install_into_new_worktree::{
+use crate::converting_the_main_checkout::subvolume_index_install_into_new_worktree::install_index_in;
+use crate::converting_the_main_checkout::subvolume_index_install_into_new_worktree::{
     discard_index_under_a_name,
     publish_index_under_a_name,
     write_index_under_a_name,
 };
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,
     StatLookup,
 };

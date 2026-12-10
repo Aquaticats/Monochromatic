@@ -12,7 +12,7 @@
 //! for (const value of awkwardValues()) expectWords(commandOf(line, 'rm --recursive'), ['rm', '--recursive', '--', value]);
 //! ```
 
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::{
     A_MOUNT_POINT,
     Boundary,
 };

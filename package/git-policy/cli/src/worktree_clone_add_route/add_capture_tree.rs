@@ -22,16 +22,16 @@
 //! walkPaths(root, entries, (entry) => entry.path, (entry, path, found) => { ... });
 //! ```
 
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     entry_metadata_at,
     read_link_at,
 };
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::fields_of;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use std::ffi::{
     OsStr,
     OsString,

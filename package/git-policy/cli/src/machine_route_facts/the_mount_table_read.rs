@@ -12,7 +12,7 @@
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "One-time move and checkout boot protection").
 //!  The kernel's line grammar is read by the crate's own parser
-//!  (`crate::subvolume::fs_mount_options`),
+//!  (`crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options`),
 //!  so this file only opens the file,
 //!  keeps the read bounded and hands the bytes on.
 //!  A table that could not be read answers the four checks that read a row an
@@ -45,7 +45,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
 /// the checkout's path and the dataset that should be mounted there.
 use crate::health::doctor_zfs_route::mount_checks::MountCheckFacts;
 /// The kernel's mountinfo grammar and one parsed row.
-use crate::subvolume::fs_mount_options::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     parse_mount_table,
 };

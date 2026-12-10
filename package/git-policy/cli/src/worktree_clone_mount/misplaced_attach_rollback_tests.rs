@@ -4,12 +4,12 @@
 //! and a retained mount is reported with both paths and the administrator's way forward.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::identity_of;
-use crate::subvolume::fs_beneath_mount_facts::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
 };
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -103,7 +103,7 @@ fn the_plan_names_the_mount_and_carries_the_target_descriptor() {
     let misplaced: MisplacedAttach = misplaced(root.as_path(), attached);
     let target: std::fs::File = a_held_target(root.as_path(), "moved-one");
     let expected: PathBuf = observed_path(&target).expect("the target's path");
-    let target_identity: crate::subvolume::fs_beneath_identity::ObjectId =
+    let target_identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
         identity_of(&target).expect("identity");
     let plan: RollbackPlan =
         plan_rollback(&misplaced, target, parent).expect("a mount with its own number is planned");
@@ -173,7 +173,7 @@ fn the_plan_refuses_an_identity_that_proves_no_mount_and_a_place_it_cannot_name(
     assert!(
         unnameable
             .message()
-            .contains(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
+            .contains(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH),
         "the table is named: {}",
         unnameable.message()
     );

@@ -354,7 +354,7 @@ pub(crate) fn forward_action(
             )
     {
         return Action::Exit {
-            code: crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
+            code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
             stdout: String::new(),
             stderr: format!("{stderr}{refusal}\n"),
         };

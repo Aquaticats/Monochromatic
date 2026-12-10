@@ -14,7 +14,7 @@
 //! const judge = ContentJudge.new(...); const applies = judge.convertingAttribute(path, parents);
 //! ```
 
-use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
 use crate::worktree::worktree_attributes::may_apply;
 use crate::worktree::worktree_clean_content::ContentJudge;
 use crate::worktree::worktree_clean_content_attribute_sources::{

@@ -603,8 +603,23 @@ pub mod start_probe;
 #[cfg(target_os = "linux")]
 pub mod the_zfs_kernel_gate;
 
-/// Btrfs subvolume worktrees and the filesystem primitives under them.
-pub mod subvolume;
+/// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
+/// copied that way.
+pub mod converting_the_main_checkout;
+/// The extra working folders (worktrees) of one project: making, filling, converting, cleaning and removing them,
+/// refusing a move that would rename a clone's slot, the copies the helper makes ahead of an add,
+/// the attributes and the state each look is judged by,
+/// the locks cleared and the words read before a command reaches one,
+/// and the doctor report with the ZFS route section it prints.
+pub mod extra_working_folders_for_one_project;
+/// The Linux calls the program makes on files, folders and disks: copies that never follow a link,
+/// instant copies and swaps, which disk a folder sits on, the failure one call answers with,
+/// the two files that join a worktree to its registration, and the names a trash and its manifest share.
+pub mod linux_file_and_disk_calls;
+/// Git keeps commits and settings as files in the hidden `.git` folder; this reads them directly and writes the index
+/// file back as Git writes it, which is faster than starting Git,
+/// and asks real Git which system settings and attribute files it compiles in.
+pub mod reading_what_git_saved_on_disk;
 
 /// Whether the repository path is a usable link to the 860 drive,
 /// and the gate that asks it before a command touches the repository.

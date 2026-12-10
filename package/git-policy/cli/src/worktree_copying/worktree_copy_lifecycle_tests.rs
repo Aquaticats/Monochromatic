@@ -494,7 +494,7 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
         named.as_slice(),
         &["DBUS_SESSION_BUS_ADDRESS"],
         || {
-            use crate::subvolume::fs_beneath_identity::ObjectId;
+            use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
             use crate::worktree::worktree_trash_manifest::TrashManifest;
             let root: PathBuf = fixture("lifecycle-trash-hand-over");
             let (main, common) = source(root.as_path());

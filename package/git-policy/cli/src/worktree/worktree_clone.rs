@@ -55,7 +55,7 @@
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::AJob;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_entries::clone_with_entries;

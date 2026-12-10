@@ -171,7 +171,7 @@ pub(super) fn a_typed_removal_of_git_work_refused(
     // ```
     return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
         stderr: format!("{report}\n"),
-        code: crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
+        code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
     }));
 }
 
@@ -306,7 +306,7 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
+                code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
             }));
         }
     }

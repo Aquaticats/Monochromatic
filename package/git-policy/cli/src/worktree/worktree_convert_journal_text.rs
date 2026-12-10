@@ -22,8 +22,8 @@
 //! const journal = Journal.decode(text); // a refusal when the shape is unknown
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::subvolume_error::MigrateError;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 
 /// The name of the journal inside the worktree's administrative directory.
 pub const JOURNAL_NAME: &str = "cli-git-convert";

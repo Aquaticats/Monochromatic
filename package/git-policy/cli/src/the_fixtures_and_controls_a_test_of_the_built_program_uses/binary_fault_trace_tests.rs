@@ -86,7 +86,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     git_within,
 };
-use git_policy_cli::subvolume::fs_kind::may_clone;
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::may_clone;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{

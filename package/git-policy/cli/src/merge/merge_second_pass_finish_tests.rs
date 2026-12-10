@@ -254,8 +254,11 @@ fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("finish-todo-named-pipe");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let list: PathBuf = root.join("rebase-merge/git-rebase-todo");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(list.as_path(), 0o600)
-        .expect("a named pipe where a todo list goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        list.as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a todo list goes");
     let inside: PathBuf = root.clone();
     let asked =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

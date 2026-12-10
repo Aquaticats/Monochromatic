@@ -47,7 +47,7 @@ use std::path::Path;
 /// `MountpointUnusable` when the walk refuses,
 /// and `MountFailed` when the primitive does.
 pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDescendantFailure> {
-    let root: std::fs::File = crate::subvolume::fs_beneath_open::open_root(plan.checkout.as_path())
+    let root: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(plan.checkout.as_path())
         .map_err(|error| {
             return MountPathDescendantFailure::MountpointUnusable {
                 dataset: plan.dataset.clone(),
@@ -63,7 +63,7 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
             because: String::from("the mountpoint is the checkout itself"),
         });
     };
-    let held: Vec<std::fs::File> = crate::subvolume::fs_beneath_walk_chain::open_chain_beneath(
+    let held: Vec<std::fs::File> = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_chain_beneath(
         &root, between,
     )
     .map_err(|refusal| {
@@ -86,7 +86,7 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
     // ```
     let parent: &std::fs::File = held.last().unwrap_or(&root);
     let folder: std::fs::File =
-        match crate::subvolume::fs_beneath_walk_chain::open_directory_at_a_mount(
+        match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_at_a_mount(
             parent,
             last.as_os_str(),
         ) {
@@ -133,9 +133,9 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
 /// const said = describeChainRefusal({ kind: 'link', step: 1, component: 'worktrees' });
 /// ```
 fn describe_chain_refusal(
-    refusal: &crate::subvolume::fs_beneath_walk_chain::ChainRefusal
+    refusal: &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::ChainRefusal
 ) -> String {
-    use crate::subvolume::fs_beneath_walk_chain::ChainRefusal;
+    use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::ChainRefusal;
     return match refusal {
         ChainRefusal::Link {
             step,

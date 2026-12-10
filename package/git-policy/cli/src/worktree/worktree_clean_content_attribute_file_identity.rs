@@ -75,7 +75,7 @@ pub(super) fn identity_beneath(
     directory: &std::fs::File,
     _label: &str,
 ) -> Result<(u64, u64), String> {
-    let examined: std::fs::Metadata = crate::subvolume::fs_beneath_entries::entry_metadata_at(
+    let examined: std::fs::Metadata = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at(
         directory,
         OsStr::new(".gitattributes"),
     )

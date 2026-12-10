@@ -21,17 +21,17 @@ use super::*;
 // ```ts
 // import { finishInterruptedDestroys } from './worktree_removal_finishes_an_interrupted_destroy';
 // ```
-use crate::subvolume::fs_beneath_identity::identity_of;
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     subvolume_create_at,
     subvolume_destroy_at,
 };
-use crate::subvolume::fs_btrfs_test_support::removal_allowed;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::removal_allowed;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// Import the published-file writer the broken-record control fills a record through.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the maker and the writer whose sibling this control holds and whose publication it then makes.
-use crate::subvolume::subvolume_file_write_steps::{
+use crate::converting_the_main_checkout::subvolume_file_write_steps::{
     staging_sibling_beside,
     write_beside_then_rename,
 };
@@ -390,9 +390,9 @@ fn btrfs_a_removal_killed_after_the_rename_and_before_the_mark_is_finished_by_th
         .parent()
         .expect("the folder the worktree stands in")
         .to_path_buf();
-    let parent: File = crate::subvolume::fs_beneath_open::open_root(parent_path.as_path())
+    let parent: File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(parent_path.as_path())
         .expect("the folder the worktree stands in");
-    let id: u64 = crate::subvolume::fs_btrfs_ioctl::subvolume_id(
+    let id: u64 = crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_id(
         &std::fs::File::open(worktree.as_path()).expect("the worktree"),
         worktree.as_path(),
     )
@@ -470,9 +470,9 @@ fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
         .parent()
         .expect("the folder the worktree stands in")
         .to_path_buf();
-    let parent: File = crate::subvolume::fs_beneath_open::open_root(parent_path.as_path())
+    let parent: File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(parent_path.as_path())
         .expect("the folder the worktree stands in");
-    let id: u64 = crate::subvolume::fs_btrfs_ioctl::subvolume_id(
+    let id: u64 = crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_id(
         &std::fs::File::open(worktree.as_path()).expect("the worktree"),
         worktree.as_path(),
     )

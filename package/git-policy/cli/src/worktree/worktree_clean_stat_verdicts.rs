@@ -19,12 +19,12 @@ use crate::index::index_full::{
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };
-use crate::subvolume::subvolume_index_file_stat_fields::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::{
     fields_of,
     matches_stored,
     matches_stored_exactly,
 };
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
 };

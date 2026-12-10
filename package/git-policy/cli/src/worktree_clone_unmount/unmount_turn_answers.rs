@@ -19,7 +19,7 @@
 //! const refused = (step: string, said: string): UnmountOutcome => ...;
 //! ```
 
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_unmount::staging_call_words::StagingCallRefusal;
 use std::path::PathBuf;
 

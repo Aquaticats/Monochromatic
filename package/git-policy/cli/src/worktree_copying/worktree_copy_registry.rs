@@ -353,7 +353,7 @@ pub fn find_created_worktree(
     destination: &Path,
     registered_before: bool,
     mine: &str,
-    expected: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+    expected: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>,
 ) -> Result<CreatedWorktrees, WorktreeCopyError> {
     if registered_before {
         return Ok(nothing_created(None));
@@ -431,7 +431,7 @@ pub fn registered_by_another(
     let Ok(bound) = bind_registration(common_dir, destination) else {
         return Ok(false);
     };
-    let Ok(mut proof) = crate::subvolume::fs_beneath_open::open_file_at(
+    let Ok(mut proof) = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at(
         &bound.admin,
         std::ffi::OsStr::new(
             crate::worktree::worktree_add_binding_registration_owner::REGISTRATION_OWNER_NAME,

@@ -496,7 +496,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("relink-notice-named-pipe");
     let directory: PathBuf = root.join(NOTICE_DIRECTORY);
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
         directory.join("notice").as_path(),
         0o600,
     )

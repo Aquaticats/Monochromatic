@@ -1,7 +1,7 @@
 //! Controls for the read-only comparison of the old tree with the installed one.
 
 use super::*;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -412,9 +412,12 @@ fn a_mode_change_of_the_old_root_is_a_difference() {
 #[test]
 fn a_mode_change_of_a_named_pipe_is_a_difference() {
     let (root, old, installed) = twin_trees("compare-fifo-mode");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(old.join("queue").as_path(), 0o600)
-        .expect("the old queue");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        old.join("queue").as_path(),
+        0o600,
+    )
+    .expect("the old queue");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
         installed.join("queue").as_path(),
         0o644,
     )
@@ -455,7 +458,7 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
                     return;
                 }
                 std::fs::remove_file(planted.as_path()).expect("replace the file");
-                crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(planted.as_path(), 0o600)
+                crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(planted.as_path(), 0o600)
                     .expect("a named pipe");
             })));
             let decided =

@@ -184,7 +184,7 @@ const EXTENSIONS_REFUSED: &[&[u8]] = &[b"link", b"sdir"];
 ///  `SPEC.md` gives it with the measurement behind it,
 ///  "An index is read up to a gigabyte,
 ///  the largest index this repository held at 3,097,973 bytes (measured 2026-11-09) and the bound the merge pass uses",
-///  and its sibling in `subvolume/subvolume_index_files.rs` carries the same measurement and reason.
+///  and its sibling in `converting_the_main_checkout/subvolume_index_files.rs` carries the same measurement and reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

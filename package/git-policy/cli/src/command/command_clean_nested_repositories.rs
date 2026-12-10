@@ -43,7 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 ///  and what a failed one means.
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `plain_components` reads a Git-printed relative path as the plain names below the worktree it must be.
-use crate::subvolume::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 /// `OsStr`/`OsString` are operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

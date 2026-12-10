@@ -14,8 +14,8 @@
 //! an entry that recorded no nanoseconds is settled by content and never trusted.
 
 use super::*;
-use crate::subvolume::fs_beneath_directory_chain::MOST_DIRECTORIES_HELD;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::MOST_DIRECTORIES_HELD;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
@@ -486,7 +486,7 @@ fn the_comparison_below_a_handle_refuses_a_link_in_place_of_a_directory() {
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let entries: Vec<StatEntry> =
         stored_stats(clean.index_bytes.as_slice(), clean.hash_length).expect("entries");
-    let held: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+    let held: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         std::fs::canonicalize(repo.as_path())
             .expect("canonical")
             .as_path(),
@@ -728,7 +728,7 @@ fn one_walk_judges_the_files_and_returns_their_stat_fields() {
     )
     .expect("every file agrees");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(canonical.as_path()).expect("handle");
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(canonical.as_path()).expect("handle");
     assert_eq!(fields.len(), entries.len());
     for (entry, found) in entries.iter().zip(&fields) {
         assert_eq!(
@@ -822,7 +822,7 @@ fn the_one_walk_refuses_a_link_in_place_of_a_directory() {
 fn the_cursor_answers_like_a_lookup_of_each_path_alone() {
     let root: PathBuf = fixture("clean-cursor");
     let repo: PathBuf = aged_repository(root.as_path());
-    let held: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+    let held: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         std::fs::canonicalize(repo.as_path())
             .expect("canonical")
             .as_path(),

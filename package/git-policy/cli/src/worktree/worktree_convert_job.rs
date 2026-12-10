@@ -20,16 +20,16 @@
 //! releaseIndexLock(job);
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::subvolume_error::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::converting_the_main_checkout::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_lock::{
+use crate::converting_the_main_checkout::subvolume_lock::{
     acquire,
     is_ours,
 };
-use crate::subvolume::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
 use crate::worktree::worktree_convert_candidate::Candidate;
 use crate::worktree::worktree_convert_journal_text::{
     Journal,

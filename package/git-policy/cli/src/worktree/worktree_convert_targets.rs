@@ -12,8 +12,8 @@
 //! const { found, lanes } = findTheTargetsAndLanes(arguments, cwd);
 //! ```
 
-use crate::subvolume::subvolume_command::main_checkout_root;
-use crate::subvolume::subvolume_registered_worktrees::{
+use crate::converting_the_main_checkout::subvolume_command::main_checkout_root;
+use crate::converting_the_main_checkout::subvolume_registered_worktrees::{
     LinkedWorktreeScan,
     scan_linked_worktrees,
 };

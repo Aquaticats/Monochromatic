@@ -38,7 +38,7 @@ use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_record::work_directory;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_id;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     forget_the_leaving,
     record_a_leaving,

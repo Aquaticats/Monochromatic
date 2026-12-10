@@ -107,7 +107,7 @@ pub(super) fn run_settled(
                 && let Some(destination) = facts.destination.as_ref()
             {
                 let left: Vec<
-                    crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary,
+                    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary,
                 > = crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
                     destination.as_path(),
                 );

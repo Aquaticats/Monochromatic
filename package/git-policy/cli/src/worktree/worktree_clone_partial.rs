@@ -40,7 +40,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 #[cfg(test)]
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -238,8 +238,8 @@ pub(crate) fn clone_the_unchanged(
     // ```
     let cut: usize = crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(
         tracked.entries.len(),
-        crate::subvolume::fs_kind::filesystem_kind(source.root.as_path())
-            .unwrap_or(crate::subvolume::fs_kind::FilesystemKind::Other),
+        crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::filesystem_kind(source.root.as_path())
+            .unwrap_or(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind::Other),
     );
     if split.writes.len() > cut {
         let changed: usize = split.writes.len() - split.stale_times.len();

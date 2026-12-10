@@ -93,7 +93,7 @@ impl RemoveOperations for Stand {
         held: &Held,
     ) -> Result<(), String> {
         std::fs::remove_dir_all(
-            crate::subvolume::fs_beneath_names::handle_path(&held.parent)
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(&held.parent)
                 .join(held.name.as_os_str()),
         )
         .map_err(|error: std::io::Error| {

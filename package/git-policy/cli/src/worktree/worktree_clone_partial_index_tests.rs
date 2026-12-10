@@ -7,8 +7,8 @@
 use super::*;
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::subvolume::subvolume_index::rewrite_index_stat_with;
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::converting_the_main_checkout::subvolume_index::rewrite_index_stat_with;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     AcceptEveryStat,
     IndexOutcome,
     RewriteContext,

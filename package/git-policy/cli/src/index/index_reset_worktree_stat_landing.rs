@@ -46,11 +46,11 @@ use crate::index::index_stat::{
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The held directories,
 /// the files opened below them and the components of one path.
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_file_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
 /// The directory opened below the held root without following a link.
-use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
 /// The content decision's judge and the bytes one landing may read.
 use crate::worktree::worktree_clean_content::{
     CONTENT_LIMIT,

@@ -124,7 +124,7 @@ fn commit_pointer(
     name: &str,
 ) -> String {
     let content: Vec<u8> = format!("{name} LFS content\n").into_bytes();
-    let digest: [u8; 32] = git_policy_cli::subvolume::subvolume_sha::sha256(content.as_slice());
+    let digest: [u8; 32] = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(content.as_slice());
     let oid: String =
         git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     let pointer: String = format!(

@@ -417,7 +417,7 @@ fn the_protection_of_the_covered_entry(
 /// ```
 fn the_binds(
     places: &TheRoutePlaces,
-    rows: &[crate::subvolume::fs_mount_options::MountFacts],
+    rows: &[crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts],
     unread: &mut Vec<CheckReport>,
 ) -> Vec<StagingBind> {
     let cache: std::path::PathBuf = match places.the_cache_or_why() {

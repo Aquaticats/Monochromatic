@@ -38,7 +38,7 @@ use crate::index::index_stat::StatData;
 /// The object hash the entry's name is compared in.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The SHA-1 and SHA-256 the object name is computed with.
-use crate::subvolume::subvolume_sha::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
 };

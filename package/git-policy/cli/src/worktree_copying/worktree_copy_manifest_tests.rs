@@ -4,8 +4,8 @@ use super::*;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a `mkfifo` that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::subvolume::fs_kind::FilesystemKind;
-use crate::subvolume::fs_mount_options::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     mount_holding,
     parse_mount_table,

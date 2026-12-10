@@ -33,7 +33,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use crate::lock::single_owner_claim::live_owner_of;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
-use crate::subvolume::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
 use crate::worktree::worktree_clean::check_clean_tracked_by_content;
 use crate::worktree::worktree_convert_candidate::Candidate;
 use std::os::unix::ffi::OsStrExt;
@@ -168,7 +168,7 @@ fn migration_of_main_checkout(common: &Path) -> Option<String> {
         return None;
     }
     let root: &Path = common.parent()?;
-    let layout = crate::subvolume::subvolume_preflight_paths::layout_of(root)?;
+    let layout = crate::converting_the_main_checkout::subvolume_preflight_paths::layout_of(root)?;
     return match live_owner_of(layout.parent.as_path(), layout.claim_prefix.as_os_str()) {
         Ok(None) => None,
         Ok(Some(owner)) => Some(format!(
@@ -290,7 +290,7 @@ pub fn refusals(
         );
     }
     match platform.filesystem_facts(candidate.path.as_path()) {
-        Ok((kind, _device)) if kind == crate::subvolume::fs_kind::FilesystemKind::Btrfs => {}
+        Ok((kind, _device)) if kind == crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind::Btrfs => {}
         Ok(_) => refuse(
             &mut reasons,
             RefusalKind::Filesystem,

@@ -4,7 +4,7 @@
 //! Why:
 //!  The library that asks for a btrfs fixture root names no variable of this program's,
 //!  because the names travel in as a value
-//!  (`subvolume/fs_btrfs_test_support.rs`,
+//!  (`linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_btrfs_test_support.rs`,
 //!  `FixtureRootVariables`),
 //!  and this file is the program's side of that,
 //!  beside the fixture root's own name in `fixture_support_shared_by_both_test_targets.rs`,
@@ -18,8 +18,8 @@
 //! const btrfsFixture = (name) => fixtureRootOnBtrfs(name, { acknowledged: 'CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED', fixtureRoot: FIXTURE_ROOT_VARIABLE });
 //! ```
 
-use crate::subvolume::fs_btrfs_test_support::FixtureRootVariables;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture as a_btrfs_root_the_library_makes;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::FixtureRootVariables;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::btrfs_fixture as a_btrfs_root_the_library_makes;
 use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use std::path::PathBuf;
 

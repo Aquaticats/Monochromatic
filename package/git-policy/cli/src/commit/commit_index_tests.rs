@@ -1458,8 +1458,11 @@ fn a_directory_of_a_worktree_the_variables_select_stages_no_untracked_file() {
 fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
     let root: PathBuf = fixture("commit-index-pathspec-named-pipe");
     let pipe: PathBuf = root.join("pathspec.fifo");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
-        .expect("named pipe");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        pipe.as_path(),
+        0o600,
+    )
+    .expect("named pipe");
     let indexes: CaptureIndexes = CaptureIndexes {
         captured_index: root.join("captured-index"),
         commit_index: root.join("commit-index"),
@@ -1614,7 +1617,7 @@ fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
     // What:  the digest the format's own arm computes over the bytes before the trailer.
     // Why:  naming it in a `Vec<u8>` of its own is what says both sides of the comparison are byte slices.
     let expected: Vec<u8> =
-        crate::subvolume::subvolume_sha::sha256(written[..trailer_at].as_ref()).to_vec();
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(written[..trailer_at].as_ref()).to_vec();
     assert_eq!(
         written[trailer_at..].to_vec(),
         expected,
@@ -1820,7 +1823,7 @@ fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
     let trailer_at: usize =
         carried.len() - crate::repo_read::repo_read_object::name_length(ObjectFormat::Sha256);
     let expected: Vec<u8> =
-        crate::subvolume::subvolume_sha::sha256(carried[..trailer_at].as_ref()).to_vec();
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(carried[..trailer_at].as_ref()).to_vec();
     assert_eq!(
         carried[trailer_at..].to_vec(),
         expected,

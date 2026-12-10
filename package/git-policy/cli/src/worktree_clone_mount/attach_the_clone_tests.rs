@@ -19,8 +19,8 @@ use super::{
     attach_with,
     unmount_through_descriptor,
 };
-use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
-use crate::subvolume::fs_mount_options::parse_mount_table;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 use crate::worktree_clone_mount::ATTACH_MOUNT_FLAGS;
 use crate::worktree_clone_mount::attach_the_clones_words::{
     ATTACH_FSMOUNT_ATTRIBUTES,

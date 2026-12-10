@@ -26,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing_steps::{
     begin_step,

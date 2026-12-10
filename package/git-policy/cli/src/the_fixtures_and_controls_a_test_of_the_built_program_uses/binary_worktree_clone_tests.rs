@@ -48,7 +48,7 @@ use crate::support_whole_tree_limit_controls::{
     on_a_filesystem_with_the_whole_tree_limit,
 };
 use crate::support_zfs_controls::run_wrapped_verbose;
-use git_policy_cli::subvolume::fs_kind::{
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,

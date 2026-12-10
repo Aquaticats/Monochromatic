@@ -26,14 +26,14 @@
 
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_file_at,
     open_root,
 };
-use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
-use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::converting_the_main_checkout::subvolume_index_file_zeroed_stat::with_zeroed_stat;
+use crate::converting_the_main_checkout::subvolume_index_install_into_new_worktree::install_index_in;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,
     StatLookup,
 };

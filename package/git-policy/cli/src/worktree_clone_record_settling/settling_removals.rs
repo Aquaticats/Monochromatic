@@ -270,7 +270,7 @@ fn clear_the_registration(to: &RemovalsToMake<'_>) -> Result<(), SettlingStop> {
                 };
             })?;
     let worktrees_parent_path: PathBuf = to.common_dir.join("worktrees");
-    let slot_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+    let slot_parent: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         slot_parent_path.as_path(),
     )
     .map_err(|error| {
@@ -281,7 +281,7 @@ fn clear_the_registration(to: &RemovalsToMake<'_>) -> Result<(), SettlingStop> {
             ),
         };
     })?;
-    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+    let worktrees_parent: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(
         worktrees_parent_path.as_path(),
     )
     .map_err(|error| {

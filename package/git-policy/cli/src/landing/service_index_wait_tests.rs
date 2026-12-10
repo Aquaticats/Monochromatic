@@ -686,8 +686,11 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
     let root: PathBuf = fixture("index-wait-pipe");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(lock.as_path(), 0o600)
-        .expect("named pipe");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        lock.as_path(),
+        0o600,
+    )
+    .expect("named pipe");
     let named_pipe: PathBuf = lock.clone();
     let named_pipe_look: Option<Holder> =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
@@ -699,8 +702,11 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
     assert_eq!(named_pipe_holder, Holder::Foreign);
     std::fs::remove_file(lock.as_path()).expect("the pipe goes");
     let pipe: PathBuf = root.join("pipe");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
-        .expect("named pipe");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        pipe.as_path(),
+        0o600,
+    )
+    .expect("named pipe");
     std::os::unix::fs::symlink(pipe.as_path(), lock.as_path()).expect("a link to the pipe");
     let linked: PathBuf = lock.clone();
     let linked_look: Option<Holder> =
@@ -731,8 +737,11 @@ fn a_command_waits_for_no_hold_of_a_named_pipe() {
     let root: PathBuf = fixture("index-wait-pipe-command");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(lock.as_path(), 0o600)
-        .expect("named pipe");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        lock.as_path(),
+        0o600,
+    )
+    .expect("named pipe");
     let bounded: PathBuf = index.clone();
     let waited: Option<(Waited, Vec<u8>)> =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

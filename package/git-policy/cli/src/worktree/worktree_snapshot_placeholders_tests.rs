@@ -9,12 +9,12 @@
 //! which a snapshot shows as stand-ins.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     identity_at,
     identity_of,
 };
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     snapshot_create_at,
     subvolume_create_at,
 };

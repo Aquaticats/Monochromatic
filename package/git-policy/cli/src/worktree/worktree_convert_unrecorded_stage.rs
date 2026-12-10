@@ -15,7 +15,7 @@
 //! const mine = stageIsThisConversions(journal, worktree); // recorded identity, or the empty unrecorded one
 //! ```
 
-use crate::subvolume::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_inspection::converting_path;
 use crate::worktree::worktree_convert_journal_text::{
     Journal,

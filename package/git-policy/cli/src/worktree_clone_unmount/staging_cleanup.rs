@@ -37,9 +37,9 @@ use super::staging_folder_name::{
     staging_folder_name,
     staging_record_name,
 };
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_open::open_directory_at;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
 use std::path::{
@@ -393,11 +393,11 @@ pub fn make_staging_folder(
 ) -> Result<bool, String> {
     let name: OsString = OsString::from(staging_folder_name(guid));
     let made: std::io::Result<bool> =
-        crate::subvolume::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), 0o700);
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), 0o700);
     return match made {
         Ok(made_now) => Ok(made_now),
         Err(error) => {
-            match crate::subvolume::fs_beneath_entries::a_directory_stands_at(
+            match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::a_directory_stands_at(
                 cache,
                 name.as_os_str(),
             ) {

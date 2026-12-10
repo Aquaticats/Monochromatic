@@ -23,11 +23,11 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     snapshot_destroy_by_id,
     snapshot_destroy_in,
     subvolume_id,

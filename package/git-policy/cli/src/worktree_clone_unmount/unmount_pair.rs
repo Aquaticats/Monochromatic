@@ -33,7 +33,7 @@ use super::unmount_turn_answers::{
     UnmountOutcome,
 };
 use super::unmount_turn_request::UnmountRequest;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_unmount::staging_call_words::StagingCallRefusal;
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::ffi::OsStr;

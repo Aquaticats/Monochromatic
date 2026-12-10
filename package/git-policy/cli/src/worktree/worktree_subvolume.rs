@@ -38,16 +38,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
     identity_of,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::open_directory_at;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_kind::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
 };

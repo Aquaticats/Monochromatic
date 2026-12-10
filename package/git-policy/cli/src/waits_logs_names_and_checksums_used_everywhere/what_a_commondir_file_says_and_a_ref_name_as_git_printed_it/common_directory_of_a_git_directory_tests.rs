@@ -159,8 +159,11 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     let root: PathBuf = fixture("common-dir-named-pipe");
     let own: PathBuf = root.join("w");
     std::fs::create_dir_all(&own).expect("git directory");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(own.join("commondir").as_path(), 0o600)
-        .expect("a named pipe where a commondir goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        own.join("commondir").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a commondir goes");
     let inside: PathBuf = own.clone();
     let answered =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

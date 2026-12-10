@@ -166,7 +166,7 @@ use crate::lock::stale_ref_lock_names::{
     pid_named_in,
 };
 /// How the file system holding a lock is looked at.
-use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

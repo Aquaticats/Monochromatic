@@ -32,12 +32,12 @@
 //! publishThePrivateIndex(admin); // one rename, replacing nothing
 //! ```
 
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     create_file_at,
     rename_at,
 };
-use crate::subvolume::subvolume_index::rewrite_index_stat_with;
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::converting_the_main_checkout::subvolume_index::rewrite_index_stat_with;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     IndexOutcome,
     RewriteContext,
     StatFields,

@@ -26,7 +26,7 @@
 //! const report = aroundRemovalReport('/repo/wt', left); // and the refusal, the sweep's line, the add's line
 //! ```
 
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use crate::worktree::worktree_removal_only_deletions::Reported;
 use std::path::Path;

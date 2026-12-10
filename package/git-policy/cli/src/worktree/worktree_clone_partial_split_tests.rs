@@ -10,8 +10,8 @@ use crate::index::index_full::{
     SKIP_WORKTREE,
 };
 use crate::repo_read::repo_read_index::IndexEntry;
-use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::fields_of;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
 };
@@ -75,9 +75,9 @@ struct World {
 fn recorded(
     path: &std::path::Path
 ) -> (
-    crate::subvolume::subvolume_index_rewrite_contract::StoredStat,
+    crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StoredStat,
     StatFields,
-) {
+){
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("the fixture's file");
     let fields: StatFields = fields_of(&metadata);
     let stored: StoredStat = StoredStat {

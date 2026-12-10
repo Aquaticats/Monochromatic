@@ -25,9 +25,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath_entries::make_directory_at;
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use crate::worktree::worktree_snapshot_placeholders_entries::{

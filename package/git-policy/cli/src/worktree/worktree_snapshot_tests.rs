@@ -10,8 +10,8 @@
 use super::*;
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
@@ -200,7 +200,7 @@ fn btrfs_a_linked_source_that_changed_after_the_check_is_refused() {
     };
     let repo: PathBuf = subvolume_repository(root.as_path());
     let made: PathBuf = root.join("linked");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(made.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(made.as_path())
         .expect("the linked worktree is a subvolume");
     git(
         repo.as_path(),
@@ -887,7 +887,7 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
 /// what btrfs shows at an entry naming a subvolume a snapshot does not carry.
 fn placeholder_names(directory: &File) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for entry in std::fs::read_dir(crate::subvolume::fs_beneath_names::handle_path(directory))
+    for entry in std::fs::read_dir(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(directory))
         .expect("listing")
     {
         let listed: std::fs::DirEntry = entry.expect("a listed entry");

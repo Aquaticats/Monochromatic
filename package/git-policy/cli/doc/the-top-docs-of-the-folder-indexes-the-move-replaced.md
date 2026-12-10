@@ -53,3 +53,14 @@ The commit `refactor(cli): the source folder 'foundation' moves into the folders
 //! Why:
 //!  Subsystems depend on these and they depend on no subsystem.
 ````
+
+### `subvolume/mod.rs`
+
+The commit `refactor(cli): the source folder 'subvolume' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Btrfs subvolume worktrees and the filesystem primitives under them.
+//! Why:
+//!  Platform-specific code is easier to audit in one folder.
+````

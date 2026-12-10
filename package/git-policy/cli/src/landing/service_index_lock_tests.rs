@@ -3217,8 +3217,11 @@ fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
 fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     let (root, index) = index_in("index-lock-pipe");
     let lock_path: PathBuf = lock_path_of(&index);
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(lock_path.as_path(), 0o600)
-        .expect("named pipe");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        lock_path.as_path(),
+        0o600,
+    )
+    .expect("named pipe");
     let named_pipe: PathBuf = lock_path.clone();
     let read: Option<Option<crate::landing::service_index_marker::Marked>> =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

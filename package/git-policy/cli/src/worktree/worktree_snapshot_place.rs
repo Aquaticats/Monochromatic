@@ -23,16 +23,16 @@
 //! const notes = settleDisplaced({ stage, destination, expected, pointer });
 //! ```
 
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     exchange_at,
     remove_at,
     rename_at,
 };
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
 };
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_file_at,
     open_root,
@@ -97,7 +97,7 @@ fn is_directory_at(
     parent: &File,
     name: &OsStr,
 ) -> bool {
-    return match crate::subvolume::fs_beneath_entries::entry_metadata_at(parent, name) {
+    return match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at(parent, name) {
         Ok(found) => found.is_dir(),
         Err(_unreadable) => false,
     };
@@ -323,14 +323,14 @@ pub fn settle_displaced(
             stage.display()
         )];
     };
-    if crate::subvolume::fs_beneath_identity::identity_of(&displaced).ok() != Some(expected) {
+    if crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&displaced).ok() != Some(expected) {
         return vec![format!(
             "{} is not the directory Git made and stays",
             stage.display()
         )];
     }
     let listing: Vec<OsString> =
-        match std::fs::read_dir(crate::subvolume::fs_beneath_names::handle_path(&displaced)) {
+        match std::fs::read_dir(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(&displaced)) {
             Ok(found) => {
                 let mut names: Vec<OsString> = Vec::new();
                 for entry in found.flatten() {

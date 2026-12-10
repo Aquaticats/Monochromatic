@@ -23,7 +23,7 @@ use super::{
     is_this_clones_own_mount,
     the_facts_are_a_datasets_own_mount,
 };
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount::LookAgainAtSlotRequest;
 use crate::worktree_clone_mount_handler::standing_mount_source_call_refusal::{
     refuse_the_calls,
@@ -160,7 +160,7 @@ fn table_mount(
 /// The mount id the kernel gave the tmpfs at `path`.
 fn mount_number_of(path: &Path) -> u64 {
     let opened: std::fs::File = std::fs::File::open(path).expect("the folder opens");
-    return crate::subvolume::fs_beneath_mount_facts::mount_id_of(&opened)
+    return crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of(&opened)
         .expect("the folder's mount number reads");
 }
 
@@ -168,7 +168,7 @@ fn mount_number_of(path: &Path) -> u64 {
 /// which the mount-source call takes.
 fn unique_number_of(path: &Path) -> u64 {
     let opened: std::fs::File = std::fs::File::open(path).expect("the folder opens");
-    return crate::subvolume::fs_beneath_mount_facts::unique_mount_number_of(&opened)
+    return crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of(&opened)
         .expect("the folder's unique mount number reads");
 }
 

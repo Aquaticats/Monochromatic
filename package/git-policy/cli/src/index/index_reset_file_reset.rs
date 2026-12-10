@@ -132,7 +132,7 @@ fn reset_file(
     // const source = new LandingStat(root, target, stamp, new Cell(0));
     // ```
     let root: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(around.layout.worktree_root.as_path()).ok()?;
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(around.layout.worktree_root.as_path()).ok()?;
     let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
         crate::worktree::worktree_clean_content_attribute_sources::for_context(git);
     let target: crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget<'_> =

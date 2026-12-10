@@ -16,9 +16,9 @@
 //! const repo = await subvolumeRepository(root); const identity = mainIdentity(repo);
 //! ```
 
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::subvolume_index_bytes::walk_entries;
-use crate::subvolume::subvolume_sha::{
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_bytes::walk_entries;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
 };

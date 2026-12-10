@@ -110,7 +110,7 @@ fn the_fill_index_keeps_every_entry_and_its_facts() {
     let body: &[u8] = &normalized[..normalized.len() - 20];
     assert_eq!(
         &normalized[normalized.len() - 20..],
-        crate::subvolume::subvolume_sha::sha1(body).as_slice(),
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(body).as_slice(),
         "the checksum is remade over the whole file"
     );
     remove(root.as_path());

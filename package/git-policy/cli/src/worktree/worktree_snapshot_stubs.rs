@@ -19,13 +19,13 @@
 //! replaceGitPointer({ stage, pointer, source, handOver });
 //! ```
 
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::subvolume::subvolume_remove::remove_tree;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_after_making_folders_writable::remove_tree;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use crate::worktree::worktree_snapshot_placeholders::{

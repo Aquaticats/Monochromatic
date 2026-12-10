@@ -43,7 +43,7 @@ pub struct StandingRecord {
     pub destination: PathBuf,
     /// The object the record captured,
     /// which is the worktree's identity wherever Git has moved it.
-    pub identity: crate::subvolume::fs_beneath_identity::ObjectId,
+    pub identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
     /// The owner token the record names,
     /// when it names one.
     pub owner: Option<String>,

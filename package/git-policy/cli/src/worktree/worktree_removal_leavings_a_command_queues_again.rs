@@ -40,11 +40,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::work_item_queued_ids::queued_ids;
 use crate::landing::work_item_record::work_directory;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_id;
 use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::owner_may_be_running;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     Leaving,

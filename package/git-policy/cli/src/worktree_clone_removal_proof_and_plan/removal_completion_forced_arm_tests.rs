@@ -52,7 +52,7 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// ```ts
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
-use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within;

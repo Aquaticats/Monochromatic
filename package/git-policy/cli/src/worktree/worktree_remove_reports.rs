@@ -33,7 +33,7 @@
 //! const unreadable = unwalkableRegistrationReport({ target, admin, reason });
 //! ```
 
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_remove_registry::Registration;
 use std::ffi::OsString;
 use std::path::{

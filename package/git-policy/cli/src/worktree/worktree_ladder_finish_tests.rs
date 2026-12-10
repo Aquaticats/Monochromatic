@@ -10,7 +10,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -702,23 +702,23 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     )
     .expect("an entry");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(
         Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
     )
     .expect("a plain parent");
     let parent: std::fs::File =
-        crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&held, names.as_slice())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath(&held, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(&name))
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(&name))
             .expect("the trash");
     let manifest: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::subvolume::fs_beneath_identity::identity_of(&trash)
+        trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash)
             .expect("the trash identity"),
         entries: vec![
-            crate::subvolume::fs_beneath_identity::identity_at(&trash, std::ffi::OsStr::new("d0"))
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at(&trash, std::ffi::OsStr::new("d0"))
                 .expect("the entry identity"),
         ],
     };
@@ -1955,7 +1955,7 @@ fn btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies() 
             };
             let repo: PathBuf = subvolume_repository(root.as_path());
             let linked: PathBuf = root.join("linked");
-            crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(linked.as_path())
+            crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(linked.as_path())
                 .expect("the linked worktree's subvolume");
             git(
                 repo.as_path(),

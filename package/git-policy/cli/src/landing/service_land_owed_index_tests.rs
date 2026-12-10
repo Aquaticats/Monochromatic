@@ -2688,8 +2688,11 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
         crate::landing::the_record_of_an_owed_index_update::directory_of(git_dir.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the owed folder");
     let record: PathBuf = directory.join("1.owed");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
-        .expect("a named pipe where an owed record goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        record.as_path(),
+        0o600,
+    )
+    .expect("a named pipe where an owed record goes");
     let inside: PathBuf = git_dir.clone();
     let answered =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

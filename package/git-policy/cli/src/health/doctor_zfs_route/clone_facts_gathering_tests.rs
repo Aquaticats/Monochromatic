@@ -58,7 +58,7 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::health::doctor_zfs_route::route_test_facts_clone::healthy_clone;
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// This process's mount rows.
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 /// The binding words a record without a clone is written at,
 /// and what one inventory entry is.
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;

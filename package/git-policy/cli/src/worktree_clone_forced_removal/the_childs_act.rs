@@ -64,7 +64,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 /// ```ts
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
-use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;

@@ -53,6 +53,9 @@
 //! await claim.release();
 //! ```
 
+/// The refusal a claim fails with,
+///  which names the item and what was being done to it.
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 /// Every generation of an item's claims,
 ///  the path of one,
 ///  and the three steps that publish,
@@ -82,9 +85,6 @@ use crate::lock::single_owner_claim_record::encode;
 ///  which is this process's own.
 #[cfg(test)]
 use crate::process::pid_namespace::current_pid_namespace;
-/// The refusal a claim fails with,
-///  which names the item and what was being done to it.
-use crate::subvolume::subvolume_error::MigrateError;
 /// Borrowed file names,
 ///  which the prefix of a claim series is.
 use std::ffi::OsStr;

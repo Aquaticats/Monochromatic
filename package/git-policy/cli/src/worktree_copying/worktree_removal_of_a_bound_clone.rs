@@ -77,7 +77,7 @@
 //! const ending = theRemovalOfABoundClone({ target, commonDir, force, reads, cleanliness, sources }); // undefined leaves the removal to Git
 //! ```
 
-use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{

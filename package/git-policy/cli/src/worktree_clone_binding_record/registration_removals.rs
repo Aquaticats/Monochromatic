@@ -22,11 +22,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     entry_metadata_at,
     remove_at,
 };
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use std::ffi::OsStr;
 use std::io::Read as _;
 use std::path::{

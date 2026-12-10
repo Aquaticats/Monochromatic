@@ -3,7 +3,7 @@
 //!  and of the one arm that reads this machine's own mount table.
 
 use super::*;
-use crate::subvolume::fs_mount_options::parse_mount_table;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 use crate::testing::test_support::fixture;
 use std::path::{
     Path,
@@ -275,7 +275,7 @@ fn a_file_of_the_checkouts_own_overlay_is_copied_though_it_answers_a_layers_devi
 ///  and is copied.
 /// Why:
 ///   The crate's own walk of a subvolume says the device number is how it tells a nested subvolume from the
-///  filesystem it started on (`subvolume/fs_beneath_identity.rs`),
+///  filesystem it started on (`linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_identity.rs`),
 ///  and its clone domain says a btrfs clone crosses the subvolumes of one filesystem
 ///  (`worktree/worktree_clone_domain.rs`);
 ///  a copy that left such a subvolume out lost files a reflink would have copied for nothing.

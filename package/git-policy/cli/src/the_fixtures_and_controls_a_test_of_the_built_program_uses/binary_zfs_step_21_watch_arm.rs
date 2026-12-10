@@ -33,7 +33,7 @@ use super::zfs_step_21_guest_fixture::{
     AddRound,
     Fixture,
 };
-use git_policy_cli::subvolume::fs_beneath_identity::ObjectId;
+use git_policy_cli::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use git_policy_cli::worktree_clone_watch_rebinding::{
     AfterTheMount,
     Watches,

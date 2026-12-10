@@ -31,7 +31,7 @@ use crate::push::push_failure_notice::{
 use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
-use crate::subvolume::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
@@ -3135,7 +3135,7 @@ fn a_landed_worktree_whose_files_went_and_whose_registration_stayed_is_not_repor
     let Some(landed) = a_repository_with_a_subvolume_worktree("landed-unfinished") else {
         return;
     };
-    if !crate::subvolume::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
+    if !crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
         // Nothing on this mount can destroy a subvolume, so the sweep is Git's and no registration is left behind.
         return;
     }
@@ -3199,7 +3199,7 @@ fn a_repository_with_a_subvolume_worktree(name: &str) -> Option<Landed> {
         &["commit", "--quiet", "--message=a tracked file"],
     );
     let worktree: PathBuf = root.join("worktree");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(worktree.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(worktree.as_path())
         .expect("the subvolume of the worktree");
     git(
         main.as_path(),
@@ -3261,7 +3261,7 @@ fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
         &["commit", "--quiet", "--message=a tracked file"],
     );
     let worktree: PathBuf = root.join("worktree");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(worktree.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(worktree.as_path())
         .expect("the subvolume of the worktree");
     git(
         main.as_path(),
@@ -3316,7 +3316,7 @@ fn btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it() {
     let Some(landed) = a_btrfs_landed_worktree("landed-btrfs-pool-left-taken") else {
         return;
     };
-    if !crate::subvolume::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
+    if !crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::removal_allowed(landed.root.as_path()) {
         // Nothing on this mount can destroy a subvolume, so the sweep hands the removal over and removes nothing here.
         remove(landed.root.as_path());
         return;
@@ -3326,7 +3326,7 @@ fn btrfs_a_swept_worktree_takes_a_pool_a_killed_clear_left_with_it() {
     let left: PathBuf = data.join("removing-0f0e0d0c-0b0a-4908-8706-050403020100");
     std::fs::create_dir_all(left.as_path()).expect("the folder a killed clear had renamed");
     let member: PathBuf = left.join(".cli-git-worktree-ahead-0123456789abcdef-000001a1cae683dc-0123456789abcdef0123456789abcdef");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(member.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(member.as_path())
         .expect("the member a killed clear left under its taken name");
     std::fs::write(member.join("tracked.txt"), b"a copy of the worktree\n").expect("its files");
     let sweep: LandedSweep = land_feature(&landed);
@@ -3451,8 +3451,8 @@ fn a_btrfs_fixture_root(
     root: &Path,
     control: &str,
 ) -> bool {
-    if crate::subvolume::fs_kind::filesystem_kind(root)
-        == Ok(crate::subvolume::fs_kind::FilesystemKind::Btrfs)
+    if crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::filesystem_kind(root)
+        == Ok(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind::Btrfs)
     {
         return true;
     }
@@ -3565,7 +3565,7 @@ fn a_landed_worktree_holding_a_volume_is_removed_around_it_and_the_volume_stays(
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let volume: PathBuf = landed.worktree.join("snap");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(volume.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(volume.as_path())
         .expect("a subvolume the removal did not make");
     std::fs::write(volume.join("precious.txt"), b"what I put there\n")
         .expect("a file the person put there");
@@ -3666,7 +3666,7 @@ fn the_service_goes_around_a_volume_that_appeared_after_the_hand_over() {
         "the removal waits for the commit service: {sweep:?}"
     );
     let volume: PathBuf = landed.worktree.join("snap");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(volume.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(volume.as_path())
         .expect("a subvolume nobody handed over");
     std::fs::write(volume.join("precious.txt"), b"what I put there\n")
         .expect("a file the person put there");
@@ -3748,13 +3748,13 @@ fn btrfs_a_landed_removal_whose_volume_went_away_says_what_that_path_did() {
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let volume: PathBuf = landed.worktree.join("snap");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(volume.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(volume.as_path())
         .expect("a subvolume the removal did not make");
     std::fs::write(volume.join("precious.txt"), b"what I put there\n")
         .expect("a file the person put there");
     age_what_the_worktree_holds(landed.worktree.as_path());
     let emptied: PathBuf = volume.clone();
-    crate::subvolume::subvolume_remove_listing_test_support::act_after_the_around_pass(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_the_around_pass(
         move |_target: &Path| {
             // Another command deletes the volume while the pass runs: its file first, then the empty root.
             std::fs::remove_file(emptied.join("precious.txt"))
@@ -3764,7 +3764,7 @@ fn btrfs_a_landed_removal_whose_volume_went_away_says_what_that_path_did() {
         },
     );
     let sweep: LandedSweep = land_feature(&landed);
-    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let lines: Vec<String> =
         crate::worktree::worktree_landed_sweep_notice::landed_sweep_lines(&sweep);
     let about: &String = lines

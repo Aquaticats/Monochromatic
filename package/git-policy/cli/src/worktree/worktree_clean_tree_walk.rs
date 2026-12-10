@@ -22,10 +22,10 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,

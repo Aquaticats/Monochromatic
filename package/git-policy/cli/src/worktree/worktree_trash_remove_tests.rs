@@ -4,9 +4,9 @@
 //! and that no link is ever followed.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::identity_at;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     snapshot_create_at,
     subvolume_create_at,
 };
@@ -130,23 +130,23 @@ fn a_very_deep_chain_of_directories_is_removed() {
     let root: PathBuf = fixture("trash-remove-deep");
     let held: std::fs::File = open_root(root.as_path()).expect("root");
     let mut current: std::fs::File = held.try_clone().expect("clone");
-    crate::subvolume::fs_beneath_entries::make_directory_at(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(
         &current,
         std::ffi::OsStr::new("top"),
         0o755,
     )
     .expect("top");
     current =
-        crate::subvolume::fs_beneath_open::open_directory_at(&current, std::ffi::OsStr::new("top"))
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(&current, std::ffi::OsStr::new("top"))
             .expect("open top");
     for _ in 0..300 {
-        crate::subvolume::fs_beneath_entries::make_directory_at(
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::make_directory_at(
             &current,
             std::ffi::OsStr::new("d"),
             0o755,
         )
         .expect("level");
-        current = crate::subvolume::fs_beneath_open::open_directory_at(
+        current = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(
             &current,
             std::ffi::OsStr::new("d"),
         )
@@ -252,7 +252,7 @@ fn btrfs_a_nested_subvolume_made_after_a_directory_was_listed_is_refused_there_b
     );
     let boundary: PathBuf = top.join("locked/boundary-made-after-the-listing");
     let made: PathBuf = boundary.clone();
-    crate::subvolume::subvolume_remove_listing_test_support::act_after_each_listing(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_each_listing(
         move |listed: &Path| {
             if listed.file_name() != Some(std::ffi::OsStr::new("locked")) {
                 return;
@@ -267,7 +267,7 @@ fn btrfs_a_nested_subvolume_made_after_a_directory_was_listed_is_refused_there_b
     let reason: String =
         remove_tree_beneath(root.as_path(), &held, std::ffi::OsStr::new("top"), None)
             .expect_err("a nested subvolume is no boundary a removal crosses");
-    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     assert!(
         reason.contains(boundary.to_str().expect("UTF-8")),
         "the reason names the boundary the removal met: {reason}"
@@ -304,7 +304,7 @@ fn entries_that_appeared_after_a_directory_was_listed_are_named_and_left_as_they
     );
     let appeared: PathBuf = root.join("top/locked/appeared-after-the-listing");
     let written: PathBuf = appeared.clone();
-    crate::subvolume::subvolume_remove_listing_test_support::act_after_each_listing(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_each_listing(
         move |listed: &Path| {
             if listed.file_name() != Some(std::ffi::OsStr::new("locked")) {
                 return;
@@ -317,7 +317,7 @@ fn entries_that_appeared_after_a_directory_was_listed_are_named_and_left_as_they
     let reason: String =
         remove_tree_beneath(root.as_path(), &held, std::ffi::OsStr::new("top"), None)
             .expect_err("a directory that gained an entry is not the one the removal listed");
-    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     assert!(
         reason.contains("appeared-after-the-listing"),
         "the reason names what appeared: {reason}"
@@ -351,7 +351,7 @@ fn a_directory_whose_name_was_taken_while_it_was_removed_is_named_as_left_as_it_
     let taken: PathBuf = root.join("top/locked");
     let (from, to, another): (PathBuf, PathBuf, PathBuf) =
         (taken.clone(), moved.clone(), taken.clone());
-    crate::subvolume::subvolume_remove_listing_test_support::act_after_each_listing(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_each_listing(
         move |listed: &Path| {
             if listed.file_name() != Some(std::ffi::OsStr::new("locked")) {
                 return;
@@ -371,7 +371,7 @@ fn a_directory_whose_name_was_taken_while_it_was_removed_is_named_as_left_as_it_
         remove_tree_beneath(root.as_path(), &held, std::ffi::OsStr::new("top"), None).expect_err(
             "a name that leads to another object is not the directory the removal emptied",
         );
-    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     assert!(
         reason.contains(taken.to_str().expect("UTF-8")),
         "the reason names the name that was taken: {reason}"

@@ -18,7 +18,7 @@ use super::{
     clean_up_staging_folder,
     make_staging_folder,
 };
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use crate::worktree_clone_unmount::staging_claim::StagingClaim;

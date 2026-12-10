@@ -56,7 +56,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 };
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
-use crate::subvolume::fs_beneath_entries::rename_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_interrupted_destroy::record_leaving;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{

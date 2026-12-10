@@ -597,22 +597,22 @@ fn plant_trash(
         );
     }
     let root: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(worktree).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(
         Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
     )
     .expect("plain parent");
     let parent: std::fs::File =
-        crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
-    let mut entries: Vec<crate::subvolume::fs_beneath_identity::ObjectId> =
+    let mut entries: Vec<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId> =
         Vec::with_capacity(count);
     for index in 0..count {
         entries.push(
-            crate::subvolume::fs_beneath_identity::identity_at(
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at(
                 &trash,
                 std::ffi::OsStr::new(
                     crate::worktree::worktree_trash_manifest::entry_name(index).as_str(),
@@ -623,7 +623,7 @@ fn plant_trash(
     }
     return crate::worktree::worktree_trash_manifest::TrashManifest {
         name: String::from(name),
-        trash: crate::subvolume::fs_beneath_identity::identity_of(&trash).expect("trash identity"),
+        trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash).expect("trash identity"),
         entries,
     };
 }
@@ -1029,24 +1029,24 @@ fn plant_a_big_trash_item(
         std::fs::write(inside.join(format!("file-{index}")), b"left out\n").expect("file");
     }
     let root: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(worktree).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(
         Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
     )
     .expect("plain parent");
     let parent: std::fs::File =
-        crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
     let manifest: crate::worktree::worktree_trash_manifest::TrashManifest =
         crate::worktree::worktree_trash_manifest::TrashManifest {
             name: String::from(name),
-            trash: crate::subvolume::fs_beneath_identity::identity_of(&trash)
+            trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash)
                 .expect("trash identity"),
             entries: vec![
-                crate::subvolume::fs_beneath_identity::identity_at(
+                crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at(
                     &trash,
                     std::ffi::OsStr::new(
                         crate::worktree::worktree_trash_manifest::entry_name(0).as_str(),

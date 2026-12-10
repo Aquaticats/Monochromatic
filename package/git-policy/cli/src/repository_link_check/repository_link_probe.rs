@@ -5,8 +5,8 @@
 //!  The questions equal the TypeScript `Probe` field for field,
 //! so one table of fixture states drives both checks.
 //! The real probe creates nothing and starts no process:
-//! it reads the mount table in process (`subvolume/fs_mount_options.rs`)
-//! and udev's `/dev/disk/by-uuid` links (`subvolume/fs_uuid_of_source.rs`).
+//! it reads the mount table in process (`linux_file_and_disk_calls/which_disk_a_folder_is_on/mounted_disks_and_their_options.rs`)
+//! and udev's `/dev/disk/by-uuid` links (`linux_file_and_disk_calls/which_disk_a_folder_is_on/fs_uuid_of_source.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,14 +14,14 @@
 //! ```
 
 #[cfg(target_os = "linux")]
-use crate::subvolume::fs_mount_options::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
     MountFacts,
     mount_holding,
     parse_mount_table,
 };
 #[cfg(target_os = "linux")]
-use crate::subvolume::fs_uuid_of_source::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::fs_uuid_of_source::{
     BY_UUID_DIRECTORY,
     filesystem_uuid_of_source,
 };

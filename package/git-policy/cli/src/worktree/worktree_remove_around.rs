@@ -26,10 +26,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::subvolume_remove_around::empty_directory_around;
-use crate::subvolume::subvolume_remove_around_look::look_for_boundaries;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_around::empty_directory_around;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_around_look::look_for_boundaries;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_removal_around_begun::WhichRemoval;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume::around_incomplete_report;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
@@ -284,7 +284,7 @@ pub(crate) fn go_around(
         return RemoveOutcome::Incomplete(report);
     }
     #[cfg(test)]
-    crate::subvolume::subvolume_remove_listing_test_support::after_the_around_pass(target);
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::after_the_around_pass(target);
     // What is left is looked at again through the descriptor this removal holds: a volume that went away while the pass ran
     // leaves a tree that is now empty, and the root then goes with it.
     let left: Vec<Boundary> = look_for_boundaries(&held.target, target).found;

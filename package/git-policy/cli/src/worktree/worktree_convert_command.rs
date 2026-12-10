@@ -38,8 +38,8 @@
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
-use crate::subvolume::subvolume_error::Interrupt;
-use crate::subvolume::subvolume_platform::{
+use crate::converting_the_main_checkout::subvolume_error::Interrupt;
+use crate::converting_the_main_checkout::subvolume_platform::{
     LinuxPlatform,
     Platform,
 };

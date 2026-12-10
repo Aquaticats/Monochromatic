@@ -5,7 +5,7 @@
 //! and what a failed emptying must report.
 
 use super::*;
-use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
@@ -172,7 +172,7 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
@@ -610,7 +610,7 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
         .expect("the trash says what it is");
     let foreign: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::subvolume::fs_beneath_identity::ObjectId {
+        trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
             device: manifest.trash.device,
             inode: manifest.trash.inode.wrapping_add(1),
             birth: manifest.trash.birth,

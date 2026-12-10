@@ -18,7 +18,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use std::os::fd::AsRawFd;
 use std::path::Path;
 
@@ -87,7 +87,7 @@ impl LiveMountTableSource {
     /// Open the descriptor before the first read,
     /// so a change after this call fires the next poll.
     pub(crate) fn open() -> Self {
-        let path: &Path = Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH);
+        let path: &Path = Path::new(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH);
         let descriptor: Option<std::fs::File> = match std::fs::File::open(path) {
             Ok(file) => Some(file),
             Err(error) => {
@@ -118,7 +118,7 @@ impl MountTableSource for LiveMountTableSource {
     }
 
     fn read(&self) -> Result<Vec<MountFacts>, String> {
-        let path: &Path = Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH);
+        let path: &Path = Path::new(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH);
         let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
             path,
             crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
@@ -126,7 +126,7 @@ impl MountTableSource for LiveMountTableSource {
         .map_err(|error| {
             return format!("the mount table {path:?} could not be read: {error}");
         })?;
-        return Ok(crate::subvolume::fs_mount_options::parse_mount_table(
+        return Ok(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table(
             bytes.as_slice(),
         ));
     }

@@ -6,8 +6,8 @@
 //! and the host budget bounds the overlap.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::identity_at;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

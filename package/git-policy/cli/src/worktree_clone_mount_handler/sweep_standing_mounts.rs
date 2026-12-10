@@ -40,7 +40,7 @@ use super::sweep_standing_mount_source::{
 };
 use super::sweep_standing_mounts_kernel_table::TAG;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use crate::worktree_clone_mount::{
     FreshSlotLookup,

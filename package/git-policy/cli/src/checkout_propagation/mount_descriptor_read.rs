@@ -19,7 +19,7 @@
 //!  The descriptor's own mount is named by `statx(2)`'s unique number and then
 //!  asked about with `statmount(2)`,
 //!  which is the pair this package already calls
-//!  (`src/subvolume/fs_beneath_mount_facts.rs`;
+//!  (`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_mount_facts.rs`;
 //!  `src/worktree_clone_mount_handler/sweep_standing_mount_source.rs`,
 //!  which states the same kernel layout for its own question).
 //!  The kernel resolves the number inside this process's own namespace,
@@ -35,7 +35,7 @@
 //! ```
 
 use crate::checkout_propagation::mount_propagation_set::MountPropagation;
-use crate::subvolume::fs_beneath_mount_facts::unique_mount_number_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use std::path::PathBuf;
 
 /// The kernel's `statmount(2)` number,

@@ -6,7 +6,7 @@
 //! and a failed Git is settled quietly.
 
 use super::*;
-use crate::subvolume::fs_kind::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,
@@ -60,7 +60,7 @@ fn can_clone_a_file(root: &Path) -> bool {
     );
     let cloned: bool = match opened {
         (Ok(source), Ok(destination)) => {
-            crate::subvolume::fs_clone_exchange::clone_file(&source, &destination, to.as_path())
+            crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file(&source, &destination, to.as_path())
                 .is_ok()
         }
         _unreadable => false,
@@ -424,13 +424,13 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
         return;
     };
     let base: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
-    let made = |name: &str| -> (PathBuf, crate::subvolume::fs_beneath_identity::ObjectId) {
+    let made = |name: &str| -> (PathBuf, crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId) {
         let stage: PathBuf = base.join(name);
-        crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(stage.as_path()).expect("stage");
+        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(stage.as_path()).expect("stage");
         std::fs::write(stage.join("file"), b"x").expect("content");
-        let parent = crate::subvolume::fs_beneath_open::open_root(base.as_path()).expect("parent");
+        let parent = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(base.as_path()).expect("parent");
         let id =
-            crate::subvolume::fs_beneath_identity::identity_at(&parent, std::ffi::OsStr::new(name))
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at(&parent, std::ffi::OsStr::new(name))
                 .expect("identity");
         return (stage, id);
     };

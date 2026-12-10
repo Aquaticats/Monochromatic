@@ -46,8 +46,8 @@
 //! ```
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::AJob;
-use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::converting_the_main_checkout::subvolume_index_file_zeroed_stat::with_zeroed_stat;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing::{
     begin_work,

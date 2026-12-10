@@ -22,9 +22,9 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
-use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_remove::remove_tree;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_after_making_folders_writable::remove_tree;
 use crate::worktree::worktree_convert_candidate::Candidate;
 use crate::worktree::worktree_convert_inspection::converting_path;
 use crate::worktree::worktree_convert_job::Job;
@@ -207,7 +207,7 @@ pub(crate) fn abandon_leftover_stage_seamed(
     after_scan();
     // The last look at which object the name holds, immediately before the destroy: a directory renamed in and put there by
     // another process is not one this conversion recorded, and it is kept.
-    let now: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
+    let now: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId> =
         identity_of_path(&converting);
     if now != Some(found) {
         return Ok(Some(Verdict::Skipped(vec![format!(

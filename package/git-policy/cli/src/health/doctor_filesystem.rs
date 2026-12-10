@@ -43,12 +43,12 @@ use crate::health::checkout_layout::{
 };
 /// The ceiling of a read of the host's facts.
 use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
-use crate::subvolume::fs_kind::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

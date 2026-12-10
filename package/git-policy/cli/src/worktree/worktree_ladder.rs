@@ -57,7 +57,7 @@ mod other {
         pub carried: Option<PathBuf>,
         /// The object that destination names now,
         /// when a rung put its own there.
-        pub placed: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+        pub placed: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>,
     }
 
     /// Prepare nothing.
@@ -85,7 +85,7 @@ mod other {
         /// so the lifecycle reserves its own.
         pub fn destination_identity(
             &self
-        ) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
+        ) -> Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>{
             return None;
         }
 

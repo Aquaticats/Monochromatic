@@ -13,7 +13,7 @@
 //! function readOutside(path, label) { const file = open(path); /* compare the name before and after the read */ }
 //! ```
 
-use crate::subvolume::fs_beneath_open::open_file_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
 use crate::worktree::worktree_attributes::parse_attribute_lines;
 use crate::worktree::worktree_clean_content::ContentJudge;
 use crate::worktree::worktree_clean_content::{

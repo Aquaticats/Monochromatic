@@ -22,13 +22,13 @@
 //! const now = walk.lookAgain(checkout, 'one'); // a second whole walk
 //! ```
 
-use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     handle_directory_at,
     open_handle_at_a_mount,
     open_root,
 };
-use crate::subvolume::fs_beneath_walk_chain::open_chain_beneath;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_chain_beneath;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staging_call_words::{
     StagingCall,

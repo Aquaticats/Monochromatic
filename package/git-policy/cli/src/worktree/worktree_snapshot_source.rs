@@ -28,7 +28,7 @@
 use crate::config::config_snapshot::ConfigSnapshot;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing::{
     begin_work,

@@ -58,10 +58,10 @@ fn journal_of(
 
 /// A directory a record can name,
 /// with the identity it has now.
-fn worktree(root: &Path) -> (PathBuf, crate::subvolume::fs_beneath_identity::ObjectId) {
+fn worktree(root: &Path) -> (PathBuf, crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId){
     let destination: PathBuf = root.join("worktree");
     std::fs::create_dir_all(destination.as_path()).expect("destination");
-    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         )
@@ -263,7 +263,7 @@ fn a_moved_worktree_is_named_where_it_stands_and_keeps_its_record() {
         ],
     );
     let source_root: PathBuf = std::fs::canonicalize(source.as_path()).expect("canonical source");
-    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(
             source_root.as_path(),
         )
@@ -338,7 +338,7 @@ fn a_record_of_an_unreadable_registration_is_kept() {
         ],
     );
     let source_root: PathBuf = std::fs::canonicalize(source.as_path()).expect("canonical source");
-    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(
             source_root.as_path(),
         )
@@ -639,7 +639,7 @@ fn the_records_ended_line_answers_three_ways() {
 fn the_ended_line_is_published_before_the_reason_a_torn_tail_would_lose() {
     let copy: UnfilledCopy = UnfilledCopy {
         destination: PathBuf::from("/worktree"),
-        destination_identity: crate::subvolume::fs_beneath_identity::ObjectId {
+        destination_identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
             device: 59,
             inode: 1,
             birth: Some((2, 3)),

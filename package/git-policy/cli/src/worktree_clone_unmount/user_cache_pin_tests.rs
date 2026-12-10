@@ -11,7 +11,7 @@
 //! checkUserCacheMount(cache, pin, { source: 'pool/cache', root: '/' });
 //! ```
 
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_unmount::user_cache_pin::check_pin;
 use crate::worktree_clone_unmount::user_cache_pin_home_and_cache::{
     open_cache,

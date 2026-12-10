@@ -221,7 +221,7 @@ pub fn release_the_managed_lock(
             });
         }
     }
-    return match crate::subvolume::fs_beneath_entries::remove_at(
+    return match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(
         registration,
         OsStr::new(LOCK_FILE_NAME),
         false,

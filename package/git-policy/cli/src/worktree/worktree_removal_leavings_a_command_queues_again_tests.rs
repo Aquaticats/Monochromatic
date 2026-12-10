@@ -22,7 +22,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     snapshot_destroy_in,
     subvolume_create_at,
     subvolume_id,

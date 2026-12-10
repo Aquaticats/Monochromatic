@@ -22,13 +22,13 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
 };
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     identity_at,
     identity_of,
 };
-use crate::subvolume::fs_beneath_open::open_directory_at;
-use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
@@ -156,13 +156,13 @@ fn plant_trash(
         );
     }
     let root: std::fs::File = open_root(worktree).expect("the worktree");
-    let names = crate::subvolume::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
+    let names = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
         .expect("plain parent");
     let parent: std::fs::File =
         open_directory_beneath(&root, names.as_slice()).expect("the trash parent");
     let trash: std::fs::File =
         open_directory_at(&parent, std::ffi::OsStr::new(name)).expect("the trash");
-    let entries: Vec<crate::subvolume::fs_beneath_identity::ObjectId> = (0..count)
+    let entries: Vec<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId> = (0..count)
         .map(|index: usize| {
             return identity_at(&trash, std::ffi::OsStr::new(entry_name(index).as_str()))
                 .expect("entry identity");
@@ -219,7 +219,7 @@ fn snapshot_of(
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo), &plan)
@@ -554,7 +554,7 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
     let admin: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let identity = crate::worktree::worktree_identity::WorktreeIdentity::LinkedWorktree {
         common_dir: repo.join(".git"),
@@ -715,7 +715,7 @@ fn the_handler_empties_only_the_trash_it_is_told_about() {
     // Absent is done.
     let absent: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::subvolume::fs_beneath_identity::ObjectId {
+        trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
             device: 1,
             inode: 1,
             birth: None,

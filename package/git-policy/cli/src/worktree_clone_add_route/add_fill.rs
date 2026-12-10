@@ -63,8 +63,8 @@ use super::add_index::{
     write_the_private_index,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
 use crate::worktree_clone_add_route::add_exchange_preparation::{
@@ -110,7 +110,7 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
             prove_the_clone(input.capture, input.clone_root)?;
             input.stops.after("proof");
             publish_marker(
-                &crate::subvolume::fs_beneath_open::open_root(input.home).map_err(|error| {
+                &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home).map_err(|error| {
                     return format!(
                         "the record home {} cannot be opened ({error})",
                         input.home.display()

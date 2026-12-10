@@ -19,7 +19,7 @@
 //! ```
 
 use super::user_cache_pin_record::PinRefusal;
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_crossing_one_mount,
     open_root,
 };

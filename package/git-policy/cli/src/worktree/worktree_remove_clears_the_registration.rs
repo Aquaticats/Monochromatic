@@ -32,7 +32,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-// What:     `use crate::subvolume::fs_beneath::{handle_path, identity_at, remove_at};` imports
+// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::file_operations_that_never_follow_a_link::{handle_path, identity_at, remove_at};` imports
 //           three calls on a directory this removal holds open.
 // Why:      The registration is compared, emptied and removed through the
 //           descriptor the removal already holds, never by a path that could name
@@ -42,10 +42,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // ```ts
 // import { handlePath, identityAt, removeAt } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::identity_at;
-use crate::subvolume::fs_beneath_names::handle_path;
-// What:     `use crate::subvolume::subvolume_remove_walk::{Boundary, empty_directory, verify_below};`
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{Boundary, empty_directory, verify_below};`
 //           imports the proof that a directory holds no nested subvolume and the
 //           emptying that follows it. `Boundary` is the record of one such volume,
 //           which this step only names in the proof's answer.
@@ -56,7 +56,7 @@ use crate::subvolume::fs_beneath_names::handle_path;
 // ```ts
 // import { emptyDirectory, verifyBelow } from '../subvolume_remove_walk';
 // ```
-use crate::subvolume::subvolume_remove_walk::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{
     empty_directory,
     verify_below,
 };

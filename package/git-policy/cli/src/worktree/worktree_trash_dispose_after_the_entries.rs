@@ -19,8 +19,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::worktree::idle_io_priority::with_idle_io_priority;
 use crate::worktree::worktree_path_failure_message::path_failure;
 use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
@@ -81,9 +81,9 @@ fn remove_the_trash_parent(state: (&File, &Path)) -> std::io::Result<()> {
 pub(crate) fn remove_the_manifest(
     trash: &File,
     inside: &Path,
-    expected: crate::subvolume::fs_beneath_identity::ObjectId,
+    expected: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
 ) -> Result<(), TrashLeft> {
-    return match crate::subvolume::fs_beneath_owned_removal::remove_if_identical(
+    return match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::remove_if_identical(
         trash,
         std::ffi::OsStr::new(
             crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME,
@@ -91,10 +91,10 @@ pub(crate) fn remove_the_manifest(
         expected,
     ) {
         Ok(
-            crate::subvolume::fs_beneath_owned_removal::Owned::Removed
-            | crate::subvolume::fs_beneath_owned_removal::Owned::Absent,
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::Owned::Removed
+            | crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::Owned::Absent,
         ) => Ok(()),
-        Ok(crate::subvolume::fs_beneath_owned_removal::Owned::Kept(reason)) => {
+        Ok(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::Owned::Kept(reason)) => {
             Err(TrashLeft::kept(format!(
                 "the manifest inside {} is not the file that was read as it ({reason}), so the trash directory is left alone",
                 inside.display()

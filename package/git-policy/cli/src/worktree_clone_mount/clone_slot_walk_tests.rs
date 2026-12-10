@@ -6,8 +6,8 @@
 
 use super::*;
 #[cfg(test)]
-use crate::subvolume::fs_beneath_identity::identity_of;
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -170,7 +170,7 @@ fn the_walk_holds_each_folder_and_compares_both_records() {
     let checkout: std::fs::Metadata = held.checkout.metadata().expect("checkout");
     let named: std::fs::Metadata = std::fs::metadata(&built.checkout).expect("named");
     assert_eq!((checkout.dev(), checkout.ino()), (named.dev(), named.ino()));
-    let target: crate::subvolume::fs_beneath_identity::ObjectId =
+    let target: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
         identity_of(&held.target).expect("target");
     assert_eq!(
         target,
@@ -796,7 +796,7 @@ fn the_second_walk_reads_the_canonical_slot() {
     );
     assert_eq!(
         again.mount_id,
-        crate::subvolume::fs_beneath_mount_facts::mount_id_of(&held.target)
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of(&held.target)
             .expect("the held target's mount"),
         "the slot is on the mount the held target is on"
     );

@@ -38,7 +38,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing_steps::note as note_timing;
 use crate::worktree::worktree_command_facts::AddPlan;
@@ -124,7 +124,7 @@ pub struct LadderResult {
     /// The object that destination names now,
     /// when a rung put its own there;
     /// the snapshot that was swapped into place.
-    pub placed: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+    pub placed: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>,
     /// The trash that snapshot left in the destination,
     /// when it left one.
     #[cfg(target_os = "linux")]
@@ -144,10 +144,10 @@ pub struct LadderResult {
 /// ```ts
 /// identityAt(openRoot(parent(stage)), basename(stage)) ?? undefined
 /// ```
-fn identity_of_stage_name(stage: &Path) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
+fn identity_of_stage_name(stage: &Path) -> Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>{
     let parent: &Path = stage.parent()?;
-    let held: std::fs::File = crate::subvolume::fs_beneath_open::open_root(parent).ok()?;
-    return crate::subvolume::fs_beneath_identity::identity_at(&held, stage.file_name()?).ok();
+    let held: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(parent).ok()?;
+    return crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at(&held, stage.file_name()?).ok();
 }
 
 /// What:
@@ -287,7 +287,7 @@ fn path_text(path: &Path) -> String {
 /// ```
 pub(crate) fn discard_stage(
     stage: &Path,
-    made: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+    made: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>,
 ) {
     let Some(expected) = made else {
         warn(
@@ -332,7 +332,7 @@ pub(crate) fn discard_stage(
     if subvolume_destroy_at(stage).is_ok() {
         return;
     }
-    if let Err(error) = crate::subvolume::subvolume_remove::remove_tree(stage) {
+    if let Err(error) = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_after_making_folders_writable::remove_tree(stage) {
         warn(
             TAG,
             format!(
@@ -358,7 +358,7 @@ impl Ladder {
     /// ```ts
     /// ladder.destinationIdentity(); // the subvolume the rung made, if any
     /// ```
-    pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
+    pub fn destination_identity(&self) -> Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>{
         return match &self.rung {
             Rung::Git(Some(made)) | Rung::Clone(_, Some(made), _, _, _) => made.identity,
             _ => None,

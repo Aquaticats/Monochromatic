@@ -60,7 +60,7 @@ fn btrfs_the_service_makes_one_snapshot_of_the_worktree_its_record_names() {
     );
     let copy: PathBuf = request_pool(repo.as_path()).join(&made[0]);
     assert!(
-        crate::subvolume::fs_kind::is_subvolume_root(copy.as_path()).expect("probe"),
+        crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root(copy.as_path()).expect("probe"),
         "the copy is a subvolume of the source"
     );
     assert_eq!(
@@ -250,7 +250,7 @@ fn btrfs_a_main_checkout_whose_git_directory_is_elsewhere_names_its_worktree() {
     };
     let checkout: PathBuf = root.join("checkout");
     let metadata: PathBuf = root.join("metadata");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(checkout.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(checkout.as_path())
         .expect("a checkout that is a subvolume");
     std::fs::create_dir_all(metadata.as_path()).expect("the folder the Git directory goes in");
     git(
@@ -352,7 +352,7 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     let root: PathBuf = fixture("snapshot-ahead-named-pipe-git");
     let repository: PathBuf = root.join("worktree");
     std::fs::create_dir_all(repository.as_path()).expect("the worktree");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
         repository.join(".git").as_path(),
         0o600,
     )

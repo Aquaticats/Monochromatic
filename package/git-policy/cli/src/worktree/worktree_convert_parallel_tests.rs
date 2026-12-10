@@ -7,12 +7,12 @@
 //! and the output equals the one-at-a-time output.
 
 use super::*;
-use crate::subvolume::fs_primitive_error::PrimitiveError;
-use crate::subvolume::subvolume_test_support_fixtures::{
+use crate::linux_file_and_disk_calls::the_failure_of_one_linux_filesystem_call::fs_primitive_error::PrimitiveError;
+use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     backdate,
     make_checkout,
 };
-use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -111,7 +111,7 @@ impl Platform for Watched {
     fn filesystem_facts(
         &self,
         path: &Path,
-    ) -> Result<(crate::subvolume::fs_kind::FilesystemKind, u64), PrimitiveError> {
+    ) -> Result<(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind, u64), PrimitiveError>{
         return self.inner.filesystem_facts(path);
     }
     fn is_subvolume_root(

@@ -226,7 +226,7 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the holder a service's answer names",
     },
     ASentence {
-        file: "subvolume/subvolume_migrate_words.rs",
+        file: "converting_the_main_checkout/subvolume_migrate_words.rs",
         function: "a_process_left_in_the_old_tree_line",
         wrapping: "Parentheses",
         names: 1,

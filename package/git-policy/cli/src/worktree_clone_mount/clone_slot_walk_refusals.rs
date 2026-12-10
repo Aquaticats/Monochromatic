@@ -21,7 +21,7 @@ use super::clone_folder_identity::{
     field_names,
 };
 use super::slot_identity_store_refusals::StoreRefusal;
-use crate::subvolume::fs_beneath_walk_chain::ChainRefusal;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::ChainRefusal;
 use std::path::PathBuf;
 
 /// What:

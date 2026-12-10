@@ -142,7 +142,7 @@ pub(crate) fn synchronize_after(
         return Ok(Vec::new());
     }
     // The object the destination was when this command decided it was his: the registration it takes must be that one.
-    let expected: Option<crate::subvolume::fs_beneath_identity::ObjectId> = match reserved {
+    let expected: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId> = match reserved {
         Reservation::Mine(made) => made.identity,
         Reservation::Anothers(identity) => *identity,
         Reservation::NotAttempted => None,

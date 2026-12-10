@@ -1403,8 +1403,11 @@ fn a_scratch_tree_of_a_killed_command_is_swept() {
 fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
     let root: PathBuf = fixture("scratch-renew-named-pipe");
     let entry: PathBuf = root.join("a-waiter");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(entry.as_path(), 0o600)
-        .expect("a named pipe where a scratch entry goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        entry.as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a scratch entry goes");
     let waitee: PathBuf = entry.clone();
     let asked =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

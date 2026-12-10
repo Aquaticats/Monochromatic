@@ -40,20 +40,20 @@
 //! await removeTreeBeneath({ label, parent, name, expected }); // throws a reason; the entry is left as it is when it is not the expected object
 //! ```
 
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     device_of,
     identity_at,
     identity_of,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::open_directory_at;
-use crate::subvolume::subvolume_remove_walk::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{
     refused_because_not_empty,
     verify_below,
 };
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
 use crate::worktree::worktree_path_failure_message::path_failure;
 use std::ffi::{
     OsStr,
@@ -85,7 +85,7 @@ const TAG: &str = "worktreeTrashRemove";
 /// ```ts
 /// const STAND_IN_INODE = BTRFS_STAND_IN_INODE;
 /// ```
-const BTRFS_STAND_IN_INODE: u64 = crate::subvolume::fs_kind::BTRFS_STAND_IN_INODE;
+const BTRFS_STAND_IN_INODE: u64 = crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::BTRFS_STAND_IN_INODE;
 
 /// What a removal found.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -363,7 +363,7 @@ pub fn remove_tree_beneath(
                 shown.push(entry);
                 stack.push(next);
                 #[cfg(test)]
-                crate::subvolume::subvolume_remove_listing_test_support::after_listing(
+                crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::after_listing(
                     Describe::new(top.as_path(), shown.as_slice())
                         .path()
                         .as_path(),

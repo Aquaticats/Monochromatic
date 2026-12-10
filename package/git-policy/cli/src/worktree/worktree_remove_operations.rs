@@ -28,7 +28,7 @@
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-// What:     `use crate::subvolume::fs_btrfs_ioctl::{snapshot_destroy_by_id, snapshot_destroy_in, subvolume_id};`
+// What:     `use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{snapshot_destroy_by_id, snapshot_destroy_in, subvolume_id};`
 //           imports the three kernel calls a destroy stands on: the id of a
 //           subvolume below a held directory, the destroy that names that id, and
 //           the destroy that names the subvolume below the held parent.
@@ -39,12 +39,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // ```ts
 // import { snapshotDestroyById, snapshotDestroyIn, subvolumeId } from '../fs_btrfs_ioctl';
 // ```
-use crate::subvolume::fs_btrfs_ioctl::{
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     snapshot_destroy_by_id,
     snapshot_destroy_in,
     subvolume_id,
 };
-// What:     `use crate::subvolume::fs_kind::is_subvolume_root;` imports the question "is this
+// What:     `use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;` imports the question "is this
 //           directory the root of a subvolume, rather than the subvolume's content".
 // Why:      Only a root can be destroyed by one call, and the answer comes from the
 //           kernel rather than from a path's shape.
@@ -53,8 +53,8 @@ use crate::subvolume::fs_btrfs_ioctl::{
 // ```ts
 // import { isSubvolumeRoot } from '../fs_kind';
 // ```
-use crate::subvolume::fs_kind::is_subvolume_root;
-// What:     `use crate::subvolume::fs_mount_options::read_mount_facts;` imports the mount
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
+// What:     `use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;` imports the mount
 //           options of the filesystem a path stands on.
 // Why:      The kernel refuses an unprivileged destroy on a mount that does not
 //           allow one, so the option is read before the call is made.
@@ -63,7 +63,7 @@ use crate::subvolume::fs_kind::is_subvolume_root;
 // ```ts
 // import { readMountFacts } from '../fs_mount_options';
 // ```
-use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 // What:     `use crate::transaction::transaction_git::GitContext;` imports the Git the removal
 //           runs and the overlay it runs Git in.
 // Why:      The hand-over of a subvolume to the commit service carries that context.

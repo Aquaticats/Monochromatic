@@ -17,7 +17,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     Event,
     OrderedEvents,
 };
-use crate::subvolume::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use std::path::PathBuf;
 

@@ -511,10 +511,10 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
 /// ```
 fn syncs_of(
     work: impl FnOnce()
-) -> crate::subvolume::subvolume_file_write_steps::sync_counts::SyncCounts {
-    let _taken = crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
+) -> crate::converting_the_main_checkout::subvolume_file_write_steps::sync_counts::SyncCounts {
+    let _taken = crate::converting_the_main_checkout::subvolume_file_write_steps::sync_counts::take_sync_counts();
     work();
-    return crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
+    return crate::converting_the_main_checkout::subvolume_file_write_steps::sync_counts::take_sync_counts();
 }
 
 /// A claim taken and given back on a thread that keeps its writes in memory makes no filesystem commit,
@@ -534,7 +534,7 @@ fn a_claim_kept_in_memory_flushes_nothing_and_asks_the_shared_step_twice() {
             let directory: PathBuf = fixture("claim-kept-in-memory");
             let counts = syncs_of(|| {
                 let _kept =
-                    crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory::for_this_thread();
+                    crate::converting_the_main_checkout::subvolume_file_write_steps::WritesKeptInMemory::for_this_thread();
                 let mut claim: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
                 claim.release().expect("released");
             });

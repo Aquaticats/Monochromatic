@@ -22,7 +22,7 @@
 //! ```
 
 use crate::landing::work_item_record::WorkItem;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_added_by_the_wrapper::added_by_the_wrapper;
 use crate::worktree::worktree_command_facts::RemovePlan;

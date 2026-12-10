@@ -75,9 +75,9 @@ use crate::invocation::wrapper_controls::Controls;
 use crate::kept_references::kept_reference_command::plan_kept_references;
 use crate::landing::service_route_what_the_status_answers::service_status;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
-use crate::subvolume::subvolume_arguments::MigrateArguments;
+use crate::converting_the_main_checkout::subvolume_arguments::MigrateArguments;
 #[cfg(target_os = "linux")]
-use crate::subvolume::subvolume_command::migrate_action;
+use crate::converting_the_main_checkout::subvolume_command::migrate_action;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_convert_arguments::ConvertArguments;
 /// The two ZFS route words the grammar admits,

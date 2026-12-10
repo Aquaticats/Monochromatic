@@ -71,7 +71,7 @@ pub fn object_name_of(
     text.extend_from_slice(destination.as_os_str().as_bytes());
     text.push(b'\n');
     text.extend_from_slice(queued_at.as_bytes());
-    let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(text.as_slice());
+    let digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(text.as_slice());
     return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
 }
 

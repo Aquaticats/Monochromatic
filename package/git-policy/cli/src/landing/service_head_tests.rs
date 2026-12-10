@@ -70,7 +70,7 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
     let linked: std::path::PathBuf = root.join("linked");
     std::fs::create_dir_all(ours.as_path()).expect("the common Git directory");
     std::fs::create_dir_all(linked.as_path()).expect("the linked worktree's Git directory");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
         linked.join("commondir").as_path(),
         0o600,
     )
@@ -100,8 +100,11 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("head-named-pipe");
     let git_dir: std::path::PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(git_dir.join("HEAD").as_path(), 0o600)
-        .expect("a named pipe where HEAD goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        git_dir.join("HEAD").as_path(),
+        0o600,
+    )
+    .expect("a named pipe where HEAD goes");
     let inside: std::path::PathBuf = git_dir.clone();
     let asked =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {

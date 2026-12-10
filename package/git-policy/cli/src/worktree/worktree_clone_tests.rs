@@ -10,8 +10,8 @@
 
 use super::*;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -1122,7 +1122,7 @@ fn btrfs_a_destination_directory_on_another_device_is_refused() {
     };
     let (repo, destination, admin) = clone_fixture(root.as_path());
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(destination.join("bin").as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(destination.join("bin").as_path())
         .expect("a subvolume where bin goes");
     let reason: String =
         clone_into(&source, destination.as_path(), admin.as_path()).expect_err("refused");

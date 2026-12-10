@@ -31,7 +31,7 @@ use crate::conflict::conflict_sides::{
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::subvolume::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths,
 ///  and a set of them keeps every directory synced once.
 use std::collections::BTreeSet;

@@ -29,7 +29,7 @@ use super::staged_folder_identity::{
     StagedFolderIdentity,
 };
 use super::unmount_checks::ZFS_FILE_SYSTEM_TYPE;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::path::{
     Path,

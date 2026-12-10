@@ -22,7 +22,7 @@
 //! ```
 
 use crate::support_fixture_service::Fixture;
-use git_policy_cli::subvolume::fs_clone_exchange::clone_file;
+use git_policy_cli::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file;
 use std::path::PathBuf;
 
 /// What:

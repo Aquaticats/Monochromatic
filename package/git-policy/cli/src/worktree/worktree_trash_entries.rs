@@ -92,7 +92,7 @@ pub type RemoveOne = dyn Fn(
         &Path,
         &File,
         &OsStr,
-        Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+        Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>,
     ) -> Result<crate::worktree::worktree_trash_remove::Removal, String>
     + Send
     + Sync;

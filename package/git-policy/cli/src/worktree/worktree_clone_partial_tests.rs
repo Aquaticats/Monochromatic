@@ -6,8 +6,8 @@
 //! and it takes the worktree's name only after that write.
 
 use super::*;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_clone_exchange::clone_file;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -764,7 +764,7 @@ fn a_staged_path_among_the_clones_is_refused() {
                     path: path.as_bytes().to_vec(),
                     flags: 0,
                     mode: 0o100_644,
-                    stored: crate::subvolume::subvolume_index_rewrite_contract::StoredStat {
+                    stored: crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StoredStat {
                         ctime_seconds: 0,
                         ctime_nanos: 0,
                         mtime_seconds: 0,
@@ -927,9 +927,9 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     // The cut has a floor of changed paths on every filesystem but ZFS, so this tree holds more paths than the floor.
-    let kind: crate::subvolume::fs_kind::FilesystemKind =
-        crate::subvolume::fs_kind::filesystem_kind(root.as_path())
-            .unwrap_or(crate::subvolume::fs_kind::FilesystemKind::Other);
+    let kind: crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind =
+        crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::filesystem_kind(root.as_path())
+            .unwrap_or(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind::Other);
     let files: usize =
         crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
     for index in 0..files {

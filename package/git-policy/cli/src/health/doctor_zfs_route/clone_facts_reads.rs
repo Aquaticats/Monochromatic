@@ -43,7 +43,7 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 /// and the three answers a read of one object gives.
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// Every ZFS dataset mount one process's table listed.
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_managed_lock::Classification;
 /// The pool's own GUID for one dataset.
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

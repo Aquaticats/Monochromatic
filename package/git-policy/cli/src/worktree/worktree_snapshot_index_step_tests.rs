@@ -19,7 +19,7 @@
 
 use super::*;
 use crate::config::config_snapshot::read_config_snapshot;
-use crate::subvolume::subvolume_index_file_stat_fields::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::{
     fields_of,
     matches_stored,
 };

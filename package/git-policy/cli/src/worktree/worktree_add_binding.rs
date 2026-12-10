@@ -26,8 +26,8 @@
 //! await verifyAssociation(bound); // throws when the objects are no longer where and what they were
 //! ```
 
-use crate::subvolume::fs_beneath_identity::identity_of;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree::worktree_add_binding_registration_path::pointer_target;

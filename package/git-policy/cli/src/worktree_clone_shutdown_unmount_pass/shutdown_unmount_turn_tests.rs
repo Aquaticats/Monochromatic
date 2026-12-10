@@ -27,7 +27,7 @@
 //! expect(outcome.unmounted()).toBe(1);
 //! ```
 
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;

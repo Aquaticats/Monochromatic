@@ -300,8 +300,8 @@ pub fn write_pin(
     let temporary: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin.tmp");
     let final_name: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin");
     let _stale =
-        crate::subvolume::fs_beneath_entries::remove_at(directory, temporary.as_os_str(), false);
-    let mut file: std::fs::File = crate::subvolume::fs_beneath_entries::create_file_at(
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(directory, temporary.as_os_str(), false);
+    let mut file: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(
         directory,
         temporary.as_os_str(),
         0o644,
@@ -325,7 +325,7 @@ pub fn write_pin(
         };
     })?;
     drop(file);
-    crate::subvolume::fs_beneath_entries::rename_at(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         directory,
         temporary.as_os_str(),
         directory,

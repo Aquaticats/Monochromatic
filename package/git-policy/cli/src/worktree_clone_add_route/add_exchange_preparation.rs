@@ -30,15 +30,15 @@ use super::add_exchange_trash::{
     read_small_file,
     write_the_manifest_atomically,
 };
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     create_file_at,
     entry_metadata_at,
 };
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
 };
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
@@ -281,7 +281,7 @@ fn write_the_pointer_entry(
         file.sync_all().map_err(|error| {
             return format!("the trash entry {entry} cannot be flushed ({error})");
         })?;
-        crate::subvolume::fs_beneath_identity::identity_of(&file).map_err(|error| {
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&file).map_err(|error| {
             return format!("the trash entry {entry} cannot be identified ({error})");
         })?
     };

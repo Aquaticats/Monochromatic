@@ -21,11 +21,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::subvolume::fs_beneath_mount_facts::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
 };
-use crate::subvolume::fs_mount_options::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
     MountFacts,
     parse_mount_table,

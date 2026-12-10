@@ -30,7 +30,7 @@ use crate::checkout_propagation::propagation_calls::{
 };
 use crate::checkout_propagation::propagation_record_file::PropagationFile;
 use crate::checkout_propagation::propagation_step_names::PropagationPlaces;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount_handler::propagation_step_before_a_sweep::ThePropagationStep;
 use std::cell::RefCell;
 use std::path::{

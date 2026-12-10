@@ -23,7 +23,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     spawn_named,
 };
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::subvolume::subvolume_index_file_options::repository_hash_length;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_clone_conversion_git_reads::BlobSizes;

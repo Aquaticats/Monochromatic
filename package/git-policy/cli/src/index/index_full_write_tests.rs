@@ -9,7 +9,7 @@ use crate::index::index_full::{
     parse_full_index,
 };
 use crate::index::index_stat::StatData;
-use crate::subvolume::subvolume_sha::sha1;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 
 /// An entry for `path` with the given extended flags.
 fn entry(

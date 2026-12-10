@@ -162,8 +162,8 @@ fn fixture(name: &str) -> Fixture {
 }
 
 /// The row every arm starts from.
-fn row(expected: &ExpectedMount) -> crate::subvolume::fs_mount_options::MountFacts {
-    return crate::subvolume::fs_mount_options::MountFacts {
+fn row(expected: &ExpectedMount) -> crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts{
+    return crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts {
         mount_id: expected.mount_id,
         parent_id: expected.parent_mount_id,
         root: PathBuf::from("/"),
@@ -425,7 +425,7 @@ fn live_pin(fixture: &Fixture) -> UserCachePin {
 /// so an arm can assert what the turn did and in which order.
 fn through_the_turn(
     fixture: &Fixture,
-    set_up: impl FnOnce(&mut RecordingCalls, &mut crate::subvolume::fs_mount_options::MountFacts),
+    set_up: impl FnOnce(&mut RecordingCalls, &mut crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts),
 ) -> (UnmountOutcome, RecordingCalls) {
     let staging: std::path::PathBuf = fixture
         .cache_path
@@ -440,7 +440,7 @@ fn through_the_turn(
         ..RecordingCalls::default()
     };
     *calls.facts.borrow_mut() = Some(row(&fixture.expected));
-    let mut shared: crate::subvolume::fs_mount_options::MountFacts = row(&fixture.expected);
+    let mut shared: crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts = row(&fixture.expected);
     set_up(&mut calls, &mut shared);
     // Each arm scripts the ids after the slot's read and the bind's own read.
     let _ = &mut calls;
@@ -627,7 +627,7 @@ fn a_row_of_another_filesystem_refuses() {
         mount_id: fixture.mount,
         ..RecordingCalls::default()
     };
-    let mut other: crate::subvolume::fs_mount_options::MountFacts = row(&fixture.expected);
+    let mut other: crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts = row(&fixture.expected);
     other.filesystem_type = String::from("ext4");
     *calls.facts.borrow_mut() = Some(other.clone());
     calls.facts_by_id.borrow_mut().push((fixture.mount, other));
@@ -671,7 +671,7 @@ fn a_row_of_another_root_refuses() {
         mount_id: fixture.mount,
         ..RecordingCalls::default()
     };
-    let mut other: crate::subvolume::fs_mount_options::MountFacts = row(&fixture.expected);
+    let mut other: crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts = row(&fixture.expected);
     other.root = std::path::PathBuf::from("/a/subdirectory");
     *calls.facts.borrow_mut() = Some(other.clone());
     calls.facts_by_id.borrow_mut().push((fixture.mount, other));

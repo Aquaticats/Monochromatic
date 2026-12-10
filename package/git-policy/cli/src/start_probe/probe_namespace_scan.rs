@@ -28,6 +28,7 @@
 //! expectExactly(['mnt:[4026531840]', 'mnt:[4026532001]'], mentioned);
 //! ```
 
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::mount_namespace_scan::{
     ListingRequest,
     MOUNT_TABLE_FILE,
@@ -37,7 +38,6 @@ use crate::mount_namespace_scan::{
     read_one_namespace,
     threads_by_mount_namespace,
 };
-use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::{
     Path,
     PathBuf,

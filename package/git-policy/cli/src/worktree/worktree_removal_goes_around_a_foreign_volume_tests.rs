@@ -15,8 +15,8 @@
 //! ```
 
 use super::*;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::{
     A_MOUNT_POINT,
     ANOTHER_FILESYSTEM,
 };
@@ -671,7 +671,7 @@ fn a_left_in_place_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("left-in-place-named-pipe");
     let directory: PathBuf = left_in_place_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the left-in-place folder");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
         directory.join("left-0123456789abcdef.txt").as_path(),
         0o600,
     )

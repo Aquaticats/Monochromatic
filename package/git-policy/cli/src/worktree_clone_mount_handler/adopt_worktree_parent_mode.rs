@@ -179,7 +179,7 @@ fn read_slot(
     slot: &str,
     recorded: &CloneFolderIdentity,
 ) -> SlotReading {
-    let folder: std::fs::File = match crate::subvolume::fs_beneath_open::open_directory_at(
+    let folder: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(
         &parent.folder,
         OsStr::new(slot),
     ) {

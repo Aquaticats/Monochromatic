@@ -27,21 +27,21 @@
 //! const publishNew = (directory: string, target: string, record: ClaimRecord): void => { /* ... */ };
 //! ```
 
+/// The refusal a claim fails with,
+///  which names the item and what was being done to it.
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
+/// The shared write steps:
+///  the flush-and-sync of a written file,
+///  and the sync of the directory that holds it.
+use crate::converting_the_main_checkout::subvolume_file_write_steps::{
+    sync_directory_to_disk,
+    write_all_then_sync,
+};
 /// The record a claim file's text holds,
 ///  and the text an owner's record is written as.
 use crate::lock::single_owner_claim_record::{
     ClaimRecord,
     encode,
-};
-/// The refusal a claim fails with,
-///  which names the item and what was being done to it.
-use crate::subvolume::subvolume_error::MigrateError;
-/// The shared write steps:
-///  the flush-and-sync of a written file,
-///  and the sync of the directory that holds it.
-use crate::subvolume::subvolume_file_write_steps::{
-    sync_directory_to_disk,
-    write_all_then_sync,
 };
 /// Borrowed and owned file names,
 ///  which a claim name is built from.

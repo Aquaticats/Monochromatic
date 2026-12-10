@@ -5,7 +5,7 @@
 //! and each reason appears exactly at the edge it was pinned at.
 
 use super::*;
-use crate::subvolume::fs_kind::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
 };

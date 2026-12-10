@@ -30,8 +30,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     AJob,
     run_all_side_by_side_on_the_runtime,
 };
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,

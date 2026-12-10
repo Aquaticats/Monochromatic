@@ -180,7 +180,7 @@ fn a_current_record_with_a_row_is_not_empty() {
     let calls = RecordingCalls::default();
     *calls.open_handle.borrow_mut() = Some(Ok(folder));
     calls.mount_ids.borrow_mut().extend([7, 7]);
-    *calls.table.borrow_mut() = vec![crate::subvolume::fs_mount_options::MountFacts {
+    *calls.table.borrow_mut() = vec![crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts {
         mount_id: 51,
         parent_id: 7,
         root: PathBuf::from("/"),
@@ -363,8 +363,8 @@ fn row(
     root: &std::path::Path,
     folder_path: &std::path::Path,
     source: &str,
-) -> crate::subvolume::fs_mount_options::MountFacts {
-    return crate::subvolume::fs_mount_options::MountFacts {
+) -> crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts{
+    return crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts {
         mount_id,
         parent_id: parent,
         root: root.to_path_buf(),

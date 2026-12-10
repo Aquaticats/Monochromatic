@@ -21,7 +21,7 @@
 
 /// The grammar of the subvolume migration command,
 /// parsed apart.
-use crate::subvolume::subvolume_arguments::{
+use crate::converting_the_main_checkout::subvolume_arguments::{
     MigrateArguments,
     parse_migrate_arguments,
 };

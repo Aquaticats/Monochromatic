@@ -34,13 +34,13 @@ use crate::lock::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::subvolume_error::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::converting_the_main_checkout::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_lock::is_ours;
-use crate::subvolume::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_lock::is_ours;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
 use crate::worktree::worktree_convert_abandon::{
     abandon,
     abandon_leftover_stage,
@@ -129,8 +129,8 @@ pub fn convert_worktree(
 ) -> Result<Verdict, MigrateError> {
     // The platform's answer holds for the whole conversion, and a conversion on a platform that flushes turns the
     // flushes back on even inside a stand-in's extent, as a command's does.
-    let _flushes: crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory =
-        crate::subvolume::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
+    let _flushes: crate::converting_the_main_checkout::subvolume_file_write_steps::WritesKeptInMemory =
+        crate::converting_the_main_checkout::subvolume_file_write_steps::WritesKeptInMemory::for_flush_policy(
             platform.flushes_to_disk(),
         );
     return convert_in_phases(platform, path, options, interrupt, say);

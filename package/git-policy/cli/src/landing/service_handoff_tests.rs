@@ -1495,15 +1495,21 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
     crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(held.as_path()).expect("held");
     let name: String = format!("{}-{OID}", WorkKind::Push.name());
     let held_pipe: std::path::PathBuf = held.join(name.as_str());
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(held_pipe.as_path(), 0o600)
-        .expect("a pipe where a held record goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        held_pipe.as_path(),
+        0o600,
+    )
+    .expect("a pipe where a held record goes");
     let pending: std::path::PathBuf = state_directory(work.as_path(), PENDING);
     crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
         .expect("pending");
     let pending_pipe: std::path::PathBuf =
         pending.join(format!("{}-{PARENT}", WorkKind::Push.name()));
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pending_pipe.as_path(), 0o600)
-        .expect("a pipe where a pending record goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        pending_pipe.as_path(),
+        0o600,
+    )
+    .expect("a pipe where a pending record goes");
     crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(pending_pipe.as_path())
         .expect("the pipe opens without a writer")
         .set_modified(

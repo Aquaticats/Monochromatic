@@ -18,11 +18,11 @@
 //! const cursor = new StatCursor(root); cursor.fields(path); // StatFields | undefined
 //! ```
 
-use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::fields_of;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;

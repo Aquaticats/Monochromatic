@@ -45,7 +45,7 @@ use crate::repo_read::repo_read_index::{
 // import type { ObjectFormat } from '../repo_read/repo_read_layout';
 // ```
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-// What:     `use crate::subvolume::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
+// What:     `use crate::converting_the_main_checkout::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
 //           object format out of its configuration.
 // Why:      The index does not say which format it was written in, and the configuration does.
 //
@@ -53,7 +53,7 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 // ```ts
 // import { repositoryHashLength } from '../subvolume/subvolume_index_files';
 // ```
-use crate::subvolume::subvolume_index_file_options::repository_hash_length;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 // What:     `use crate::worktree::worktree_clean_content_attribute_sources::for_context;` imports the environment Git's own
 //           attributes are read from.
 // Why:      A file's bytes are judged under the attributes Git would apply to it, and the caller's context names them.

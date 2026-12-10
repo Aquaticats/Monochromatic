@@ -21,7 +21,7 @@
 //! type RemoveOutcome = { kind: 'left-to-git' } | { kind: 'removed' } | { kind: 'destroyed-in-place' } | ...;
 //! ```
 
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 
 /// What:
 ///  How one attempt to remove a worktree with a subvolume destroy ended.

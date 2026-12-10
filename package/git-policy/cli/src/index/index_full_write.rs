@@ -81,13 +81,13 @@ pub fn checksum_of(
 /// The SHA-1 of one whole index file's bytes,
 /// which is a SHA-1 repository's trailer.
 fn sha1_bytes(bytes: &[u8]) -> Vec<u8> {
-    return crate::subvolume::subvolume_sha::sha1(bytes).to_vec();
+    return crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(bytes).to_vec();
 }
 
 /// The SHA-256 of one whole index file's bytes,
 /// which is a SHA-256 repository's trailer.
 fn sha256_bytes(bytes: &[u8]) -> Vec<u8> {
-    return crate::subvolume::subvolume_sha::sha256(bytes).to_vec();
+    return crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(bytes).to_vec();
 }
 
 /// Whether the entry has an extended flag Git keeps.

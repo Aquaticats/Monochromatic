@@ -27,6 +27,7 @@
 use crate::config::config_snapshot::read_config_snapshot;
 use crate::invocation::forwarding::NoChildRecorded;
 use crate::landing::landed_summary::short_name;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::repo_read::repo_read_object::from_hex;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
@@ -34,7 +35,6 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
     parse_commit,
     subject_of,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;

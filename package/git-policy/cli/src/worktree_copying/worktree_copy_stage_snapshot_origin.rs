@@ -78,10 +78,10 @@ pub fn origin_of_the_source(
     source_root: &Path,
     common_dir: &Path,
 ) -> Option<SnapshotOrigin> {
-    let source: crate::subvolume::fs_btrfs_ioctl::SubvolumeInfo =
-        crate::subvolume::fs_btrfs_ioctl::subvolume_info(source_root).ok()?;
-    let journal: crate::subvolume::fs_btrfs_ioctl::SubvolumeInfo =
-        crate::subvolume::fs_btrfs_ioctl::subvolume_info(
+    let source: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
+        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(source_root).ok()?;
+    let journal: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
+        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(
             crate::worktree_copying::worktree_copy_journal::journal_root(common_dir).as_path(),
         )
         .ok()?;
@@ -112,7 +112,7 @@ pub fn origin_of_the_source(
 /// const wordsForAnUnreadableSnapshot = (error) => `nothing shows when the snapshot there was made (${error})`;
 /// ```
 fn words_for_an_unreadable_snapshot(
-    error: crate::subvolume::fs_primitive_error::PrimitiveError
+    error: crate::linux_file_and_disk_calls::the_failure_of_one_linux_filesystem_call::fs_primitive_error::PrimitiveError
 ) -> String {
     return format!("nothing shows when the snapshot there was made ({error})");
 }
@@ -142,13 +142,13 @@ pub fn proved_created_after_the_record(
     container: &Path,
     origin: &SnapshotOrigin,
 ) -> Result<(), String> {
-    if !crate::subvolume::fs_kind::is_subvolume_root(container).unwrap_or(false) {
+    if !crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root(container).unwrap_or(false) {
         return Err(String::from(
             "the folder there now is not a btrfs subvolume root, and the record of the object its creation made names no object",
         ));
     }
-    let made: crate::subvolume::fs_btrfs_ioctl::SubvolumeInfo =
-        crate::subvolume::fs_btrfs_ioctl::subvolume_info(container)
+    let made: crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::SubvolumeInfo =
+        crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_info(container)
             .map_err(words_for_an_unreadable_snapshot)?;
     if made.parent_uuid != origin.parent {
         return Err(String::from(

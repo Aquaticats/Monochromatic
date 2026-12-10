@@ -638,7 +638,7 @@ pub(crate) fn add_monitor_extension(repo: &Path) {
     let written = crate::index::index_full_write::write_full_index(
         &index,
         &|data: &[u8]| {
-            return crate::subvolume::subvolume_sha::sha1(data).to_vec();
+            return crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(data).to_vec();
         },
         crate::index::index_full_write::Trailer::Hashed,
     )

@@ -79,7 +79,7 @@ use git_policy_cli::machine_route_facts::{
     gather_the_machine_route_facts,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::subvolume::fs_mount_options::parse_mount_table;
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 use git_policy_cli::the_zfs_kernel_gate::{
     BeforeRequests,
     LiveGate,
@@ -1431,7 +1431,7 @@ impl git_policy_cli::worktree_clone_managed_lock::DatasetGuidReads for ThisGuest
 /// The one managed clone of this arm's fixture,
 /// read through the route's own slot readings and pool replies.
 fn clone_facts(
-    rows: &[git_policy_cli::subvolume::fs_mount_options::MountFacts]
+    rows: &[git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts]
 ) -> git_policy_cli::health::doctor_zfs_route::route_checks::CloneFacts {
     use git_policy_cli::health::doctor_zfs_route::{
         blocked_removal_checks::BlockedRemovalFacts,

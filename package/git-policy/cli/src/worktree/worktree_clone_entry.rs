@@ -19,17 +19,17 @@
 //! cloneOneEntry({ entry, source, sourceRoot, directories, heldSource, seams }, { created, stats }); // throws a reason
 //! ```
 
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     create_file_at,
     entry_metadata_at,
     read_link_at,
     set_times_at,
     symlink_at,
 };
-use crate::subvolume::fs_beneath_open::open_file_at;
-use crate::subvolume::fs_clone_exchange::clone_file;
-use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::fields_of;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::add_timing::{
     begin_work,
     note_work,

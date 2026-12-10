@@ -2527,7 +2527,7 @@ fn make_removable(container: &Path) {
 fn made_record_by_hand(
     claim: &Path,
     container: &Path,
-    object: crate::subvolume::fs_beneath_identity::ObjectId,
+    object: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
     written: std::time::SystemTime,
 ) -> PathBuf {
     let path: PathBuf = made_record_beside_claim(claim);
@@ -3161,7 +3161,7 @@ fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
     )
     .expect("the snapshot");
     assert!(
-        crate::subvolume::fs_kind::is_subvolume_root(container.as_path()).expect("probe"),
+        crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root(container.as_path()).expect("probe"),
         "the stage is a subvolume"
     );
     assert!(
@@ -3913,7 +3913,7 @@ fn killed_snapshot_add_before_its_record(
     // same id, so the record's "followed" transaction and the snapshot's creation transaction could not be told
     // apart. Every repository outside this control has been committed many times, so the control commits once,
     // and the kill it stages is the one a person's repository can really leave.
-    crate::subvolume::fs_btrfs_test_support::commit_the_filesystem(repo.as_path());
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::commit_the_filesystem(repo.as_path());
     // The record comes first, and then the creation: the kill follows the ioctl and comes before the identity is read.
     let origin = crate::worktree_copying::worktree_copy_stage_snapshot_origin::origin_of_the_source(
         source.root.as_path(),
@@ -3926,13 +3926,13 @@ fn killed_snapshot_add_before_its_record(
         origin.as_ref(),
     )
     .expect("the record of the creation");
-    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at(
         source.root.as_path(),
         container.as_path(),
     )
     .expect("the snapshot the killed command made");
     assert!(
-        crate::subvolume::fs_kind::is_subvolume_root(container.as_path()).expect("probe"),
+        crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root(container.as_path()).expect("probe"),
         "the stage is a snapshot"
     );
     assert!(
@@ -4004,11 +4004,11 @@ fn a_folder_of_a_kind(folder: &Path) -> String {
     // ```ts
     // const kind = filesystemKind(folder);
     // ```
-    let kind: String = match crate::subvolume::fs_kind::filesystem_kind(folder) {
+    let kind: String = match crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::filesystem_kind(folder) {
         Ok(found) => format!("{found:?}"),
         Err(error) => format!("a filesystem whose kind cannot be read ({error})"),
     };
-    return match crate::subvolume::fs_kind::is_subvolume_root(folder) {
+    return match crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root(folder) {
         Ok(true) => format!("a subvolume root, on {kind}"),
         Ok(false) => format!("not a subvolume root, on {kind}"),
         Err(error) => format!("a folder whose subvolume root cannot be read ({error}), on {kind}"),
@@ -4097,7 +4097,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
         return;
     };
     // Another party's own directory at the name the record holds.
-    crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(container.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at(container.as_path())
         .expect("the snapshot goes");
     crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
@@ -4195,7 +4195,7 @@ fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left()
     std::fs::write(repo.join("mine.txt"), b"the only copy of this file")
         .expect("the file a person keeps");
     let backup: PathBuf = root.join("a-persons-snapshot");
-    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(repo.as_path(), backup.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at(repo.as_path(), backup.as_path())
         .expect("the person's own snapshot");
     std::fs::remove_file(repo.join("mine.txt")).expect("the backup now holds the only copy");
     // Every entry of the backup predates the instant the record below names.
@@ -4233,7 +4233,7 @@ fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left()
         origin.as_ref(),
     )
     .expect("the record of the creation");
-    crate::subvolume::fs_btrfs_ioctl::snapshot_create_at(
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::snapshot_create_at(
         source.root.as_path(),
         container.as_path(),
     )
@@ -4260,9 +4260,9 @@ fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left()
         }),
         "the folder is kept and the reason names when the filesystem says it was made: {notices:?}"
     );
-    crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(interrupted.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at(interrupted.as_path())
         .expect("the add's snapshot");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(container.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at(container.as_path())
         .expect("the control's snapshot");
     remove(root.as_path());
 }

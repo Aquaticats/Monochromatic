@@ -118,7 +118,7 @@ pub fn worktree_removal_item(
     registration: &Path,
 ) -> WorkItem {
     let named: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::subvolume::subvolume_sha::sha1(removal_key(target, registration).as_slice())
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_key(target, registration).as_slice())
             .as_slice(),
     );
     return WorkItem {

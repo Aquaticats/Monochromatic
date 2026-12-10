@@ -3,7 +3,7 @@
 //! and a folder that stands at that name without the removal having left it.
 
 use super::*;
-// What:     `use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;` imports the kernel call that makes a
+// What:     `use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;` imports the kernel call that makes a
 //           subvolume, which is what a volume this program did not make is in the control below.
 // Why:      The volume has to be a real one, because the removal's pass asks the kernel what each
 //           entry is and never a list of names.
@@ -12,7 +12,7 @@ use super::*;
 // ```ts
 // import { subvolumeCreateAt } from '../fs_btrfs_ioctl';
 // ```
-use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 // What:     `use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;` imports the fixture root a control
 //           that needs the btrfs ioctls is given, and the loud report where there is none.
 // Why:      A subvolume can be made only on btrfs, so the control names its fixture and returns

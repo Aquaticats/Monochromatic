@@ -96,7 +96,7 @@ fn mount_tmpfs(
 /// The unique mount number of the mount a folder is on.
 fn unique_number_of(path: &std::path::Path) -> u64 {
     let opened: std::fs::File = std::fs::File::open(path).expect("the folder opens");
-    return crate::subvolume::fs_beneath_mount_facts::unique_mount_number_of(&opened)
+    return crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of(&opened)
         .expect("this kernel reports a unique mount number");
 }
 

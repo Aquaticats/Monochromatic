@@ -922,7 +922,7 @@ fn with_index_extension(
     extended.extend_from_slice(signature);
     extended.extend_from_slice(&(body.len() as u32).to_be_bytes());
     extended.extend_from_slice(body);
-    let digest: [u8; 20] = crate::subvolume::subvolume_sha::sha1(extended.as_slice());
+    let digest: [u8; 20] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(extended.as_slice());
     assert_eq!(
         digest.len(),
         trailer.len(),
@@ -1147,7 +1147,7 @@ fn an_offset_table_version_git_words_is_left_to_git() {
     let body = extension_body(written.as_slice(), b"IEOT");
     let mut version_two = written[..written.len() - 20].to_vec();
     version_two[body + 3] = 2;
-    let digest: [u8; 20] = crate::subvolume::subvolume_sha::sha1(version_two.as_slice());
+    let digest: [u8; 20] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(version_two.as_slice());
     version_two.extend_from_slice(digest.as_slice());
     std::fs::write(index.as_path(), version_two).expect("write the index");
     let threaded = git_output(

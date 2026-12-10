@@ -45,8 +45,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::converting_the_main_checkout::subvolume_file_write_steps::write_beside_then_rename;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

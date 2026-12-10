@@ -515,7 +515,7 @@ fn a_registration_that_is_not_the_reserved_object_is_not_claimed() {
     let moved: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("moved");
-    let expected: crate::subvolume::fs_beneath_identity::ObjectId = binding_of(common.as_path(), {
+    let expected: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = binding_of(common.as_path(), {
         crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             main.as_path(),
             &[

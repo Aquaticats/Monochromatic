@@ -38,7 +38,7 @@
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 /// Where the kernel lists the mounts of this process's mount namespace,
 /// which is the table the route's mount parser reads.
-use crate::subvolume::fs_mount_options::MOUNTINFO_PATH;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH;
 /// Where the route keeps the identity records the design compares against.
 use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 /// The one record that says which dataset is the checkout the boot gate serves.

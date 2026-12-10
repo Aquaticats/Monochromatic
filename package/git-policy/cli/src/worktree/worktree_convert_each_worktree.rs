@@ -17,11 +17,11 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::OrderedAwaitingWork;
-use crate::subvolume::subvolume_error::{
+use crate::converting_the_main_checkout::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
 use crate::worktree::worktree_convert::convert_worktree;
 use crate::worktree::worktree_convert_verdict_and_options::{
     ConvertOptions,

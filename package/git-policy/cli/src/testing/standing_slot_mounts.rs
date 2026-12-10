@@ -26,7 +26,7 @@
 //! expect(standing.standingMountOf(request, 'pool/clones/one')).toBeDefined();
 //! ```
 
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount_handler::sweep_standing_mount_source::{
     MountSourceAnswer,
     MountSourceByNumber,
@@ -118,7 +118,7 @@ impl MountedSlot {
             std::io::Error::last_os_error()
         );
         let folder: std::fs::File = std::fs::File::open(path).expect("the mounted folder opens");
-        let id: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&folder)
+        let id: u64 = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of(&folder)
             .expect("the mounted folder's own mount reads");
         return Self {
             at: path.to_path_buf(),

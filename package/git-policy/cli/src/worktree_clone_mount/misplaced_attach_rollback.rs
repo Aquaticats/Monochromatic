@@ -18,7 +18,7 @@
 
 use super::attach_post_check::MisplacedAttach;
 use super::attached_mount_identity::MountIdentity;
-use crate::subvolume::fs_beneath_mount_facts::observed_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::observed_path;
 use std::path::PathBuf;
 
 /// What:
@@ -90,13 +90,13 @@ impl RollbackRefusal {
                 parent_mount_id,
             } => format!(
                 "no rollback is planned: the recorded mount {attached_mount_id} is the mount {parent_mount_id} the slot's folders were already on, so no attach is proved. Nothing is unmounted on an identity that proves no mount of this command. Ways forward: leave the folders as they are and have an administrator read `{}` for the slot's mount before anything else runs.",
-                crate::subvolume::fs_mount_options::MOUNTINFO_PATH
+                crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH
             ),
             RollbackRefusal::NoPlaceRecorded {
                 attached_mount_id,
             } => format!(
                 "no rollback is planned for mount {attached_mount_id}: the held target's descriptor names no path a report can carry, so a report and an administrator would both be sent nowhere. Ways forward: an administrator reads the mount's point from `{}` and takes the clone's mount down through the descriptor route.",
-                crate::subvolume::fs_mount_options::MOUNTINFO_PATH
+                crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH
             ),
         };
     }

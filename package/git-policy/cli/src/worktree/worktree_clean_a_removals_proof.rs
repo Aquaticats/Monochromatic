@@ -98,7 +98,7 @@
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ref_store_is_reftable_in_the_repository;
 use crate::repo_read::repo_read_tree::FlatEntry;
-use crate::subvolume::subvolume_index_file_options::repository_hash_length;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

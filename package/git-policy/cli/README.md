@@ -9368,7 +9368,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   The gate image sets neither,
   because this host allows both
   (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/root_namespace_test_support.rs`,
-  `src/native/subvolume/fs_beneath_walk_chain_tests.rs`).
+  `src/native/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_walk_chain_tests.rs`).
 - A control that makes a file or folder whose name is not valid UTF-8 asks its own fixture root
   whether the name can be made there,
   and where it cannot it runs inside the same kind of namespace,
@@ -11491,7 +11491,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   which carries the merge push of a person's explicit `git push` on a plain thread of its own.
 - `src/worktree/`,
   `src/worktree_copying/`,
-  `src/subvolume/`,
+  `src/converting_the_main_checkout/, src/extra_working_folders_for_one_project/walking_one_directory_of_a_copy_pass/, src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/, src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/, src/linux_file_and_disk_calls/the_failure_of_one_linux_filesystem_call/, src/linux_file_and_disk_calls/which_disk_a_folder_is_on/, src/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/, src/waits_logs_names_and_checksums_used_everywhere/sha_1_and_sha_256_of_bytes/`,
   `src/repair/`,
   `src/health/`:
   worktree commands,

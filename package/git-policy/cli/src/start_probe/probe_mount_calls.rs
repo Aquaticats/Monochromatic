@@ -232,9 +232,9 @@ pub fn mount_id_of(fd: RawFd) -> Result<u64, CallError> {
 /// # Errors
 /// The table could not be read or is longer than the bound.
 pub fn read_own_mount_table()
--> Result<Vec<crate::subvolume::fs_mount_options::MountFacts>, CallError> {
+-> Result<Vec<crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts>, CallError>{
     let text: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
-        Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
+        Path::new(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH),
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
     )
     .map_err(|_| {
@@ -243,7 +243,7 @@ pub fn read_own_mount_table()
             errno: libc::E2BIG,
         };
     })?;
-    return Ok(crate::subvolume::fs_mount_options::parse_mount_table(
+    return Ok(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table(
         text.as_slice(),
     ));
 }

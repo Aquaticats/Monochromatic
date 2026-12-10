@@ -22,7 +22,7 @@ use super::route_test_facts_names::{
 };
 use super::route_test_facts_paths::root_directory;
 use super::staging_folder_checks::StagingFolderFacts;
-use crate::subvolume::fs_mount_options::parse_mount_table;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 use std::path::PathBuf;
 
 /// One mountinfo row in the kernel's grammar.

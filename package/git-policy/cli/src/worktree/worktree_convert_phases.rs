@@ -22,15 +22,15 @@
 //! await copyPhase(platform, job, interrupt, say);
 //! ```
 
-use crate::subvolume::subvolume_error::{
+use crate::converting_the_main_checkout::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_pass_report::what_a_pass_could_not_carry;
-use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_sync::sync_tree;
-use crate::subvolume::subvolume_sync_pass_state_and_checks::SAMPLE_SIZE;
-use crate::subvolume::subvolume_sync_pass_state_and_checks::{
+use crate::converting_the_main_checkout::subvolume_pass_report::what_a_pass_could_not_carry;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_sync::sync_tree;
+use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::SAMPLE_SIZE;
+use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::{
     SyncOptions,
     SyncStats,
 };

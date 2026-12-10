@@ -273,7 +273,7 @@ fn the_words_of_a_refusal(finished: ForwardedRun) -> String {
         } => {
             assert_eq!(
                 code,
-                crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
+                crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
                 "a refusal ends in the refusal's own status: {stderr}"
             );
             stderr

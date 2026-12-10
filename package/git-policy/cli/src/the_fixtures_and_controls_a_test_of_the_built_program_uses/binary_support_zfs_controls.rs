@@ -35,11 +35,11 @@ use crate::support_observation::{
     observe,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::subvolume::fs_kind::{
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
 };
-use git_policy_cli::subvolume::fs_mount_options::read_mount_facts;
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use std::path::{
     Path,
     PathBuf,

@@ -119,7 +119,7 @@ fn fixture(
         ..RecordingCalls::default()
     };
     calls.mount_ids.borrow_mut().extend([40, 41, 41]);
-    *calls.facts.borrow_mut() = Some(crate::subvolume::fs_mount_options::MountFacts {
+    *calls.facts.borrow_mut() = Some(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts {
         mount_id: 41,
         parent_id: parent,
         root: PathBuf::from("/"),

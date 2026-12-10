@@ -28,7 +28,7 @@ use super::add_exchange_preparation::{
     EntryFacts,
     read_the_entry,
 };
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_root,
 };

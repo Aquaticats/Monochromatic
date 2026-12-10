@@ -41,11 +41,11 @@ use crate::index::index_full_write::{
 };
 use crate::index::index_stat::StatData;
 use crate::repo_read::repo_read_tree::FlatEntry;
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
 };
-use crate::subvolume::subvolume_sha::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
 };

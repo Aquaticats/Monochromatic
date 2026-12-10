@@ -120,7 +120,7 @@ fn the_capture_reads_every_tracked_kind() {
     );
     assert_eq!(
         capture.index.digest,
-        crate::subvolume::subvolume_sha::sha256(
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(
             std::fs::read(root.join(".git").join("index"))
                 .expect("the index")
                 .as_slice()
@@ -196,7 +196,7 @@ fn the_capture_digests_only_the_unvouched_and_racy_entries() {
     let plain: &CapturedDigest = digest_of(&capture, "plain.txt").expect("the digest");
     assert_eq!(
         plain.digest,
-        crate::subvolume::subvolume_sha::sha256(b"PLAIN\n"),
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"PLAIN\n"),
         "the digest is the file's own bytes"
     );
     remove(root.as_path());
@@ -231,7 +231,7 @@ fn the_capture_digests_every_entry_the_index_is_not_older_than() {
     let link: &CapturedDigest = digest_of(&capture, "link").expect("the digest");
     assert_eq!(
         link.digest,
-        crate::subvolume::subvolume_sha::sha256(b"plain.txt"),
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain.txt"),
         "a link's digest is its target bytes"
     );
     remove(root.as_path());

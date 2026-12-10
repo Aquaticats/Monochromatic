@@ -56,8 +56,8 @@ use crate::support_zfs_controls::{
     run_wrapped_verbose,
     second_dataset,
 };
-use git_policy_cli::subvolume::fs_kind::filesystem_kind;
-use git_policy_cli::subvolume::fs_mount_options::read_mount_facts;
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::filesystem_kind;
+use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use std::ffi::OsStr;
 use std::os::unix::io::AsRawFd;
 use std::path::{
@@ -300,7 +300,7 @@ fn a_same_dataset_add_is_served_by_clones_that_share_blocks() {
     }
     assert_eq!(
         filesystem_kind(fixture.root.as_path()),
-        Ok(git_policy_cli::subvolume::fs_kind::FilesystemKind::Zfs)
+        Ok(git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind::Zfs)
     );
     let repo: PathBuf = ordinary_repository(&fixture);
     let source_dataset: String = dataset_of(repo.as_path());
@@ -568,7 +568,7 @@ fn same_dataset_reflink_bytes(
         .open(destination_path.as_path())
         .expect("the reflink's destination");
     let before: BlockCloneCounters = counters(fixture);
-    git_policy_cli::subvolume::fs_clone_exchange::clone_file(
+    git_policy_cli::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file(
         &source,
         &destination,
         destination_path.as_path(),

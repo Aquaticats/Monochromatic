@@ -27,7 +27,7 @@ use crate::health::doctor_zfs_route::route_test_facts_names::{
     CHECKOUT,
     CHECKOUT_DATASET,
 };
-use crate::subvolume::fs_mount_options::parse_mount_table;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 use std::path::PathBuf;
 
 /// The facts of one table a control wrote.

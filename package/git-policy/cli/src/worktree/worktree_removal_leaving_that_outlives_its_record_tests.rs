@@ -443,7 +443,7 @@ fn a_subvolume_a_removal_moves_out_of_a_tree_is_named_by_a_leaving_record() {
         return;
     };
     let made: PathBuf = root.join("worktree");
-    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(made.as_path())
+    crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(made.as_path())
         .expect("the subvolume of a worktree");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");

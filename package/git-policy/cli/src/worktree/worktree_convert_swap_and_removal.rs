@@ -34,22 +34,22 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
 };
-use crate::subvolume::subvolume_error::{
+use crate::converting_the_main_checkout::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_index_file_options::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::{
     IndexLock,
     RefreshOptions,
     RefreshStatus,
     repository_hash_length,
 };
-use crate::subvolume::subvolume_index_files::refresh_index_file_report;
-use crate::subvolume::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_index_files::refresh_index_file_report;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
 use crate::worktree::worktree_convert_candidate::Candidate;
 use crate::worktree::worktree_convert_filled_stages::{
     removal_refusal,

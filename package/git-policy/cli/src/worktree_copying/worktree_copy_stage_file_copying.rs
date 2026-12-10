@@ -84,7 +84,7 @@ pub fn try_clone(
     destination: &std::fs::File,
 ) -> bool {
     // The one `FICLONE` call lives with the other Linux filesystem primitives, which the cheap-worktree ladder shares.
-    return crate::subvolume::fs_clone_exchange::clone_file(
+    return crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::cloning_file_data_and_swapping_paths::clone_file(
         source,
         destination,
         std::path::Path::new(""),

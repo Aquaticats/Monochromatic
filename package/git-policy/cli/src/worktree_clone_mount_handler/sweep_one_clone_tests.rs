@@ -27,7 +27,7 @@ use crate::start_probe::first_attach_record::{
 };
 use crate::start_probe::first_attach_record_text::FirstAttachOutcome;
 use crate::start_probe::probe_fingerprint::ProbeFingerprint;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 #[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
 use crate::testing::standing_slot_mounts::{
@@ -2209,7 +2209,7 @@ fn a_mount_the_table_does_not_hold_is_read_live() {
             Box::new(source),
         );
     let root: std::fs::File = std::fs::File::open("/").expect("the root opens");
-    let live_id: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&root)
+    let live_id: u64 = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of(&root)
         .expect("the root's mount number reads");
     let facts: MountFacts = standing
         .facts_of(live_id)

@@ -20,17 +20,17 @@
 //! const outcome = await removeRecordedOldTree({ platform, parent, name, oldRoot, installed }); // 'removed' | 'absent' | { kept: reason } | { differs: reason }
 //! ```
 
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
     identity_of,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::open_directory_at;
-use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_remove::remove_tree;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_after_making_folders_writable::remove_tree;
 use crate::worktree::worktree_convert_compare::first_difference_after;
 use crate::worktree::worktree_convert_journal_text::is_recorded_object;
 use crate::worktree::worktree_convert_journal_writes::io_step;

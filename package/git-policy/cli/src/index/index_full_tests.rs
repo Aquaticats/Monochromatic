@@ -4,7 +4,7 @@
 use super::*;
 use crate::index::index_full_write::write_full_index;
 use crate::index::index_reset_support_probe::index_with_extensions;
-use crate::subvolume::subvolume_sha::sha1;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 
 /// The checksum of a SHA-1 repository.
 fn checksum(data: &[u8]) -> Vec<u8> {

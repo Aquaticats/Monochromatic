@@ -31,16 +31,16 @@
 //! const bytes = readSmallFile(trash, entry); // one entry's own bytes
 //! ```
 
-use crate::subvolume::fs_beneath_entries::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     create_file_at,
     make_directory_at,
     remove_at,
 };
-use crate::subvolume::fs_beneath_identity::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
 };
-use crate::subvolume::fs_beneath_open::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_file_at,
 };
@@ -175,7 +175,7 @@ pub(super) fn write_the_manifest_atomically(
     file.sync_all()
         .map_err(|error| return format!("the trash's manifest cannot be flushed ({error})"))?;
     drop(file);
-    crate::subvolume::fs_beneath_entries::rename_at(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         trash,
         OsStr::new(MANIFEST_STAGING_NAME),
         trash,

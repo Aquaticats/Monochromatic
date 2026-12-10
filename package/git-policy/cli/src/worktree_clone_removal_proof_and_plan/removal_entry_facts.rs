@@ -19,7 +19,7 @@
 //! refuseAPlanOfAnotherClone(plan, recorded);
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::worktree_clone_binding_record::binding_inventory::InventoryRecord;
 use crate::worktree_clone_removal_proof_and_plan::lineage_proof::{
     ProvenRemoval,

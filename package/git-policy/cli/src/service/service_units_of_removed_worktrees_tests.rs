@@ -986,8 +986,11 @@ fn a_note_that_is_a_named_pipe_names_nobody_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(machine.runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(note.as_path(), 0o600)
-        .expect("a named pipe where a note goes");
+    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+        note.as_path(),
+        0o600,
+    )
+    .expect("a named pipe where a note goes");
     let answered = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within({
         let runtime: PathBuf = machine.runtime.clone();
         let state: PathBuf = machine.state.clone();

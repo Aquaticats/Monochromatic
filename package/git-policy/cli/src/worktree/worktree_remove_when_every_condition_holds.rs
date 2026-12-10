@@ -38,7 +38,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-// What:     `use crate::subvolume::fs_beneath::handle_path;` imports the path of a directory this
+// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::file_operations_that_never_follow_a_link::handle_path;` imports the path of a directory this
 //           removal holds open, taken from the descriptor rather than from a name.
 // Why:      The clear of the pools ahead of an add acts on the held administrative
 //           directory, so it cannot be pointed at another one by a rename.
@@ -47,8 +47,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // ```ts
 // import { handlePath } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath_names::handle_path;
-// What:     `use crate::subvolume::subvolume_remove_walk::Boundary;` imports the record of one
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::Boundary;` imports the record of one
 //           subvolume or mount point found below a directory.
 // Why:      A volume this program did not make below the worktree decides whether the
 //           removal goes around it.
@@ -57,7 +57,7 @@ use crate::subvolume::fs_beneath_names::handle_path;
 // ```ts
 // import { type Boundary } from '../subvolume_remove_walk';
 // ```
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 // What:     `use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
 //           imports the clear of the snapshots one add made ahead of another.
 // Why:      Those pools stand in the registration this removal empties after the

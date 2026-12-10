@@ -30,7 +30,7 @@
 //! const mount = liveCheckoutMounts.mountHolding('/home/user/Monochromatic'); // { source, filesystemType, shared }
 //! ```
 
-use crate::subvolume::fs_mount_options::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     read_mount_facts,
 };
@@ -137,13 +137,13 @@ impl CheckoutMountRefusal {
             } => format!(
                 "the mount {} is on could not be read from `{}` ({reason}), so nothing here says which dataset the checkout is on or whether it is shared. Nothing was enumerated, attached or recorded. Ways forward: check that this process can read the kernel's mount table, then run the sweep again.",
                 checkout.display(),
-                crate::subvolume::fs_mount_options::MOUNTINFO_PATH
+                crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH
             ),
             CheckoutMountRefusal::NotMounted {
                 checkout,
             } => format!(
                 "`{}` lists no mount holding {}, so the checkout is not the mount the route expects. Nothing was enumerated, attached or recorded. Ways forward: check that the checkout dataset is mounted at that path, then run the sweep again.",
-                crate::subvolume::fs_mount_options::MOUNTINFO_PATH,
+                crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH,
                 checkout.display()
             ),
         };

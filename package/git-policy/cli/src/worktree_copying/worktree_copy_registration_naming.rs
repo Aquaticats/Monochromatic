@@ -24,7 +24,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
 use std::path::{
     Path,

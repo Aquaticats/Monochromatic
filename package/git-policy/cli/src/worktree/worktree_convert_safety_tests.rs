@@ -13,13 +13,13 @@ use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::subvolume::fs_beneath_identity::identity_at;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_test_support_fixtures::{
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
-use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::PlainPlatform;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
@@ -411,7 +411,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
     let platform: PlainPlatform = PlainPlatform::new();
     let target: PathBuf = worktree.join("script.sh");
     let mut visits: u32 = 0;
-    crate::subvolume::subvolume_sync_directory_visit::watch_entries(Some(Box::new(
+    crate::extra_working_folders_for_one_project::walking_one_directory_of_a_copy_pass::subvolume_sync_directory_visit::watch_entries(Some(Box::new(
         move |path: &Path| {
             if path != target {
                 return;
@@ -439,7 +439,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
         },
     )));
     let outcome = run(&platform, worktree.as_path(), RUN, &Interrupt::never());
-    crate::subvolume::subvolume_sync_directory_visit::watch_entries(None);
+    crate::extra_working_folders_for_one_project::walking_one_directory_of_a_copy_pass::subvolume_sync_directory_visit::watch_entries(None);
     let message: String = failure_of(outcome.0);
     assert!(
         message.contains("script.sh") && message.contains("contents") && message.contains("kept"),

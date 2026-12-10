@@ -28,8 +28,8 @@ use super::registration_removals::{
     remove_the_ref_store,
     remove_the_slot_pointer,
 };
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::worktree_clone_binding_record::registration_removals::RecipeRefusal;
 use crate::worktree_clone_binding_record::registration_removals::ToClear;
 use crate::worktree_clone_mount_protocol::RequestNonce;

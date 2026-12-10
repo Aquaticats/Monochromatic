@@ -203,7 +203,7 @@ pub fn claim_path(
     };
     input.push(0);
     input.extend_from_slice(key.as_bytes());
-    let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(input.as_slice());
+    let digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(input.as_slice());
     let hex: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         &digest[..CLAIM_DIGEST_BYTES],
     );

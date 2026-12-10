@@ -38,7 +38,7 @@
 //! if (whatStands) return { incomplete: aFolderThatCameBackReport({ target, entries, whose, removal }) };
 //! ```
 
-// What:     `use crate::subvolume::fs_beneath::identity_at;` imports the question what object a name in a held
+// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::file_operations_that_never_follow_a_link::identity_at;` imports the question what object a name in a held
 //           directory leads to.
 // Why:      The name is asked through the descriptor of the directory that holds it, so the answer is
 //           about that directory and never about a path resolved again.
@@ -47,7 +47,7 @@
 // ```ts
 // import { identityAt } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 // What:     `use crate::worktree::worktree_remove_reports::AWriterOfOurs;` imports the record of one writer of
 //           this program, and `a_folder_that_came_back_report` the words for a folder that stays.
 // Why:      A folder that comes back is answered in one line that names the writer this wrapper knows,
@@ -148,7 +148,7 @@ use std::path::{
 ///  and a look that finds a folder no record of this program accounts for ends them at once,
 ///  because the writer it would wait for is then not one of ours.
 ///  A look is one `statx` through the held parent
-///  (`subvolume/fs_beneath_identity.rs`,
+///  (`linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_identity.rs`,
 ///  `identity_at`),
 ///  and a look that finds a folder a record of this program names pays the one walk of that folder
 ///  (`worktree_trash_remove.rs`,
@@ -629,7 +629,7 @@ pub(crate) fn the_folder_a_removal_left(
     // ```ts
     // const parent = fs.openSync(parentPath, fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
     // ```
-    let parent: File = match crate::subvolume::fs_beneath_open::open_root(parent_path) {
+    let parent: File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(parent_path) {
         Ok(opened) => opened,
         // A parent that is gone took the name with it, so nothing is left there.
         Err(_gone) => return None,

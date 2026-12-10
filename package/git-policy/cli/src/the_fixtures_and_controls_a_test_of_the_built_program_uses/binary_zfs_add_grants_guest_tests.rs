@@ -411,7 +411,7 @@ fn every_withheld_permission_refuses_or_warns_as_the_record_says() {
             Verdict::Refuses => {
                 assert_eq!(
                     output.status.code(),
-                    Some(git_policy_cli::subvolume::subvolume_command::REFUSED_EXIT_CODE),
+                    Some(git_policy_cli::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE),
                     "a missing `{}` on `{dataset}` must refuse the add: {said}",
                     grant.permission
                 );

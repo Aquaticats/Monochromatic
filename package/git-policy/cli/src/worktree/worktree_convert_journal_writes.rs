@@ -25,7 +25,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-use crate::subvolume::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_journal_text::{
     JOURNAL_NAME,
     Journal,
@@ -53,7 +53,9 @@ const TAG: &str = "worktreeConvertJournal";
 /// await (await open(admin)).sync()
 /// ```
 fn sync_directory_of(admin: &Path) -> std::io::Result<()> {
-    return crate::subvolume::subvolume_file_write_steps::sync_directory_to_disk(admin);
+    return crate::converting_the_main_checkout::subvolume_file_write_steps::sync_directory_to_disk(
+        admin,
+    );
 }
 
 /// What:
@@ -202,7 +204,7 @@ impl Journal {
             .mode(0o600)
             .open(&temporary)?;
         let written: std::io::Result<()> =
-            crate::subvolume::subvolume_file_write_steps::write_all_then_sync(
+            crate::converting_the_main_checkout::subvolume_file_write_steps::write_all_then_sync(
                 &mut file,
                 self.encode().as_bytes(),
             );

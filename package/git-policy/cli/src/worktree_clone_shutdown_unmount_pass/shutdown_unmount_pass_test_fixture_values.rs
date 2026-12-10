@@ -23,7 +23,7 @@ use crate::clone_holder_scan::holder_scan::{
     MAXIMUM_REFUSED_LINKS_LISTED,
 };
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount::FreshSlotLookup;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

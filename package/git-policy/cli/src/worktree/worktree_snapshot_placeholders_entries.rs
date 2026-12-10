@@ -20,9 +20,9 @@
 //! const seams: FoldSeams = { beforeTake: () => {}, beforePutBack: () => {} };
 //! ```
 
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::{
     OsStr,
@@ -43,7 +43,7 @@ use std::os::unix::fs::MetadataExt;
 /// ```ts
 /// const STAND_IN_INODE = BTRFS_STAND_IN_INODE;
 /// ```
-pub(crate) const BTRFS_STAND_IN_INODE: u64 = crate::subvolume::fs_kind::BTRFS_STAND_IN_INODE;
+pub(crate) const BTRFS_STAND_IN_INODE: u64 = crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::BTRFS_STAND_IN_INODE;
 
 /// What:
 ///  The names a held folder lists.

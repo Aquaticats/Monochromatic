@@ -10,14 +10,14 @@ use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::subvolume::subvolume_test_support_fixtures::{
+use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     backdate,
     checkout_moved_behind_a_link,
     checkout_with_worktree,
     index_inode,
 };
-use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
-use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::converting_the_main_checkout::subvolume_test_support_hooked_platform::Hooked;
+use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::PlainPlatform;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
@@ -1370,7 +1370,7 @@ fn a_stage_container_left_in_the_old_tree_does_not_keep_it() {
 /// elsewhere the control prints its one loud line and returns.
 #[test]
 fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
-    use crate::subvolume::subvolume_platform::LinuxPlatform;
+    use crate::converting_the_main_checkout::subvolume_platform::LinuxPlatform;
     use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     let Some(probe) = btrfs_fixture("convert-real") else {
         return;
@@ -1391,7 +1391,7 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
     );
     assert_eq!(
         std::fs::metadata(&worktree).expect("new").ino(),
-        crate::subvolume::fs_kind::BTRFS_SUBVOLUME_ROOT_INODE
+        crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::BTRFS_SUBVOLUME_ROOT_INODE
     );
     let copied: &String = lines
         .iter()
@@ -1430,7 +1430,7 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
 /// so it is left out and goes with the old tree.
 #[test]
 fn btrfs_a_stage_container_is_left_out_of_the_new_subvolume() {
-    use crate::subvolume::subvolume_platform::LinuxPlatform;
+    use crate::converting_the_main_checkout::subvolume_platform::LinuxPlatform;
     use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     let Some(probe) = btrfs_fixture("convert-stage-container") else {
         return;

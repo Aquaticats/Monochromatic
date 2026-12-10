@@ -131,7 +131,7 @@ pub(super) struct HeldWorktree {
     /// which keeps naming the directory it was opened on.
     directory: std::fs::File,
     /// The identity the directory had when it was opened.
-    identity: crate::subvolume::fs_beneath_identity::ObjectId,
+    identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
     /// The canonical path the descriptor was opened on,
     /// which is what the tools run in and what their root variable names.
     named: PathBuf,
@@ -170,7 +170,7 @@ impl HeldWorktree {
             }
         };
         let directory: std::fs::File =
-            match crate::subvolume::fs_beneath_open::open_root(named.as_path()) {
+            match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(named.as_path()) {
                 Ok(opened) => opened,
                 Err(error)
                     if is_absent(&error) || error.kind() == std::io::ErrorKind::InvalidInput =>
@@ -187,7 +187,7 @@ impl HeldWorktree {
                     )));
                 }
             };
-        return match crate::subvolume::fs_beneath_identity::identity_of(&directory) {
+        return match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&directory) {
             Ok(identity) => Ok(HeldWorktree {
                 directory,
                 identity,

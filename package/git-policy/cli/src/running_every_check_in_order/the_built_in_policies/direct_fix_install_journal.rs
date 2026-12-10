@@ -35,7 +35,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 ///  and what a later command needs to know about them.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::Kept;
 /// The digest that names a state of a file without holding it.
-use crate::subvolume::subvolume_sha::sha256;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::{
     Path,

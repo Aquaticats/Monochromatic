@@ -16,7 +16,7 @@
 //! const [values, head, count] = parseHeader(headerBytes);
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::worktree_clone_binding_record::binding_encoding::{
     hexadecimal_as_bytes,
     path_from_hexadecimal,

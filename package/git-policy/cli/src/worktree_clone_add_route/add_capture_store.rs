@@ -304,7 +304,7 @@ fn publish_once(
         .open(staging_path.as_path())?;
     file.write_all(bytes)?;
     file.sync_all()?;
-    crate::subvolume::fs_beneath_owned_removal::link_open_file_at(&file, home, OsStr::new(name))?;
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::link_open_file_at(&file, home, OsStr::new(name))?;
     drop(file);
     std::fs::remove_file(staging_path.as_path())?;
     home.sync_all()?;
@@ -317,7 +317,7 @@ fn home_path(
     home: &std::fs::File,
     name: &str,
 ) -> std::io::Result<PathBuf> {
-    return Ok(crate::subvolume::fs_beneath_names::handle_path(home).join(name));
+    return Ok(crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path(home).join(name));
 }
 
 /// The first bytes of a capture file,

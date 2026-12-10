@@ -27,11 +27,11 @@
 //! if (leavesOut(own, fileSystemOf(entry))) continue;
 //! ```
 
-use crate::subvolume::fs_kind::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::subvolume::fs_mount_options::{
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MountFacts,
     mount_holding,
     the_mount_rows_on_this_machine,

@@ -41,10 +41,10 @@
 //! const capture = captureTheSource({ sourceRoot, indexBytes, hashLength, nonce, ... });
 //! ```
 
-use crate::subvolume::fs_beneath_open::open_file_at;
-use crate::subvolume::subvolume_index_file_stat_fields::matches_stored_exactly;
-use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
-use crate::subvolume::subvolume_sha::sha256;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::matches_stored_exactly;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StoredStat;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree_clone_binding_record::binding_encoding::bytes_as_hexadecimal;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;

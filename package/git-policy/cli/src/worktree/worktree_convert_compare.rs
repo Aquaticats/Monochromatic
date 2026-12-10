@@ -62,8 +62,8 @@
 //! const difference = await firstDifference(oldRoot, installedRoot); // undefined when the installed tree holds all of it
 //! ```
 
+use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::carried_attributes_equal;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-use crate::subvolume::subvolume_sync_attrs_extended::carried_attributes_equal;
 use crate::worktree_copying::worktree_copy_compare_entry_match::COMPARE_BUFFER_BYTES;
 use crate::worktree_copying::worktree_copy_prune::{
     holds_nothing_a_copy_carries,

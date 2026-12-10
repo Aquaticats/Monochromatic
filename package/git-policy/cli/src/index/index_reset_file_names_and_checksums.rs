@@ -36,7 +36,7 @@ use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// The one object name that means "no commit before this one".
 use crate::service::service_protocol_messages_and_name_checks::is_zero_object;
 /// The SHA-1 and SHA-256 the checksum and an object name are computed with.
-use crate::subvolume::subvolume_sha::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
 };

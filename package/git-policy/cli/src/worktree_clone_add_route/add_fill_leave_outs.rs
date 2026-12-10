@@ -27,7 +27,7 @@
 //! ```
 
 use super::add_fill_input_and_result::FillInput;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_snapshot_placeholders::remove_snapshot_placeholders;
 use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;

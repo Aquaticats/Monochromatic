@@ -30,7 +30,7 @@
 
 use crate::checkout_propagation::mount_propagation_set::MountPropagation;
 use crate::checkout_propagation::propagation_words::SHARED_MOUNTS_NAMED;
-use crate::subvolume::fs_mount_options::MountFacts;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use std::os::unix::ffi::OsStrExt;
 
 /// The byte a path's escaped spelling starts with.

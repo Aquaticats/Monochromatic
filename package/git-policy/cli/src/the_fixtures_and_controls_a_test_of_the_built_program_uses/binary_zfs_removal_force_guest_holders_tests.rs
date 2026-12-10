@@ -49,7 +49,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     own_group,
     spawn_owned,
 };
-use git_policy_cli::subvolume::subvolume_command::REFUSED_EXIT_CODE;
+use git_policy_cli::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use std::path::{
     Path,
     PathBuf,

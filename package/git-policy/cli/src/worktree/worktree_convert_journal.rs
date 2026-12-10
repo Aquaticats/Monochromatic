@@ -24,7 +24,7 @@
 //! const heldByOlderRelease = await legacyLockIsHeld(admin); // false when absent, free or not a plain file
 //! ```
 
-use crate::subvolume::subvolume_error::MigrateError;
+use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_journal_writes::io_step;
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::io::AsRawFd;

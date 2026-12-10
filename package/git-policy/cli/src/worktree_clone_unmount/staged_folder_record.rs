@@ -66,9 +66,9 @@ pub fn write_record(
 ) -> Result<(), StagedFolderRefusal> {
     let (temporary, final_name): (OsString, OsString) = names(record.guid);
     let _stale =
-        crate::subvolume::fs_beneath_entries::remove_at(cache, temporary.as_os_str(), false);
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at(cache, temporary.as_os_str(), false);
     let mut file: std::fs::File =
-        crate::subvolume::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), 0o644)
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::create_file_at(cache, temporary.as_os_str(), 0o644)
             .map_err(|error| {
             return StagedFolderRefusal::Unreadable {
                 path: temporary.to_string_lossy().to_string(),
@@ -89,7 +89,7 @@ pub fn write_record(
         };
     })?;
     drop(file);
-    crate::subvolume::fs_beneath_entries::rename_at(
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at(
         cache,
         temporary.as_os_str(),
         cache,
@@ -128,7 +128,7 @@ pub fn read_record_text(
 ) -> Result<Option<String>, StagedFolderRefusal> {
     let name: OsString = OsString::from(staging_record_name(guid));
     let file: std::fs::File =
-        match crate::subvolume::fs_beneath_open::open_file_at(cache, name.as_os_str()) {
+        match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at(cache, name.as_os_str()) {
             Ok(file) => file,
             Err(error) if error.raw_os_error() == Some(libc::ENOENT) => return Ok(None),
             Err(error) => {

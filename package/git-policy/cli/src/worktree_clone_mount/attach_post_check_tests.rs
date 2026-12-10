@@ -3,7 +3,7 @@
 //! and each way a mount can land elsewhere is refused naming its cause.
 
 use super::*;
-use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -361,7 +361,7 @@ fn a_stopped_walk_a_moved_path_and_an_unreadable_table_are_reported() {
     assert!(
         refused
             .message()
-            .contains(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
+            .contains(crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH),
         "{}",
         refused.message()
     );

@@ -29,7 +29,7 @@ use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
 };
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_conversion_fence::Fence;
 use crate::worktree::worktree_clone_partial_index::fields_the_source_recorded;

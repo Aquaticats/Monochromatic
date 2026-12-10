@@ -8,12 +8,12 @@ use super::*;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::subvolume::subvolume_lock::acquire;
-use crate::subvolume::subvolume_test_support_fixtures::{
+use crate::converting_the_main_checkout::subvolume_lock::acquire;
+use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
-use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::PlainPlatform;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
@@ -420,7 +420,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
 /// nothing needs it.
 #[test]
 fn a_failed_proof_gives_the_index_lock_back() {
-    use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
+    use crate::converting_the_main_checkout::subvolume_test_support_hooked_platform::Hooked;
     let (parent, _root, worktree) = quiet_worktree("ownership-failed-proof");
     let watched: PathBuf = worktree.clone();
     let platform: Hooked = Hooked::new(Box::new(move |call: u32| {
@@ -484,7 +484,7 @@ fn a_resumed_conversion_takes_the_index_lock_before_the_rewrite() {
 fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     use crate::lock::single_owner_claim::plant_claim_for_tests;
     use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-    use crate::subvolume::subvolume_preflight_paths::layout_of;
+    use crate::converting_the_main_checkout::subvolume_preflight_paths::layout_of;
     let (parent, root, worktree) = quiet_worktree("ownership-migration-running");
     let platform: PlainPlatform = PlainPlatform::new();
     let layout = layout_of(root.as_path()).expect("layout");

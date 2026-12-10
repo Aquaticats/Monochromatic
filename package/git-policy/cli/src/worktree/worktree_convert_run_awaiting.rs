@@ -26,8 +26,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::subvolume::subvolume_error::Interrupt;
-use crate::subvolume::subvolume_platform::Platform;
+use crate::converting_the_main_checkout::subvolume_error::Interrupt;
+use crate::converting_the_main_checkout::subvolume_platform::Platform;
 use crate::worktree::worktree_convert_arguments::{
     ConvertArguments,
     RISK_NOTICE,

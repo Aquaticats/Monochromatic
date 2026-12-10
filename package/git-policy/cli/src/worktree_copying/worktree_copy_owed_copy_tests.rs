@@ -1211,7 +1211,7 @@ fn a_copy_that_ended_is_named_and_never_staged_again() {
     let claim_path: PathBuf = claim_path_of(
         crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
     );
-    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
         crate::worktree::worktree_add_binding_registration_path::path_identity(
             destination.as_path(),
         )
