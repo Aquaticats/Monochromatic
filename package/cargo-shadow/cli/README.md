@@ -3653,6 +3653,13 @@ What a person needs from this section:
   The mount's own options are read from `/proc/self/mountinfo`:
   under `noatime` no read is recorded at all,
   so nothing is removed by age there and one line says so.
+  A control of that line and of the waiting one makes its own mount:
+  where the fixture root's mount records no read,
+  `src/test_scratch/a_folder_whose_mount_records_reads.rs` starts the same test again
+  inside a user and mount namespace with a tmpfs at the fixture's build folder,
+  so the arm that needs reads recorded runs on such a host instead of failing for its mount
+  (issue 6738,
+  and [Which host each check runs on](#which-host-each-check-runs-on)).
 - Every access time on the build folder from before 2026-11-29T19:31:16-05:00 is a leftover from a mount that recorded none,
   which is why the wait exists and why a pass in that window prints what is left of it.
 - Whatever reads a file refreshes its access time:
@@ -5029,6 +5036,24 @@ and the `69` ending rests on the controls above.
 
 ### Which host each check runs on
 
+- This machine's home dataset records no access time,
+  where its build folder's dataset records them:
+  `findmnt --target "$HOME" --output TARGET,FSTYPE,OPTIONS` answers
+  `/home zfs rw,noatime,xattr,posixacl,casesensitive`,
+  and the same command on `~/.cargo/build` answers `rw,relatime,xattr,posixacl,casesensitive`
+  (measured 2026-12-10).
+  Cargo writes this crate's artifacts under `~/.cargo/build` here (`~/.cargo/config.toml`),
+  which is why the age rule's controls find a fixture folder whose mount records reads.
+  A test binary under a mount that records none,
+  which is what the fixture root becomes when the build folder sits on the home dataset,
+  runs four controls of the age pass on a tmpfs of their own:
+  `src/test_scratch/a_folder_whose_mount_records_reads.rs` starts each of them again
+  inside a user and mount namespace with a tmpfs at the fixture's build folder
+  (issue 6738,
+  and the age rule's subsection of "Keeping the build folders lean").
+  Where a host lets no unprivileged user namespace,
+  each of those controls prints `cargo-shadow tests: not run [<name>]: ...`
+  and a degraded run leaves it out rather than counting it as passed.
 - This machine runs the `test` task,
   and it can give the tests a delegated control group:
   `cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope` passes here
