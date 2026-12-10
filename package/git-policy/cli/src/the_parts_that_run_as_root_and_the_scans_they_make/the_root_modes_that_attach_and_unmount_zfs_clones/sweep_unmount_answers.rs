@@ -39,7 +39,7 @@ const TAG: &str = "sweepUnmountAnswers";
 ///  The unmount's GUID comparison needs the pool's answer,
 ///  and the handler already holds the one reader a control can script.
 pub(crate) struct HandlerDatasetGuids<'a> {
-    pub(super) reader:
+    pub(crate) reader:
         &'a dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader,
 }
 

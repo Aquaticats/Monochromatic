@@ -90,7 +90,7 @@ pub enum NamedPush {
 /// ```ts
 /// type PushSettings = { branch: string; pushRemote: string; trackedRemote: string; merges: string[]; mode: string; refspecs: string[]; mirror: boolean };
 /// ```
-pub(super) struct PushSettings {
+pub(crate) struct PushSettings {
     /// Short name of the branch.
     pub(super) branch: String,
     /// The remote the push goes to,
