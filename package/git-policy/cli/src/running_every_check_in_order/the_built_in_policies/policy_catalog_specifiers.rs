@@ -30,33 +30,33 @@
 //   A named predicate for `rsplit`.
 //
 // The answer is the shared one: `is_slash`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// Import the candidate's mode.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// Import the candidate change kinds.
-use crate::candidate::candidate_record::CandidateChange;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange;
 /// Import the candidate and version types.
-use crate::candidate::candidate_version::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the event form of a pathname.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// Import the lossy text of a pathname for the library's messages.
-use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 /// Import the lifecycle's candidates.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Import the facts interface that prepares candidates.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The shared rule:
 ///  its entry for a manifest's bytes,
 ///  its entry for a file name alone,
@@ -156,7 +156,7 @@ fn policy_finding(
 /// ```ts
 /// async function checkCatalogSpecifiers(content, lifecycle, facts): Promise<PolicyOutcome>;
 /// ```
-pub fn check_catalog_specifiers<F: RepositoryFacts>(
+pub(crate) fn check_catalog_specifiers<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,

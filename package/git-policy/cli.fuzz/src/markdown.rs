@@ -29,20 +29,20 @@
 //! ```
 
 /// Import the selectable rules.
-use git_policy_cli::config::config_schema::MarkdownRule;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::MarkdownRule;
 /// Import the event form of a pathname and its encoder.
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::{
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::{
     EventPath,
     base64_standard,
 };
 /// Import the one-rule configuration builder.
-use git_policy_cli::markdown::markdown_linter_config::{
+use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_config::{
     MARKDOWN_FILE_PATTERNS,
     one_rule_configuration,
 };
 /// Import the reading of one in-process linter run,
 /// its explanation bound and its size bounds.
-use git_policy_cli::markdown::markdown_linter_output::{
+use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     EXPLANATION_LIMIT,
     LintRun,
     MAX_FINDINGS_BYTES,
@@ -51,14 +51,14 @@ use git_policy_cli::markdown::markdown_linter_output::{
     interpret_embedded_run,
 };
 /// Import the finding event and its renderer.
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_event;
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_event;
 /// Import the policy and lifecycle names a finding event carries.
-use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the JSONC parser and value model,
 /// used as an independent reader.
 use monochromatic_jsonc_edit::{

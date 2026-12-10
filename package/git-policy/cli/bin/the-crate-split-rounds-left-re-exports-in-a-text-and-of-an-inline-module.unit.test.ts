@@ -67,7 +67,7 @@ const scratchParent = join(
  The plan says two things about a `lib.rs` (`doc/planning/cli-git-source-layout-target-tree.md`, "no library `lib.rs`
  re-exports anything", and "every `lib.rs` in the target tree holds only `mod` lines and its top doc, with no
  re-exports"), and its decision excuses a re-export inside an index file, which the project's own guard names as the
- library root `lib.rs` or a folder's `mod.rs` (`src/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`,
+ library root `lib.rs` or a folder's `mod.rs` (`src/checking_the_source_tree_against_the_rules/no_file_outside_an_index_re_exports_a_name_tests.rs`,
  line 28). So the line reads a `pub use` in a `lib.rs` and leaves one inside a folder's `mod.rs` alone, and says both.
 
  @param said - the sentence the reading found, without those words
@@ -152,7 +152,7 @@ pub fn it_reads_one() {}
 /**
  The text a control appends to the program file when the line it plants stands inside a text literal.
 
- It is the shape `source_guard/surface_shapes_a_split_writes_tests.rs` writes: a fixture's own tree, held as one string
+ It is the shape `checking_the_source_tree_against_the_rules/surface_shapes_a_split_writes_tests.rs` writes: a fixture's own tree, held as one string
  whose lines run on with a reverse solidus, so a `pub use` of that tree stands on a line of this file's text without
  being a statement of it.
  */
@@ -171,7 +171,7 @@ fn it_writes_a_tree() {
  The text a control appends to the program file when the line it plants is a re-export of a module written inside the
  same file.
 
- It is the shape `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` hold: a body only a build for another
+ It is the shape `saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_store.rs` and `extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` hold: a body only a build for another
  platform compiles, and the names it publishes from that body.
  */
 const PLANTED_OF_AN_INLINE_MODULE = `/// The module a build for another platform compiles.

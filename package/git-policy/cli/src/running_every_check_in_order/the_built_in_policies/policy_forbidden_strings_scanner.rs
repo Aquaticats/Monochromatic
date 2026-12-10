@@ -15,25 +15,25 @@
 //! ```
 
 /// Import the scanner adapter and its failure.
-use crate::candidate::scanner_adapter::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::{
     CandidateScanner,
     RulesSource,
     ScannerError,
     compiled_rules_artifact_exists,
 };
 /// Import the code of each scanner failure.
-use crate::candidate::scanner_failure_code::scanner_failure_code;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::scanner_failure_code;
 /// Import the validated options of this policy.
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     ForbiddenStringsOptions,
     PolicyConfig,
 };
 /// Import the debug diagnostics on standard error.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Import the outcome type a load hands back on failure.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// Import the failure outcome a load reports.
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::failed;
 /// What a load may write into the shared compiled-rules cache.
@@ -189,7 +189,7 @@ impl CachePublisher<'_> {
         }
         return cache_access(
             false,
-            crate::service::service_warm_request::ask_running_service_to_warm(git_dir, repository),
+            crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_warm_request::ask_running_service_to_warm(git_dir, repository),
         );
     }
 }

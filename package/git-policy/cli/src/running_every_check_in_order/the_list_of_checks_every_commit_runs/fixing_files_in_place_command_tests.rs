@@ -32,52 +32,52 @@ use super::{
     run_direct_fix,
     settled_fix,
 };
-use crate::candidate::candidate_object::CandidateMode;
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::command::command_test_support::os_arguments;
-use crate::config::config_schema::PolicyConfig;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::invocation::effective_target::ToolCacheDirectory;
-use crate::invocation::wrapper_controls::no_controls;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::no_controls;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The event form of a pathname.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     Correction,
     LifecycleContent,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repeating_a_pass_until_it_settles::{
     Convergence,
     FIX_PASS_LIMIT_MESSAGE,
     FixPasses,
     PassResult as ConvergencePass,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     StageEnd,
     StageRequest,
     Unavailable,
     pass_exit_code,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::PassResult;
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
     with_severity,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -107,7 +107,7 @@ fn fix_checks(repo: &Path) -> ShippedChecks<ScriptedFacts> {
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Direct(vec![OsString::from(":/")])),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 
@@ -228,7 +228,7 @@ fn passes_propose_apply_and_compare_states() {
 
 /// The pathname of an install change.
 fn change_path(
-    change: crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange
+    change: crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange
 ) -> Vec<u8> {
     return change.path;
 }
@@ -338,7 +338,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
     let mut checks: ShippedChecks<ScriptedFacts> = fix_checks(repo.as_path());
     let destination: PathBuf = repo.join("a.txt");
     let git_dir: PathBuf = repo.join(".git");
-    crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| {
+    crate::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move |swapped: &Path| {
             if !swapped.ends_with("a.txt") {
                 return;
@@ -360,7 +360,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
         }));
     });
     let result: PassResult = run_direct_fix(&request, &mut checks, Some(repo.as_path()));
-    crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| *hook.borrow_mut() = None);
+    crate::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| *hook.borrow_mut() = None);
     assert_eq!(result.end, StageEnd::Completed);
     assert_eq!(
         std::fs::read(&destination).expect("a"),
@@ -464,7 +464,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
         os_arguments(&["kept"]),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let mut arguments_kept: PassResult = warned.clone();
     arguments_kept.arguments = os_arguments(&["kept"]);
@@ -479,7 +479,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
             arguments: os_arguments(&["kept"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::FixCycle,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from(DIRECT_FIX_CYCLE_MESSAGE),
                 trigger: Some(Trigger::DirectFix),
                 policy: None,
@@ -517,7 +517,7 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
         os_arguments(&[]),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     corrected.content.apply(vec![Correction {
         path: b"a.txt".to_vec(),
@@ -617,7 +617,7 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
         reported.events,
         [PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
             message: crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_journal_sweep::reported_leftover(
                 journal.as_path()
             ),

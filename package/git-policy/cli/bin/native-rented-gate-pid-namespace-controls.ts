@@ -85,15 +85,15 @@ const BINARY_TARGET_WORDS: readonly string[] = [
 export const PID_NAMESPACE_CONTROLS: readonly PidNamespaceControl[] = [
   {
     targetWords: LIBRARY_TARGET_WORDS,
-    control: 'worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number',
+    control: 'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number',
   },
   {
     targetWords: LIBRARY_TARGET_WORDS,
-    control: 'worktree_clone_forced_removal::blocker_end::tests::the_pin_names_the_process_and_not_its_number',
+    control: 'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number',
   },
   {
     targetWords: LIBRARY_TARGET_WORDS,
-    control: 'lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone',
+    control: 'running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone',
   },
   {
     targetWords: BINARY_TARGET_WORDS,

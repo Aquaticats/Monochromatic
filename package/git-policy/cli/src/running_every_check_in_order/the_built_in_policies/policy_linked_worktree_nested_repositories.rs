@@ -20,55 +20,55 @@
 
 /// The builder of the clean's own dry run,
 ///  and the parsed facts that decide whether the question applies.
-use crate::command::command_clean::{
+use crate::running_the_real_git_program::what_clean_deletes_and_which_config_file_is_read_or_written::command_clean::{
     UNREADABLE_CLEAN_DELETION,
     clean_dry_run_arguments,
     parse_clean_region,
 };
 /// Which nested Git repositories that answer says the clean would delete.
-use crate::command::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
+use crate::running_the_real_git_program::what_clean_deletes_and_which_config_file_is_read_or_written::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
 /// The notice that names where a saved nested repository went,
 ///  and the rejection when it could not be moved there.
-use crate::command::rule_linked_worktree_nested_repository_messages::{
+use crate::saving_copies_of_what_a_command_would_throw_away::saying_where_a_clean_put_a_nested_repository::rule_linked_worktree_nested_repository_messages::{
     NotSaved,
     nested_repository_not_saved_message,
     saved_nested_repository_notice,
 };
 /// The bound on the folder of saved copies applied after a save.
-use crate::conflict::conflict_sides::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::conflict_sides::{
     SavedCopy,
     prune_after_save,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::{record_audit, record_audit_with_copies};
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{record_audit, record_audit_with_copies};
 /// The move of a nested repository the clean would delete.
-use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_nested_repository::set_nested_repositories_aside;
 /// The limits of the folder of saved copies.
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 /// The place saved copies live.
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The engine's findings and outcomes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// Two of the three endings every check shares.
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
     clean,
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Where the command runs inside its worktree,
 ///  which is the directory Git prints a clean's names from.
-use crate::repo_read::repository_location::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
 /// The Git directories of an identity,
 ///  for naming the place saved copies live and the worktree the paths are below.
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     common_directory,
     worktree_root,
 };

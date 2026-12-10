@@ -45,17 +45,17 @@ const ARM_STEPS: readonly ArmStep[] = [
   {
     script: 'adoption-arm.ts',
     filterset: 'test(zfs_adoption_guest)',
-    module: 'binary/binary_zfs_adoption_guest_tests.rs',
+    module: 'the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_adoption_guest_tests.rs',
   },
   {
     script: 'sweep-arm.ts',
     filterset: 'test(zfs_sweep_guest)',
-    module: 'binary/binary_zfs_sweep_guest_tests.rs',
+    module: 'the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_sweep_guest_tests.rs',
   },
   {
     script: 'unmount-arm.ts',
     filterset: 'test(zfs_unmount_guest)',
-    module: 'binary/binary_zfs_unmount_guest_tests.rs',
+    module: 'the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_unmount_guest_tests.rs',
   },
 ];
 

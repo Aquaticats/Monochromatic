@@ -5,7 +5,7 @@
  runs every test as one process of the test binary started with `--exact <test name>`, so the heaviest processes of a
  sample name the tests that hold that sample's peak (measured 2026-11-27 in the gate's own suite container, where a
  sample's processes read
- `/work/.../out/git_policy_cli-85367b807f819bb5 --exact repo_read::repo_read_config_typed::tests::an_empty_value_over_every_documented_key_declines_or_equals_git --nocapture`).
+ `/work/.../out/git_policy_cli-85367b807f819bb5 --exact reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git --nocapture`).
  A fixture's own programs, such as its Git, are named by their program and first argument instead.
  */
 import { readFile, } from 'node:fs/promises';

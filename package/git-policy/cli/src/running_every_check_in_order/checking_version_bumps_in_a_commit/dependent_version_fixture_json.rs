@@ -121,11 +121,11 @@ pub fn quote(value: &str) -> String {
 
 /// Bytes as a quoted lower-case hexadecimal string,
 /// spelled by the one encoder of bytes as hexadecimal,
-/// which stands in `foundation` (`foundation/hexadecimal_of_bytes.rs`).
+/// which stands in `foundation` (`waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/hexadecimal_of_bytes.rs`).
 pub fn quote_hex(bytes: &[u8]) -> String {
     return format!(
         "\"{}\"",
-        crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes)
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes)
     );
 }
 

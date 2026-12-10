@@ -25,38 +25,38 @@
 //! ```
 
 /// Import the candidates whose content a parent commit's tree already holds.
-use crate::candidate::candidate_known_content::KnownContent;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::content_the_parent_commit_already_has::KnownContent;
 /// Import the immutable version type.
-use crate::candidate::candidate_version::CandidateVersion;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 /// Import the scanner adapter and its failure.
-use crate::candidate::scanner_adapter::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::{
     CandidateScanner,
     RulesSource,
     ScannerFailure,
 };
 /// Import the code of each scan failure.
-use crate::candidate::scanner_failure_code::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::{
     scan_run_failure_code,
     scanner_failure_code,
 };
 /// Import the rules-file precedence and which candidates are scanned.
-use crate::candidate::scanner_selection::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::{
     RULES_VARIABLE,
     is_scannable,
     rules_candidate_paths,
     rules_source,
 };
 /// Import the warning diagnostics on standard error.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Import the lifecycle's candidates.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
@@ -71,11 +71,11 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
     match_finding,
 };
 /// Import the facts interface for the repository's top level.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the repository location answer.
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// Import the worktree's top level from Git's answer.
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     git_directory,
     worktree_root,
 };
@@ -245,7 +245,7 @@ fn known_content_or_none(
 /// ```ts
 /// async function checkForbiddenStrings(content, lifecycle, facts, settings, scanner): Promise<PolicyOutcome>;
 /// ```
-pub fn check_forbidden_strings<F: RepositoryFacts>(
+pub(crate) fn check_forbidden_strings<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,

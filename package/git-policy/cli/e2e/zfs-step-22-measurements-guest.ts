@@ -23,7 +23,7 @@
 
  The guest's own steps are in `e2e/step-22-arms/`: the build, the two pools, the measurement arm and the holder scan
  beside it. The past-64 sweep and the pinned-output cases are arm files of the `native_binary` test target
- (`src/binary/binary_zfs_step_22_large_parent_guest_tests.rs` and
+ (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_large_parent_guest_tests.rs` and
  `binary_zfs_step_22_pinned_output_guest_tests.rs`), called by the same test the filter names, so one detached run
  performs every arm.
  */

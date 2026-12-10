@@ -21,35 +21,35 @@ use super::{
     FINAL_NEWLINE_MESSAGE,
     check_final_newline,
 };
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PushedScope,
 };
-use crate::candidate::candidate_version::CandidateVersion;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -175,7 +175,7 @@ fn a_file_whose_text_attribute_is_unset_keeps_its_bytes() {
     remove(root.as_path());
 }
 
-/// The `binary` macro unsets `text`,
+/// The `the_fixtures_and_controls_a_test_of_the_built_program_uses` macro unsets `text`,
 ///  so a UTF-8 file it names keeps its bytes.
 #[test]
 fn a_file_marked_binary_keeps_its_bytes() {

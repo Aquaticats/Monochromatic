@@ -15,7 +15,7 @@
 //! ```
 
 /// The rule core and its text.
-use crate::command::rule_branch_worktree::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_branch_worktree_only::{
     BRANCH_CREATION_CODE,
     BranchWorktreeDecision,
     branch_creation_message,
@@ -23,14 +23,14 @@ use crate::command::rule_branch_worktree::{
 };
 /// The engine's outcome,
 ///  and the facts interface every check asks.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// The three endings every check shares.
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
     clean,
     fact_unavailable,
     rejected,
 };
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 
@@ -45,7 +45,7 @@ use std::ffi::OsString;
 /// ```ts
 /// async function checkBranchWorktree(facts, args): Promise<PolicyOutcome>;
 /// ```
-pub fn check_branch_worktree(
+pub(crate) fn check_branch_worktree(
     facts: &mut dyn RepositoryFacts,
     arguments: &[OsString],
 ) -> PolicyOutcome {

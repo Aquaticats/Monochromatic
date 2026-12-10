@@ -379,7 +379,7 @@ export function moduleOfFile({ file, }: {
 
  @example
  ```ts
- isSidecar({ file: 'lock/index_lock_evidence_tests.rs' }); // true
+ isSidecar({ file: 'waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence_tests.rs' }); // true
  ```
  */
 export function isSidecar({ file, }: {
@@ -850,7 +850,7 @@ function bracesOpenedLessClosedBy({ line, }: {
 
  @example
  ```ts
- pathValueIn({ line: 'path = "src/binary/binary_tests.rs"', key: 'path' }); // { text: 'src/binary/binary_tests.rs' }
+ pathValueIn({ line: 'path = "src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs"', key: 'path' }); // { text: 'src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs' }
  ```
  */
 function pathValueIn({

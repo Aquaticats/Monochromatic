@@ -539,6 +539,11 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
      Whether the crate's manifest names this file as the root of a test target.
      */
     const namedByTheManifest: boolean = theManifestsRoots.has(pathUnderSource,);
+    // An old index file the tree does not hold is no file of one folder: a folder's rules would otherwise answer for a
+    // path nothing stands at, and the control that holds an emptied outer index to no placement failed on the moved tree
+    // until this line stood.
+    if ((tree !== undefined) && isOldIndexFile({ pathUnderSource, },) && !tree.paths.has(pathUnderSource))
+      return {};
     /**
      Whether a row of the file's own plans it: every file does but an old index file and a sidecar, and a test target's
      root is no sidecar even though its name ends in `_tests.rs`, so the crate's manifest makes it a file its own row
@@ -752,8 +757,16 @@ export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTr
         data,
         index,
         pathUnderSource: asked,
-        standing: tree?.standing
-          .get(folderOf({ pathUnderSource: asked, },),),
+        /**
+         The modules standing in the file's folder: a folder the tree holds and whose files no row places by one of their
+         own answers with no module at all, never with every module the plan knows, which is what a reading told no tree
+         reads (`the split rule, joining <a module of another folder>` claims a sidecar of a folder that holds only
+         sidecars otherwise).
+         */
+        standing: tree === undefined
+          ? undefined
+          : (tree.standing
+              .get(folderOf({ pathUnderSource: asked, },),) ?? []),
       },);
     },
     ...(data.stands === undefined ? {} : { stands: data.stands, }),

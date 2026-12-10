@@ -134,7 +134,7 @@ export function standingKeyOf({
 
  @example
  ```ts
- const place = placeOf({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const place = placeOf({ pathUnderSource: 'native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs' });
  ```
  */
 export function placeOf({ pathUnderSource, }: {
@@ -548,7 +548,7 @@ function oneTargetOf({
 
  @example
  ```ts
- const { row } = placementIn({ data, index, pathUnderSource: 'lock/index_lock_evidence.rs', standing });
+ const { row } = placementIn({ data, index, pathUnderSource: 'waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs', standing });
  ```
  */
 export function placementIn({

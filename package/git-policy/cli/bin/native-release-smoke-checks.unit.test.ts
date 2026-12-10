@@ -237,7 +237,7 @@ await describe({
              from.
              */
             const source = await readFile(
-              new URL('../src/worktree_clone_mount_handler/root_mode_names.rs', import.meta.url,),
+              new URL('../src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/root_mode_names.rs', import.meta.url,),
               'utf8',
             );
             expect(source,).toContain(`pub const ZEDLET_START_NAME: &str = "${zedletStartName}";`,);

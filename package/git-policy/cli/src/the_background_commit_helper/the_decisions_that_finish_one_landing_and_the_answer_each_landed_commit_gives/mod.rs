@@ -1,0 +1,41 @@
+//! Decides what finishes a landing:
+//! which reference locks still refuse a held commit's branch write and whether that write may be tried now,
+//! whether an open batch a killed or failed landing left may be replayed,
+//! and what a landed commit leaves the command to report.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `held_commit_settle_what_stands_in_the_way.rs`:
+//!   the reference locks that can refuse the branch write,
+//!   the ones standing,
+//!   and whether a settlement may remove one at all.
+//! - `held_commit_settle.rs`:
+//!   moving the branch of a held commit once nothing stands in the way,
+//!   and finishing what the landing owes after the move.
+//! - `service_land_finish.rs`:
+//!   the batches a restart finishes or drops,
+//!   and what it reports about each.
+//! - `service_landed_aftermath.rs`:
+//!   what a landed commit leaves the command to do:
+//!   its result and the work after it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/index.ts: one `export * from './file'` per module below.
+//! ```
+/// What a landed commit leaves the command to do:
+/// its result and the work after it.
+pub mod service_landed_aftermath;
+
+/// The batches a restart finishes or drops,
+/// and what it reports about each.
+pub mod service_land_finish;
+
+/// The reference locks that can refuse a held commit's branch write,
+/// and whether a settlement may remove one at all.
+pub mod held_commit_settle_what_stands_in_the_way;
+
+/// Moving the branch of a held commit once nothing stands in the way,
+/// and finishing what the landing owes after the move.
+pub mod held_commit_settle;

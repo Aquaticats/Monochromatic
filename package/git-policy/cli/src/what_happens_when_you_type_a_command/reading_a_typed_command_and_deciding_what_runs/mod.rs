@@ -1,0 +1,413 @@
+//! The first stop of every command:
+//! reads what was typed,
+//! then hands it to the real Git,
+//! runs one of the other folders,
+//! or refuses and says why.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `management_service_repository_selection.rs`:
+//!   which repository the service commands (`monochromatic-git-policy-cli service ...`) mean:
+//!   the global options name it,
+//!   or Git is asked for the Git directory of the current directory.
+//!
+//! - `the_decision_one_command_ends_in.rs`:
+//!   the decision one wrapper invocation ends in.
+//!
+//! - `kept_reference_command.rs`:
+//!   the command that prints the listing,
+//!   and the one that runs a pruning when a person asks.
+//!
+//! - `pull_isolation_options.rs`:
+//!   the options of a pull's command line,
+//!   cut into the words its fetch takes and the words its merge takes.
+//!
+//! - `pull_isolation_merge_stated.rs`:
+//!   whether a pull is stated to merge,
+//!   read from its command line and from Git's own reading of the rebase settings.
+//!
+//! - `worktree_copy_forward_outcome.rs`:
+//!   the words a stopped step is named with,
+//!   the repository directories every query of this route reads,
+//!   and the plain start of real Git that reports how the run ended.
+//!
+//! - `worktree_copy_forward_step_runner.rs`:
+//!   the runner that starts real Git as a child,
+//!   for each step the copy route runs:
+//!   the person's own command with the checkout options it needs,
+//!   and the ladder's own steps under their ceilings.
+//!
+//! - `worktree_copy_forward_settled_run.rs`:
+//!   the settled run of one forwarded invocation:
+//!   the copy's lifecycle with real Git as its runner,
+//!   and how its ending becomes this command's answer.
+//!
+//! - `worktree_copy_forward_the_name_a_removal_freed.rs`:
+//!   what a served invocation answered,
+//!   who answered for the name a removal freed,
+//!   and the line a folder that no removal of this program left makes the command answer with.
+//!
+//! - `worktree_copy_forward_the_removal_a_command_serves.rs`:
+//!   the two answers a removal asks before Git may take a worktree:
+//!   the refusal of a typed removal whose destroy would leave Git work named by nothing,
+//!   or take a worktree this repository registers inside the one it names,
+//!   and the removal this route performs by destroying a subvolume.
+//!
+//! - `worktree_removal_already_the_state.rs`:
+//!   the answer for a removal whose worktree and registration are gone before Git is started for it.
+//!
+//! - `worktree_copy_forward.rs`:
+//!   which forwarded invocations the copy applies to,
+//!   and the runs that answer them:
+//!   the plain start,
+//!   the settled run,
+//!   and the removal a subvolume destroy answers.
+//!
+//! - `entry_rules_text_change_warm.rs`:
+//!   after a forwarded command that moves the worktree to other files (`merge`,
+//!   `pull`,
+//!   `checkout`,
+//!   `switch`,
+//!   `rebase`,
+//!   `reset`) the client compares the text of the forbidden-strings rules files it would load before and after,
+//!   and asks the commit service that already runs to compile the new text when it differs.
+//!
+//! - `entry_run_forwarded_actions.rs`:
+//!   finishes a settled forward,
+//!   runs Git for an announced query and prints the announcement after its answer,
+//!   and writes to the standard streams.
+//!
+//! - `index_writer_forward_after_the_run.rs`:
+//!   the watch of a branch a commit-adding command may move,
+//!   the marks of the rules text,
+//!   and the status every ending of a coordinated run answers with.
+//!
+//! - `pull_isolation.rs`:
+//!   a pull that merges,
+//!   read as its fetch and its merge of `FETCH_HEAD`:
+//!   the repository state it is read from,
+//!   the fetch it runs,
+//!   and the merge it hands on.
+//!
+//! - `index_writer_forward.rs`:
+//!   running a coordinated forwarded index writer:
+//!   the landing lock held while real Git runs as a child.
+//!
+//! - `index_writer_forward_step.rs`:
+//!   that run as a step:
+//!   the command,
+//!   the second pass over what it left,
+//!   and the commands that end a stopped operation.
+//!
+//! - `push_stacking_the_command_itself.rs`:
+//!   the push a person typed,
+//!   run as a child,
+//!   and what its ending leaves for an integration.
+//!
+//! - `the_stacking_of_a_failed_push.rs`:
+//!   an explicit push that lost a race,
+//!   as a step:
+//!   run as a child,
+//!   merge in what landed on the remote,
+//!   and hand the push of that merge to the top level.
+//!
+//! - `management_service_settle_earlier_batches.rs`:
+//!   `git monochromatic-git-policy-cli service settle-earlier-batches`:
+//!   finishes,
+//!   when the person asks,
+//!   the batches that the commit service of an earlier release left open for the worktree,
+//!   and the note `doctor` adds about them.
+//!
+//! - `management_service_stop_units_of_removed_worktrees.rs`:
+//!   `git monochromatic-git-policy-cli service stop-units-of-removed-worktrees`:
+//!   ends,
+//!   when the person asks,
+//!   the commit service of every worktree that no longer exists,
+//!   and the note `doctor` adds about them.
+//!
+//! - `management_action_notes.rs`:
+//!   the notes the doctor's action gains on standard error:
+//!   the commit service units of worktrees that no longer exist,
+//!   and the batches an earlier release left open for this worktree.
+//!
+//! - `first_step_of_a_command.rs`:
+//!   the startup step of a wrapped,
+//!   read-only or direct command:
+//!   settle an isolated merge whose process died,
+//!   stop on a commit journal of the previous executable's format,
+//!   and mention commit records an earlier release left behind.
+//!
+//! - `management_selection.rs`:
+//!   the `--policy` selection of a direct `git monochromatic-git-policy-cli check` or `fix`:
+//!   the names turned into shipped policies,
+//!   and the refusal of a selection that names a policy which is off.
+//!
+//! - `management_direct_commands.rs`:
+//!   the direct commands of the `monochromatic-git-policy-cli` namespace that run in this process (`git monochromatic-git-policy-cli <command> ...`):
+//!   their refusals,
+//!   the configuration failure text,
+//!   and the plan that runs one.
+//!
+//! - `management_service_stop.rs`:
+//!   `git monochromatic-git-policy-cli service stop`:
+//!   asks this worktree's commit service to finish what it holds and leave,
+//!   says what became of it,
+//!   and ends one that is there and does not answer or does not leave.
+//!
+//! - `deciding_what_a_cli_git_command_does.rs`:
+//!   decide what one `git monochromatic-git-policy-cli ...` invocation does.
+//!
+//! - `lfs_install_request.rs`:
+//!   one `git lfs install` read from the words after its `install` word:
+//!   the destination flags it sets,
+//!   whether `--manual` is on,
+//!   whether the words ask for help,
+//!   whether the caller turned `--skip-repo` off,
+//!   and the first word pflag refuses.
+//!
+//! - `lfs_install_arguments.rs`:
+//!   the `--skip-repo` the wrapper adds to `git lfs install` inside a repository,
+//!   and the notice that says why.
+//!
+//! - `wrapped_command_notices_snapshots_and_manual_push.rs`:
+//!   steps of a wrapped command that do not decide its ending:
+//!   the escape-hatch use record,
+//!   the push failure notices shown before the next command,
+//!   the snapshot taken before a linked worktree is removed,
+//!   and the preparation of a manual push.
+//!
+//! - `deciding_what_a_wrapped_command_does.rs`:
+//!   decide what one wrapped Git command does once real Git is known:
+//!   forward it,
+//!   possibly rewritten,
+//!   or stop with policy events or a refusal.
+//!
+//! - `entry_zfs_slot_commands.rs`:
+//!   what one forwarded Git command does when it meets a managed clone's slot:
+//!   the refusal of a move,
+//!   the pass a prune runs over the wrapper's own records,
+//!   and the repair report a repair command prints before Git starts.
+//!
+//! - `entry_zfs_slot_commands_the_unread_place.rs`:
+//!   the refusal of a slot command the wrapper read and could not place:
+//!   a removal,
+//!   a move or a prune behind a `!` alias whose shell's directory Git never answered.
+//!
+//! - `entry_forward_action_planning.rs`:
+//!   plans what a forwarded Git command does once the wrapper has stripped its own controls:
+//!   plain forward,
+//!   forward with a settled worktree copy,
+//!   or forward under the index-writer coordination.
+//!
+//! - `entry_push_stacking_and_lfs_upload.rs`:
+//!   turns a plain forward of a push into a stacked push or a push that uploads Git LFS objects first,
+//!   and adds the warnings and reference-lock notices a forwarded command owes the caller.
+//!
+//! - `entry_repository_link_stop.rs`:
+//!   the stop of an invocation that names the repository through a link to the 860 drive that does not resolve.
+//!
+//! - `exit_report_written.rs`:
+//!   the end of a command that stops without running the caller's request:
+//!   its report on standard output and its text on standard error.
+//!
+//! - `deciding_what_one_git_command_does.rs`:
+//!   decide what one `git` invocation of the native wrapper does,
+//!   and perform it.
+//!
+//! - `message_when_the_program_panics.rs`:
+//!   the panic hook of the executable:
+//!   one line naming where an internal error happened,
+//!   never its message.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // reading_a_typed_command_and_deciding_what_runs/index.ts: one `export * from './file'` per module below.
+//! ```
+/// The decision one invocation ends in:
+///  become Git,
+///  or print and exit.
+pub mod the_decision_one_command_ends_in;
+
+/// The per-invocation decision the thin executable performs.
+pub mod deciding_what_one_git_command_does;
+
+/// Plans what a forwarded Git command does:
+/// plain forward,
+/// settled worktree copy,
+/// or index-writer coordination.
+pub mod entry_forward_action_planning;
+
+/// What a forwarded Git command does when it meets a managed clone's slot:
+/// the refusal of a move,
+/// the pass before a prune,
+/// and the repair report a repair command prints.
+#[cfg(target_os = "linux")]
+pub mod entry_zfs_slot_commands;
+
+/// The refusal of a slot command the wrapper read and could not place,
+///  in a file of its own so the slot glue stays under the linter's line limit.
+#[cfg(target_os = "linux")]
+pub mod entry_zfs_slot_commands_the_unread_place;
+
+/// The stop of an invocation that names the repository through a link to the 860 drive that does not resolve.
+pub mod entry_repository_link_stop;
+
+/// Turns a plain forward of a push into a stacked or LFS-uploading push,
+/// with the notices a forward owes.
+pub mod entry_push_stacking_and_lfs_upload;
+
+/// Runs coordinated and settled forwards and writes to the standard streams.
+/// The end of a command that stops without running the caller's request,
+/// with its report written as bytes.
+pub mod exit_report_written;
+
+pub mod entry_run_forwarded_actions;
+
+/// The ask to compile changed rules text,
+/// after a command that moves the worktree.
+pub mod entry_rules_text_change_warm;
+
+/// The `git monochromatic-git-policy-cli` decision:
+///  help,
+///  retired commands,
+///  and direct `check`/`fix`.
+pub mod deciding_what_a_cli_git_command_does;
+
+/// The notes the `doctor` decision adds on standard error at its end:
+///  the units of worktrees that no longer exist,
+///  and the batches an earlier release left open.
+pub mod management_action_notes;
+
+/// The direct `monochromatic-git-policy-cli` commands that run in this process,
+/// with their refusals.
+pub mod management_direct_commands;
+
+/// Which repository the service commands mean.
+pub mod management_service_repository_selection;
+
+/// `service settle-earlier-batches`,
+/// and the note `doctor` adds about the batches it would settle.
+pub mod management_service_settle_earlier_batches;
+
+/// `service stop`:
+/// ask this worktree's commit service to leave,
+/// and end one that is there and does not answer or does not leave.
+pub mod management_service_stop;
+
+/// `service stop-units-of-removed-worktrees`,
+/// and the note `doctor` adds about the units it would stop.
+pub mod management_service_stop_units_of_removed_worktrees;
+
+/// The refusal of a direct command whose `--policy` selects a policy that is off.
+pub mod management_selection;
+
+/// The executable's panic hook:
+///  where an internal error happened,
+///  never its message.
+pub mod message_when_the_program_panics;
+
+/// The lifecycle of one wrapped Git command,
+///  from refusals to forwarding.
+pub mod deciding_what_a_wrapped_command_does;
+
+/// The steps of a wrapped command beside its guarded stages:
+/// escape-hatch record,
+/// push failure notices,
+/// snapshots,
+/// manual push.
+pub mod wrapped_command_notices_snapshots_and_manual_push;
+
+/// The `--skip-repo` a `git lfs install` inside a repository runs with,
+/// and the notice that says why no hook is needed.
+pub mod lfs_install_arguments;
+
+/// One `git lfs install` read from the words after its `install` word,
+/// which the rewrite and its notice read once.
+mod lfs_install_request;
+
+/// The startup step of a command:
+/// isolated merges whose process died,
+/// and what an earlier release left behind.
+pub mod first_step_of_a_command;
+
+/// The command that prints the listing,
+/// and the one that runs a pruning when a person asks.
+pub mod kept_reference_command;
+
+/// Running a coordinated forwarded index writer:
+///  the landing lock held while real Git runs as a child.
+pub mod index_writer_forward;
+
+/// What a coordinated run reads before its command and does after its status.
+pub mod index_writer_forward_after_the_run;
+
+/// A coordinated forwarded index writer as a step:
+/// the command,
+/// the second pass over what it left,
+/// and the commands of a finish.
+pub mod index_writer_forward_step;
+
+/// The words a stopped step is named with,
+/// the repository directories every query of this route reads,
+/// and the plain start of real Git that reports how the run ended.
+pub mod worktree_copy_forward_outcome;
+
+/// The runner that starts real Git as a child,
+/// for each step the copy route runs:
+/// the person's own command with the checkout options it needs,
+/// and the ladder's own steps under their ceilings.
+pub mod worktree_copy_forward_step_runner;
+
+/// The settled run of one forwarded invocation:
+/// the copy's lifecycle with real Git as its runner,
+/// and how its ending becomes this command's answer.
+pub mod worktree_copy_forward_settled_run;
+
+/// What a served invocation answered,
+/// who answered for the name a removal freed,
+/// and the line a folder that no removal of this program left makes the command answer with.
+#[cfg(unix)]
+pub mod worktree_copy_forward_the_name_a_removal_freed;
+
+/// The answer for a removal whose worktree and registration are gone before Git is started for it.
+#[cfg(unix)]
+pub mod worktree_removal_already_the_state;
+
+/// The two answers a removal asks before Git may take a worktree:
+/// the refusal of a typed removal whose destroy would leave Git work named by nothing,
+/// or take a worktree this repository registers inside the one it names,
+/// and the removal this route performs by destroying a subvolume.
+#[cfg(all(unix, target_os = "linux"))]
+pub mod worktree_copy_forward_the_removal_a_command_serves;
+
+/// Which forwarded invocations the copy applies to,
+/// and the runs that answer them:
+/// the plain start,
+/// the settled run,
+/// and the removal a subvolume destroy answers.
+pub mod worktree_copy_forward;
+
+/// The options of a pull's command line,
+/// cut into the words its fetch takes and the words its merge takes.
+pub mod pull_isolation_options;
+
+/// Whether a pull is stated to merge,
+/// read from its command line and from Git's own reading of the rebase settings.
+pub mod pull_isolation_merge_stated;
+
+/// A pull that merges,
+/// read as its fetch and its merge of `FETCH_HEAD`:
+/// the repository state it is read from,
+/// the fetch it runs,
+/// and the merge it hands on.
+pub mod pull_isolation;
+
+/// The push a person typed,
+/// run as a child,
+/// and what its ending leaves for an integration.
+pub mod push_stacking_the_command_itself;
+
+/// An explicit push that lost a race,
+/// as a step that hands the push of its merge up.
+pub mod the_stacking_of_a_failed_push;

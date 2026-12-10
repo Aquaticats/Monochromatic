@@ -21,18 +21,18 @@
 /// Import the reply reader under test,
 ///  the ceiling a real check uses,
 ///  and the values it produces.
-use git_policy_cli::candidate::candidate_batch::{
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_a_cat_file_batch_reply::{
     BatchReply,
     CONTENT_CEILING,
     MAX_BATCH_HEADER_BYTES,
     ObjectKind,
     read_batch_reply_within,
 };
-use git_policy_cli::candidate::candidate_error::{
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{
     CandidateError,
     CandidateFailure,
 };
-use git_policy_cli::candidate::candidate_object::{
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };

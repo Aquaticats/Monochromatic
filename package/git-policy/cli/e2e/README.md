@@ -133,7 +133,7 @@ The instruments that replace them add nothing to the release executables:
   or of the service,
   at a seeded offset or at an observable instant.
 - The fault points of the release service (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
-  `src/service/service_fault.rs`):
+  `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/how_a_control_ends_or_holds_the_background_commit_helper/service_fault.rs`):
   `after-objects`,
   `after-intent`,
   `after-ref`,
@@ -144,7 +144,7 @@ The instruments that replace them add nothing to the release executables:
 A declared `postCommit` action in `monochromatic-git-policy-cli.config.jsonc` is not an instrument:
 that facility was built and deleted on the owner's instruction,
 and the key is a configuration error
-(`src/config/config_parse.rs`,
+(`src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/turning_settings_text_into_typed_settings.rs`,
 `SPEC.md` "External hooks").
 
 ### Scenarios whose instrument no longer runs
@@ -386,7 +386,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   The first lands,
   and the second,
   which prepared against the branch before that,
-  has the bytes it captured merged onto the branch (`src/landing/service_replay.rs`);
+  has the bytes it captured merged onto the branch (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_replay.rs`);
   a write the harness makes after the second command started never appears in its commit.
 - `shared-file-adjacent-edits`:
   the first agent edits one line and is queued at a frozen service,
@@ -511,7 +511,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   because a service that is still running renews its claims
   and a claim's holder is never told by process ID.
   The restarted service looks at the repository again when the lease is over (`work_loop`,
-  `src/service/service_server.rs`),
+  `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server.rs`),
   requeues the claims and runs them.
   The scenario therefore waits the lease plus a margin (`CLAIM_RECOVERY_BUDGET_MS`,
   counted from the kill)
@@ -541,7 +541,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   the same kill and restart with nobody committing afterwards:
   no wrapper command runs and no wake reaches the restarted service,
   so the claims can be run only by the service's own look at the repositories it was woken for
-  (`src/landing/service_claim_watch.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/service_claim_watch.rs`).
   It answers the objection that the recovery of `sigkill-service-during-work` might depend on the follow-up commit's wake,
   and it fails with the claims left in `claimed` on a service without that look (2026-11-04).
   It runs just over the lease,
@@ -606,7 +606,7 @@ it silences only traditional hooks and leaves config hooks running
 ### Phase markers
 
 No scenario arms a phase marker.
-The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/transaction/transaction_phase.rs`) names only the phases of an isolated
+The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs`) names only the phases of an isolated
 merge and of a commit headed for the service,
 which the binary tests of the crate use;
 the phases of the retired landing are gone.
@@ -1244,7 +1244,7 @@ three guest tests at `test result: ok. 1 passed` each,
 with every `DOCTOR-GUEST-REMOVAL` and `CLONE-FACTS-GUEST` line they print.
 The third test,
 `zfs_doctor_route_guest_three_groups_and_each_finding`,
-fails at `src/binary/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
+fails at `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
 with the step-19 and step-20 facts unread,
 it expects the `cancel-command` check to be
 `unknown` and the product answers `pass`.
@@ -1366,7 +1366,7 @@ and a run killed part-way leaves the same mounts for the next run's first lines.
 ## The ZFS sweep arms
 
 The same driver runs plan step 8's arms in the same guest,
-under `src/binary/binary_zfs_sweep_guest_tests.rs` and the `sweep-arm.log` it pulls back
+under `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_sweep_guest_tests.rs` and the `sweep-arm.log` it pulls back
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 step 8,
 "Acceptance tests" and "VM measurements").
@@ -1448,7 +1448,7 @@ The arms:
   one sweep over one more child than the bound visits stops at the bound,
   says so,
   and prints the milliseconds it took beside the constant in
-  `src/worktree_clone_mount_handler/sweep_dataset_reader.rs`;
+  `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_dataset_reader.rs`;
 - the four shapes that name no checkout,
   each on its own sweep run:
   no file at all,
@@ -1543,7 +1543,7 @@ step 8,
 ## The checkout-propagation step's arm and the trigger measurement
 
 `propagation-step-guest.ts` runs plan step 19's private-propagation step
-(`package/git-policy/cli/src/checkout_propagation/`,
+(`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 and `SPEC.md`'s passage of the same name)
 in a guest of the adoption driver's recipe:
 one file-backed pool,
@@ -1625,8 +1625,8 @@ MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation
 which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdown-unmount` runs the pass.
 The arm calls the pass itself as root,
 so what it proves is the pass and not the mode above it.
-The pass is `src/worktree_clone_shutdown_unmount_pass/`,
-the arm is `src/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
+The pass is `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
+the arm is `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
 the build unpacks this worktree and compiles the crate's test targets,
 and the arm runs one `nextest` filterset.
@@ -1662,7 +1662,7 @@ one `SHUTDOWN-UNMOUNT` marker each:
 - this boot's readiness record is withdrawn,
   so the wrapper's own add preflight finds no report standing for this boot
   and admits no attach
-  (`src/worktree_clone_add_route/add_preflight.rs`,
+  (`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_preflight.rs`,
   `admit_the_handler`);
 - both clones' `org.mochromatic:git-worktree-clone-mount-desired-state` property is exactly what it was;
 - a second pass,
@@ -2131,11 +2131,11 @@ which a checkout outside this repository meets first:
   the fixture's own `.gitignore` holds `.claude/`,
   and the add's trash needs nothing there
   because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
-  (`src/worktree/worktree_trash_exclude_line.rs`);
+  (`src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_exclude_line.rs`);
 - the cleanliness refusal is said before the removal's proof,
   so a person at a clone the wrapper
   cannot prove whose slot holds a change reads only about the change
-  (`src/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+  (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`,
   where the proof's reading
   returns before the removal's own report is built).
 
@@ -2277,14 +2277,14 @@ and the arm is red for that:
 
 ```text
 DESTRUCTION step=arm-5-enter
-thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction_guest_arm_tests.rs:588:18:
 the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `11561997717967571473` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `7891697508498603711`", recorded_guid: "7891697508498603711", answered_guid: Some("11561997717967571473") }
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11511 filtered out; finished in 1.45s
      Summary [   3.906s] 4/5 tests run: 3 passed, 1 failed, 11507 skipped
 ```
 
 The line it names is the arm's `panic!` at
-`src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:659:18`
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction_guest_arm_tests.rs:659:18`
 since `fcbb41f64f` on 2026-11-29T06:45:06-05:00,
 where it says the same sentence with `as one the wrapper cannot prove` inserted.
 
@@ -2300,13 +2300,13 @@ which `b5fda7dced` says before the removal's proof,
 merged at `75f2a0e009` on 2026-11-28T19:18:49-05:00:
 
 ```text
-thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/binary/binary_zfs_removal_refusal_guest_tests.rs:620:5:
+thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_refusal_guest_tests.rs:620:5:
 `git worktree remove` is refused: the clone bound to the slot `fix-flaky-test` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force fix-flaky-test`, which destroys the clone with whatever its dataset holds: one force passes this refusal.
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.48s
 ```
 
 The line it names is the arm's unmounted-clone assertion at
-`src/binary/binary_zfs_removal_refusal_guest_tests.rs:675:5`
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_refusal_guest_tests.rs:675:5`
 since `e02a5842f8` on 2026-11-29T06:03:22-05:00,
 which reads the refusal's own sentence rather than the whole refusal.
 
@@ -2584,11 +2584,11 @@ The status lines that say which arms those markers came from,
 in the order nextest printed them:
 
 ```text
-        PASS [   0.577s] (1/5) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
-        PASS [   0.391s] (2/5) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
-        PASS [   1.233s] (3/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
-        FAIL [   1.443s] (4/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
-        FAIL [   0.541s] (5/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   0.577s] (1/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+        PASS [   0.391s] (2/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   1.233s] (3/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        FAIL [   1.443s] (4/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        FAIL [   0.541s] (5/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms
      Summary [   4.197s] 5 tests run: 3 passed, 2 failed, 11579 skipped
         PASS [   2.420s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
      Summary [   2.421s] 1 test run: 1 passed, 1397 skipped
@@ -2650,7 +2650,7 @@ Its line is the panic the driver's own nextest run printed:
 
 ```text
 DESTRUCTION step=arm-5-enter
-thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction_guest_arm_tests.rs:588:18:
 the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `16044311636830445294` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `18103453430312760743`", recorded_guid: "18103453430312760743", answered_guid: Some("16044311636830445294") }
 ```
 
@@ -2680,15 +2680,15 @@ This run was the first to reach that arm.
 and the scene it stops at was added on 2026-11-28 by `42656b1848`:
 
 ```text
-thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:325:18:
 one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
 ```
 
 The scene this names was rewritten by `10855b1e34` on 2026-11-29T13:26:43-05:00:
-`src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325`
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:325`
 now holds a blank line between two arms,
 and `one force refuses at the bookmark rule` stands at
-`src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:347`.
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:347`.
 
 That arm's first scene enters the removal and writes a destruction plan.
 The scene that expects one force to refuse at a bookmark nothing explains then enters the same fixture with one force,
@@ -3086,12 +3086,12 @@ RESUME done
 The status lines that say which arms those markers came from:
 
 ```text
-        PASS [   0.614s] (1/6) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
-        PASS [   0.403s] (2/6) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
-        PASS [   1.104s] (3/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
-        PASS [   1.324s] (4/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
-        PASS [   0.564s] (5/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
-        PASS [   0.404s] (6/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
+        PASS [   0.614s] (1/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+        PASS [   0.403s] (2/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   1.104s] (3/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        PASS [   1.324s] (4/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        PASS [   0.564s] (5/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   0.404s] (6/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
      Summary [   4.423s] 6 tests run: 6 passed, 11636 skipped
         PASS [   2.378s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
      Summary [   2.379s] 1 test run: 1 passed, 1397 skipped
@@ -3206,7 +3206,7 @@ where a step's duration is its whole step:
   it printed its 25 claims and passed.
 - The same step runs the gatherer's arm,
   `zfs_doctor_clone_facts_guest` in
-  `src/health/doctor_zfs_route/clone_facts_guest_arm_tests.rs`,
+  `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/clone_facts_guest_arm_tests.rs`,
   in the same bound and the same guest:
   it builds six managed clones in one repository
   (mounted,
@@ -3304,7 +3304,7 @@ so the arms run only in a guest of the round's own,
 and each one starts the built wrapper through a `git` link in a fixture search
 path with an environment that names no session bus.
 
-The arms live in `src/binary/binary_zfs_grammar_commands_guest_tests.rs`
+The arms live in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_grammar_commands_guest_tests.rs`
 and run one at a time,
 one `native_binary` nextest run each,
 because each builds the design's checkout and its clone over the same pool:
@@ -3338,7 +3338,7 @@ a slot whose records hold no plan,
 no staged record and no `unmount` request is refused with exit `2` as not being
 removed,
 and a slot name no folder answers is a damaged `.git` pointer at exit `1`
-(`src/worktree_clone_removal_cancel/the_proof_reads.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_proof_reads.rs`,
 `read_the_records`),
 so an arm about a slot no removal has touched names a slot the fixture built.
 
@@ -3391,7 +3391,7 @@ its measurement arm
 and the holder scan beside it are in `e2e/step-22-arms/`,
 and two more arms live beside the measurement arm as files of the `native_binary` test target,
 which the same test calls in the order the record reads:
-`src/binary/binary_zfs_step_22_large_parent_guest_tests.rs`
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_large_parent_guest_tests.rs`
 sweeps a parent at 16,
 64,
 128,
@@ -3482,10 +3482,10 @@ so the installed zedlet is this arm's own:
 `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets` runs one test
 of the crate's `native_binary` target,
 and that process reads the delivery ZED handed it,
-decides it through the released `worktree_clone_mount_event_filter`,
+decides it through the released `the_root_modes_that_attach_and_unmount_zfs_clones`,
 and,
 when the event passes,
-runs the released `worktree_clone_mount_sweep_merge` around a stand-in pass
+runs the released `the_root_modes_that_attach_and_unmount_zfs_clones` around a stand-in pass
 that files the product's receipt.
 The stand-in is the pass's work alone:
 it reads the request the driver wrote under `/opt/lost-events`,
@@ -3566,7 +3566,7 @@ while every phase before it held:
 
 ```text
 FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
-thread 'worktree_clone_forced_removal::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:890:5:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs:890:5:
 the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.23s
 ```
@@ -3598,7 +3598,7 @@ so `accepted` and every other errno are the phase's failure,
 and an unrelated error reads as its own number and never as `refused`.
 The count in that closing line is the arm's on the day of this run;
 the arm states `13` since the stop's journal phase was added beside the unit's own
-(`src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs`,
 where the count and the phase names are).
 
 ### The control shown red: the holder taken out
@@ -3611,7 +3611,7 @@ which is what a control that names no refusal must do:
 
 ```text
 FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=accepted end=exited-after-the-ask unit-after=gone unmount=errno 22 destroy=gone caller-job=alive ms=10127
-thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:885:5:
+thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_tests.rs:885:5:
 the unmount is refused with `EBUSY` while that unit's task holds the copy, which is the refusal the phase is about and not another error: FORCEDACT phase=system-unit-task-ended ... control=accepted ...
 ```
 
@@ -3759,7 +3759,7 @@ and the tree this round's branch leaves changes what a person typing those lines
 The arm now reads the path holders of the command's own mount namespace before it
 asks for the clone's unmount,
 and ends the ones force may end there
-(`src/worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_the_arm_ends_before_the_plan.rs`),
 so arm `7a`'s holder is the process that is asked out before the plan rather than a process two forces never list.
 A holder of that namespace that this command may not end,
 which is the command's own process,
@@ -3803,7 +3803,7 @@ The run's own lines about that arm,
 whole:
 
 ```text
-thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/binary/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
 the act ended the one task of the namespace that held the copy, so the clone's destroy could finish: REMOVAL-FORCE arm=15 ...
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1452 filtered out; finished in 1.79s
 ```

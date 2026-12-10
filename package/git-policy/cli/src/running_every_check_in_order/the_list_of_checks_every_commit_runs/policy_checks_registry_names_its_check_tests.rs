@@ -7,7 +7,7 @@
 //!  which is one half of the folder cycle the step-5 round found and left to this split
 //!  (`doc/planning/cli-git-source-layout-rules-on-with-a-shrinking-allow-list.md`,
 //!  and the step-7 page beside it).
-//!  The other half is `dependent_version` naming the folder the corrected files moved into.
+//!  The other half is `checking_version_bumps_in_a_commit` naming the folder the corrected files moved into.
 //!  A landing round rewrites every path of the split,
 //!  so a control that typed the old path would stop following the registry the day it moves:
 //!  this one reads the registry's own `use crate::` line and resolves it through the module tree.
@@ -28,7 +28,7 @@
 
 /// The source guard's ledger of the states this tree still holds,
 /// read through that module's one reading.
-use crate::source_guard::the_policy_folder_stands_no_more_tests::ledger_entries;
+use crate::checking_the_source_tree_against_the_rules::the_policy_folder_stands_no_more_tests::ledger_entries;
 /// The file-system calls and the two path types this control reads a folder and a module path with.
 use std::{
     fs,
@@ -76,7 +76,7 @@ fn file_of_module(
 ///  module path it names and the names it brings in.
 /// Why:
 ///  The registry's reach is written in its own imports,
-///  and a guard that typed `crate::dependent_version::policy_dependent_version` would stop following the registry
+///  and a guard that typed `crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version` would stop following the registry
 ///  the day that line is written another way.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,7 +216,7 @@ fn folders_using_each_other(
 ///  at most two segments of it,
 ///  and never a path a comment writes.
 /// Why:
-///  Two segments are what names a module (`dependent_version::policy_dependent_version`),
+///  Two segments are what names a module (`running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version`),
 ///  and a line whose first characters are `//` is no code.
 ///
 /// In TS you'd write (pseudocode):
@@ -307,7 +307,7 @@ fn the_shipped_checks_registry_names_its_check_from_wherever_the_registry_stands
     );
     // What: the folder the check's module stands in, which is the other end of the use the registry makes.
     // Why:  the registry and the check stood in one folder until step 7 split it,
-    //       and a check that returns to the registry's own folder closes the cycle with `dependent_version` again.
+    //       and a check that returns to the registry's own folder closes the cycle with `checking_version_bumps_in_a_commit` again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -365,10 +365,13 @@ fn the_shipped_checks_registry_names_its_check_from_wherever_the_registry_stands
 /// so the control above is able to fail on the naming half.
 #[test]
 fn a_planted_registry_text_is_read_for_the_names_it_brings_in() {
-    let planted: &str = "use crate::dependent_version::policy_dependent_version::{\n    DependentCheck,\n    check_dependent_version,\n};\n";
+    let planted: &str = "use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version::{\n    DependentCheck,\n    check_dependent_version,\n};\n";
     let imports: Vec<(String, Vec<String>)> = crate_imports(planted);
     assert_eq!(imports.len(), 1);
-    assert_eq!(imports[0].0, "dependent_version::policy_dependent_version");
+    assert_eq!(
+        imports[0].0,
+        "running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version"
+    );
     assert!(
         imports[0]
             .1
@@ -381,7 +384,7 @@ fn a_planted_registry_text_is_read_for_the_names_it_brings_in() {
     assert!(
         file_of_module(
             root.as_path(),
-            "dependent_version::policy_dependent_version_absent"
+            "running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version_absent"
         )
         .is_none(),
         "a module path no file answers is not resolved to a file"

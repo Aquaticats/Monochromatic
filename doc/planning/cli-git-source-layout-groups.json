@@ -183,20 +183,20 @@
   "items": {
     "stale_ref_lock_message::shell_quote": "pid_namespace",
     "service_route::remember_own_executable": "real_git",
-    "rule_commit_sequencer::SequencerFacts": "repo_read_adapter",
-    "rule_commit_sequencer::SequencerState": "repo_read_adapter",
-    "rule_commit_sequencer::sequencer_state": "repo_read_adapter",
+    "is_a_merge_or_rebase_in_progress::SequencerFacts": "repo_read_adapter",
+    "is_a_merge_or_rebase_in_progress::SequencerState": "repo_read_adapter",
+    "is_a_merge_or_rebase_in_progress::sequencer_state": "repo_read_adapter",
     "worktree_convert_journal::CLAIM_PREFIX": "subvolume_preflight",
     "git_system_config::system_config_for": "(removed)",
-    "entry::plan_invocation": "(removed)",
-    "entry::run_process": "(removed)",
-    "stopped_git_locks::LockLedger": "(removed)",
+    "deciding_what_one_git_command_does::plan_invocation": "(removed)",
+    "deciding_what_one_git_command_does::run_process": "(removed)",
+    "locks_a_stopped_git_may_leave::LockLedger": "(removed)",
     "shadow_git::SHADOW_NO_HOOKS_NAME": "traditional_hook_warning",
     "shadow_git::SHADOW_ROOT_NAME": "traditional_hook_warning",
     "worktree_identity::WorktreeIdentity": "effective_target",
     "worktree_add_plan::start_directory": "forwarded_lock_notice",
-    "action::Action": "(removed)",
-    "action::PushForward": "push_stacking",
+    "the_decision_one_command_ends_in::Action": "(removed)",
+    "the_decision_one_command_ends_in::PushForward": "push_stacking",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
     "conflict_sides::SavedCopy": "conflict_side_notice",
     "real_git::RealGitNotFound": "real_git_candidate",
@@ -206,7 +206,7 @@
     "landing_location::LandingLocation": "repo_read_adapter",
     "service_index_marker::Marked": "service_index_identity",
     "bounded_push::run_bounded_push_once": "bounded_push_waiting",
-    "auto_push::PUSH_FAILED_NOTE": "push_failure_notice",
+    "pushing_a_landed_commit::PUSH_FAILED_NOTE": "push_failure_notice",
     "worktree_copy::GitRunner": "worktree_copy_git_steps",
     "worktree_copy::GitStatus": "worktree_copy_git_steps",
     "worktree_copy::GitStep": "worktree_copy_git_steps",
@@ -3356,9 +3356,9 @@
       ]
     },
     "named_changes": [
-      "service_index_lock::Announcer -> service_index_lock_names_and_failures",
-      "panic_notice::while_panics_are_expected -> panics_that_the_caller_expects",
-      "panic_notice::panics_are_expected_here -> panics_that_the_caller_expects",
+      "the_hold_on_the_index_lock::Announcer -> service_index_lock_names_and_failures",
+      "message_when_the_program_panics::while_panics_are_expected -> panics_that_the_caller_expects",
+      "message_when_the_program_panics::panics_are_expected_here -> panics_that_the_caller_expects",
       "earlier_service_journal_adopted::earlier_journals_in_state -> wrapper_names_old_and_new",
       "earlier_service_journal_adopted::EarlierJournals -> wrapper_names_old_and_new",
       "drop scratch_location -> wrapper_names_old_and_new",
@@ -15772,12 +15772,6 @@
       "native/zfs_mounted_dataset": [
         {
           "target": "cli/reading_the_datasets_zfs_mounts",
-          "files": 3
-        }
-      ],
-      "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps": [
-        {
-          "target": "cli/refusing_a_worktree_move_that_would_rename_a_clone",
           "files": 3
         }
       ],

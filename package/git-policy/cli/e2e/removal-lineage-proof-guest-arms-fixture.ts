@@ -108,7 +108,7 @@ const STATUS_TAGS: readonly StatusTag[] = [
 export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms',
     lines: [
       'REMOVAL healthy=entered',
       'REMOVAL promoted=refused',
@@ -124,7 +124,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_guest_arm_tests::the_removal_resume_guest_arms',
     lines: [
       'RESUME fresh=entered',
       'RESUME bookmark-nothing-explains=',
@@ -136,7 +136,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms',
     lines: [
       'DESTRUCTION healthy=destroyed',
       'DESTRUCTION look=refused',
@@ -148,7 +148,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms',
     lines: [
       'COMPLETION mounted=refused',
       'COMPLETION healthy=destroyed',
@@ -159,7 +159,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms',
     lines: [
       'CANCEL destroyed=',
       'CANCEL already-cancelled=reported',
@@ -168,7 +168,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms',
     lines: [
       'FINISH left=head-gone',
       'FINISH settled=registration',

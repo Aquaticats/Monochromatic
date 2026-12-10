@@ -73,7 +73,7 @@ export function parseTimeout(options: readonly string[]): TimeoutAndExamine {
 
  @example
  ```ts
- const scopes = parseScopes(['--file', 'src/invocation/startup_gate.rs']);
+ const scopes = parseScopes(['--file', 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs']);
  ```
  */
 export function parseScopes(options: readonly string[]): string[] {

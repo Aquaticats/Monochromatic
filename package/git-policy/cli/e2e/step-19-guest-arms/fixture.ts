@@ -105,7 +105,7 @@ export const nestedSlug: string = 'output';
 
  Why a second one: `mount-path-descendant` places a mount on the descriptor its walk to the mountpoint held, and a
  one-component relative path leaves that walk holding nothing. Until 2026-12-05 the mode refused that state
- (`src/worktree_clone_mount_handler/mount_path_descendant_mount_placement.rs`, "the walk held no descriptor"), so
+ (`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/mount_path_descendant_mount_placement.rs`, "the walk held no descriptor"), so
  the fixture took the design's four-component path and nothing held the one-component one. The mode places the mount on
  the checkout's own descriptor now, and this dataset is what holds it on a real boot.
  */
@@ -161,19 +161,19 @@ export const cratePackage: string = `${crateDirectory}/package/git-policy/cli`;
  The variable the units' and the boot arm's tests read, so an arm that ran elsewhere printed `SKIPPED` and the driver
  refuses a log that lacks the line it expects.
  */
-export const bootTest: string = 'checkout_boot_units::guest_tests::the_plan_parses_and_reports_the_owner_s_order_in_a_guest';
+export const bootTest: string = 'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::the_plan_parses_and_reports_the_owner_s_order_in_a_guest';
 
 /**
  The boot arm's test, whose phases a reboot splits.
  */
 export const rebootTest: string =
-  'checkout_boot_units::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest';
+  'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest';
 
 /**
  The immutable entry's arm.
  */
 export const underlayTest: string =
-  'the_dataset_the_checkout_sits_on::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest';
+  'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest';
 
 /**
  The lines a run must find in the units' own log, one per claim the arm printed.

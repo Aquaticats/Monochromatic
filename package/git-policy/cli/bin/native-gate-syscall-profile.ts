@@ -41,7 +41,7 @@ export const theCallsTheMountSweepAsks: readonly string[] = [
  The variable a run's containers carry when their seccomp profile allows those calls.
 
  The controls read it (`ALLOWED_IN_CONTAINERS_VARIABLE` in
- `src/worktree_clone_mount_handler/standing_mount_source_call_refusal.rs`): a run that states the allowance must
+ `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/standing_mount_source_call_refusal.rs`): a run that states the allowance must
  see the call answer, and every other run prints one line naming the control that did not run.
  */
 export const statmountAllowedVariable = 'CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS';

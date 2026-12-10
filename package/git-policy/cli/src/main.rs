@@ -10,16 +10,16 @@
 //! ```
 
 /// The wait at the end of this process for the diagnostic lines it handed to their own thread.
-use git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
 /// The wait at the end of this process for the log lines it handed to their own thread.
-use git_policy_cli::service::service_log_lines_off_the_calling_thread::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_log_lines_off_the_calling_thread::{
     WAIT_BEFORE_AN_EXIT,
     write_what_waits,
 };
 /// The one module that decides a root-mode start,
 /// in a Linux build only.
 #[cfg(target_os = "linux")]
-use git_policy_cli::worktree_clone_mount_handler::root_mode_names::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::{
     self,
     RootModeStart,
 };
@@ -59,9 +59,9 @@ fn main() {
     // ```ts
     // stateTheWords({ messagePrefix: MESSAGE_PREFIX.current, longestWait: WAIT_BEFORE_AN_EXIT });
     // ```
-    git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
-        git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
-            message_prefix: git_policy_cli::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX
                 .current,
             longest_wait: WAIT_BEFORE_AN_EXIT,
         },
@@ -75,7 +75,7 @@ fn main() {
     // ```ts
     // installTheOutputLayer();
     // ```
-    git_policy_cli::foundation::diagnostic_log::install_the_output_layer();
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();
     // What: the function that says one line as an entry of the service's log, which the output layer calls for a line
     //       that asks for that route.
     // Why:  the layer stands in `foundation/`, which may use no file of `service/`, and a process that states none says
@@ -85,19 +85,19 @@ fn main() {
     // ```ts
     // stateTheServiceLogEntry(sayItAsTheServiceLogSaysIt);
     // ```
-    git_policy_cli::foundation::diagnostic_log::state_the_service_log_entry(
-        git_policy_cli::service::service_timing_log_entry::say_it_as_the_service_log_says_it,
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::state_the_service_log_entry(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::say_it_as_the_service_log_says_it,
     );
     // What: the pause a control armed for the runtime's build, read here because the switch is this program's.
     // Why:  the library that builds the runtime names no program setting, so the value arrives from here
-    //       (`invocation/entry.rs`, `RUNTIME_BUILD_PAUSE_VARIABLE`).
+    //       (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs`, `RUNTIME_BUILD_PAUSE_VARIABLE`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // stateThePause(thePauseAControlStates());
     // ```
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(
-        git_policy_cli::invocation::entry::the_pause_a_control_states(),
+        git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::the_pause_a_control_states(),
     );
     // The one argument-vector read the owner's answer needs; `clippy.toml` bans the call in every
     // other file, and this allow is the one it names.
@@ -110,14 +110,14 @@ fn main() {
         match root_mode_names::root_mode_start(arguments.as_slice()) {
             RootModeStart::Wrapper => {}
             RootModeStart::Arguments(mode_arguments) => {
-                git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();
-                let code: i32 = git_policy_cli::worktree_clone_mount_handler::run(mode_arguments);
+                git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();
+                let code: i32 = git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::run(mode_arguments);
                 end_after_the_log(code);
             }
             RootModeStart::Refused(misuse) => {
-                git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();
+                git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();
                 let code: i32 =
-                    git_policy_cli::worktree_clone_mount_handler::refuse_root_mode_misuse(misuse);
+                    git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::refuse_root_mode_misuse(misuse);
                 end_after_the_log(code);
             }
         }
@@ -128,28 +128,28 @@ fn main() {
     // The service mode is chosen by the leading words (`monochromatic-git-policy-cli service run`), never by the name
     // this program was started as, and before anything else of the wrapper runs: the service's process setup is its
     // own, and the wrapper's start never takes it (doc/planning/cli-git-resident-service.md, "One executable").
-    if git_policy_cli::service::service_main::is_service_start(handed) {
-        let code: i32 = match git_policy_cli::service::service_main::service_options(handed) {
-            Ok(options) => git_policy_cli::service::service_main::run(options.as_slice()),
+    if git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::is_service_start(handed) {
+        let code: i32 = match git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::service_options(handed) {
+            Ok(options) => git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::run(options.as_slice()),
             Err(word) => {
                 git_policy_cli::service_error!(
                     "an argument of the service is not text: {}",
                     word.to_string_lossy()
                 );
-                git_policy_cli::service::service_main::EXIT_REFUSED
+                git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::EXIT_REFUSED
             }
         };
         end_after_the_log(code);
     }
     // The linked scanner's catch boundaries run after the panic hook, so a hook that never
     // prints a panic's message is installed before anything can scan.
-    git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();
+    git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();
     // `vars_os` yields every environment entry as an undecoded name/value pair.
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // The one read of the directory this command was started in: every reader of it is handed this value instead of
     //  asking the process again, so no second read can answer with a directory another thread of this process moved.
-    let start_directory: git_policy_cli::foundation::start_directory::StartDirectory =
-        git_policy_cli::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start_directory: git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
     // `i32` is the signed 32-bit type of process exit codes.
     // What: the one arm a removal carrying two forces hands its holders to, built here.
     // Why:  No folder on the removal's own command path may name the folder that holds the arm, and the
@@ -160,9 +160,9 @@ fn main() {
     // const forcedArm = new TheForcedArmThisBuildHas();
     // const code = runProcess(argv, env, startDirectory, forcedArm);
     // ```
-    let forced_arm: git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas =
-        git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-    let code: i32 = git_policy_cli::invocation::entry::run_process(
+    let forced_arm: git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas =
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas;
+    let code: i32 = git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::run_process(
         handed,
         environment.as_slice(),
         &start_directory,

@@ -77,7 +77,7 @@ export function levelOfDataPaths({ data, }: {
 
  @example
  ```ts
- const first = firstSegmentOf({ path: 'native/lock/index_lock_evidence.rs' });
+ const first = firstSegmentOf({ path: 'native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs' });
  ```
  */
 function firstSegmentOf({ path, }: {
@@ -92,8 +92,8 @@ function firstSegmentOf({ path, }: {
  The path a key of the plan's data spells a standing file or folder with.
 
  A path that already begins with the level is spelled as the tree spells it, and a path one level up under the source root
- is spelled with the level in front of it: the file `lock/index_lock_evidence.rs` is the key
- `native/lock/index_lock_evidence.rs`.
+ is spelled with the level in front of it: the file `waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs` is the key
+ `native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs`.
 
  @param pathUnderSource - the file's or the folder's path under the crate's `src` folder, with forward slashes
 
@@ -103,7 +103,7 @@ function firstSegmentOf({ path, }: {
 
  @example
  ```ts
- const key = keyOfStandingPath({ pathUnderSource: 'lock/index_lock_evidence.rs', level: 'native' });
+ const key = keyOfStandingPath({ pathUnderSource: 'waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs', level: 'native' });
  ```
  */
 export function keyOfStandingPath({
@@ -133,7 +133,7 @@ export function keyOfStandingPath({
 
  @example
  ```ts
- const twice = standingTwiceUnder({ pathUnderSource: 'lock/index_lock_evidence.rs', level: 'native', paths });
+ const twice = standingTwiceUnder({ pathUnderSource: 'waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs', level: 'native', paths });
  ```
  */
 export function standingTwiceUnder({

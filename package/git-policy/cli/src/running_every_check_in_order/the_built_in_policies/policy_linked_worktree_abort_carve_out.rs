@@ -16,33 +16,33 @@
 //! ```
 
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
 /// The verdict of the operation a form ends,
 ///  and the question that reads it.
-use crate::conflict::abort_discard_guard::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_discard_guard::{
     AbortVerdict,
     judge_abort_discard,
 };
 /// The second measurement an allowed abort owes just before Git starts.
-use crate::conflict::abort_recheck::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::{
     AbortRecheckPlan,
     plan_the_second_look,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::record_audit;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::record_audit;
 /// The engine's findings and outcomes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// Two of the three endings every check shares.
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
     clean,
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The identity the audit record is written under.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

@@ -19,11 +19,11 @@
 
 /// The candidate's mode,
 ///  which a correction keeps.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The candidate's change kinds.
-use crate::candidate::candidate_record::CandidateChange as RecordChange;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange as RecordChange;
 /// The candidate and version types.
-use crate::candidate::candidate_version::Candidate as LayerCandidate;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::Candidate as LayerCandidate;
 /// The planner's failures,
 ///  modes and messages.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
@@ -34,36 +34,36 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     plan_error_message,
 };
 /// The planner's view of the candidate state.
-use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::ManifestBump;
 /// The planner's candidate and findings.
-use crate::dependent_version::dependent_version_policy::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::{
     Candidate,
     CandidateChange,
     DependentFinding,
 };
 /// The precondition for a file a direct fix did not select,
 ///  its reasons and its message.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::may_a_fix_change_an_unselected_file::{
     ADDED_PATH_STAGED_REASON,
     added_path_message,
     head_mode,
     worktree_refusal,
 };
 /// The engine's failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The event pathname type the finding carries.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// The correction a fix applies.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
 /// The finding and outcome types of a check.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// The pathname conversion every worktree read uses.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

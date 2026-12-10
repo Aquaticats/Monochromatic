@@ -1,0 +1,127 @@
+//! Finishes or discards a merge whose process died,
+//! saves a merge the checkout could not take when it was made so that the next command lands it,
+//! and carries the person's own bytes back into every path a merge touched.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `merge_isolation_recovery_install.rs`:
+//!   the write of a merge into the index and the worktree,
+//!   and what it does when the checkout changed under it.
+//! - `merge_isolation_recovery_steps.rs`:
+//!   the steps shared by the recovery of an interrupted merge and the settling of a moved branch.
+//! - `merge_isolation_recovery_reads.rs`:
+//!   what the recovery of a merge reads to decide whose checkout this is and whether it began.
+//! - `merge_isolation_recovery_cleanup.rs`:
+//!   the records and side refs a settled merge leaves behind:
+//!   the dropping of the ref that kept a capture,
+//!   the dropping of a side ref and then of the record,
+//!   and the refusal that carries whether it began.
+//! - `merge_isolation_moved.rs`:
+//!   the settling of an isolated merge whose branch moved while it was prepared or applied.
+//! - `merge_isolation_recovery_carry.rs`:
+//!   the person's own work a merge carries,
+//!   across the two moves a recovery can make.
+//! - `merge_isolation_recovery_complete.rs`:
+//!   finishing a merge from its record:
+//!   the install and the branch move,
+//!   with the checks it needs.
+//! - `merge_isolation_recovery_a_merge_the_branch_already_names.rs`:
+//!   the settle of a merge the branch already names:
+//!   the person's own work in its paths is merged with it,
+//!   and the record goes only once every byte of theirs is back.
+//! - `merge_isolation_recovery_the_evidence_of_an_install.rs`:
+//!   what this worktree already holds of a merge,
+//!   read once before anything can refuse,
+//!   and whether it says the merge began.
+//! - `merge_isolation_recovery_a_checkout_for_another_branch.rs`:
+//!   what a recovery does when this worktree has another branch checked out:
+//!   a merge nothing installed is discarded,
+//!   and one with something in this checkout is refused.
+//! - `merge_isolation_recovery_saved_merge_made_again.rs`:
+//!   the merge a command saved beside an open merge,
+//!   made again on the head that merge concluded at.
+//! - `merge_isolation_recovery_a_branch_that_moved.rs`:
+//!   what a recovery does when the branch is not at the commit the merge was computed on.
+//! - `merge_isolation_recovery.rs`:
+//!   recovery of an isolated merge whose process died.
+//! - `merge_isolation_recovery_records.rs`:
+//!   the intent records a recovery walks,
+//!   and the settling of each one nobody owns any more.
+//! - `merge_isolation_apply_save.rs`:
+//!   the merge a command saves for a later one:
+//!   its commit on a side ref,
+//!   the record that names it,
+//!   and the line the person reads.
+//! - `merge_isolation_recovery_before_the_merge.rs`:
+//!   the merges a dead process left,
+//!   finished or discarded before this merge reads the checkout.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // finishing_or_saving_a_merge_another_command_left/index.ts: one `export * from './file'` per module below.
+//! ```
+/// The settling of an isolated merge whose branch moved while it was prepared or applied.
+pub mod merge_isolation_moved;
+
+/// Recovery of an isolated merge whose process died.
+pub mod merge_isolation_recovery;
+
+/// The intent records a recovery walks,
+/// and what a command is told about each.
+pub mod merge_isolation_recovery_records;
+
+/// The person's own work a merge carries,
+/// across the two moves a recovery can make.
+pub mod merge_isolation_recovery_carry;
+
+/// The steps shared by the recovery of an interrupted merge and the settling of a moved branch.
+pub mod merge_isolation_recovery_steps;
+
+/// The write of a merge into the index and the worktree,
+/// and what it does when the checkout changed under it.
+pub mod merge_isolation_recovery_install;
+
+/// Finishing a merge from its record:
+/// the install and the branch move,
+/// with the checks it needs.
+pub mod merge_isolation_recovery_complete;
+
+/// The settle of a merge the branch already names:
+/// the person's own work in its paths is merged with it,
+/// and the record goes only once every byte of theirs is back.
+pub mod merge_isolation_recovery_a_merge_the_branch_already_names;
+
+/// What this worktree already holds of a merge,
+/// read once before anything can refuse,
+/// and whether it says the merge began.
+pub mod merge_isolation_recovery_the_evidence_of_an_install;
+
+/// What a recovery does when this worktree has another branch checked out:
+/// a merge nothing installed is discarded,
+/// and one with something in this checkout is refused.
+pub mod merge_isolation_recovery_a_checkout_for_another_branch;
+
+/// What a recovery does when the branch is not at the commit the merge was computed on.
+pub mod merge_isolation_recovery_a_branch_that_moved;
+
+/// The merge a wrapper saved beside an open merge,
+/// made again on the head that merge concluded at.
+pub mod merge_isolation_recovery_saved_merge_made_again;
+
+/// What the recovery of a merge reads to decide whose checkout this is and whether it began.
+pub mod merge_isolation_recovery_reads;
+
+/// The records and side refs a settled merge leaves behind,
+/// and the refusal that carries whether it began.
+pub mod merge_isolation_recovery_cleanup;
+
+/// The merges a dead process left,
+/// finished or discarded before this merge reads the checkout.
+pub mod merge_isolation_recovery_before_the_merge;
+
+/// The merge a command saves for a later one:
+/// its commit on a side ref,
+/// the record that names it,
+/// and the line the person reads.
+pub mod merge_isolation_apply_save;

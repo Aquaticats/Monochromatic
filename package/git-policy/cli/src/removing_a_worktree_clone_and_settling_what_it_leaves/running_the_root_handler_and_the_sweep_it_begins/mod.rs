@@ -1,0 +1,59 @@
+//! Runs the root handler's work:
+//! the one command line that reads its arguments as a mode and answers with that mode's exit status,
+//! the mode ZED's own start runs and the mode the boot unit runs after its checks,
+//! one whole sweep over every clone child of the pinned parent,
+//! one clone's turn with its claim and its receipt,
+//! and the unmount arm of that turn.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `sweep_unmount_under_the_claim.rs`:
+//!   the unmount arm of one clone's turn,
+//!   once its slot is claimed.
+//! - `sweep_one_clone.rs`:
+//!   one clone's whole turn of the sweep.
+//! - `sweep_run.rs`:
+//!   one whole sweep run and the lines it reports.
+//! - `attaching_sweep_mode.rs`:
+//!   the default invocation's sweep,
+//!   which step 8 builds.
+//! - `boot_reconcile_mode.rs`:
+//!   the boot unit's reconciliation,
+//!   which step 6 begins.
+//! - `handler_mode_dispatch.rs`:
+//!   the command line,
+//!   the exit statuses and the lines each mode writes.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! process.exit(worktreeCloneMountHandler.run(words));
+//! ```
+/// The unmount arm of one clone's turn,
+/// once its slot is claimed.
+pub mod sweep_unmount_under_the_claim;
+
+/// The default invocation:
+/// the clone-mount sweep.
+pub mod attaching_sweep_mode;
+
+/// One clone's whole turn of the sweep.
+pub mod sweep_one_clone;
+
+/// One whole sweep run and the lines it reports.
+pub mod sweep_run;
+
+/// The boot unit's reconciliation.
+pub mod boot_reconcile_mode;
+
+/// The command line and the statuses.
+pub mod handler_mode_dispatch;
+
+/// The command line,
+/// the two statuses and the refusal a root-mode misuse answers.
+pub use handler_mode_dispatch::{
+    EXIT_DONE,
+    EXIT_REFUSED,
+    refuse_root_mode_misuse,
+    run,
+};

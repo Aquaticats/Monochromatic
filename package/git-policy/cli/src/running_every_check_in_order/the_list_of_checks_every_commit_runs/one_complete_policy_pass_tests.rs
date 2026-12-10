@@ -21,40 +21,40 @@ use super::{
     policies_of_kind,
     run_policy_pass,
 };
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::command::command_test_support::os_arguments;
-use crate::commit::rule_commit_only_message::ALL_FLAG_MESSAGE;
-use crate::config::config_schema::PolicyConfig;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::messages_of_the_commit_only_rule::ALL_FLAG_MESSAGE;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::invocation::effective_target::ToolCacheDirectory;
-use crate::invocation::wrapper_controls::{
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     Controls,
     no_controls,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
     with_severity,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// A request for `trigger` with default severities and the given controls.
 fn request(
@@ -94,7 +94,7 @@ fn pass(
         os_arguments(values),
         candidates,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let result: PassResult = run_policy_pass(stage, &mut checks);
     // The pass never changes the arguments the checks read.
@@ -328,7 +328,7 @@ fn a_transform_rejection_or_failure_ends_the_pass() {
                 arguments: os_arguments(&["commit", "-m", "x"]),
                 events: vec![PolicyEvent::EngineFailure {
                     code: EngineFailureCode::CoreIncomplete,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                     message: String::from("no sequencer answer"),
                     trigger: None,
                     policy: None,
@@ -385,7 +385,7 @@ fn content_policies_read_fail_or_refuse_in_registry_order() {
             arguments: os_arguments(&["add", "file"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::ContentUnavailable,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("the scripted facts prepare no candidates"),
                 trigger: Some(Trigger::PreForward),
                 policy: Some(PolicyId::FinalNewline),

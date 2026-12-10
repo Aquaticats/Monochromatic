@@ -20,7 +20,7 @@
 //! refusalMessage({ name: 'feat/ccc-push', verdict: 'shortNamespacedTail' });
 //! ```
 
-use crate::invocation::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::NAME_DESCRIPTION_ESCAPE_HATCH;
 use crate::running_every_check_in_order::the_built_in_policies::name_description_thresholds::{
     MIN_DISTINCT_WORD_COUNT,
     MIN_NAMESPACED_TAIL_WORD_COUNT,

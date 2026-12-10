@@ -28,14 +28,14 @@
 //! ```
 
 /// The unique name part shared with the private index directories.
-use crate::candidate::candidate_private_index::unique_suffix;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::private_copy_of_the_index::unique_suffix;
 /// One extended attribute of the file a correction belongs to.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_attributes::Attribute;
 /// The corrected bytes,
 ///  and what a later command needs to know about them.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::Kept;
 /// The digest that names a state of a file without holding it.
-use crate::subvolume::subvolume_sha::sha256;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::{
     Path,
@@ -107,7 +107,7 @@ pub(crate) struct JournalRecord {
 /// The hexadecimal text of `bytes`,
 ///  in lower case.
 fn to_hex(bytes: &[u8]) -> String {
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// The bytes a hexadecimal text names,
@@ -536,11 +536,11 @@ pub fn mark_writer_gone(journal: &Path) {
         Ok(found) => found,
         Err(_unreadable) => return,
     };
-    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let dead: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
             pid: 4_194_304,
             birth_identity: String::from("0"),
-            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+            pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
         };
     let mut rewritten: String = String::new();
     for line in text.lines() {

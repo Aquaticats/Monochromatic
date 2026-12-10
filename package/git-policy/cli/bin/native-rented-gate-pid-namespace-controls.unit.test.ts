@@ -110,7 +110,7 @@ function passLineOf({ control }: { readonly control: string; }): string {
 
  @example
  ```ts
- rowAt({ at: 0 }).control; // 'worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_...'
+ rowAt({ at: 0 }).control; // 'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_...'
  ```
  */
 function rowAt({ at }: { readonly at: number; }): PidNamespaceControl {
@@ -431,7 +431,7 @@ await describe({
               '  stderr ───',
               '    socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }',
               '',
-              "    thread 'service_commit::a_control' (32797) panicked at src/native/binary/binary_service_commit_tests.rs:225:10:",
+              "    thread 'service_commit::a_control' (32797) panicked at src/native/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_commit_tests.rs:225:10:",
               '    socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }',
               '    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace',
               '  Cancelling due to test failure',

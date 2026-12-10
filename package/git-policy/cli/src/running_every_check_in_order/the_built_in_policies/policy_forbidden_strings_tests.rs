@@ -24,36 +24,36 @@
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::{CachePublisher, ScannerSettings, ScannerState, cache_access, default_scanner_settings, unloaded_scanner};
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::{ENGINE_ERROR_MESSAGE, FORBIDDEN_STRING_CODE, LINE_BREAK_MESSAGE};
 use super::{check_forbidden_strings, incomplete_scan, match_finding, service_reads_the_same_rules};
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::candidate::scanner_adapter::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::{
     CandidateScanner,
     RulesSource,
     compiled_rules_artifact_exists,
 };
-use crate::candidate::scanner_selection::rules_source;
-use crate::candidate::scanner_test_support::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::rules_source;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanner_test_support::{
     needle,
     run_isolated,
 };
-use crate::config::config_schema::RulesFileEntry;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::RulesFileEntry;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The event form of a pathname.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     LifecycleContent,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use forbidden_strings::{
     CacheAccess,
     CandidateScan,
@@ -544,7 +544,7 @@ fn unknown_root(work: &Path) {
         }
     );
     let mut outside: ScriptedFacts = facts_in(repo.as_path());
-    outside.location = Ok(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::outside_worktree());
+    outside.location = Ok(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::outside_worktree());
     match check_forbidden_strings(
         &mut ContentState::new(),
         &add(&["a.txt"]),

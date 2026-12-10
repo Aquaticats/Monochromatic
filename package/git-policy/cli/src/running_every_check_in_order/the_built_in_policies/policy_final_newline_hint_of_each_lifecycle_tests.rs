@@ -35,7 +35,7 @@
 //!  read a pass no command reports,
 //!  and they went with the hint they read;
 //!  what a run prints where the correction is applied is a `fix-summary` alone,
-//!  which `binary::final_newline_hint_steps` reads through the built executable.
+//!  which `the_fixtures_and_controls_a_test_of_the_built_program_uses::final_newline_hint_steps` reads through the built executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,54 +44,54 @@
 #![cfg(unix)]
 
 /// Import the report and the stage under test.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PushedScope,
 };
 /// Import the settings a stage runs with,
 ///  the shipped checks that answer it,
 ///  and the candidates a lifecycle offers.
-use crate::command::command_commit::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::{
     CommitRegion,
     parse_commit_region,
 };
-use crate::commit::commit_transaction::decide_selection;
-use crate::config::config_schema::PolicyConfig;
-use crate::foundation::start_directory::StartDirectory;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::decide_selection;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// Import the record of an invocation that used no wrapper control.
-use crate::invocation::wrapper_controls::no_controls;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::no_controls;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::LifecycleContent;
 /// Import the stage,
 ///  its request and the renderer of the events it produces.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     StageRequest,
     run_policy_stage,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;
 /// Import the policy whose hint these controls read,
 ///  its severity,
 ///  and the lifecycle points.
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
 /// Import the scripted facts that prepare real candidates in a fixture repository.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the fixture helpers every control of this crate shares.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::transaction::transaction_journal::Conclusion;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
 /// Owned operating-system text stands in for the pathspecs,
 ///  and the fixture is a pair of paths.
 use std::ffi::OsString;
@@ -280,7 +280,7 @@ fn rendered_finding(
         facts,
         Vec::<OsString>::new(),
         LifecycleContent::Requested(candidates),
-        Vec::<crate::invocation::effective_target::ToolCacheDirectory>::new(),
+        Vec::<crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory>::new(),
         &StartDirectory::at(scene.repo.as_path()),
     );
     checks.can_apply_patches = can_apply_patches;
@@ -475,7 +475,7 @@ fn a_read_only_selection_of_the_commands_own_words_says_to_edit_and_stage() {
         let rendered: String = rendered_finding(
             &scene,
             Trigger::PreForward,
-            crate::commit::commit_transaction::staged_at_base(
+            crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::staged_at_base(
                 Some(the_commit_of_the_scene(&scene)),
                 &[THE_FILE.as_bytes().to_vec()],
             ),

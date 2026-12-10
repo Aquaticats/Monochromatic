@@ -52,13 +52,6 @@
 //!   the sentence a refused name is reported with.
 //! - `policy_audited.rs`:
 //!   the two commands the wrapper records and never refuses.
-//! - `the_answers_a_policy_gives.rs`:
-//!   nothing found,
-//!   one finding about the command,
-//!   and the answer of a repository fact that could not be read,
-//!   which every check of this folder ends with.
-//! - `policy_branch_worktree.rs`:
-//!   the branch-worktree-only check.
 //! - `policy_catalog_specifiers.rs`:
 //!   the optional catalog-specifier policy over the shared rule crate:
 //!   every dependency in a tracked `package.json` is a catalog or workspace reference.
@@ -83,6 +76,34 @@
 //! - `policy_forbidden_strings.rs`:
 //!   the optional forbidden-strings policy over the linked scanner,
 //!   with redacted findings.
+//! - `policy_linked_worktree_the_places_it_judged.rs`:
+//!   the two places a dirty refusal names,
+//!   read from the identity the facts answered with.
+//! - `policy_linked_worktree_work_a_form_would_discard.rs`:
+//!   whether a form ends the operation it finds waiting,
+//!   and what a clean's own exclusion patterns would delete.
+//! - `policy_root_context.rs`:
+//!   the optional root-context policy:
+//!   no top-level `CONTEXT.md` enters the index.
+//! - `rule_name_description_text.rs`:
+//!   a name's bytes as text,
+//!   and the last name in a worktree's path.
+//! - `rule_name_description_branch.rs`:
+//!   the branch names `git branch`,
+//!   `git checkout` and `git switch` create explicitly.
+//! - `rule_name_description_worktree_add_options.rs`:
+//!   one `git worktree add` region read into its new branch and its operands.
+//! - `rule_name_description_worktree_add.rs`:
+//!   the names one `git worktree add` creates.
+//! - `rule_name_description.rs`:
+//!   which branch and worktree names one command creates.
+//! - `the_answers_a_policy_gives.rs`:
+//!   nothing found,
+//!   one finding about the command,
+//!   and the answer of a repository fact that could not be read,
+//!   which every check of this folder ends with.
+//! - `policy_branch_worktree.rs`:
+//!   the branch-worktree-only check.
 //! - `policy_linked_worktree_abort_carve_out.rs`:
 //!   the abort and skip forms,
 //!   decided by the work they would discard before any status is read.
@@ -95,12 +116,6 @@
 //!   and the one place a form is let through.
 //! - `policy_linked_worktree_shared_settings_refusal.rs`:
 //!   the refusal of a write to the settings every worktree of one repository shares.
-//! - `policy_linked_worktree_the_places_it_judged.rs`:
-//!   the two places a dirty refusal names,
-//!   read from the identity the facts answered with.
-//! - `policy_linked_worktree_work_a_form_would_discard.rs`:
-//!   whether a form ends the operation it finds waiting,
-//!   and what a clean's own exclusion patterns would delete.
 //! - `policy_linked_worktree_work_the_status_cannot_name.rs`:
 //!   the refusal of a form that would write over an entry an index mark hides,
 //!   or over a submodule's own tracked changes.
@@ -109,9 +124,6 @@
 //!   in its own file so the registry of shipped policies stays readable.
 //! - `policy_name_description.rs`:
 //!   the name-description check.
-//! - `policy_root_context.rs`:
-//!   the optional root-context policy:
-//!   no top-level `CONTEXT.md` enters the index.
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts
@@ -253,3 +265,20 @@ pub mod policy_name_description;
 /// The optional root-context policy:
 ///  no top-level `CONTEXT.md` enters the index.
 pub mod policy_root_context;
+
+/// A name's bytes as text,
+/// and the last name in a worktree's path.
+pub mod rule_name_description_text;
+
+/// The branch names `git branch`,
+/// `git checkout` and `git switch` create explicitly.
+pub mod rule_name_description_branch;
+
+/// One `git worktree add` region read into its new branch and its operands.
+pub mod rule_name_description_worktree_add_options;
+
+/// The names one `git worktree add` creates.
+pub mod rule_name_description_worktree_add;
+
+/// Which branch and worktree names one command creates.
+pub mod rule_name_description;

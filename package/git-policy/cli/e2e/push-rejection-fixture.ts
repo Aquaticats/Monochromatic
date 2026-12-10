@@ -19,13 +19,13 @@ import type {
 const NON_FAST_FORWARD = 'non-fast-forward';
 
 /**
- Note the wrapper prints after every failed auto-push (`PUSH_FAILED_NOTE` in `src/push/auto_push.rs`).
+ Note the wrapper prints after every failed auto-push (`PUSH_FAILED_NOTE` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/pushing_a_landed_commit.rs`).
  */
 const PUSH_FAILED_NOTE = 'auto-push to origin failed';
 
 /**
  Line the wrapper prints instead of that note when its reconcile of a stale push cannot publish, for example after a
- conflicting merge (`RECONCILE_FAILED_PREFIX` in `src/push/auto_push_reconcile.rs`).
+ conflicting merge (`RECONCILE_FAILED_PREFIX` in `src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile.rs`).
  */
 const RECONCILE_FAILED_LINE = 'auto-push: not published:';
 

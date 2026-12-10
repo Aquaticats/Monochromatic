@@ -20,49 +20,49 @@ use super::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::command::command_clean::UNREADABLE_CLEAN_DELETION;
-use crate::command::command_test_support::os_arguments;
-use crate::command::rule_add_explicit::StagedSelection;
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree_messages::{exemption_notice, main_worktree_message, outside_worktree_message, repository_stash_message};
-use crate::command::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::running_the_real_git_program::what_clean_deletes_and_which_config_file_is_read_or_written::command_clean::UNREADABLE_CLEAN_DELETION;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::{exemption_notice, main_worktree_message, outside_worktree_message, repository_stash_message};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
 /// Whether a command writes the remote settings every worktree shares,
 ///  and the text its refusal prints.
-use crate::command::rule_shared_remote::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_shared_remote::{
     SHARED_REMOTE_SETTINGS_CODE,
     SharedRemoteWrite,
 };
 /// The two rules that say which forms ask the work no status names:
 ///  the marks a form writes over,
 ///  and the recursion into submodules.
-use crate::command::rule_submodules_a_form_recurses_into::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_submodules_a_form_recurses_into::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
-use crate::command::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
-use crate::invocation::effective_target::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
     ToolCacheDirectory,
     default_allowed_worktree_dirs,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyChecks,
     PolicyFinding,
     PolicyOutcome,
 };
 use crate::running_every_check_in_order::the_built_in_policies::policy_linked_worktree_the_places_it_judged::dirty_worktree;
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     main_worktree,
     outside_worktree,
     scripted_facts,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 
 /// What:
 ///  The dirty refusal of one scripted location,
@@ -83,12 +83,12 @@ fn dirty_refusal_at(
         dirty_worktree(command, location).expect("a scripted worktree names both of its places"),
     );
 }
-use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
-use crate::testing::test_support::fixture;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -106,7 +106,7 @@ fn checks(
         os_arguments(values),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 
@@ -142,7 +142,9 @@ fn one(
 }
 
 /// Facts whose location is the given one.
-fn located(location: crate::repo_read::repository_location::RepositoryLocation) -> ScriptedFacts {
+fn located(
+    location: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation
+) -> ScriptedFacts {
     let mut facts: ScriptedFacts = scripted_facts();
     facts.location = Ok(location);
     return facts;
@@ -174,7 +176,7 @@ fn asked(names: &[&str]) -> Vec<String> {
 /// Facts that answer the dirtiness question as given,
 /// in the given location.
 fn dirty_in(
-    location: crate::repo_read::repository_location::RepositoryLocation,
+    location: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation,
     dirty: bool,
 ) -> ScriptedFacts {
     let mut facts: ScriptedFacts = located(location);
@@ -362,7 +364,7 @@ fn linked_worktree_exempts_an_allowed_tool_cache() {
     let clone: PathBuf = cache.join("clone");
     std::fs::create_dir_all(clone.join(".git")).expect("cache clone");
     let mut facts: ScriptedFacts = scripted_facts();
-    facts.location = Ok(crate::repo_read::repository_location::RepositoryLocation {
+    facts.location = Ok(crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation {
         identity: WorktreeIdentity::MainWorktree {
             common_dir: clone.join(".git"),
             git_dir: clone.join(".git"),
@@ -417,7 +419,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
         allowed.clone(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -434,7 +436,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         os_arguments(&["reset", "--hard"]),
         LifecycleContent::None,
         allowed,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         writing.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -483,7 +485,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
             )],
             None,
         ),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -499,7 +501,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
         default_allowed_worktree_dirs(&[], None),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         unset.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -520,7 +522,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
             )],
             None,
         ),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         beside.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),

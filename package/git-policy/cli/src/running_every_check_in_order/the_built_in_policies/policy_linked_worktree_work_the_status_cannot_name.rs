@@ -21,36 +21,36 @@
 
 /// The guarded rule core,
 ///  which names the form in the sentence.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// The two sentences of this refusal.
-use crate::command::rule_linked_worktree_marks_messages::{
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::rule_linked_worktree_marks_messages::{
     changes_behind_a_mark_message,
     submodule_work_message,
 };
 /// Whether a form moves each submodule's worktree,
 ///  and where that answer came from.
-use crate::command::rule_submodules_a_form_recurses_into::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_submodules_a_form_recurses_into::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
 /// Which index marks a form writes over.
-use crate::command::rule_worktree_the_marks_the_index_hides::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::{
     MarksTheFormWritesOver,
     marks_the_form_writes_over,
 };
 /// The engine's findings and outcomes,
 ///  and the refusal every one of this policy's rejections shares.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// The one refusal of this policy,
 ///  which records the line and answers with the code every other refusal uses.
 use crate::running_every_check_in_order::the_built_in_policies::policy_linked_worktree_entries_in_the_way_refusal::reject;
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives;
 /// The facts interface every check asks,
 ///  and the shapes the two questions answer with.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// The shape of one submodule's own changes.
-use crate::repo_read::the_facts_a_repository_reads::{
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,
 };

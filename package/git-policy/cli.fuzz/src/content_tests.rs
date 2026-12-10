@@ -22,13 +22,13 @@ use super::{
     generated_text,
     render_stage_records,
 };
-use git_policy_cli::candidate::candidate_error::CandidateFailure;
-use git_policy_cli::candidate::candidate_stage::{
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateFailure;
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::{
     StageRecord,
     parse_stage_records,
     staged_delta,
 };
-use git_policy_cli::config::config_rules_file::{
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::the_rules_file_option::{
     RulesFileRefusal,
     check_rules_file,
 };
@@ -131,7 +131,7 @@ fn holds_path(
 }
 
 /// The pathname of a changed path.
-fn changed_path(path: git_policy_cli::candidate::candidate_stage::ChangedPath) -> Vec<u8> {
+fn changed_path(path: git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::ChangedPath) -> Vec<u8> {
     return path.path;
 }
 

@@ -22,18 +22,18 @@ use crate::argument_tables::{
     TOKENS,
 };
 /// Import the classification functions under test.
-use git_policy_cli::config::config_loading::{
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::deciding_how_to_load_settings::{
     ConfigLoading,
     classify_config_loading,
 };
-use git_policy_cli::invocation::global_arguments::{
+use git_policy_cli::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,
 };
 /// The production conversion of raw bytes to an argument,
 /// so the generators feed the code under test the same way.
-use git_policy_cli::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes as argument;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes as argument;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

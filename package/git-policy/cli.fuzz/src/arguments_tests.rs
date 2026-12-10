@@ -18,11 +18,11 @@ use super::{
     check_global_layout,
     generated_arguments,
 };
-use git_policy_cli::config::config_loading::{
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::deciding_how_to_load_settings::{
     ConfigLoading,
     classify_config_loading,
 };
-use git_policy_cli::invocation::global_arguments::{
+use git_policy_cli::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalOutcome,
     global_layout,
 };

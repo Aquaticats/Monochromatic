@@ -143,7 +143,7 @@ and a module run read another control's directory.
 
 The release executable reads its own directory once,
 at the entry,
-(`src/foundation/start_directory.rs`),
+(`src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/start_directory.rs`),
 and hands it down as an input:
 `ResolutionInputs::current_directory` for the search for the real Git,
 `ShippedChecks::start_directory` for the guard,
@@ -164,7 +164,7 @@ the two directories differ only for a command moved by `-C` or for a push whose 
 wrapper's directory,
 and there the lookup now names the file the child itself would.
 
-`source_guard/no_test_changes_the_process_directory_tests.rs` fails any source of this crate that calls
+`checking_the_source_tree_against_the_rules/no_test_changes_the_process_directory_tests.rs` fails any source of this crate that calls
 `std::env::set_current_dir`,
 so a control that needs a fixture to be the working directory passes its path rather than moving the process.
 

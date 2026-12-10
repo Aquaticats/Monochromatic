@@ -185,12 +185,12 @@ const theReadingMarkers: readonly string[] = [
   program where a `git` start reaches it and forwards every other word to the real Git.
  Why:
   this release answers the report only for a start whose own name is not the zedlet's
-  (`worktree_clone_mount_handler/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
+  (`the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
   starts under `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` refuses a
   word that is not `monochromatic-git-policy-cli zfs-root <mode>` with status 2 and the modes' usage, and a `git` that
   is not this program hands `monochromatic-git-policy-cli doctor` to the real Git, which answers
   `'doctor' is not a git command`. The wrapper's own controls start it as `git` with those two words
-  (`binary/binary_zfs_add_grants_guest_tests.rs`, `doctor_as_the_account`), so the reading does the same.
+  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_grants_guest_tests.rs`, `doctor_as_the_account`), so the reading does the same.
 
   It is exported because the reading taken while the checkout is unmounted starts the same program the same way, and one
   spelling of the folder keeps the two readings on one install.
@@ -222,7 +222,7 @@ const theConfigurationAsThePageWroteIt: string = '/root/step19-configuration-as-
 /**
  The crate's own builder of the section, which the one fault that drops a line patches.
  */
-const theSectionSource: string = `${cratePackage}/src/machine_route_facts/the_route_section.rs`;
+const theSectionSource: string = `${cratePackage}/src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_route_section.rs`;
 
 /**
  Where the fault that drops a line keeps the source as the build step left it, so the file it patches starts from the
@@ -396,7 +396,7 @@ function theCheckLineClaims(): readonly string[] {
   the datasets under the checkout.
  Why:
   the owner's V7 answer asks for the whole boot setup, the page's own "Write the units" step wrote it on this checkout
-  before this reading runs, and the line now reads the plan and the machine (`machine_route_facts/the_boot_setup_read.rs`).
+  before this reading runs, and the line now reads the plan and the machine (`the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_boot_setup_read.rs`).
   A finding or an unknown here is therefore the machine disagreeing with the plan it was written from, which is a failure
   of this arm rather than the route's answer, so both are red.
 

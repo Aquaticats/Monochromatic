@@ -10,7 +10,7 @@ import { instanceOf, } from './service-launch-fixture.ts';
 
 /**
  A directory that does not exist, so the name is of the path as given.
- The same vector is pinned in `src/service/service_instance_tests.rs`, so the suite and the wrapper cannot name a worktree's
+ The same vector is pinned in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_socket_paths_and_unit_names_of_one_service_instance/service_instance_tests.rs`, so the suite and the wrapper cannot name a worktree's
  service differently.
  */
 const VECTOR_PATH = '/nonexistent/instance-vector';

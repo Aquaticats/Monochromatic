@@ -32,7 +32,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     PlanOutcome,
 };
 /// The policy's findings.
-use crate::dependent_version::dependent_version_policy::DependentFinding;
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::DependentFinding;
 /// The incumbent's message for an unsupported version.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::unsupported_message;
 

@@ -1,0 +1,91 @@
+//! Keeps the record of the work a landed commit leaves the service to finish later:
+//! the field a push record carries until the programs its push needs arrive,
+//! the words that record is named with,
+//! the item's record and the one line it is written as,
+//! the writing,
+//! taking,
+//! holding,
+//! settling and recovering of an item,
+//! and the names its writer wrote at the top of a worktree.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `work_item_record.rs`:
+//!   the durable work-item record of asynchronous work (review,
+//!   push,
+//!   maintenance) left for a resident consumer:
+//!   the work directory it lives under,
+//!   its fields,
+//!   its one JSON line and the reader of that line.
+//! - `work_item_names_a_writer_writes.rs`:
+//!   the names one queued item says its writer writes at the top of a worktree.
+//! - `push_record_waiting_for_its_programs.rs`:
+//!   the field a push record of a moved branch carries while the programs its push must run with are still on their way,
+//!   the rule that keeps a round from claiming such a record before they arrive,
+//!   the memory of the values each push in flight still has,
+//!   and the sentence a command says about one.
+//! - `work_item_claim_taking.rs`:
+//!   the steps that take one pending record out of the queue,
+//!   and the stamp that keeps a claim's lease readable.
+//! - `work_item_settling.rs`:
+//!   moving a held item's claim to its state,
+//!   starting the claim's lease again,
+//!   and the age of the oldest pending item.
+//! - `work_item_enqueue.rs`:
+//!   writing one producer's record,
+//!   or a round of them,
+//!   to the queue,
+//!   and finding what is already there.
+//! - `work_item_holding.rs`:
+//!   the steps of a work item that waits for its producer's approval.
+//! - `work_item_recovery.rs`:
+//!   the answers work item recovery holds.
+//! - `service_handoff_queued_push_words.rs`:
+//!   the words a waiting push record is named with:
+//!   the bound a running service looks in and how long the record has waited.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // keeping_the_queue_of_work_a_landed_commit_leaves/index.ts: one `export * from './file'` per module below.
+//! ```
+/// The durable work-item record of asynchronous work (review,
+/// push,
+/// maintenance) left for a resident consumer:
+/// its fields,
+/// its one JSON line and the reader of that line.
+pub mod work_item_record;
+
+/// The field a push record of a moved branch carries while the programs its push must run with are still on their way,
+/// the rule that keeps a round from claiming such a record before they arrive,
+/// the memory of the values each push in flight still has,
+/// and the sentence a command says about one.
+pub mod push_record_waiting_for_its_programs;
+
+/// The steps that take one pending record out of the queue,
+/// and the stamp that keeps a claim's lease readable.
+pub mod work_item_claim_taking;
+
+/// Moving a held item's claim to its state,
+/// starting the claim's lease again,
+/// and the age of the oldest pending item.
+pub mod work_item_settling;
+
+/// What one queued item says its writer writes at the top of a worktree,
+/// which is what a removal holds a folder at a freed name to.
+pub mod work_item_names_a_writer_writes;
+
+pub mod work_item_recovery;
+
+/// Writing one producer's record,
+/// or a round of them,
+/// to the queue,
+/// and finding what is already there.
+pub mod work_item_enqueue;
+
+/// The steps of a work item that waits for its producer's approval.
+pub mod work_item_holding;
+
+/// The words a waiting push record is named with:
+/// the bound a running service looks in and how long the record has waited.
+pub mod service_handoff_queued_push_words;

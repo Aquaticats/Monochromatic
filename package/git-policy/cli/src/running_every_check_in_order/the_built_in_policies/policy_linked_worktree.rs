@@ -17,44 +17,44 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
-use crate::command::rule_linked_worktree::{DirtyQuestion, LINKED_WORKTREE_REQUIRED_CODE, LinkedWorktreeDecision, dirty_question, resolve_linked_worktree};
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree_target_tree::{TargetTree, target_tree};
-use crate::command::rule_linked_worktree_messages::{exemption_notice, repository_stash_message};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::{DirtyQuestion, LINKED_WORKTREE_REQUIRED_CODE, LinkedWorktreeDecision, dirty_question, resolve_linked_worktree};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::{TargetTree, target_tree};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::{exemption_notice, repository_stash_message};
 /// The linked-worktree rule core.
-use crate::command::rule_linked_worktree_dirty_refusal::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
 };
 /// Whether a Git directory has no index file yet.
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     DirtyScope,
     index_file_is_absent,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::{record_audit, record_audit_with_facts};
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{record_audit, record_audit_with_facts};
 /// The named facts a record of an exemption carries.
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
 /// The limits of the folder of saved copies.
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.
-use crate::invocation::effective_target::{
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
     matching_allowed_worktree_dir_for_repository,
 };
 /// The tokens after the subcommand word.
-use crate::invocation::global_arguments::command_tokens;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// The guarded decision about the command Git will run,
 /// alias expansion included.
-use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
 /// The two commands that are recorded and never refused.
 use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
 /// The engine's findings and outcomes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// The abort and skip carve-out,
 ///  which answers before any status of the worktree is read.
 use crate::running_every_check_in_order::the_built_in_policies::policy_linked_worktree_abort_carve_out::decide_the_abort_carve_out;
@@ -96,9 +96,9 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Where a command runs.
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes (siblings `PathBuf`,

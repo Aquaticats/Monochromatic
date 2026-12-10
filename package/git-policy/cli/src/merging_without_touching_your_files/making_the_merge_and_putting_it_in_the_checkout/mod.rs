@@ -1,0 +1,73 @@
+//! Makes the merge the index would have refused:
+//! reads the branch and the merge settings,
+//! runs the checks on the paths it changes,
+//! works out the merge tree,
+//! hands on the message,
+//! the capture of a person's work and the merge commit,
+//! moves the checkout with Git's own two-way update,
+//! which keeps every file the merge does not change,
+//! and settles a step that stopped.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `merge_isolation_apply_moved.rs`:
+//!   what a landed merge does when its branch moved while its own carry ran:
+//!   the person's work is merged with the branch as it is now.
+//! - `merge_isolation_apply_stops.rs`:
+//!   what a step of an isolated merge that stopped means for the command's ending,
+//!   and what a clear that met newer bytes does about them.
+//! - `merge_isolation_apply.rs`:
+//!   the writing half of an isolated merge:
+//!   the clear of the person's paths,
+//!   Git's own update that puts the merge in the checkout,
+//!   the carry of their work after it,
+//!   and the report the command ends with.
+//! - `merge_isolation_round_writes.rs`:
+//!   what one round of an isolated merge writes of its merge,
+//!   once the paths it changes are judged:
+//!   the message it carries,
+//!   the capture of the person's own work,
+//!   the merge commit,
+//!   and the update that puts it in the checkout.
+//! - `merge_isolation_round.rs`:
+//!   one round of an isolated merge:
+//!   the branch as it is now,
+//!   the settings and the paths it changes,
+//!   and the checks that stop it before anything is written.
+//! - `merge_isolation.rs`:
+//!   a true merge completed in isolation while the index holds staged changes,
+//!   read as the entry every merge comes through and the rounds it makes again when the branch moved.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // making_the_merge_and_putting_it_in_the_checkout/index.ts: one `export * from './file'` per module below.
+//! ```
+/// What one round of an isolated merge writes of its merge,
+/// once the paths it changes are judged.
+pub mod merge_isolation_round_writes;
+
+/// One round of an isolated merge:
+/// the branch as it is now,
+/// the settings and the paths it changes,
+/// and the checks that stop it before anything is written.
+pub mod merge_isolation_round;
+
+/// A true merge completed in isolation while the index holds staged changes,
+/// read as the entry every merge comes through and the rounds it makes again when the branch moved.
+pub mod merge_isolation;
+
+/// The writing half of an isolated merge:
+/// the clear of the person's paths,
+/// Git's own update that puts the merge in the checkout,
+/// the carry of their work after it,
+/// and the report the command ends with.
+pub mod merge_isolation_apply;
+
+/// What a step of an isolated merge that stopped means for the command's ending,
+/// and what a clear that met newer bytes does about them.
+pub mod merge_isolation_apply_stops;
+
+/// What a landed merge does when its branch moved while its own carry ran:
+/// the person's work is merged with the branch as it is now.
+pub mod merge_isolation_apply_moved;

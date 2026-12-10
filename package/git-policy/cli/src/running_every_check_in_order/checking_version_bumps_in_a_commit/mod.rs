@@ -14,10 +14,19 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `dependent_version_lifecycle.rs`:
+//!   the dependent-version planner's view of a prepared candidate state.
+//! - `dependent_version_policy.rs`:
+//!   the decision and findings of `mono/dependent-version-bump`.
+//! - `policy_dependent_version_commit.rs`:
+//!   the commit path's notes,
+//!   real-index listing and corrections.
 //! - `policy_dependent_version_outcomes.rs`:
 //!   what the `mono/dependent-version-bump` check answers with:
 //!   its outcomes,
 //!   findings and corrections.
+//! - `policy_dependent_version.rs`:
+//!   the `mono/dependent-version-bump` check over a lifecycle's candidate state.
 //!
 //! Its differential fixtures are test-only modules,
 //! so a top doc lists none of them:
@@ -48,3 +57,21 @@ pub(crate) mod dependent_version_fixture_output;
 /// never in the release build.
 #[cfg(test)]
 pub(crate) mod dependent_version_fixture_cases;
+
+/// The decision and findings of `mono/dependent-version-bump`.
+pub mod dependent_version_policy;
+
+/// The dependent-version planner's view of a prepared candidate state.
+pub mod dependent_version_lifecycle;
+
+/// The commit path's notes,
+///  real-index listing and corrections.
+pub mod policy_dependent_version_commit;
+
+/// The `mono/dependent-version-bump` check over a lifecycle's candidate state.
+pub mod policy_dependent_version;
+
+/// The native planner against the incumbent's recorded results;
+/// never in the release build.
+#[cfg(test)]
+mod dependent_version_differential_tests;

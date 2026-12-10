@@ -54,7 +54,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// The workspace plan under test.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::plan_workspace_bumps;
 /// The policy under test and its request.
-use crate::dependent_version::dependent_version_policy::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::{
     Candidate,
     CandidateChange,
     DependentRequest,
@@ -76,7 +76,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// The version rewrite under test.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
 /// The lifecycle point a workspace case names.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// The parsed fixture value.
 use monochromatic_jsonc_edit::JsoncValue;
 

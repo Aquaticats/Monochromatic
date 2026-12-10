@@ -80,7 +80,7 @@ import { THE_GROUP_OF_EACH_TARGET_FOLDER, } from './the-crate-split-rounds-left-
 
  @example
  ```ts
- const release = isReleaseFile({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const release = isReleaseFile({ pathUnderSource: 'native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs' });
  ```
  */
 function isReleaseFile({ pathUnderSource, }: {

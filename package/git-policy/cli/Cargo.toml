@@ -31,8 +31,8 @@ include = [
   "/Cargo.lock",
   "/README.md",
   # Two controls read these from the crate root at run time, so a `cargo test` of the packaged crate needs them here:
-  # `source_guard/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `service::service_instance_tests` and
-  # `worktree_clone_mount::slot_identity_store_tests` read `SPEC.md`.
+  # `checking_the_source_tree_against_the_rules/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests` and
+  # `making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_tests` read `SPEC.md`.
   "/clippy.toml",
   "/SPEC.md",
   "LICENSES/*.txt",
@@ -73,12 +73,12 @@ pkg-fmt = "tgz"
 # Consumer-level controls that start the built executable against real Git.
 [[test]]
 name = "native_binary"
-path = "src/binary/binary_tests.rs"
+path = "src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs"
 
 # A consumer of the candidate and scanner layers that can reach only the library's public interface.
 [[test]]
 name = "native_candidates"
-path = "src/candidate/candidate_consumer_tests.rs"
+path = "src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/candidate_consumer_tests.rs"
 
 # Off by default and never enabled by a shipped build: the clone conversion fence's measurement-only routes (options C
 # and D of doc/planning/cli-git-clone-rung-conversion-fence.md) are compiled only for a report that times the options, so
@@ -99,7 +99,7 @@ start-probe-raised-deadline = []
 zfs-lost-event-nudge = []
 # Every `CLI_GIT_TEST_ONLY_*` variable the release code reads is compiled out of the release, because a variable that arms
 # a fault can kill or stall the commit service and a unit's `Environment=` line can set one. Every read goes through
-# `foundation/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
+# `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
 # the gate that runs them, build with it, so the release and the controls are told apart by the manifest and never by a
 # variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
 test-only-switches = []
@@ -138,11 +138,11 @@ monochromatic-dependent-version-bump-check = { path = "../../dependent-version-b
 # The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
 # The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
-# The repository's own scanner, linked in-process instead of spawned: `src/candidate/scanner_adapter.rs`
+# The repository's own scanner, linked in-process instead of spawned: `src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/the_forbidden_strings_scanner.rs`
 # loads its rules once per invocation and scans candidate bytes through `Scanner::scan`.
 # Its catch boundaries need this crate's effective profile to unwind; `scanner_adapter.rs` refuses to build otherwise.
 forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.6.2" }
-# The Markdown policy's linter, linked in-process instead of spawned: `src/markdown/markdown_linter.rs` calls
+# The Markdown policy's linter, linked in-process instead of spawned: `src/running_every_check_in_order/fixing_markdown_in_process/markdown_linter.rs` calls
 # `monochromatic_lint::run_embedded::fix_source`, the executable's own `--stdin --fix` code, on a guarded thread.
 # Without its default `semantic` feature: the rust-analyzer backend is not used by Markdown, and linking it made
 # every start of this executable slower (doc/planning/cli-git-rust-implementation.md, "Markdown policy in process").
@@ -165,7 +165,7 @@ bytes = { workspace = true }
 tower-service = { workspace = true }
 webpki-roots = { workspace = true }
 rustls = { workspace = true, default-features = false, features = ["ring", "std", "tls12"] }
-# The user manager's D-Bus client (`service/systemd_dbus.rs`), on the process's tokio runtime, as the owner chose (2026-11-07: "zbus 6,
+# The user manager's D-Bus client (`the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`), on the process's tokio runtime, as the owner chose (2026-11-07: "zbus 6,
 # and I suppose the lack of a blocking api can be worked around."). Its own `tokio` feature picks the runtime that is current.
 zbus = { workspace = true, default-features = false, features = ["tokio"] }
 # Git stores every loose object and every packed entry as a zlib stream; the in-process repository reads
@@ -173,7 +173,7 @@ zbus = { workspace = true, default-features = false, features = ["tokio"] }
 # It adds two packages (itself and `adler2`) to the lockfile; the measurement is in
 # doc/planning/cli-git-in-process-reads.md.
 miniz_oxide = { workspace = true, default-features = false, features = ["with-alloc"] }
-# The diff behind the word-level second merge pass (`src/merge/word_merge.rs`): `capture_diff_slices` with the Myers
+# The diff behind the word-level second merge pass (`src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge.rs`): `capture_diff_slices` with the Myers
 # algorithm, nothing else of the crate. Apache-2.0, no dependencies of its own, one package added to the lockfile.
 # The owner chose a merge of the wrapper's own on this crate over a port of Jujutsu's code and over linking `jj-lib`
 # (doc/planning/cli-git-merge-auto-resolution.md, "merge-code options measured"); the tests keep it equal to Jujutsu's results.
@@ -187,7 +187,7 @@ similar = { workspace = true, default-features = false }
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "fs", "io-util", "sync", "macros"] }
 
 # The one output a lifted library's lines reach: a library names no file of this program, so it says its lines through
-# `tracing`, and this program installs the output that builds and masks them (`foundation/diagnostic_log.rs`; the owner's
+# `tracing`, and this program installs the output that builds and masks them (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs`; the owner's
 # answer of 2026-11-07 on how a library writes log lines).
 tracing = { workspace = true }
 
@@ -196,7 +196,7 @@ tracing = { workspace = true }
 sha1 = { workspace = true }
 sha2 = { workspace = true }
 
-# Time stamps (`foundation/iso_time.rs`, the saved-copy names of `conflict/discarded_prune_stamps.rs`) from the published
+# Time stamps (`waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs`, the saved-copy names of `saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_prune_stamps.rs`) from the published
 # calendar crate in place of the hand-written one (owner, 2026-11-07: "Time stamps: jiff"). The removal's `started` field is
 # an ISO 8601 second with this machine's own UTC offset (`SPEC.md`, "The origin cleanup record"), so `tz-system` is named
 # here: without it this crate's own clock answers `TimeZone::unknown()`, which behaves like UTC. Measured 2026-11-29 with

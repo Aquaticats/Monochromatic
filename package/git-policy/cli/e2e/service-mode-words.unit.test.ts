@@ -1,6 +1,6 @@
 /**
  Guard: the words the end-to-end suite and the benchmark start the service with equal the words the executable dispatches on
- (`SERVICE_WORDS` in `src/service/service_main.rs`), read from the declaration as it is written, so a rename in one
+ (`SERVICE_WORDS` in `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs`), read from the declaration as it is written, so a rename in one
  place cannot leave the other starting nothing.
  */
 import { readFileSync, } from 'node:fs';
@@ -20,7 +20,7 @@ import { SERVICE_MODE_WORDS, } from './service-launch-fixture.ts';
 const rustSource = readFileSync(
   resolve(
     import.meta.dirname,
-    '../src/service/service_main.rs',
+    '../src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs',
   ),
   'utf8',
 );
@@ -31,7 +31,7 @@ const rustSource = readFileSync(
 const namesSource = readFileSync(
   resolve(
     import.meta.dirname,
-    '../src/foundation/wrapper_names_old_and_new.rs',
+    '../src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new.rs',
   ),
   'utf8',
 );
