@@ -63,8 +63,7 @@
 //! the launcher records (`launcher_chain.rs`),
 //! the checked start (`vetted_program.rs`),
 //! the arrival marker (`arrival_marker.rs`),
-//! the stops that marker decides and the line each prints (`arrival_stops.rs`),
-//! and the same-file comparison (`same_file.rs`),
+//! and the stops that marker decides and the line each prints (`arrival_stops.rs`),
 //! in that order.
 
 /// The arrival marker that stops a shadow a shadow started.
@@ -78,8 +77,6 @@ mod elf_section;
 mod identity_text;
 /// The launcher records that lead from a candidate to the program it starts.
 mod launcher_chain;
-/// The comparison of two paths by device and inode.
-mod same_file;
 /// The path one start is given,
 /// whose last segment is the tool's own name.
 pub(crate) mod start_name_directory;
@@ -147,8 +144,6 @@ pub use self::launcher_chain::{
     identity_of_open_file_unless_launcher,
     shadow_behind,
 };
-/// Re-exports the comparison of two paths by the file they name.
-pub use self::same_file::is_same_file;
 /// Re-exports the path one start is given,
 /// which names the process after the tool and still starts the checked file.
 pub use self::start_name_directory::StartName;

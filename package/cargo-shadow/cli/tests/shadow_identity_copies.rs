@@ -241,7 +241,7 @@ fn compare_copies(
 /// as a path relative to `folder`.
 /// Subfolders are read too.
 /// Why:
-/// A part of the rule can be a file of `src/shadow_identity/` (six today) or a file of a subfolder under it,
+/// A part of the rule can be a file of `src/shadow_identity/` or a file of a subfolder under it,
 /// and the check must see either without a written list that goes stale.
 ///
 /// In TS you'd write (pseudocode):

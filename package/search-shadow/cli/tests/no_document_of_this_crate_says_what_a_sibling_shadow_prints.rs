@@ -338,10 +338,6 @@ const THE_SOURCES: &[(&str, &str)] = &[
         include_str!("../src/shadow_identity/launcher_chain.rs"),
     ),
     (
-        "src/shadow_identity/same_file.rs",
-        include_str!("../src/shadow_identity/same_file.rs"),
-    ),
-    (
         "src/shadow_identity/start_name_directory.rs",
         include_str!("../src/shadow_identity/start_name_directory.rs"),
     ),
