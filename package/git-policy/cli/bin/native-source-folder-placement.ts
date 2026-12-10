@@ -276,6 +276,19 @@ export type SplitIndexPlacement = {
 };
 
 /**
+ One old index a move retires, with the path it stood at and the whole top doc it held.
+
+ A retired index carries no line into any target folder, so no new index holds its top doc: the paragraph, the note after
+ its list and its pseudocode fence stand on the page of replaced top docs, under the path the index stood at.
+ */
+export interface RetiredIndexTopDoc {
+  /** The index's path under the crate's root before the move, as in `src/lock/mod.rs`. */
+  readonly source: string;
+  /** Its paragraph, note and pseudocode fence, each whole, one blank line between any two. */
+  readonly topDoc: string;
+}
+
+/**
  What placing one source folder's files answered.
  */
 export interface PlacementAnswer {
@@ -293,12 +306,12 @@ export interface PlacementAnswer {
   /** Every old index a split replaced, whose removal the move stages beside its writes. */
   readonly removedIndexes: readonly string[];
   /**
-   The whole top doc of each old index a split retires without carrying a line of it into any target folder.
+   Each old index a move retires without carrying a line of it into any target folder, with the path it stood at.
 
    No new index holds such an index's paragraph, note or pseudocode fence, so the move keeps them on the page of replaced
-   top docs rather than lose a sentence of the old index.
+   top docs rather than lose a sentence of the old index, and the path is what the page's record names the index by.
    */
-  readonly retiredIndexTopDocs: readonly string[];
+  readonly retiredIndexTopDocs: readonly RetiredIndexTopDoc[];
   /**
    Every target folder a split reported without refusing the folder, in the module's own words.
 
@@ -1531,9 +1544,9 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
    */
   const removedIndexes: string[] = [];
   /**
-   The whole top doc of each old index a split retires without carrying a line of it into any target folder.
+   Each old index this move retires without carrying a line of it into any target folder, with its own path.
    */
-  const retiredIndexTopDocs: string[] = [];
+  const retiredIndexTopDocs: RetiredIndexTopDoc[] = [];
   for (const file of files) {
     if (!isIndex({ module: file.module, },)) {
       /**
@@ -1577,7 +1590,10 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
     }
     if ('retired' in answer) {
       removedIndexes.push(file.path,);
-      retiredIndexTopDocs.push(theTopDocWithoutTheList({ text: file.text, },),);
+      retiredIndexTopDocs.push({
+        source: `src/${file.path}`,
+        topDoc: theTopDocWithoutTheList({ text: file.text, },),
+      },);
       continue;
     }
     if ('placement' in answer) {
@@ -2407,24 +2423,6 @@ type IndexTargetChoice = {
 };
 
 /**
- One old index read into one index for each target folder that receives a module of it.
-
- The module reads the old index's whole text, the placement of each module that text declares and each target folder's own
- sentence, and answers one index's text for each folder plus every line it cannot split. A line it cannot split, or a
- target folder whose sentence no record holds, refuses the folder by the module's own sentence before any file moves.
-
- @param options - the index file, each placed file of its folder, the group file and the planning data, whose folder table
- names a child folder that already stands at its own target
-
- @returns one index for each target folder that receives material, each target folder the module reported without
- refusing, the old index's paragraph, or the sentences that refuse the folder
-
- @example
- ```ts
- const answer = splitIndex({ file, placements, group, data });
- ```
- */
-/**
  Whether one old index carries nothing but the declarations of child folders that already stand at their own targets.
 
  A parent folder a sweep visits after its child folder moved holds no file of that folder any more, and its index holds
@@ -2487,9 +2485,34 @@ function indexCarriesNothingButChildFolders({ data, file, placements, }: {
     placements: declared,
     moduleOfFile: moduleOfFileOf({ parsed, },),
   },);
+  /**
+   A line this reading cannot place is no line to retire: the split would have refused the folder with the sentence that
+   names it, and a retired index that swallowed it would lose what the old index held.
+   */
+  if (parsed.findings.length > 0) return false;
+  if (items.findings.length > 0) return false;
+  if (entries.findings.length > 0) return false;
   return items.mods.length === 0 && items.uses.length === 0 && entries.carried.length === 0;
 }
 
+/**
+ One old index read into one index for each target folder that receives a module of it.
+
+ The module reads the old index's whole text, the placement of each module that text declares and each target folder's own
+ sentence, and answers one index's text for each folder plus every line it cannot split. A line it cannot split, or a
+ target folder whose sentence no record holds, refuses the folder by the module's own sentence before any file moves.
+
+ @param options - the index file, each placed file of its folder, the group file and the planning data, whose folder table
+ names a child folder that already stands at its own target
+
+ @returns one index for each target folder that receives material, each target folder the module reported without
+ refusing, the old index's paragraph, or the sentences that refuse the folder
+
+ @example
+ ```ts
+ const answer = splitIndex({ file, placements, group, data });
+ ```
+ */
 export function splitIndex({ file, placements, group, data, }: {
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];

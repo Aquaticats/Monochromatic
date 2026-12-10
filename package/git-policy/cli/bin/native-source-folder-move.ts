@@ -97,6 +97,7 @@ import {
   type PlacementData,
   type PlacementRow,
   type RefusedFile,
+  type RetiredIndexTopDoc,
   type SourceFile,
   type SplitIndexPlacement,
   placeSourceFiles,
@@ -3169,22 +3170,26 @@ async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, retiredIndex
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
-  readonly retiredIndexTopDocs: readonly string[];
+  readonly retiredIndexTopDocs: readonly RetiredIndexTopDoc[];
   readonly message: string;
 }): Promise<{ readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined> {
   /**
-   The paragraph each replaced index gave back, which is one paragraph for this move's one old index, and the whole top doc
-   of each index the move retires with nothing carried from it.
+   Each record the page holds: the paragraph a replaced index gave back, under the folder this move was handed, and the
+   whole top doc of each index the move retires, under the path that index stood at. A text two records hold stands once.
    */
-  const paragraphs: readonly string[] = [...new Set([
-    ...splitIndexes.map(function paragraphOf(split): string {
-      return split.oldParagraph;
+  const records: readonly { readonly source: string; readonly text: string; }[] = [...new Map<string, string>([
+    ...splitIndexes.map(function paragraphOf(split): [string, string] {
+      return [split.oldParagraph, `${oldFolder}/mod.rs`,];
     },),
-    ...retiredIndexTopDocs,
-  ],),].filter(function isParagraph(paragraph): boolean {
-    return paragraph.trim() !== '';
+    ...retiredIndexTopDocs.map(function retired(one): [string, string] {
+      return [one.topDoc, one.source,];
+    },),
+  ],),].map(function record([text, source]): { readonly source: string; readonly text: string; } {
+    return { source, text, };
+  },).filter(function isParagraph(record): boolean {
+    return record.text.trim() !== '';
   },);
-  if (paragraphs.length === 0) return undefined;
+  if (records.length === 0) return undefined;
   /**
    The page's own path under the crate's root.
    */
@@ -3202,16 +3207,16 @@ async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, retiredIndex
     );
   }
   /**
-   Each replaced index, with its folder's path under `src/` and the commit its move is made on.
+   Each record, with the path of the index it keeps and the commit its move is made on.
    */
-  const appended: readonly string[] = paragraphs.map(function entry(paragraph): string {
+  const appended: readonly string[] = records.map(function entry(record): string {
     return [
-      `### \`${oldFolder}/mod.rs\``,
+      `### \`${record.source}\``,
       '',
       `The commit \`${message.split('\n',)[0] ?? ''}\` moved this folder.`,
       '',
       '````text',
-      paragraph,
+      record.text,
       '````',
       '',
     ].join('\n',);
@@ -3219,7 +3224,7 @@ async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, retiredIndex
   return {
     path,
     text: `${before.replace(/\n+$/gu, '',)}\n\n${appended.join('\n',)}`,
-    paragraphs: paragraphs.length,
+    paragraphs: records.length,
   };
 }
 

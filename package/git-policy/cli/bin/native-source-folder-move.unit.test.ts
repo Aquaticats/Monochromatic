@@ -7884,6 +7884,138 @@ mod tests {
     },),
 
     it({
+      name: 'keeps a child-only index that also holds a `use` item or a list entry nothing places, rather than retire it',
+      fn: async () => {
+        /**
+         The two shapes no retirement may swallow: a child-only index that also carries a `use` item nothing places, and
+         one that carries a list entry naming no placed file. Retirement removes the index file and keeps only its top doc,
+         so a line the reading cannot place would be lost with it; the index is placed whole instead, its text as it
+         stands.
+         */
+        const shapes: readonly { readonly name: string; readonly lines: readonly string[]; readonly holds: string; }[] = [
+          {
+            name: 'the `use` item',
+            lines: ['pub use a_module_nothing_places::Thing;',],
+            holds: 'pub use a_module_nothing_places::Thing;',
+          },
+          {
+            name: 'the list entry',
+            lines: ['//! - `a_module_nothing_places.rs`:', '//!   the entry nothing places.',],
+            holds: '//! - `a_module_nothing_places.rs`',
+          },
+        ];
+        for (const shape of shapes) {
+          const fixture = await makeFixture();
+          await writeFile(
+            fixture.dataPath,
+            `${JSON.stringify({
+              after_the_reformat: {
+                placements: {
+                  child_module: ['cli', 'target_two', 'child_module',],
+                },
+                folder_placement: {
+                  'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
+                  'native/parent_folder/child_folder': [{ target: 'cli/target_folder', files: 2, },],
+                },
+                new_target_folders: {},
+                rows_whose_file_is_gone: [],
+              },
+            }, null, 2,)}\n`,
+          );
+          /**
+           The parent folder's index, whose child folder an earlier move carries away and which holds the shape's own line
+           beside that declaration.
+           */
+          const root: string = join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+          );
+          await mkdir(
+            join(
+              root,
+              'child_folder',
+            ),
+            { recursive: true, },
+          );
+          await writeFile(
+            join(
+              root,
+              'mod.rs',
+            ),
+            [
+              '//! What:',
+              '//!  The fixture folder whose index also holds a line nothing places.',
+              '//!',
+              '//! Child folders,',
+              '//! each using only child folders listed before it:',
+              '//!',
+              '//! - `child_folder/`',
+              '//!',
+              ...shape.lines,
+              '',
+              'pub mod child_folder;',
+              '',
+            ].join('\n',),
+          );
+          await writeFile(
+            join(
+              root,
+              'child_folder',
+              'mod.rs',
+            ),
+            [
+              '//! What:',
+              '//!  The fixture folder the parent folder declares.',
+              '//!',
+              '//! Files in this folder,',
+              '//! each using only files listed before it:',
+              '//!',
+              '//! - `child_module.rs`:',
+              '//!   the child folder\'s one module.',
+              '',
+              'pub mod child_module;',
+              '',
+            ].join('\n',),
+          );
+          await writeFile(
+            join(
+              root,
+              'child_folder',
+              'child_module.rs',
+            ),
+            '//! The child folder\'s one module.\npub fn child() {}\n',
+          );
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder/child_folder',
+            message: 'refactor(cli): the fixture child folder moves before its parent',
+          },),);
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder\'s index holds a line nothing places',
+          },),);
+          /**
+           The parent index's text where the move placed it, which still holds the line the reading cannot place: nothing
+           the old index held is lost.
+           */
+          expect(await readFile(
+            join(
+              fixture.root,
+              'src',
+              'native',
+              'target_folder',
+              'mod.rs',
+            ),
+            'utf8',
+          ),).toContain(shape.holds,);
+        }
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
