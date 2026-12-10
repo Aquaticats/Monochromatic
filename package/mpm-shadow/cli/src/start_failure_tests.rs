@@ -3,6 +3,18 @@
 //! the parts every message has,
 //! and the message for a PATH that holds no real `mpm` at all.
 
+/// Imports the borrowed operating-system text type,
+/// which carries the name the check is given for the program it opens
+/// (its sibling `OsString` owns the bytes).
+/// Why:
+/// The check takes the name the tool is started under,
+/// and this control opens the fixture under this crate's own shadowed name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string the runtime keeps as bytes rather than as text.
+/// ```
+use std::ffi::OsStr;
 use std::ffi::OsString;
 use std::fs;
 use std::io::{
@@ -16,6 +28,17 @@ use std::path::{
 use std::time::Duration;
 
 use crate::constants::EXEC_FAILED_EXIT_CODE;
+/// Imports this crate's own tool name,
+/// which is the name the check is given for the program it opens.
+/// Why:
+/// The shadow starts the real tool under the name a person typed,
+/// and the check names that start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SHADOWED_NAME } from './constants';
+/// ```
+use crate::constants::SHADOWED_NAME;
 use crate::program_bytes::{
     WIDE,
     elf,
@@ -24,6 +47,34 @@ use crate::real_binary::{
     Candidate,
     Lookup,
     SkipReason,
+};
+/// Imports the check of the chosen program,
+/// which answers the refusal this control reads.
+/// Why:
+/// The message names the program on its own line and never inside the check's words,
+/// which is what this control reads (issue 6764).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { vet, VetRefusal } from './shadow_identity';
+/// ```
+use crate::shadow_identity::{
+    VetRefusal,
+    vet,
+};
+/// Imports the fixture that makes both of the check's opens fail,
+/// and the guard that gives the folder its search bit back.
+/// Why:
+/// A folder that denies the search is the only state in which the open by path only is denied as well,
+/// so the cause about a file this account may not open is read from a real refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
+/// ```
+use crate::shadow_identity_tests::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
 };
 use crate::start_failure::{
     StartFailure,
@@ -874,4 +925,111 @@ fn the_command_line_is_quoted_so_an_argument_with_a_space_stays_one_argument_and
     assert!(text.contains("mpm install 'a b'"), "{text}");
     let bare = message(&[], Error::from(ErrorKind::NotFound), no_retry(), 0);
     assert!(bare.contains("`mpm`"), "{bare}");
+}
+
+/// What:
+/// `a_file_this_account_may_not_open_is_named_by_the_program_part_and_not_by_the_cause` reads the message of a start
+/// whose check was denied on both of its opens.
+/// Why:
+/// The message names the program it tried to start on a part of its own,
+/// so a path inside the cause would say the same file twice (issue 6764).
+/// The fixture is the only state that reaches the arm,
+/// so the control reads the words the check itself builds rather than a text written here.
+#[test]
+fn a_file_this_account_may_not_open_is_named_by_the_program_part_and_not_by_the_cause() {
+    let folder: tempfile::TempDir = scratch();
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let fixture: AFileNothingMayOpen = match made {
+        Some(present) => present,
+        None => {
+            eprintln!(
+                "a file this account may not open: not run, this account reads a file through a folder that denies the search"
+            );
+            return;
+        }
+    };
+    let program: &Path = &fixture.program;
+
+    // What: `vet(program, OsStr::new(SHADOWED_NAME))` is the check the start makes, and the match takes the arm that
+    // carries the system's own answer into this crate's refusal shape.
+    // Why: the cause under test is built from that answer, so none of its words are written out here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal: StartRefusal = { kind: 'system', error: expectError(vet(program, 'mpm')) };
+    // ```
+    let refusal: StartRefusal = match vet(program, OsStr::new(SHADOWED_NAME)) {
+        Ok(_) => panic!("both of the check's opens are refused"),
+        Err(VetRefusal::NotOpened {
+            error,
+        }) => StartRefusal::System {
+            error,
+        },
+        Err(VetRefusal::LeadsToShadow {
+            sentence,
+        }) => panic!("a file nothing may open is not a shadow: {sentence}"),
+    };
+    // What: the arguments, the lookup and the failure the message is built from, in the shape a start hands them over.
+    // Why: the message carries the lookup and the command, and a failure built without them would not be the state a
+    // person meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const message = describeStartFailure({ outer: ['i', '-g'], program, refusal, retry: {}, depth: 0, lookup }).join('\n');
+    // ```
+    let arguments: Vec<OsString> = words(&["i", "-g"]);
+    let lookup: Lookup = lookup_that_chose(&program.display().to_string());
+    let message: String = describe_start_failure(&StartFailure {
+        outer: &arguments,
+        program,
+        refusal: &refusal,
+        retry: RetryReport::default(),
+        depth: 0,
+        lookup: &lookup,
+    })
+    .join("\n");
+
+    // What: the part that names the program the lookup chose, and the part that says what the system answered.
+    // Why: the two parts are where a path belongs and where it does not, and only the cause is what this control is
+    // about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const programLine = message.split('\n').find((line) => line.startsWith('  program it tried to start: '));
+    // const cause = message.split('\n').find((line) => line.startsWith('  cause: '));
+    // ```
+    let program_part: &str = message
+        .lines()
+        .find(|line| return line.starts_with("  program it tried to start: "))
+        .expect("the message says which program the start tried");
+    let cause: &str = message
+        .lines()
+        .find(|line| return line.starts_with("  cause: "))
+        .expect("the message says what the start's cause was");
+    let spelled: String = program.display().to_string();
+    assert_eq!(
+        program_part.matches(spelled.as_str()).count(),
+        1,
+        "the part about the program names it once: {message}"
+    );
+    // What: `.matches(spelled.as_str()).count()` counts the program's path in the cause, which has to be none.
+    // Why: the check's words are the system's answers, and the part above already names the file they are about
+    // (issue 6764).
+    assert_eq!(
+        cause.matches(spelled.as_str()).count(),
+        0,
+        "the cause names no program, since the part above it names the one the lookup chose: {message}"
+    );
+    // What: `.matches("Permission denied").count()` counts the system's words in the cause, and the two opens answer
+    // them once each.
+    // Why: both answers are what a person repairs, so a cause that kept one would lose half the evidence.
+    assert_eq!(
+        cause.matches("Permission denied").count(),
+        2,
+        "the cause keeps the answer of the open as a file and the answer of the open by path only: {message}"
+    );
+    assert!(
+        cause.contains("by path only"),
+        "the cause says which of the two answers came from the open by path only: {message}"
+    );
 }

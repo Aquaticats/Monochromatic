@@ -36,8 +36,26 @@ use crate::shadow_identity::start_name_directory::{
     use_root_for_test,
 };
 /// Imports the check of the chosen program,
-/// which is the shadow refusal the parts have to read.
-use crate::shadow_identity::vet;
+/// which is the shadow refusal the parts have to read,
+/// and the two shapes that refusal comes in.
+use crate::shadow_identity::{
+    VetRefusal,
+    vet,
+};
+/// Imports the fixture that makes both of the check's opens fail,
+/// and the guard that gives the folder its search bit back.
+/// Why:
+/// A folder that denies the search is the only state in which the open by path only is denied as well,
+/// so the part about a file this account may not open is read from a real refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
+/// ```
+use crate::shadow_identity_tests::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
+};
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
@@ -703,4 +721,79 @@ fn a_program_the_check_accepts_is_started_and_prints_no_line() {
     // useRootForTest(undefined);
     // ```
     use_root_for_test(None);
+}
+
+/// What:
+/// `a_file_this_account_may_not_open_names_the_program_once_in_the_first_part` reads the parts a start prints for a file
+/// both of the check's opens were denied on.
+/// Why:
+/// The first part is the one line a person reads about the refusal,
+/// and it prints the program the lookup chose in front of the check's own words:
+/// a path inside those words would say the same file twice (issue 6764).
+/// The fixture is the only state that reaches the arm,
+/// so the control reads the words the check itself builds rather than a text written here.
+#[test]
+fn a_file_this_account_may_not_open_names_the_program_once_in_the_first_part() {
+    let folder: tempfile::TempDir = scratch();
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let fixture: AFileNothingMayOpen = match made {
+        Some(present) => present,
+        None => {
+            eprintln!(
+                "a file this account may not open: not run, this account reads a file through a folder that denies the search"
+            );
+            return;
+        }
+    };
+    let program: &Path = &fixture.program;
+
+    // What: `vet(program, OsStr::new("rg"))` is the check the start makes, and `.err().expect(..)` takes the refusal it
+    // answers out of the `Result` and ends the control if the check accepted the program.
+    // Why: the part under test is built from that refusal, so nothing about its words is written out here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal: VetRefusal = expectError(vet(program, 'rg'));
+    // ```
+    let refusal: VetRefusal = vet(program, OsStr::new("rg"))
+        .err()
+        .expect("both of the check's opens are refused");
+    // What: `StartFault::from(refusal)` turns the check's refusal into the reason this module describes, and
+    // `refused_start(program, fault)` is the value the start paths print.
+    // Why: the parts are built from that value, which is the state a person meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts: string[] = refusedStart(program, StartFault.from(refusal)).parts();
+    // ```
+    let fault: StartFault = StartFault::from(refusal);
+    let parts: Vec<String> = refused_start(program, fault).parts();
+    let printed: String = parts.join("\n");
+
+    assert_eq!(
+        parts.len(),
+        3,
+        "a denied file prints the cause, the repair and the status, each on its own line: {printed}"
+    );
+    // What: `.matches(spelled.as_str()).count()` counts the program's own path in the first part, which has to be one.
+    // Why: the part is `could not start <tool> at <program>: <cause>`, so a second path here would be the cause naming
+    // the file the prefix already named (issue 6764).
+    let spelled: String = program.display().to_string();
+    assert_eq!(
+        parts[0].matches(spelled.as_str()).count(),
+        1,
+        "the first part names the program once: {printed}"
+    );
+    // What: `.matches("Permission denied").count()` counts the system's words in the first part, and the two opens
+    // answer them once each.
+    // Why: both answers are what a person repairs, so a part that kept one would lose half the evidence.
+    assert_eq!(
+        parts[0].matches("Permission denied").count(),
+        2,
+        "the first part keeps the answer of the open as a file and the answer of the open by path only: {printed}"
+    );
+    assert!(
+        parts[0].starts_with("search-shadow: could not start `rg` at "),
+        "the first part names the tool and the program the lookup chose: {printed}"
+    );
 }

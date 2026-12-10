@@ -66,6 +66,20 @@ use crate::shadow_identity::{
     VetRefusal,
     vet,
 };
+/// Imports the fixture that makes both of the check's opens fail,
+/// and the guard that gives the folder its search bit back.
+/// Why:
+/// A folder that denies the search is the only state in which the open by path only is denied as well,
+/// so the arm about a file this account may not open is reached from a real refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
+/// ```
+use crate::shadow_identity_tests::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
+};
 /// Imports the start of a tool the check accepted,
 /// which answers the system's own error for a file it could not start.
 use crate::shim::run_program;
@@ -398,50 +412,58 @@ fn a_program_that_is_really_gone_still_reads_as_a_program_that_is_gone() {
 }
 
 /// What:
-/// `a_stand_in_for_a_file_this_account_may_not_open_says_to_let_it_search_and_read` reads the three parts a start the
+/// `a_file_this_account_may_not_open_names_the_program_once_and_keeps_both_answers` reads the three parts a start the
 /// check refused to open prints,
 /// for the state where both of the check's opens were denied.
 /// Why:
-/// This control stands in for its state:
-/// both of the check's opens fail only when a folder on the way denies the search,
-/// and the search cannot reach a candidate behind such a folder,
-/// so no fixture holds this arm and the sentence is read from the function that builds it.
-/// The error is written the way the check composes it for that state.
+/// Both of the check's opens fail when a folder on the way denies the search,
+/// which the search cannot reach a candidate behind but a test can make,
+/// so this control runs against the arm the check really answers with rather than against a text written here.
+/// The first part is expected word for word:
+/// it names the program once,
+/// as the prefix's own path,
+/// and it keeps both of the system's answers (issue 6764).
 #[test]
-fn a_stand_in_for_a_file_this_account_may_not_open_says_to_let_it_search_and_read() {
-    let program: &Path = Path::new("/nonexistent-folder/pnpm");
-    // What:     `std::io::Error::new(ErrorKind::PermissionDenied, text)` builds the answer the check composes when both
-    //           opens failed, kind and text together.
-    // Why:      The sentence is chosen by the kind, and the text is the evidence the message prints.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const error = new Error(`${program} cannot be opened (Permission denied (os error 13); by path only: Permission denied (os error 13))`);
-    // ```
-    let error: std::io::Error = std::io::Error::new(
-        std::io::ErrorKind::PermissionDenied,
-        format!(
-            "{} cannot be opened (Permission denied (os error 13); by path only: Permission denied (os error 13))",
-            program.display()
-        ),
-    );
-    // What:     `&VetRefusal::NotOpened { error }` is the refusal the check answers with when both of its opens were
-    //           denied, built here because no fixture reaches that state.
-    // Why:      The message is chosen by the refusal's shape and, inside it, by the kind.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const refusal: VetRefusal = { kind: 'not-opened', error };
-    // ```
-    let refusal: VetRefusal = VetRefusal::NotOpened {
-        error,
+fn a_file_this_account_may_not_open_names_the_program_once_and_keeps_both_answers() {
+    let folder: tempfile::TempDir = scratch();
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let fixture: AFileNothingMayOpen = match made {
+        Some(present) => present,
+        None => {
+            eprintln!(
+                "a file this account may not open: not run, this account reads a file through a folder that denies the search"
+            );
+            return;
+        }
     };
+    let program: &Path = &fixture.program;
+
+    // What:     `vet(program, OsStr::new("pnpm"))` is the check the start makes, and `.err().expect(...)` takes the
+    //           refusal out of the answer it gives and ends the control if the check accepted the program.
+    // Why:      The refusal is what the message is built from, so nothing about the text is written out here.
+    let refusal: VetRefusal = vet(program, OsStr::new("pnpm"))
+        .err()
+        .expect("both of the check's opens are refused");
+
     let line: String = describe_refused_start(program, &refusal);
     let parts: Vec<String> = parts_of(&line);
     assert_eq!(parts.len(), THE_PARTS_OF_A_REFUSED_START, "{line}");
-    assert!(
-        parts[0].contains("cannot be opened"),
-        "the first part does not keep the system's own answer: {line}"
+    // What:     the expected first part, built from the program's path and the answer each open of the check gives,
+    //           with `Permission denied (os error 13)` being the system's own text for `EACCES`.
+    // Why:      A word for word expectation is the only reading that catches a path printed twice: a `contains` check
+    //           passes on the duplicated line as well (issue 6764).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = `pnpm-shadow: could not start ${program}: the file cannot be opened either way (Permission denied (os error 13); by path only: Permission denied (os error 13))`;
+    // ```
+    let first: String = format!(
+        "pnpm-shadow: could not start {}: the file cannot be opened either way (Permission denied (os error 13); by path only: Permission denied (os error 13))",
+        program.display()
+    );
+    assert_eq!(
+        parts[0], first,
+        "the first part names the program once and keeps both answers: {line}"
     );
     assert!(
         parts[1].contains("ls -ld"),

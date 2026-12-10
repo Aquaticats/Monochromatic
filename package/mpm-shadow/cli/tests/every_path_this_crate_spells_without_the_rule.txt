@@ -9,7 +9,7 @@
 src/main.rs	1	argument.to_string_lossy()	not-printed	an argument of this run's own command line, turned into text for the parser that reads it; a sentence about a command line is built from the arguments themselves, by `start_failure::command_line`
 src/shim.rs	1	file_name.to_string_lossy()	not-printed	the name this process was started under, taken from `argv[0]` and compared with the shadowed name to decide what this program is
 src/shadow_identity/arrival_stops.rs	1	{path:?}	shown-at-the-line	this line is the showing rule itself: `path_text` spells a path with `{:?}`, which escapes every byte a reader cannot see, and `shown_in_a_sentence` is a copy of that spelling
-src/shadow_identity/vetted_program.rs	2	program.display()	shown-at-the-line	a refusal and a sentence of the start's own check of the program, and both reach `notices::say` through `describe_start_failure`
+src/shadow_identity/vetted_program.rs	1	program.display()	shown-at-the-line	the sentence naming the shadow the chosen program is or leads to, which reaches `notices::say` through `describe_start_failure`
 src/start_failure.rs	1	argument.to_string_lossy()	shown-at-the-line	an argument of the command line a start-failure message names, and that message reaches `notices::say`
 src/start_failure/cause_and_remedy.rs	2	program.display()	shown-at-the-line	the cause and the remedy of a start failure, which reach `notices::say` through `describe_start_failure`
 src/start_failure/path_commands.rs	1	candidate.path.display()	shown-at-the-line	the step sentences about the programs on `PATH`, which reach `notices::say` inside the start failure's message

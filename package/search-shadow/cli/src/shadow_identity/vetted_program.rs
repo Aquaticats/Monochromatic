@@ -164,6 +164,9 @@ impl std::fmt::Display for VetRefusal {
 /// A file that cannot be read (execute-only) is opened by `O_PATH` and started by its path.
 /// A file that cannot be opened keeps the system's answer and its kind,
 /// so the message the caller prints is chosen by what happened.
+/// The words of that message name no program:
+/// every caller prints the program it chose in front of them,
+/// so the name stands once in the line (issue 6764).
 pub fn vet(
     program: &Path,
     named: &OsStr,
@@ -182,11 +185,12 @@ pub fn vet(
                 Err(second) => {
                     // What:     Both attempts failed, so one error carries both answers and the second's kind.
                     // Why:      The reader needs both, and the arm of the start's message follows the kind.
+                    //           The program stays out of these words, because every caller prints the path it chose
+                    //           in front of them, so a name here would say the same path twice (issue 6764).
                     let both: Error = Error::new(
                         second.kind(),
                         format!(
-                            "{} cannot be opened ({error}; by path only: {second})",
-                            program.display()
+                            "the file cannot be opened either way ({error}; by path only: {second})"
                         ),
                     );
                     return Err(VetRefusal::NotOpened {
