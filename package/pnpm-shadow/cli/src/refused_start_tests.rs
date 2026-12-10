@@ -3,6 +3,21 @@
 //! and what the sentence about a shadow says.
 //! The test program itself links this crate,
 //! so it carries the identity and is the shadow-shaped fixture.
+//! Every state here is one no fixture can hold open for a run of the built binary:
+//! a candidate swapped for a shadow or removed between the search and the check,
+//! a folder whose search bit denies the check's own open,
+//! and a system answer this crate has no sentence of its own for, such as `EMFILE`,
+//! with the one real `ENOEXEC` held at the boundary instead
+//! (`tests/what_a_refused_start_says.rs`).
+//! A run of the built binary meets the first two as status `127` instead:
+//! the search passes over a path where nothing stands,
+//! a folder,
+//! a file this account may not execute,
+//! and a file that is or leads to a shadow (issue 6754, issue 6752),
+//! so the check only ever sees a candidate the search handed on,
+//! and the refusal needs the instant between the two that a test cannot hold open.
+//! Each sentence is read here from the function that builds it,
+//! on a refusal or a system error built for the state.
 
 /// Imports the borrowed operating-system text type,
 /// which carries the name a tool is started under
@@ -237,8 +252,10 @@ fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its
     assert_eq!(std::io::ErrorKind::NotFound, error.kind());
     // What:     The message names the program and the system's words, so the reader knows which file and what
     //           happened.
-    // Why:      This is the commonest refusal: an install or an upgrade moved the program aside, and the next start
-    //           finds nothing.
+    // Why:      No fixture reaches this arm: the search passes over a path where nothing stands and ends at status 127
+    //           with the entry it passed over, so only a file the search found and that went before this open reaches
+    //           the sentence, which is the instant an install or an upgrade replacing it opens and no fixture can hold
+    //           open.
     let line: String = describe_refused_start(&missing, &refusal);
     let parts: Vec<String> = parts_of(&line);
     assert_eq!(parts.len(), THE_PARTS_OF_A_REFUSED_START, "{line}");
