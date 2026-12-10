@@ -109,17 +109,6 @@ pub mod merging_without_touching_your_files;
 
 //region Worktrees, filesystems and reports
 
-/// The clone-mount route's event filter,
-/// which plan step 19 builds ahead of the dispatch that calls it:
-///  the pool and dataset one ZED delivery carries,
-///  the two names the route's clone parent has,
-///  and the decision that drops every history event which is not about the
-///  parent or a dataset below it.
-/// No command reaches it in this release:
-///  step 19's wiring calls it at the head of the handler's dispatch.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_mount_event_filter;
-
 /// The clone-mount route's merge device,
 /// which plan step 19 builds ahead of the sweep entry that would call it:
 ///  the one root-owned folder under `/run`,

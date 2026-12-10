@@ -3482,7 +3482,7 @@ so the installed zedlet is this arm's own:
 `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets` runs one test
 of the crate's `native_binary` target,
 and that process reads the delivery ZED handed it,
-decides it through the released `worktree_clone_mount_event_filter`,
+decides it through the released `the_root_modes_that_attach_and_unmount_zfs_clones`,
 and,
 when the event passes,
 runs the released `worktree_clone_mount_sweep_merge` around a stand-in pass

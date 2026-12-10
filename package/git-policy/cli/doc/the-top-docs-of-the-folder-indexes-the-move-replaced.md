@@ -1248,3 +1248,39 @@ The commit `refactor(cli): the source folder 'worktree_clone_link_repair' moves 
 //!  and a report that hid the difference would invite a person to trust a
 //!  rebuilt pointer that brings nothing back.
 ````
+
+### `worktree_clone_mount_event_filter/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_mount_event_filter' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The event filter of plan step 19:
+//!  the names one ZED delivery carries,
+//!  the names the route's clone parent has,
+//!  the decision about one delivery,
+//!  and the rule that decides it.
+//! Why:
+//!  ZED forks the installed zedlet for every history event of every pool,
+//!  and every such fork would otherwise start a pass over every managed clone,
+//!  so the handler reads the delivery it was started for and drops everything
+//!  that is not about its own clone parent or a dataset below it
+//!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
+//!  "The event filter,
+//! in brief";
+//!  veto entry V2 of the same file,
+//!  accepted with the other sixteen choices in
+//!  `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
+//!  "The design is accepted").
+//!  The filter is cost and never safety:
+//!  what it drops could have been the accidental recovery of a clone whose own
+//!  event was lost,
+//!  which the design states as its price (limitation L5 there).
+//!  Nothing here is reached by a command yet:
+//!  plan step 19's wiring calls the filter at the head of the handler's
+//!  dispatch,
+//!  before the compatibility gate and before any mode,
+//!  and that wiring is the round of step 19's own
+//!  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
+//!  "A piece built ahead merges as code no person's command reaches").
+````

@@ -28,7 +28,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(linesNamingOneOf(sourcesUnder('worktree_clone_mount_event_filter/'), DEVICE_AND_CLAIM_NAMES)).toEqual([]);
+//! expect(linesNamingOneOf(sourcesUnder('the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/'), DEVICE_AND_CLAIM_NAMES)).toEqual([]);
 //! ```
 
 use crate::checking_the_source_tree_against_the_rules::source_scan_banned_lines_tests::{
@@ -38,7 +38,9 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_banned_lines_
 };
 
 /// The folder whose code must read its delivery and nothing else.
-const THE_FILTER_FOLDER: &[&str] = &["worktree_clone_mount_event_filter/"];
+const THE_FILTER_FOLDER: &[&str] = &[
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/",
+];
 
 /// The folder whose code must read and write `/run` files and open nothing.
 const THE_DEVICE_FOLDER: &[&str] = &["worktree_clone_mount_sweep_merge/"];
@@ -75,7 +77,7 @@ const WHAT_THE_DEVICE_MAY_NOT_NAME: &[&str] =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(linesNamingOneOf(releaseSourcesUnder(['worktree_clone_mount_event_filter/']), names)).toEqual([]);
+/// expect(linesNamingOneOf(releaseSourcesUnder(['the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/']), names)).toEqual([]);
 /// ```
 #[test]
 fn the_event_filter_names_nothing_it_would_have_to_open() {

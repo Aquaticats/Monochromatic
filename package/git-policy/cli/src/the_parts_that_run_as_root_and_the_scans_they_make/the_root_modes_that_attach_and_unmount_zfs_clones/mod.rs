@@ -6,6 +6,12 @@
 //! - `a_path_inside_a_printed_command.rs`:
 //!   a path as the one word a shell reads back,
 //!   for a command this program prints for a person to paste.
+//! - `event_filter_decision.rs`:
+//!   the answer for one delivery,
+//!   the reason it gives and the one line each answer is written as.
+//! - `event_identity.rs`:
+//!   the pool and dataset one ZED delivery carries,
+//!   read from the environment ZED builds for a zedlet.
 //! - `handler_mode_arguments_requests.rs`:
 //!   what one invocation asks for,
 //!   and the identities each mode that takes an argument is handed.
@@ -23,6 +29,12 @@
 //! - `checkout_mount_checks.rs`:
 //!   the five checks that prove which instance was read,
 //!   and the table row that must describe the same mount.
+//! - `parent_scope.rs`:
+//!   the pool and dataset the route's clone parent has,
+//!   read from the one dataset name the configuration carries.
+//! - `event_filter_scope.rs`:
+//!   the rule over those names,
+//!   which reads and opens nothing.
 //! - `per_slot_root_claim.rs`:
 //!   the root-owned directory of one claim file per slot,
 //!   and the exclusive lock a sweep holds while it acts.
@@ -740,3 +752,33 @@ pub use per_slot_root_claim::{
 #[cfg(test)]
 #[cfg(target_os = "linux")]
 pub(crate) mod standing_slot_mounts;
+
+/// The two names one ZED delivery carries.
+pub mod event_identity;
+
+/// The two names the route's clone parent has.
+pub mod parent_scope;
+
+/// What the filter decided,
+/// why,
+/// and the line each answer is written as.
+pub mod event_filter_decision;
+
+/// The rule that decides one delivery.
+pub mod event_filter_scope;
+
+/// What the filter decided and the line it is written as.
+pub use event_filter_decision::{
+    DroppedWhy,
+    FilterDecision,
+    PassedWhy,
+};
+
+/// The rule over one delivery's names.
+pub use event_filter_scope::decide_about_the_event;
+
+/// The absent name a delivery can carry.
+pub use event_identity::EventIdentity;
+
+/// The names the route's clone parent has.
+pub use parent_scope::ParentScope;

@@ -10969,7 +10969,7 @@ asks for.
 Plan step 19's lost-event triggers have a handler side that lives in two folders,
 and no command reaches either of them in this release.
 
-`src/worktree_clone_mount_event_filter/` is the event filter:
+`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the event filter:
 
 - the pool and the dataset one ZED delivery carries,
   read from the `ZEVENT_POOL` and `ZEVENT_HISTORY_DSNAME` variables ZED sets for a

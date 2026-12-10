@@ -31,13 +31,13 @@
 //! const decision = decideAboutTheEvent(delivery, parentScope); // dropped unless it is the parent or below it
 //! ```
 
-use crate::worktree_clone_mount_event_filter::event_filter_decision::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::event_filter_decision::{
     DroppedWhy,
     FilterDecision,
     PassedWhy,
 };
-use crate::worktree_clone_mount_event_filter::event_identity::EventIdentity;
-use crate::worktree_clone_mount_event_filter::parent_scope::ParentScope;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::event_identity::EventIdentity;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::parent_scope::ParentScope;
 
 /// The character that starts a ZFS snapshot's name inside a dataset's.
 /// Value:

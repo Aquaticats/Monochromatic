@@ -3779,7 +3779,7 @@ which is the one place a boot and a shutdown can be measured.
 Plan step 19's lost-event triggers have a handler side in two folders,
 and no command reaches either of them in this release.
 
-`src/worktree_clone_mount_event_filter/` is the event filter:
+`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the event filter:
 ZED starts the installed handler for every history event of every pool,
 and this rule reads the delivery's own pool and dataset and drops everything
 that is not about your clone parent or a dataset below it.
