@@ -65,11 +65,6 @@ pub mod safe_file_saving;
 /// The `markdown/autofix` policy and its in-process linter.
 pub mod markdown;
 
-/// The dependent-version policy:
-///  manifest and import facts,
-///  the release plan and the policy over them.
-pub mod dependent_version;
-
 /// The standards-review shadow run:
 ///  its request,
 ///  the patch it covers,

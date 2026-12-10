@@ -33,11 +33,11 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     display_path,
 };
 /// The planner's view of the candidate state.
-use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::ManifestBump;
 /// The planner's findings.
-use crate::dependent_version::dependent_version_policy::DependentFinding;
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::DependentFinding;
 /// The precondition for a path a lifecycle did not select,
 ///  its reasons and its messages.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::{

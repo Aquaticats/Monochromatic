@@ -30,7 +30,8 @@ use monochromatic_jsonc_edit::{
 /// The shared fixtures:
 /// every scenario of the incumbent's unit tests,
 /// with its result.
-const UNIT_CASES: &str = include_str!("dependent_version_fixtures/unit_cases.json");
+const UNIT_CASES: &str =
+    include_str!("../../dependent_version/dependent_version_fixtures/unit_cases.json");
 
 /// A shared workspace that no committed case names.
 fn no_shared_workspace(name: &str) -> MemoryWorkspace {

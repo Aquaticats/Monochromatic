@@ -54,7 +54,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// The workspace plan under test.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::plan_workspace_bumps;
 /// The policy under test and its request.
-use crate::dependent_version::dependent_version_policy::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::{
     Candidate,
     CandidateChange,
     DependentRequest,

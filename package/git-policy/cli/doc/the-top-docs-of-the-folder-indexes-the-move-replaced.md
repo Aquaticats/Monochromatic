@@ -282,3 +282,21 @@ The commit `refactor(cli): the source folder 'conflict' moves into the folders t
 //!  These modules answer one question,
 //!  what happens to a file that has conflict state.
 ````
+
+### `dependent_version/mod.rs`
+
+The commit `refactor(cli): the source folder 'dependent_version' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The program's half of the dependent-version policy:
+//!  the planner's view of a prepared candidate state,
+//!  the decision the policy takes over it,
+//!  and the commit path's corrections.
+//! Why:
+//!  These four read the program's own types,
+//!  so they stand in the program while the planner itself is the library `monochromatic-dependent-version-bump-check`.
+//!  A library's file may name no file of the program
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  "Policy-bound version files stay out").
+````

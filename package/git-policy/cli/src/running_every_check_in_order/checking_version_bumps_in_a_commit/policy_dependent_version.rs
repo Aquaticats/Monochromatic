@@ -43,13 +43,13 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// The planner's messages.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::plan_error_message;
 /// The planner's view of the candidate state.
-use crate::dependent_version::dependent_version_lifecycle::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_lifecycle::{
     LifecycleWorkspace,
     lifecycle_workspace,
 };
 /// The planner's request,
 ///  decision and findings.
-use crate::dependent_version::dependent_version_policy::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::{
     Candidate,
     DependentFinding,
     DependentRequest,
@@ -58,7 +58,7 @@ use crate::dependent_version::dependent_version_policy::{
 };
 /// The commit path's notes,
 ///  real-index listing and per-bump correction.
-use crate::dependent_version::policy_dependent_version_commit::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version_commit::{
     RealIndexListing,
     added_entries,
     committed_correction,

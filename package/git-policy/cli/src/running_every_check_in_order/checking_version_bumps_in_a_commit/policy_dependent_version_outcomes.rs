@@ -34,11 +34,11 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     plan_error_message,
 };
 /// The planner's view of the candidate state.
-use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::ManifestBump;
 /// The planner's candidate and findings.
-use crate::dependent_version::dependent_version_policy::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::{
     Candidate,
     CandidateChange,
     DependentFinding,

@@ -40,7 +40,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     resolve_require_root,
 };
 /// The dependent-version check over the candidate state.
-use crate::dependent_version::policy_dependent_version::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version::{
     DependentCheck,
     check_dependent_version,
 };
