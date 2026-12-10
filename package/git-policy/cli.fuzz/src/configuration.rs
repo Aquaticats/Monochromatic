@@ -15,20 +15,20 @@
 
 /// Import the schema under test,
 ///  its typed settings and the event renderer.
-use git_policy_cli::config::config_error::ConfigError;
-use git_policy_cli::config::config_parse::parse_config;
-use git_policy_cli::config::config_schema::{
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::parse_config;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     CliGitConfig,
     MarkdownRule,
     PolicySetting,
     RulesFileEntry,
     markdown_rule_name,
 };
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
 };
-use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,

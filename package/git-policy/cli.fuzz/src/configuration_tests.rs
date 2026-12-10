@@ -19,9 +19,9 @@ use super::{
     check_generated_config,
     generated_config,
 };
-use git_policy_cli::config::config_parse::parse_config;
-use git_policy_cli::config::config_schema::CliGitConfig;
-use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::parse_config;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };

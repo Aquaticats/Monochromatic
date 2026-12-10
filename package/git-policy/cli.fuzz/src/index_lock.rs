@@ -15,11 +15,11 @@
 /// The generator cursor shared with the owner records.
 use super::owners::Cursor;
 /// The PID file text reader under test.
-use git_policy_cli::lock::index_lock_evidence::parse_pid_file_text;
+use git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::parse_pid_file_text;
 /// The JavaScript `trimEnd` the incumbent applies before reading a PID file.
-use git_policy_cli::foundation::js_text::trim_javascript_end;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end;
 /// The safe-integer bound both readers apply.
-use git_policy_cli::foundation::json_record::MAX_SAFE_INTEGER;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER;
 /// The stat-line reader under test.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat;
 

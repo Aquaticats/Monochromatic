@@ -24,11 +24,11 @@ use super::{
     render_found,
     request_and_stream,
 };
-use git_policy_cli::candidate::candidate_batch::{
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_a_cat_file_batch_reply::{
     BatchReply,
     ObjectKind,
 };
-use git_policy_cli::candidate::candidate_error::CandidateFailure;
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateFailure;
 
 /// Raw bytes split at the first line feed only;
 ///  the rest reaches the reader unchanged.

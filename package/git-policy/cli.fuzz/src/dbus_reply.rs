@@ -12,7 +12,7 @@
 //! ```
 
 /// The reader under test.
-use git_policy_cli::service::systemd_dbus_wire_format::{
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_wire_format::{
     Reply,
     decode_reply,
 };

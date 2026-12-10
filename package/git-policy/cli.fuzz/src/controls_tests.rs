@@ -44,13 +44,13 @@ use crate::control_tables::{
     CONTROL_TOKENS,
     WRAPPER_SPELLINGS,
 };
-use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::POLICY_REGISTRY;
-use git_policy_cli::invocation::wrapper_controls::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::POLICY_REGISTRY;
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     CONTROL_SPELLINGS,
     control_meaning,
     is_escaped,
 };
-use git_policy_cli::invocation::wrapper_invocation::{
+use git_policy_cli::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
     RegionReading,
     StrippedInvocation,
     strip_wrapper_controls,
