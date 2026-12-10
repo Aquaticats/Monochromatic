@@ -234,6 +234,14 @@ pub(super) fn start_in_release(
 
 /// Starts the service of every worktree in `git_dirs` and adds it to `running`,
 /// waiting until each listens.
+/// What:
+///  Each service is started from the thread that lives as long as this test process,
+///  and leads a process group of its own.
+/// Why:
+///  A control starts these services from whichever of its threads asks first,
+///  and a service whose parent thread ends is killed by its own parent-death signal before it answers
+///  (`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`);
+///  the group is what `Running`'s own ending reaches when the service has started programs of its own.
 fn serve_into(
     running: &mut Running,
     root: &Path,
@@ -247,7 +255,8 @@ fn serve_into(
     let mut sockets: Vec<PathBuf> = Vec::new();
     for git_dir in git_dirs {
         let socket: PathBuf = socket_for(runtime, git_dir.as_path());
-        let child: Child = crate::support_fixture_service_start::service_command()
+        let mut command: Command = crate::support_fixture_service_start::service_command();
+        command
             .args([
                 "--journal",
                 journal.to_str().expect("UTF-8"),
@@ -276,9 +285,10 @@ fn serve_into(
             )
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to())
-            .spawn()
-            .expect("the service starts");
+            .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
+        let child: Child =
+            crate::support_fixture_service_start::spawn_for_the_process_lifetime(command)
+                .expect("the service starts");
         running.children.push(child);
         sockets.push(socket);
     }

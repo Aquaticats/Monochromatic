@@ -23,6 +23,7 @@ use crate::support_fixture_service::{
 };
 use crate::support_fixture_services_of_the_worktrees::start_fixture_service_in;
 use crate::support_resource_limits::ServiceLaunch;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::path::PathBuf;
 use std::process::{
     Child,
@@ -188,7 +189,8 @@ pub fn short_runtime_directory(fixture: &Fixture) -> PathBuf {
 }
 
 /// What:
-///  Starts `command` from a thread that lives as long as this test process,
+///  Starts `command` with `spawn_owned`,
+///  from a thread that lives as long as this test process,
 /// and returns the child.
 /// Why:
 ///   `PR_SET_PDEATHSIG` is sent when the thread that spawned the child ends,
@@ -197,10 +199,21 @@ pub fn short_runtime_directory(fixture: &Fixture) -> PathBuf {
 ///  services from whichever of their threads gets there first (two worktrees committing at once),
 /// so a child spawned there
 ///  died when that thread's closure returned,
-/// and the other thread's commit found its work claimed by a dead service.
+/// and the other thread's commit found its work claimed by a dead service
+///  (`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`).
 /// This
 ///  thread ends only with the process,
 /// which is the moment the signal is meant for.
+///  The fixture's resident service comes through here,
+///  and so does every service a control holds across its own threads,
+///  so no control's worker thread is ever such a service's parent;
+///  `spawn_owned` gives that service a group of its own as well,
+///  which is what reaches the programs the service started
+///  (`kill_with_everything_it_started`).
+///  A service a control starts and ends by itself goes through `spawn_owned` on that control's own thread instead,
+///  because that service is meant to end with the thread.
+///  The group is written into this thread's list of owned groups and no other thread's,
+///  because a list that ended at a worker thread's end would kill a service that thread was only asked to start.
 pub fn spawn_for_the_process_lifetime(command: Command) -> std::io::Result<Child> {
     type Job = (Command, std::sync::mpsc::Sender<std::io::Result<Child>>);
     static SPAWNER: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<Job>>> =
@@ -209,7 +222,7 @@ pub fn spawn_for_the_process_lifetime(command: Command) -> std::io::Result<Child
         let (sender, receiver) = std::sync::mpsc::channel::<Job>();
         std::thread::spawn(move || {
             for (mut job, reply) in receiver {
-                let _sent = reply.send(job.spawn());
+                let _sent = reply.send(spawn_owned(&mut job));
             }
         });
         return std::sync::Mutex::new(sender);
