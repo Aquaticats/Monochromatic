@@ -112,10 +112,6 @@ pub mod landing;
 ///  provisioning and logging.
 pub mod service;
 
-/// The references the wrapper keeps commits on,
-///  and the pruning that bounds them by age and by size.
-pub mod kept_references;
-
 //endregion
 
 //region Pushes, merges and conflicts

@@ -1,25 +1,4 @@
-//! What:
-//!  The references the wrapper writes to keep a commit reachable,
-//!  and the pruning that keeps them from accumulating for ever:
-//!  the names that count as one,
-//!  the record of when and for which worktree each was written,
-//!  the limits,
-//!  the one reading of the repository they are judged from,
-//!  the pass that removes the ones no longer worth their objects,
-//!  the line it leaves for what went,
-//!  and the listing a person runs.
-//! Why:
-//!  A commit the wrapper built and could not put on a branch is kept on
-//!  `refs/cli-git/kept/<batch>` (and `refs/cli-git/kept/<batch>-rescue` beside it),
-//!  and nothing removed them afterwards,
-//!  so the objects they hold grew without end
-//!  (the owner's answer of 2026-11-12:
-//!  "Keep the reference,
-//! auto prune by size and age").
-//!  The pass runs where no command waits for it
-//!  (`kept_reference_pass.rs`),
-//!  and every removal is the same one the runner's own words describe,
-//!  which `doc/decision/` never had to name.
+//! The references the wrapper writes to keep a commit reachable, and the pruning that keeps them from accumulating.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -69,15 +48,11 @@
 //!   and the record and the log line that go with it,
 //!   with the answers it gives in a file of their own,
 //!   and where it runs by itself.
-//! - `kept_reference_command.rs`:
-//!   the command that prints the listing,
-//!   and the one that runs a pruning when a person asks.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // kept_references/index.ts: one `export * from './file'` per module below.
+//! // the_references_kept_for_unlanded_commits/index.ts: one `export * from './file'` per module below.
 //! ```
-
 /// Which reference names count as one the wrapper keeps a commit on,
 /// and the batch it carries.
 pub mod kept_reference_name;
@@ -132,7 +107,3 @@ pub mod kept_reference_words;
 
 /// The text `git monochromatic-git-policy-cli kept-references` prints.
 pub mod kept_reference_listing;
-
-/// The command that prints the listing,
-/// and the one that runs a pruning when a person asks.
-pub mod kept_reference_command;

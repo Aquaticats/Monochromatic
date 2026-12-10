@@ -3,6 +3,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `kept_reference_command.rs`:
+//!   the command that prints the listing,
+//!   and the one that runs a pruning when a person asks.
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reading_a_typed_command_and_deciding_what_runs/index.ts: one `export * from './file'` per module below.
@@ -113,3 +116,7 @@ mod lfs_install_request;
 /// isolated merges whose process died,
 /// and what an earlier release left behind.
 pub mod first_step_of_a_command;
+
+/// The command that prints the listing,
+/// and the one that runs a pruning when a person asks.
+pub mod kept_reference_command;

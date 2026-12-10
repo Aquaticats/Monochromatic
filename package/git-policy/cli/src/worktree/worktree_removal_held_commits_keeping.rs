@@ -114,12 +114,12 @@ pub(crate) fn remember_the_commit_of_a_worktree(
     commit: &str,
     worktree: &Path,
 ) {
-    crate::kept_references::kept_reference_record::record_a_removals_kept_reference(
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::record_a_removals_kept_reference(
         common_dir,
         name,
         commit,
         worktree,
-        crate::kept_references::kept_reference_pass_answers::now_ms(),
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::now_ms(),
     );
 }
 

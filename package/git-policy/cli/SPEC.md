@@ -5100,7 +5100,7 @@ The listing is the pass with the removals left out,
 so what it says the next pass takes is what that pass takes.
 
 The three limits are named in
-`src/kept_references/kept_reference_limits.rs`,
+`src/a_hidden_copy_of_git_data_for_preparing_commits/the_references_kept_for_unlanded_commits/kept_reference_limits.rs`,
 each with the measurement it rests on,
 and a run changes any of them with
 `CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,

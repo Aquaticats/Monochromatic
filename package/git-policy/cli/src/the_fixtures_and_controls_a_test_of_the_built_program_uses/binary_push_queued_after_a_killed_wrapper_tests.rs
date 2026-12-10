@@ -686,7 +686,7 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
     );
     assert!(
         text.contains(
-            git_policy_cli::kept_references::kept_reference_words::span_words(LOOK_AGAIN_AFTER)
+            git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(LOOK_AGAIN_AFTER)
                 .as_str()
         ),
         "the line names the bound the service looks in: {text}"
@@ -697,7 +697,7 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
     );
     assert!(
         text.contains(
-            git_policy_cli::kept_references::kept_reference_words::age_words(waited.as_millis())
+            git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::age_words(waited.as_millis())
                 .as_str()
         ),
         "and gives the wait as it is: {text}"

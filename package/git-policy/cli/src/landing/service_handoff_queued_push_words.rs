@@ -47,7 +47,7 @@ pub fn queued_push_line(
     commit: &str,
     waited: std::time::Duration,
 ) -> String {
-    let bound: String = crate::kept_references::kept_reference_words::span_words(
+    let bound: String = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(
         crate::service::wait_ceilings::LOOK_AGAIN_AFTER,
     );
     let from: String = match reference.is_empty() {
@@ -87,11 +87,11 @@ fn waited_words(waited: std::time::Duration) -> String {
         return format!(
             "{} {}",
             waited.as_secs(),
-            crate::kept_references::kept_reference_words::counted(
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::counted(
                 u128::from(waited.as_secs()),
                 "second"
             )
         );
     }
-    return crate::kept_references::kept_reference_words::age_words(waited.as_millis());
+    return crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::age_words(waited.as_millis());
 }

@@ -39,7 +39,7 @@
 //! const reading = await readTheKeptReferences(git, commonDir); // { kept, bytesOnlyTheyReach }
 //! ```
 
-use crate::kept_references::kept_reference_name::batch_and_rescued_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_name::batch_and_rescued_of;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

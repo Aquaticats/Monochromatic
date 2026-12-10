@@ -16,12 +16,12 @@
 //! type Pass = { pruned: Pruned[]; kept: Kept[]; bytesBefore: number; bytesAfter: number };
 //! ```
 
-use crate::kept_references::kept_reference_limits::KeptReferenceLimits;
-use crate::kept_references::kept_reference_record::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::KeptReferenceLimits;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::{
     FIRST_SEEN,
     KeptReferenceRecord,
 };
-use crate::kept_references::kept_references_reading::OneKeptReference;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_references_reading::OneKeptReference;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -244,7 +244,7 @@ pub fn recorded_or_first_seen(
     one: &OneKeptReference,
     now: u128,
 ) -> Option<KeptReferenceRecord> {
-    if let Some(found) = crate::kept_references::kept_reference_record::read_record(
+    if let Some(found) = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::read_record(
         common_dir,
         one.reference.as_str(),
     ) {
@@ -259,7 +259,7 @@ pub fn recorded_or_first_seen(
         kept_at_ms: now,
         why: String::from(FIRST_SEEN),
     };
-    return crate::kept_references::kept_reference_record::write_if_absent(common_dir, &candidate);
+    return crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::write_if_absent(common_dir, &candidate);
 }
 
 /// What:

@@ -332,7 +332,7 @@ pub(super) fn maintenance_awaiting<'a>(
         // The upkeep is where the wrapper prunes the references it keeps built commits on, by age and by size: the
         //  person's commit has returned, and nothing a command waits for is behind this step
         //  (`kept_reference_pass.rs`).
-        crate::kept_references::kept_reference_pass::prune_after_a_commit(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass::prune_after_a_commit(
             &handlers.context,
             item.git_dir.as_path(),
         )

@@ -65,17 +65,17 @@ use super::kept_reference_pass_plan::{
 use super::kept_reference_pass_removal::remove_only_while_it_names;
 /// The limits one reading is judged by,
 /// and the environment the limits are read from.
-use crate::kept_references::kept_reference_limits::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::{
     KeptReferenceLimits,
     limits_from_the_environment,
 };
 /// The line one pruned reference leaves in the repository's log,
 /// which is written before the reference goes.
-use crate::kept_references::kept_reference_log::log_one_pruning;
-use crate::kept_references::kept_reference_pass_answers::Pruned;
-use crate::kept_references::kept_reference_pass_answers::WhyNotPruned;
-use crate::kept_references::kept_reference_pass_answers::WhyPruned;
-use crate::kept_references::kept_reference_pass_answers::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_log::log_one_pruning;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::Pruned;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::WhyNotPruned;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::WhyPruned;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::{
     ThePass,
     age_at,
     commits_of_survivors,
@@ -84,13 +84,13 @@ use crate::kept_references::kept_reference_pass_answers::{
     pruned_one,
     recorded_or_first_seen,
 };
-use crate::kept_references::kept_reference_pass_bounds::A_PASS_WITHIN;
-use crate::kept_references::kept_reference_pass_bounds::A_RECORD_OUTLIVES_ITS_REFERENCE_FOR;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_bounds::A_PASS_WITHIN;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_bounds::A_RECORD_OUTLIVES_ITS_REFERENCE_FOR;
 /// What was written beside one kept reference when it was written.
-use crate::kept_references::kept_reference_record::KeptReferenceRecord;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::KeptReferenceRecord;
 /// One reading of a repository's kept references,
 /// and the bytes the references that stay reach.
-use crate::kept_references::kept_references_reading::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_references_reading::{
     OneKeptReference,
     bytes_only_these_reach,
     read_the_kept_references,
@@ -198,7 +198,7 @@ pub async fn run_the_pass(
         // A branch can move off the commit between the listing and this removal, and the removal's own condition
         //  would not see it: the question is asked again, and a commit nothing reaches stays where it is.
         if why == WhyPruned::ReachedABranch
-            && !crate::kept_references::kept_references_reading::a_branch_reaches(
+            && !crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_references_reading::a_branch_reaches(
                 git,
                 common_dir,
                 one.commit.as_str(),
@@ -236,7 +236,7 @@ pub async fn run_the_pass(
             refused = true;
             continue;
         }
-        crate::kept_references::kept_reference_record::remove_record(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::remove_record(
             common_dir,
             one.reference.as_str(),
         );
@@ -259,7 +259,7 @@ pub async fn run_the_pass(
     // A record whose reference is gone names nothing, and the folder it sits in is bounded by the references the
     //  repository holds: a grace of the floor keeps a record another command wrote a moment ago.
     if !dry_run {
-        crate::kept_references::kept_reference_record::sweep_records_of_references_that_are_gone(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::sweep_records_of_references_that_are_gone(
             common_dir,
             reading.kept.as_slice(),
             now,

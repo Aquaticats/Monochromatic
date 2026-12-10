@@ -30,7 +30,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
-use crate::kept_references::kept_reference_pass_answers::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::{
     Pruned,
     WhyPruned,
 };
@@ -78,7 +78,7 @@ pub fn log_path(common_dir: &Path) -> PathBuf {
 /// ```
 pub fn why_words(
     why: WhyPruned,
-    limits: crate::kept_references::kept_reference_limits::KeptReferenceLimits,
+    limits: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::KeptReferenceLimits,
 ) -> String {
     return match why {
         WhyPruned::ReachedABranch => String::from(
@@ -86,7 +86,7 @@ pub fn why_words(
         ),
         WhyPruned::TooOld => format!(
             "it reached no branch and was older than the age limit of {}",
-            crate::kept_references::kept_reference_words::span_words(limits.max_age)
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(limits.max_age)
         ),
         WhyPruned::TooMuchKept => format!(
             "it reached no branch, and the objects only kept references reached weighed more than the {} bytes the size limit allows, so the oldest went first",
@@ -130,7 +130,7 @@ pub fn line_of(
     pruned: &Pruned,
     outcome: &str,
     now: u128,
-    limits: crate::kept_references::kept_reference_limits::KeptReferenceLimits,
+    limits: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::KeptReferenceLimits,
 ) -> String {
     let mut object: Map<String, Value> = Map::new();
     object.insert(String::from("outcome"), Value::from(outcome));
@@ -192,7 +192,7 @@ pub fn log_one_pruning(
     outcome: &str,
     now: u128,
 ) {
-    let limits = crate::kept_references::kept_reference_limits::limits_from_the_environment();
+    let limits = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::limits_from_the_environment();
     let line: String = line_of(pruned, outcome, now, limits);
     if let Err(error) = append_line(
         log_path(common_dir).as_path(),

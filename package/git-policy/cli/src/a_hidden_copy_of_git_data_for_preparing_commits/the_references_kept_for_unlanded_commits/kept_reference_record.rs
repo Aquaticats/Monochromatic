@@ -257,7 +257,7 @@ pub fn record_a_removals_kept_reference(
     now_ms: u128,
 ) {
     let Some((batch, rescued)) =
-        crate::kept_references::kept_reference_name::batch_and_rescued_of(reference)
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_name::batch_and_rescued_of(reference)
     else {
         return;
     };
@@ -292,7 +292,7 @@ pub fn record_a_removals_kept_reference(
 /// ```
 pub fn sweep_records_of_references_that_are_gone(
     common_dir: &Path,
-    held: &[crate::kept_references::kept_references_reading::OneKeptReference],
+    held: &[crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_references_reading::OneKeptReference],
     now: u128,
     grace: std::time::Duration,
 ) {
@@ -340,7 +340,7 @@ pub fn sweep_records_of_references_that_are_gone(
 /// const namesOneOf = (held, reference) => held.some((one) => one.reference === reference);
 /// ```
 fn names_one_of(
-    held: &[crate::kept_references::kept_references_reading::OneKeptReference],
+    held: &[crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_references_reading::OneKeptReference],
     reference: &str,
 ) -> bool {
     for one in held {

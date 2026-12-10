@@ -538,9 +538,9 @@ pub(crate) fn the_look_left_them_waiting(
         "the look left {} {} waiting for the programs of the command that asked for their push, so the push cannot search or speak as \
          that command would until they arrive or that command ends: {}; the look is made again in {}",
         waiting.len(),
-        crate::kept_references::kept_reference_words::counted(waiting.len() as u128, "push record"),
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::counted(waiting.len() as u128, "push record"),
         named.join(", "),
-        crate::kept_references::kept_reference_words::span_words(look_again_after)
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(look_again_after)
     );
 }
 

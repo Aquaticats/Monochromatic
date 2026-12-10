@@ -417,3 +417,32 @@ The commit `refactor(cli): the source folder 'invocation' moves into the folders
 //! Why:
 //!  The thin executable calls into this folder first.
 ````
+
+### `kept_references/mod.rs`
+
+The commit `refactor(cli): the source folder 'kept_references' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The references the wrapper writes to keep a commit reachable,
+//!  and the pruning that keeps them from accumulating for ever:
+//!  the names that count as one,
+//!  the record of when and for which worktree each was written,
+//!  the limits,
+//!  the one reading of the repository they are judged from,
+//!  the pass that removes the ones no longer worth their objects,
+//!  the line it leaves for what went,
+//!  and the listing a person runs.
+//! Why:
+//!  A commit the wrapper built and could not put on a branch is kept on
+//!  `refs/cli-git/kept/<batch>` (and `refs/cli-git/kept/<batch>-rescue` beside it),
+//!  and nothing removed them afterwards,
+//!  so the objects they hold grew without end
+//!  (the owner's answer of 2026-11-12:
+//!  "Keep the reference,
+//! auto prune by size and age").
+//!  The pass runs where no command waits for it
+//!  (`kept_reference_pass.rs`),
+//!  and every removal is the same one the runner's own words describe,
+//!  which `doc/decision/` never had to name.
+````

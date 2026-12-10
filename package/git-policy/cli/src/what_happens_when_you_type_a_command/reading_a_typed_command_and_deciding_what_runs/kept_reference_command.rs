@@ -42,13 +42,13 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
     ResolvedGit,
     resolve_real_git,
 };
-use crate::kept_references::kept_reference_limits::limits_from_the_environment;
-use crate::kept_references::kept_reference_listing::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::limits_from_the_environment;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_listing::{
     the_listing,
     the_pruning_report,
 };
-use crate::kept_references::kept_reference_log::log_path;
-use crate::kept_references::kept_reference_pass::run_the_pass;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_log::log_path;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass::run_the_pass;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
@@ -95,7 +95,7 @@ pub fn plan_kept_references(
             }
         };
     let common_dir: PathBuf =
-        crate::kept_references::kept_reference_pass::common_directory_of_this_repository(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass::common_directory_of_this_repository(
             git_dir.as_path(),
         );
     let context: GitContext = GitContext {
@@ -150,7 +150,7 @@ async fn answered_with(
     context: &GitContext,
     common_dir: &Path,
     prune: bool,
-    limits: crate::kept_references::kept_reference_limits::KeptReferenceLimits,
+    limits: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_limits::KeptReferenceLimits,
 ) -> Result<String, String> {
     let pass = run_the_pass(context, common_dir, !prune).await?;
     if prune {

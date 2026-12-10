@@ -6717,7 +6717,7 @@ a reference younger than **one hour** is never pruned for its size,
 so a commit kept a moment ago is not the price of a burst of removals.
 The three values are `KEPT_REFERENCE_MAX_AGE`,
 `KEPT_REFERENCE_MAX_BYTES` and `KEPT_REFERENCE_FLOOR`
-in `src/kept_references/kept_reference_limits.rs`,
+in `src/a_hidden_copy_of_git_data_for_preparing_commits/the_references_kept_for_unlanded_commits/kept_reference_limits.rs`,
 with the measurement each rests on,
 and a run can change any of them with
 `CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,
