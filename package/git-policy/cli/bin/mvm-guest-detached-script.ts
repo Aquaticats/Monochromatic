@@ -17,8 +17,13 @@
  driver's scripts answer it in the step file, the adoption driver's and the start probe's in the launcher, and the
  removal-lineage, settling and cancel-and-settle drivers' scripts carry none.
 
- The launcher is a command this host waits for, and the status it exits with is read: a launcher that was refused says so
- at once instead of leaving the run to wait out the bound for a log no guest will write.
+ A log the guest holds and never wrote answers empty text, the way the host-side reader of a mounted share always
+ answered it, so a run says the log holds nothing rather than reporting a copy that refused; a pull that failed while
+ the guest holds the file stays a refusal and says so.
+
+ The launcher is a command this host waits for, and the status it exits with is read: a launcher that was refused, and
+ one whose step file never recorded that its own shell ran, say so at once instead of leaving the run to wait out the
+ bound for a log no guest will write.
  */
 import { writeFile, } from 'node:fs/promises';
 import {
@@ -32,6 +37,8 @@ import {
   doneStatusOf,
   detachedScriptFiles,
   endedLineHolds,
+  STEP_START_NEVER_RECORDED_STATUS,
+  stepStartRecordPathOf,
   type GuestNameCheck,
 } from './mvm-guest-command-line.ts';
 import {
@@ -45,6 +52,7 @@ import {
 } from './mvm-guest-backend.ts';
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
 import { GuestDriverError, } from './mvm-guest-error.ts';
+import { requireAPulledLogHoldsText, } from './mvm-guest-arm-log.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { environmentAGuestDriversChildIsGiven, } from './the-home-a-check-gives-its-children-for-tests.ts';
 import { runGateCommand, } from './native-gate-run.ts';
@@ -199,10 +207,10 @@ export async function startDetachedGuestScript({
     log: `guest-push-${log}.log`,
     backend,
   },);
-  // The launcher's text ends with `exit 0`, so a status other than zero is the launcher's own refusal: either the guest
-  // it names is not the machine the command reached, or `mvm` could not ask the guest at all. What the script went on to
-  // do is read from the shared log below, and this refusal is said here rather than after a wait for a log that no guest
-  // will write.
+  // The launcher's text ends with `exit 0`, so a status other than zero is the launcher's own news: either the guest
+  // it names is not the machine the command reached, or `mvm` could not ask the guest at all, or the step file never
+  // recorded that its own shell ran. Each says a different next step to a person, so each is said here rather than after a
+  // wait for a log that no guest will write.
   /**
    The status the launcher exited with, which is this host's only news that the step file was started at all.
    */
@@ -229,6 +237,16 @@ export async function startDetachedGuestScript({
      The command as the refusal names it, spelled as a person would type it.
      */
     const refused = `mvm ${backendWords} exec ${chosen.name} -- sh ${backend.guestSharedFolder}/${log}.launch.sh`;
+    if (launcherStatus === STEP_START_NEVER_RECORDED_STATUS) {
+      /**
+       The record the step file writes as its first line, whose absence is the state this refusal names.
+       */
+      const startRecord = stepStartRecordPathOf({
+        log,
+        backend,
+      },);
+      throw new GuestDriverError(`${refused} exited ${String(launcherStatus,)}: the launcher returned, but ${startRecord} never appeared, so '${chosen.name}' started none of ${log}.step.sh and nothing will write ${log}`,);
+    }
     /**
      The one line a person reads: the command, its status and what that means.
      */
@@ -292,7 +310,72 @@ export async function lastLineFromTheGuest({
 }
 
 /**
+ What the guest answered when it was asked whether it holds one file.
+
+ - `held`: the guest's own `test` found it, so a pull that failed failed to copy a file that is there;
+ - `absent`: the guest's own `test` found nothing there, which is the state the host-side reader of a mounted share
+   answered with empty text;
+ - `unknown`: the guest could not be asked at all, because the transport that failed never reached it.
+ */
+type GuestHoldsTheFile = 'held' | 'absent' | 'unknown';
+
+/**
+ Ask the guest whether it holds one file, which tells a log the guest never wrote from a copy that failed.
+
+ @param chosen - the run's guest and log folder
+
+ @param file - the file's name inside the guest's shared folder
+
+ @param backend - the backend this run drives, which decides where the guest keeps the file and how root is asked for
+
+ @returns the guest's own answer
+
+ @example
+ ```ts
+ const held = await guestHoldsTheFile({ chosen, file: 'build.log', backend });
+ ```
+ */
+async function guestHoldsTheFile({
+  chosen,
+  file,
+  backend,
+}: {
+  readonly chosen: GuestFacts;
+  readonly file: string;
+  readonly backend: GuestBackend;
+},): Promise<GuestHoldsTheFile> {
+  /**
+   The status the guest's own check exited with.
+   */
+  const status = await runQuietStepCommand({
+    program: 'mvm',
+    argumentWords: [
+      ...backend.mvmArgumentWords,
+      'exec',
+      chosen.name,
+      '--',
+      ...backend.rootWords,
+      'test',
+      '-e',
+      `${backend.guestSharedFolder}/${file}`,
+    ],
+    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+  },);
+  if (status === 0)
+    return 'held';
+  // A guest's own `test` answers one for a file that is not there, and a transport that never reached the machine answers
+  // neither: an `ssh` that cannot connect exits 255, which is no answer to the question asked.
+  if (status === 1)
+    return 'absent';
+  return 'unknown';
+}
+
+/**
  Pull one guest log into the run's own log folder with `mvm`'s own copy, and read it back.
+
+ A log the guest does not hold answers empty text, which is what the host-side reader of a mounted share answered: the
+ caller's own judgement then says the log holds nothing instead of the run reporting a pull's failure. A pull that failed
+ while the guest holds the file, or one whose failure left the guest unasked, is a copy that failed and stays a refusal.
 
  @param chosen - the run's guest and log folder
 
@@ -303,9 +386,9 @@ export async function lastLineFromTheGuest({
  @param backend - the backend this run drives, which decides where the guest keeps the log; absent, this process's own
    words and environment name it (`guestBackend`)
 
- @returns the log's whole text, as `mvm` copied it out
+ @returns the log's whole text, as `mvm` copied it out, or empty text when the guest holds no such log
 
- @throws GuestDriverError when the pull exited nonzero
+ @throws GuestDriverError when the pull exited nonzero and the file's own absence does not explain it
 
  @example
  ```ts
@@ -357,9 +440,21 @@ export async function pullGuestLog({
      */
     const refused = `mvm ${backendWords} pull ${chosen.name} ${backend.guestSharedFolder}/${file} ${pulledPath}`;
     /**
-     The one line a person reads: the command, its status and where its log is.
+     What the guest said about holding the file, which is what tells a log it never wrote from a copy that failed.
      */
-    const said = `${refused} exited ${String(status,)}; see ${log}`;
+    const held = await guestHoldsTheFile({
+      chosen,
+      file,
+      backend,
+    },);
+    if (held === 'absent')
+      return '';
+    /**
+     The one line a person reads: the command, its status, and which of the two failures this is.
+     */
+    const said = held === 'held'
+      ? `${refused} exited ${String(status,)} although the guest holds ${backend.guestSharedFolder}/${file}, so the copy itself failed; see ${log}`
+      : `${refused} exited ${String(status,)} and the guest could not be asked whether it holds ${backend.guestSharedFolder}/${file}; see ${log}`;
     throw new GuestDriverError(said,);
   }
   return await readLog({ path: pulledPath, },);
@@ -454,7 +549,7 @@ export type LastLine = (argumentsRead: {
 
  @param log - the name of the pull's own host log
 
- @returns the log's whole text, as the host now holds it
+ @returns the log's whole text, as the host now holds it, or empty text when the guest holds no such log
 
  @example
  ```ts
@@ -556,7 +651,8 @@ async function endedWithin({
 
  @returns what the script wrote, which is the whole of its pulled log
 
- @throws GuestDriverError when the script did not finish inside the bound, or ended with a status other than zero
+ @throws GuestDriverError when the guest wrote no log at all, when the script did not finish inside the bound, or when it
+   ended with a status other than zero
 
  @example
  ```ts
@@ -600,6 +696,13 @@ export async function awaitDetachedGuestScript({
     chosen,
     file: log,
     log: `host-pull-${log}`,
+  },);
+  // A log the guest holds and never wrote is its own state, said before the bound: a run that reported only the bound
+  // named a slow step as the cause of a log that nothing ever wrote.
+  requireAPulledLogHoldsText({
+    text: pulled,
+    subject: `the pulled log ${log}`,
+    because: `the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation`,
   },);
   if (!finished) {
     throw new GuestDriverError(`${log}: the guest script did not finish inside ${String(finishTimeoutMilliseconds,)} ms; see ${log}`,);

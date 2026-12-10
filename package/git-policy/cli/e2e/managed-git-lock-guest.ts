@@ -10,7 +10,7 @@
  The arm is plan step 13's "VM measurements": item 6's lock arms, extended to installing the lock after pointer loss,
  and measurement `M2`'s mounted arm of the two-fact proof.
 
- Usage: node e2e/managed-git-lock-guest.ts <create|prepare|pool|run|destroy|all> [--name <guest>]
+ Usage: mise exec -- node e2e/managed-git-lock-guest.ts <create|prepare|pool|run|destroy|all> [--name <guest>]
           [--log-dir <dir>] [--keep-guest]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 

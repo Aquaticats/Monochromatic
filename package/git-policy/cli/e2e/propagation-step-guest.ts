@@ -16,7 +16,7 @@
  plan step 19's wiring, which is not built. The gate the trigger asks to reload is a stand-in for the same reason, and
  its `ExecReload=` appends one line, which is how the arm counts the reloads.
 
- Usage: node e2e/propagation-step-guest.ts <create|prepare|build|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/propagation-step-guest.ts <create|prepare|build|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `propagation-arm.log`, pulled back into the log directory, and a run passes only when it

@@ -16,7 +16,7 @@
  Every line a run must find is printed by the arm as `SANOID-GUEST <claim>`. `create` refuses a name
  `mvm list` already reports and a listing that could not be read, and `destroy` removes only a guest this driver created.
 
- Usage: node e2e/sanoid-coverage-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/sanoid-coverage-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
           [--keep-guest]
  */
 import {

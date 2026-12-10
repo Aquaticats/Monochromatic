@@ -868,19 +868,25 @@ MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:forced-act -- create --nam
 mise run //package/git-policy/cli:e2e:forced-act -- create --backend ovh --name forced-act-ovh
 ```
 
-A driver started by hand names it the same way:
+A driver started by hand names it the same way,
+and the `mise exec --` in front of `node` is what hands the command the provider names
+(`OVH_APPLICATION_KEY` and the rest):
+those reach a program of this repository through `mise`'s environment and not through a shell's,
+so a bare `node e2e/<driver>-guest.ts` refuses at once with `OVH_APPLICATION_KEY is required for the ovh backend`.
 
 ```sh
 # package/git-policy/cli: a rented machine, named in the environment
-MVM_BACKEND=ovh node e2e/forced-act-guest.ts create --name forced-act-ovh
+MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts create --name forced-act-ovh
 # package/git-policy/cli: the same machine, named on the driver's own command line
-node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
+mise exec -- node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
 ```
 
 A run that names both drives the backend its command line names,
 because that word is `mvm`'s own precedence and the driver reads it the same way:
-`MVM_BACKEND=libvirt node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh` drives `ovh`,
-and `MVM_BACKEND=ovh node e2e/forced-act-guest.ts create --backend libvirt --name forced-act` drives the local guest.
+`MVM_BACKEND=libvirt mise exec -- node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh`
+drives `ovh`,
+and `MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts create --backend libvirt --name forced-act`
+drives the local guest.
 
 The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
 (`BACKEND_ENV_VAR`),
@@ -1616,7 +1622,7 @@ so the driver holds no plain long command at all and is not in the list below.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
-MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+MVM_BACKEND=ovh mise exec -- node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
 ```
 
 ## The ZFS shutdown pass's arm
@@ -1676,7 +1682,7 @@ so an arm that returned without running fails the run.
 
 ```sh
 # package/git-policy/cli: one guest for the whole arm
-MVM_BACKEND=ovh node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The ZFS start-probe arms
@@ -1738,11 +1744,11 @@ this section covers only what the no-configuration answer added.
 
 ```sh
 # package/git-policy/cli: one guest of the sweep driver, then the probe's arms
-MVM_BACKEND=ovh node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 
 The driver's build is the two release builds of the handler,
@@ -1958,9 +1964,9 @@ which is what a second look at one phase costs instead of a whole build.
 
 ```sh
 # package/git-policy/cli: one guest, the measurement, then the arm
-MVM_BACKEND=ovh node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
-MVM_BACKEND=ovh node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
 ```
 
 ## The forced act's stop fallback, 2026-11-30T00:29:29-05:00
@@ -2141,8 +2147,8 @@ which a checkout outside this repository meets first:
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
-MVM_BACKEND=ovh node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
+MVM_BACKEND=ovh mise exec -- node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
 ```
 
 `--fresh` throws the guest's built tree away before building,
@@ -3127,6 +3133,18 @@ or one measured above them:
 a script started with `setsid nohup` that appends its own status line,
 whose end this host reads from that line (`bin/mvm-guest-detached-script.ts`).
 
+The launcher says whether the step file started at all,
+which `exit 0` from a shell that only forked cannot say.
+The step file's first line writes `/mnt/shared/<log>.started`,
+holding its own shell's pid.
+The launcher removes an earlier attempt's record,
+then starts the step file.
+It waits for the new record as long as `bin/mvm-guest-bounds.ts` allows,
+and a launcher that finds none exits `3`.
+The host reports that status as the state it is,
+so a log that will never appear is named at the start,
+a minute or so after the start rather than at the end of the step's own bounds.
+
 The adoption driver's detached step
 (`e2e/adoption-guest-arms/detached-step.ts`)
 runs its build and every arm that takes minutes that way,
@@ -3223,7 +3241,7 @@ where a step's duration is its whole step:
 
   ```sh
   # package/git-policy/cli: one throwaway guest for both arms
-  MVM_BACKEND=ovh node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
+  MVM_BACKEND=ovh mise exec -- node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
   ```
 - `e2e/sanoid-coverage-guest.ts:288` is the Sanoid install,
   with a bound of 600 s.
@@ -3410,7 +3428,7 @@ so a round that needs the numbers again runs it by hand.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole measurement
-MVM_BACKEND=libvirt node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt mise exec -- node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The step 21 guest arms
@@ -3458,12 +3476,12 @@ starts;
 
 ```sh
 # package/git-policy/cli: one throwaway guest, step by step
-MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 ## The lost-event triggers' guest cases
 
@@ -3507,7 +3525,7 @@ its `zfs-zed.service` and its
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm
-MVM_BACKEND=ovh node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
+MVM_BACKEND=ovh mise exec -- node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
 ```
 
 The evidence is `lost-event-arm.log`,

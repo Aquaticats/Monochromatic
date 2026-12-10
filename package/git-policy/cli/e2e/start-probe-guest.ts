@@ -8,7 +8,7 @@
  OpenZFS 2.4.4 and the Rust toolchain, then builds this crate's handler inside it, prepares the probe dataset the design
  names, runs the arms, and destroys the guest.
 
- Usage: node e2e/start-probe-guest.ts <create|prepare|red|probe-dataset|green|no-configuration|m1-key|m1-read-write|m2-controls|m3-kill|m7-scan|m9-busy|timings|timings-boot-first|destroy|all> [--name <guest>]
+ Usage: mise exec -- node e2e/start-probe-guest.ts <create|prepare|red|probe-dataset|green|no-configuration|m1-key|m1-read-write|m2-controls|m3-kill|m7-scan|m9-busy|timings|timings-boot-first|destroy|all> [--name <guest>]
           [--log-dir <dir>] [--keep-guest]
 
  `no-configuration` is the project's answer of 2026-11-22 for the probe: with no configuration file the record passes,

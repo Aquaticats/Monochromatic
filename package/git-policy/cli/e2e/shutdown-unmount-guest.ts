@@ -13,7 +13,7 @@
  The `zfs-root shutdown-unmount` mode calls this pass now; this arm still calls the pass itself, because a real boot whose stop
  line reaches the mode, and a shutdown with an idle clone and with a busy one, are unshown: the mode's own arm is still owed.
 
- Usage: node e2e/shutdown-unmount-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/shutdown-unmount-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports and a listing that could not be read, and `all` destroys only a
  guest its own `create` returned.
 

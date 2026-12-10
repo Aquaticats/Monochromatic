@@ -15,7 +15,7 @@
  - a clone a person destroyed outside the wrapper is settled: the registration, the lock and the three records go;
  - a slot whose checkout has begun keeps its registration, its pointer and the person's file, and only the records go.
 
- Usage: node e2e/settling-command-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: mise exec -- node e2e/settling-command-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
 
  The evidence of one run is `settling-command-arm.log`, pulled back into the log directory, and a run passes only when
  it carries every `SETTLING` line below and no `SKIPPED` line, so an arm that returned without running fails the run

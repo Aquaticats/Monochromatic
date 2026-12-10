@@ -13,7 +13,7 @@
  alone: it reads the request this driver wrote on disk rather than the clone's intent property, because the sweep
  that reads that property is plan step 8's and is not this round's.
 
- Usage: node e2e/lost-event-triggers-guest.ts <create|prepare|arms|judge|destroy|all>
+ Usage: mise exec -- node e2e/lost-event-triggers-guest.ts <create|prepare|arms|judge|destroy|all>
           [--name <guest>] [--log-dir <dir>] [--keep-guest]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
