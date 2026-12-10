@@ -96,6 +96,165 @@ pub(crate) fn release_sources_holding(words: &[&str]) -> Result<Vec<(String, Str
 }
 
 /// What:
+///  `module_name_of(relative)` is a source file's module name:
+///  the last part of its `/`-separated identity,
+///  without the `.rs` suffix,
+///  which is the name its `mod` declaration carries.
+/// Why:
+///  A split moves a file into another folder and leaves its module name alone,
+///  so a ban that names the modules it is about finds them before and after a move,
+///  where a ban that names the folder a file stands in finds nothing once the folder scatters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const moduleNameOf = (relative: string): string => relative.split('/').at(-1)!.replace(/\.rs$/, '');
+/// ```
+pub(crate) fn module_name_of(relative: &str) -> &str {
+    // What: the last `/`-separated part of the identity, which is the file's own name.
+    // Why:  the module a file declares is named by the file and not by the folder above it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = relative.split('/').at(-1)!;
+    // ```
+    let name: &str = relative
+        .rsplit_once('/')
+        .map_or(relative, |(_folder, name)| return name);
+    // What: `strip_suffix(".rs")` cuts the extension off, `unwrap_or(name)` keeps a name that has none.
+    // Why:  a module is `common_directory_of_a_git_directory` and not `common_directory_of_a_git_directory.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return name.endsWith('.rs') ? name.slice(0, -3) : name;
+    // ```
+    return name.strip_suffix(".rs").unwrap_or(name);
+}
+
+/// What:
+///  `sources_whose_module_is_one_of(sources, names)` keeps the files whose module name is one of `names`,
+///  or the one a split made from it (`private_storage_publish` for `private_storage`).
+/// Why:
+///  A ban whose scope is a module reads the file that module stands in and every file a split makes of it,
+///  so a receiver named after the module is covered without a second list,
+///  and a name that matches nothing is the caller's to report.
+/// Gotcha:
+///  The name is matched against the file's own name and not its folder,
+///  so a file of another folder that happens to declare the same module name is read too;
+///  a name that two folders both answer for is a red a reader has to place.
+fn sources_whose_module_is_one_of(
+    sources: &[(String, String)],
+    names: &[&str],
+) -> Vec<(String, String)> {
+    // What: the pairs kept, in the order the caller gave them.
+    // Why:  a finding names its file, so the order is the file list's and nothing of this reading's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept: [string, string][] = [];
+    // ```
+    let mut kept: Vec<(String, String)> = Vec::<(String, String)>::new();
+    for (relative, text) in sources {
+        // What: the file's module name, which the names are matched against.
+        // Why:  the folder a file stands in is what a move changes and a module name is what it keeps.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const module = moduleNameOf(relative);
+        // ```
+        let module: &str = module_name_of(relative.as_str());
+        let matches: bool = names.iter().any(|name| {
+            // What: the name a split prepends to a receiver's own name, as `private_storage_publish`.
+            // Why:  a receiver the split made belongs to the module it was cut out of.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const throughASplit = `${name}_`;
+            // ```
+            let through_a_split: String = format!("{name}_");
+            return module == *name || module.starts_with(through_a_split.as_str());
+        });
+        if !matches {
+            continue;
+        }
+        kept.push((relative.clone(), text.clone()));
+    }
+    return kept;
+}
+
+/// What:
+///  `modules_the_scope_no_longer_reads(sources, names)` is every module name no file of `sources` answers to.
+/// Why:
+///  A name that stops matching is a scope that quietly shrank,
+///  and a reading of no file passes every ban;
+///  the caller asserts this list is empty,
+///  so a module that moves or is renamed fails here instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const missing = (sources, names) => names.filter((name) => !sources.some(([file]) => moduleNameOf(file) === name));
+/// ```
+pub(crate) fn modules_the_scope_no_longer_reads(
+    sources: &[(String, String)],
+    names: &[&str],
+) -> Vec<String> {
+    return names
+        .iter()
+        .filter(|name| {
+            return !sources.iter().any(|(relative, _text)| {
+                return module_name_of(relative.as_str()) == **name;
+            });
+        })
+        .map(|name| return String::from(*name))
+        .collect();
+}
+
+/// What:
+///  `release_sources_named(names)` is every release source whose module name is one of `names`,
+///  or the one a split made from it,
+///  each read as its identity and its text,
+///  one file at a time.
+/// Why:
+///  A ban over a module's files reads those files and no folder,
+///  so a move that carries the module into another folder changes nothing it reads.
+///  The files are read through the one walk,
+///  so a `uses` link is entered once and a test-only sidecar is never mistaken for release code.
+/// Gotcha:
+///  A name that matches nothing answers an empty list,
+///  which passes every ban,
+///  so each ban names the modules its scope must still reach (`modules_the_scope_no_longer_reads`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function releaseSourcesNamed(names: string[]): [string, string][] // throws Error
+/// ```
+pub(crate) fn release_sources_named(names: &[&str]) -> Result<Vec<(String, String)>, String> {
+    let root: std::path::PathBuf = source_scan_tests::source_root();
+    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> =
+        source_scan_tests::real_roots();
+    // What: the pairs of identity and text a name answered for.
+    // Why:  each file is read once and only when its module name matched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found: [string, string][] = [];
+    // ```
+    let mut found: Vec<(String, String)> = Vec::new();
+    for path in release_sources_in(root.as_path(), roots.as_slice())? {
+        let module: &str = module_name_of(path.as_str());
+        let matches: bool = names.iter().any(|name| {
+            return module == *name || module.starts_with(format!("{name}_").as_str());
+        });
+        if !matches {
+            continue;
+        }
+        let text: String = std::fs::read_to_string(root.join(path.as_str()))
+            .map_err(|error| return format!("cannot read {path}: {error}"))?;
+        found.push((path, text));
+    }
+    return Ok(found);
+}
+
+/// What:
 ///  `HoldingLine` is one code line of a release source that holds a text a ban forbids:
 ///  the file's identity,
 ///  the banned text it holds,
@@ -733,5 +892,63 @@ fn a_second_line_like_an_excused_one_needs_its_own_entry() {
         lines_no_entry_excuses(held.as_slice(), ONE_EXCUSED_USE).len(),
         1,
         "one entry excuses one use, so the second identical line is a finding"
+    );
+}
+
+/// What:
+///  Files a move would carry into other folders,
+///  each with the text that stands for what it holds,
+///  which the selection below never reads.
+/// Why:
+///  The selection reads the file's own name and no folder,
+///  so the control states the folder of each file and shows that the answer does not read it.
+const FILES_A_MOVE_CARRIES: &[(&str, &str)] = &[
+    ("one_place/private_storage.rs", "the publish itself"),
+    (
+        "another_place/private_storage_publish.rs",
+        "a receiver a split made",
+    ),
+    (
+        "one_place/a_record_of_a_write.rs",
+        "another module of the same folder",
+    ),
+    (
+        "another_place/private_storagex.rs",
+        "a longer name that begins the module's",
+    ),
+];
+
+/// A module name selects its file and the files a split made from it,
+/// in whichever folder they stand,
+/// and a name no file answers to is reported rather than passing as an empty scope.
+#[test]
+fn a_module_name_selects_the_files_a_split_made() {
+    let sources: Vec<(String, String)> = FILES_A_MOVE_CARRIES
+        .iter()
+        .map(|(file, text)| return (String::from(*file), String::from(*text)))
+        .collect();
+    let selected: Vec<(String, String)> =
+        sources_whose_module_is_one_of(sources.as_slice(), &["private_storage"]);
+    let chosen: Vec<&str> = selected
+        .iter()
+        .map(|(file, _text)| return file.as_str())
+        .collect();
+    assert_eq!(
+        chosen,
+        vec![
+            "one_place/private_storage.rs",
+            "another_place/private_storage_publish.rs"
+        ],
+        "the module's own file and the receiver the split made, and no longer name"
+    );
+    assert_eq!(
+        modules_the_scope_no_longer_reads(sources.as_slice(), &["private_storage"]),
+        Vec::<String>::new(),
+        "the module the ban is about is in the scope"
+    );
+    assert_eq!(
+        modules_the_scope_no_longer_reads(sources.as_slice(), &["a_record"]),
+        vec![String::from("a_record")],
+        "a name only a longer file name begins is a module the scope no longer reads"
     );
 }

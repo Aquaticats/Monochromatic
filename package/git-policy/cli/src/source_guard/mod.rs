@@ -621,6 +621,9 @@ pub(crate) use source_scan_banned_lines_tests::{
     lines_holding_one_of,
     lines_naming_one_of,
     lines_no_entry_excuses,
+    module_name_of,
+    modules_the_scope_no_longer_reads,
     release_sources_holding,
+    release_sources_named,
     release_sources_under,
 };

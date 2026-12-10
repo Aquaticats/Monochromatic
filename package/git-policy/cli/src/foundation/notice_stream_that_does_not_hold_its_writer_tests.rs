@@ -19,7 +19,10 @@ use crate::source_guard::{
     entries_that_match_nothing,
     lines_calling_one_of,
     lines_no_entry_excuses,
-    release_sources_under,
+    module_name_of,
+    modules_the_scope_no_longer_reads,
+    release_sources_holding,
+    release_sources_named,
 };
 use std::sync::{
     Arc,
@@ -37,6 +40,92 @@ use std::time::{
 ///   A loaded host adds scheduling time and never work,
 /// so only a hang reaches it.
 const PATIENCE: Duration = Duration::from_secs(10);
+
+/// What:
+///  `the_submission_file_text()` reads the one release file whose module is `service_commit_waiting_notices`,
+///  the file the commit command hands its notices over in.
+/// Why:
+///  The control below pins the lines of that file,
+///  and a module the split carries into another folder keeps its name where a path does not,
+///  so the file is found by its module and never by the folder it stands in.
+///  A reading that found none or two of it stops the control by name rather than passing as text of nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theSubmissionFileText = (): string => { const found = releaseSourcesNamed([theSubmissionModule()]); if (found.length !== 1) throw new Error(`${found.length} files answer for the module`); return found[0][1]; };
+/// ```
+fn the_submission_file_text() -> String {
+    // What: every release file whose module name is the submission's, with its text.
+    // Why:  the module's name is what a move leaves alone, so the file is found wherever it stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = releaseSourcesNamed([THE_SUBMISSION_MODULE]);
+    // ```
+    let mut found: Vec<(String, String)> =
+        release_sources_named(&[THE_SUBMISSION_MODULE]).expect("the crate's release sources");
+    assert_eq!(
+        found.len(),
+        1,
+        "{} release file(s) answer for the module {THE_SUBMISSION_MODULE}, and this control reads the one file it is \
+         about: {:?}",
+        found.len(),
+        found
+            .iter()
+            .map(|(relative, _text)| return relative.as_str())
+            .collect::<Vec<&str>>()
+    );
+    // What: the one pair's text, taken out of the list so the file is dropped.
+    // Why:  the control reads the text and not the file, so a move that keeps the text keeps this control green.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return found[0][1];
+    // ```
+    return found.remove(0).1;
+}
+
+/// What:
+///  `the_commit_path_sources()` is every release source that names the submission or the one call that hands a
+///  commit's notices over,
+///  except the client's own module,
+///  which is the submission itself and no caller of it.
+/// Why:
+///  The ban below is about the commit path's callers,
+///  and a file that writes its notices itself names the submission wherever it stands;
+///  so the scope is the lane of files that name it rather than the folder the commit path happened to be in,
+///  and a move that scatters that folder changes nothing this ban reads.
+///  What it does not read is named where the ban is:
+///  a call a macro of another file expands to,
+///  one whose name and `(` a line break separates,
+///  and the client's own module.
+///  A lane that reached no file would pass every tree,
+///  and the two modules below are what fails here instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theCommitPathSources = () => releaseSourcesHolding([THE_CALL_THAT_WRITES, THE_HAND_OVER]).filter(([file]) => moduleNameOf(file) !== THE_CLIENT_MODULE);
+/// ```
+fn the_commit_path_sources() -> Vec<(String, String)> {
+    let lane: Vec<(String, String)> =
+        release_sources_holding(THE_COMMIT_PATH).expect("the crate's release sources");
+    let unread: Vec<String> = modules_the_scope_no_longer_reads(lane.as_slice(), THE_TREE_MODULES);
+    assert!(
+        unread.is_empty(),
+        "these modules of the commit path answer to no release file, so the ban reaches less than it says:\n{}",
+        unread.join("\n")
+    );
+    let kept: Vec<(String, String)> = lane
+        .into_iter()
+        .filter(|(relative, _text)| return module_name_of(relative.as_str()) != THE_CLIENT_MODULE)
+        .collect();
+    assert!(
+        !kept.is_empty(),
+        "the lane of {} names no release file but the client's own module, so this ban reads nothing",
+        THE_COMMIT_PATH.join(", ")
+    );
+    return kept;
+}
 
 /// What:
 ///  A sink that keeps what it is given,
@@ -318,7 +407,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
             .collect::<String>()
             .replace(",)", ")");
     };
-    let submission: String = squeeze(include_str!("../landing/service_commit_waiting_notices.rs"));
+    let submission: String = squeeze(&the_submission_file_text());
     assert!(
         submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING,)")),
         "the submission starts the stream of its waiting notices on this process's standard error descriptor"
@@ -337,8 +426,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
         submission.contains(&squeeze("notices.finish()")),
         "the last line is given its ceiling before the command goes on"
     );
-    let commit_path: Vec<(String, String)> =
-        release_sources_under(THE_COMMIT_PATH).expect("the crate's release sources");
+    let commit_path: Vec<(String, String)> = the_commit_path_sources();
     let abandoned: Vec<String> =
         anchors_the_scope_no_longer_holds(commit_path.as_slice(), SCOPE_ANCHORS);
     assert!(
@@ -363,22 +451,80 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
 }
 
 /// What:
-///  `THE_COMMIT_PATH` names the release sources the commit path submits from:
-///  the folder the submission moved inside.
+///  `THE_COMMIT_PATH` is the lane the ban below reads:
+///  the submission that writes notices itself,
+///  and the one call that hands them to this stream,
+///  so a file that names either is a file of the commit path and a file that names neither is not read.
 /// Why:
 ///  The ban below is about the commit path,
-///  and the alpha.48 split moved `ServiceCommit` out of `landing/service_commit.rs` into
-///  `landing/service_landed_aftermath.rs`,
+///  and the alpha.48 split moved `ServiceCommit` out of `service_commit.rs` into `service_landed_aftermath.rs`,
 ///  so a ban over the one file stopped reading the submission there (issue 6599).
-///  A folder covers every file a later split makes inside it;
-///  a submission moved to another folder is one this ban does not read,
-///  and `SCOPE_ANCHORS` is what proves the folder still holds the stream's own caller.
+///  The folder that path stood in scatters into other folders with the split's move,
+///  and a module name is what a move leaves alone,
+///  so the scope is the words a file of the path must write to do what the ban forbids.
+///  A file of the commit path that wrote its notices through a name it was handed writes neither word and is not read;
+///  a call a macro of another file expands to,
+///  a name a glob import (`use super::*;`) brings into scope,
+///  and a call whose name and `(` a line break separates are not read either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_COMMIT_PATH = ['landing/'];
+/// const THE_COMMIT_PATH = ['submit_traced', 'submit_saying_where_it_stands'];
 /// ```
-const THE_COMMIT_PATH: &[&str] = &["landing/"];
+const THE_COMMIT_PATH: &[&str] = &[THE_CALL_THAT_WRITES, THE_HAND_OVER];
+
+/// What:
+///  `THE_TREE_MODULES` is the two modules the lane must still reach:
+///  the stream's own file and the caller that hands a commit's notices over.
+/// Why:
+///  A lane that matched nothing would pass every tree,
+///  and these two are the code the ban is about:
+///  a file that stops naming them is a move or a rename a reader owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TREE_MODULES = ['service_commit_waiting_notices', 'service_commit'];
+/// ```
+const THE_TREE_MODULES: &[&str] = &["service_commit_waiting_notices", "service_commit"];
+
+/// What:
+///  `THE_SUBMISSION_MODULE` is the module whose file the control below pins line for line.
+/// Why:
+///  The file is found by this name and never by the folder it stands in,
+///  so a move that carries it elsewhere keeps this control reading it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SUBMISSION_MODULE = 'service_commit_waiting_notices';
+/// ```
+const THE_SUBMISSION_MODULE: &str = "service_commit_waiting_notices";
+
+/// What:
+///  `THE_HAND_OVER` is the one call that hands a commit's waiting notices to this stream.
+/// Why:
+///  A file that names it is a file of the commit path,
+///  and the ban's lane reads it whether or not it also names the submission.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_HAND_OVER = 'submit_saying_where_it_stands';
+/// ```
+const THE_HAND_OVER: &str = "submit_saying_where_it_stands";
+
+/// What:
+///  `THE_CLIENT_MODULE` is the module that defines the submission and the default wrapper around it.
+/// Why:
+///  The ban is on the commit path's callers writing their notices themselves,
+///  and the client's own module is the submission itself:
+///  the call there is the definition the ban is written about and no caller that bypassed this stream.
+///  The module's own name is what a move leaves alone,
+///  so this exclusion stands wherever the file goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CLIENT_MODULE = 'service_client_send_and_wait';
+/// ```
+const THE_CLIENT_MODULE: &str = "service_client_send_and_wait";
 
 /// What:
 ///  `THE_CALL_THAT_WRITES` is the submission that writes its notices itself.
@@ -456,7 +602,7 @@ fn the_entry_names_the_use_the_stream_s_file_holds() {
         "a second submission in the stream's own file fails, because the entry names one line: {excused:?}"
     );
     let renamed: Vec<(String, String)> = vec![(
-        String::from("landing/a_note.rs"),
+        String::from("a_note.rs"),
         String::from("use crate::service::service_client_send_and_wait::submit_traced as send;\n"),
     )];
     let imported: Vec<HoldingLine> =
@@ -467,7 +613,7 @@ fn the_entry_names_the_use_the_stream_s_file_holds() {
         "a rename's import is the line the renamed call leaves visible"
     );
     let braced: Vec<(String, String)> = vec![(
-        String::from("landing/a_note.rs"),
+        String::from("a_note.rs"),
         String::from(
             "use crate::service::service_client_send_and_wait::{submit_traced as send};\n",
         ),

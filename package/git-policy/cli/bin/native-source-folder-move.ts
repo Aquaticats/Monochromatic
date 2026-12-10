@@ -55,6 +55,9 @@ import {
   existsSync,
   statSync,
 } from 'node:fs';
+import type {
+  Dirent,
+} from 'node:fs';
 import {
   mkdir,
   readdir,
@@ -561,6 +564,11 @@ export interface WritePlan {
   readonly carried: readonly CarriedFolder[];
   /** The path pairs this move rewrites, which a file that writes one of them another way is refused over. */
   readonly rewrites: readonly PathRewrite[];
+  /**
+   The names of the source folders that stand inside the moved folder, which a `crate::` path names rather than the folder
+   itself and which this move carries no part of, so no file is refused for keeping one of them.
+   */
+  readonly childFolders: ReadonlySet<string>;
 }
 
 /**
@@ -2481,6 +2489,14 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
    */
   const carried: readonly CarriedFolder[] = carriedFoldersOf({ paths, },);
   /**
+   The source folders standing inside the moved one, which a `crate::` path names instead of the folder this move carries:
+   a child folder is a folder of its own in the plan's move order, and this move rewrites no part of its path.
+   */
+  const childFolders: ReadonlySet<string> = await sourceFoldersInside({
+    crateRoot,
+    folder: sourceFolder,
+  },);
+  /**
    The folder-and-module pairs of every name a moved file's `#[path]` line declares.
 
    A file whose own name is the stem of the file such a line names is declared under the name the line gives, and the
@@ -2809,6 +2825,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
       carried,
       rewrites: paths,
       sourceRoot,
+      childFolders,
     },);
     if (disagreements.length > 0) throw new SourceFolderMoveRefusal(disagreements.join(' ',),);
     texts.set(writtenAt, next,);
@@ -3004,6 +3021,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, lea
     oldTopDocs,
     carried,
     rewrites: paths,
+    childFolders,
   };
 }
 
@@ -3506,6 +3524,17 @@ async function filesToRewrite({ options, }: {
     ),
   ].filter(function first(path, position, all): boolean {
     return all.indexOf(path,) === position;
+  },).filter(function notThisTool(path): boolean {
+    /**
+     This tool's own file, whose TSDoc examples and ledger of the paths a move met are its own sentences rather than a
+     program's references to the crate: a move rewrites no path in them, and no example of one is a second spelling of a
+     folder the move carries.
+     */
+    return path !== join(
+      crateRoot,
+      'bin',
+      'native-source-folder-move.ts',
+    );
   },);
 }
 
@@ -4474,53 +4503,241 @@ function carriedFoldersOf({ paths, }: {
  The shapes a text writes one folder's own name in, besides the paths a move rewrites: a path segment, a module segment
  and an element of a run of quoted path segments.
 
- A path segment is read with the boundaries the move's own whole-path rewrite uses, so a longer path beneath the folder
- names another folder and is no spelling of this one: `merge/word_merge_corpus/` stays when `merge/`'s files leave. A
- module segment is counted only under the crate's own name, so `std::process::Command` names another crate's module. A word
- is counted only where it stands as one element of a run of two or more quoted path segments, which is how a fixture writes
- a path as its folders: a lone quoted word names no path this move carries.
+ A path segment is read with the boundaries the move's own whole-path rewrite uses, and any character of a longer segment
+ before it is no separator: a folder's files that land under a shelf keep the folder's own name as a segment there
+ (`src/the_parts_of_a_root_scan/the_zfs_kernel_gate/gate_paths.rs`), `merge/word_merge_corpus/` stays when `merge/`'s files
+ leave, `src/lock/index_lock.rs` is the path the rewrites list carries, and a name a longer segment carries (`config` in
+ `~/.config/`) names no folder of this crate. A module segment is counted only under the
+ crate's own name, so `std::process::Command` names another crate's module, and a segment that names a folder standing
+ inside this one names that folder rather than this one, so `crate::invocation::typed_network_command_relay::Relay` is no
+ spelling of `invocation` while this move carries no part of the child. A word is counted only where it stands as one
+ element of a run of two or more quoted path segments that is a path's: a run whose segments name no part of a path is a
+ command's argument array (`&["push", "--quiet", "origin", "main"]`), and a lone quoted word names no path at all.
 
- @param options - the text and the folder's own name
+ @param text - the file's own text
+ @param name - the folder's own name
+ @param sourceRoot - the crate's source root, which a path of the crate begins at
+ @param childFolders - the names of the folders standing directly inside the carried one
 
  @returns how many times the text writes each spelling, keyed by the spelling
 
  @example
  ```ts
- spellingsOfAFolderIn({ text: "join(root, 'src', 'native', 'lock')", name: 'lock' }); // new Map([["run of 'lock'", 1]])
+ spellingsOfAFolderIn({ text: "join(root, 'src', 'native', 'lock')", name: 'lock', sourceRoot: 'native', childFolders: new Set() }); // new Map([["a run's 'lock'", 1]])
  ```
  */
-function spellingsOfAFolderIn({ text, name, }: {
+function spellingsOfAFolderIn({ text, name, sourceRoot, childFolders, }: {
   readonly text: string;
   readonly name: string;
+  readonly sourceRoot: string;
+  readonly childFolders: ReadonlySet<string>;
 },): ReadonlyMap<string, number> {
   /**
    How many times the text writes each spelling.
    */
   const found: Map<string, number> = new Map();
   /**
-   The quoted folder's own name, which a run of path segments writes between two quote marks.
+   The folder's own name as a pattern reads it.
    */
-  const quoted: string = `['"]${escapeForRegExp({ text: name, },)}['"]`;
+  const spelled: string = escapeForRegExp({ text: name, },);
+  /**
+   The folders standing inside this one, which a path names after it and which this move carries no part of.
+   */
+  const notAFolderInside: string = childFolders.size === 0
+    ? ''
+    : `(?!${[...childFolders,].map(function escaped(child): string {
+      return escapeForRegExp({ text: child, },);
+    },).join('|',)}::)`;
   /**
    Each spelling with the pattern that finds it, read with its own boundaries.
    */
   const patterns: readonly { readonly spelling: string; readonly pattern: RegExp; }[] = [
     {
       spelling: `${name}/`,
-      pattern: new RegExp(`(?<![A-Za-z0-9_-])${escapeForRegExp({ text: name, },)}/(?![A-Za-z0-9_*-])`, 'gu',),
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own name is read from the move, so the pattern is built at run time and only a lookbehind spells the boundary; input: one text of one file a move reads; backtracking: one literal, one character class and two fixed-width lookarounds, so no repetition can nest
+      pattern: new RegExp(`(?<![A-Za-z0-9_/.-])${spelled}/(?![A-Za-z0-9_*-])`, 'gu',),
     },
     {
       spelling: `crate::${name}::`,
-      pattern: new RegExp(`crate(?:::[A-Za-z_][A-Za-z0-9_]*)*::${escapeForRegExp({ text: name, },)}::`, 'gu',),
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the crate path's segments are read from the move, so the pattern is built at run time; input: one text of one file a move reads; backtracking: the repeated group consumes `::` and a name for each step, so each step is anchored by a literal and no two steps can match one character
+      pattern: new RegExp(`crate(?:::[A-Za-z_][A-Za-z0-9_]*)*::${spelled}::${notAFolderInside}`, 'gu',),
     },
-    { spelling: `a run's '${name}'`, pattern: new RegExp(`${quoted},\\s*['"]`, 'gu',), },
-    { spelling: `a run's '${name}'`, pattern: new RegExp(`['"],\\s*${quoted}`, 'gu',), },
   ];
   for (const { spelling, pattern, } of patterns) {
     const count: number = text.match(pattern,)?.length ?? 0;
     if (count > 0) found.set(spelling, (found.get(spelling,) ?? 0) + count,);
   }
+  /**
+   How many runs of quoted path segments write the folder's own name.
+   */
+  const runs: number = quotedPathRunsIn({ text, name, sourceRoot, },);
+  if (runs > 0) found.set(`a run's '${name}'`, (found.get(`a run's '${name}'`,) ?? 0) + runs,);
   return found;
+}
+
+/**
+ How many runs of quoted path segments write one folder's own name.
+
+ A run is the quoted strings a line writes beside each other with commas between them, which is how a path is written as
+ the segments it joins. A command's argument array is written the same way, so the folder's own name in a run is a
+ spelling of a path in exactly two shapes: it stands after a segment the crate's paths begin at (`src`, the source root's
+ own name, `.` or `..`), or the segments after it are the plain names of one path and the last of them is a file
+ (`'source_folder', 'nested', 'first_module.rs'`). A word that names an absolute path elsewhere in the run is no part of
+ the folder's path: `&["-C", "/nonexistent/repository", "push", "origin", "main"]` names a folder in no path, and neither
+ does `&["push", "origin", "main"]`.
+
+ @param text - the file's own text
+ @param name - the folder's own name
+ @param sourceRoot - the crate's source root, which a path of the crate begins at
+
+ @returns how many runs of path segments write the folder's own name
+
+ @example
+ ```ts
+ quotedPathRunsIn({ text: "&[\"push\", \"origin\", \"main\"]", name: 'push', sourceRoot: '' }); // 0
+ ```
+ */
+function quotedPathRunsIn({ text, name, sourceRoot, }: {
+  readonly text: string;
+  readonly name: string;
+  readonly sourceRoot: string;
+},): number {
+  /**
+   How many runs of path segments write the folder's own name.
+   */
+  let runs: number = 0;
+  /**
+   Each run of two or more quoted strings standing beside each other, with the quote marks around each of them.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a run is a quoted string, a comma and another quoted string, which no index scan reads without writing the same matcher by hand; input: one text of one file a move reads; backtracking: each step consumes a quote, a run of non-quotes and a comma, so a step matches no character another step can
+  const quotedRuns: IterableIterator<RegExpMatchArray> = text.matchAll(
+    new RegExp(`(['"])[^'"]*\\1(?:\\s*,\\s*(['"])[^'"]*\\2)*`, 'gu',),
+  );
+  for (const run of quotedRuns) {
+    /**
+     The segments the run writes, without their quote marks.
+     */
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the segments of the run are the quoted strings it holds, which this reads with the one matcher the run itself was found by; input: one run of one file's text; backtracking: a quote, non-quotes and the same quote, so every attempt stops at the first quote of the other kind
+    const segments: readonly string[] = [...run[0].matchAll(new RegExp(`(['"])[^'"]*\\1`, 'gu',))]
+      .map(function withoutItsQuotes(segment): string {
+        return segment[0].slice(1, -1,);
+      },);
+    if (segments.length < 2) continue;
+    /**
+     Whether one of the folder's own names in this run is a spelling of a path, in one of the two shapes a path's folders
+     are written in.
+     */
+    const spellsAPath: boolean = segments.some(function isTheFolderInAPath(segment, position): boolean {
+      if (segment !== name) return false;
+      /**
+       The segment the run climbs into the folder from, when it writes one.
+       */
+      const root: string | undefined = segments[position - 1];
+      if (root !== undefined && isARootOfAPath({ segment: root, sourceRoot, },)) return true;
+      /**
+       The segments the run writes after the folder, which are one path's plain names when it writes a deeper path.
+       */
+      const after: readonly string[] = segments.slice(position + 1,);
+      if (after.length === 0 || !after.every(isAPlainPathName,)) return false;
+      /**
+       The last name of the path the run writes, which is the file when the run writes one.
+       */
+      const last: string | undefined = after.at(-1,);
+      return last !== undefined && isAFileName({ segment: last, },);
+    },);
+    if (!spellsAPath) continue;
+    runs++;
+  }
+  return runs;
+}
+
+/**
+ The suffixes of the files a move reads, which end the path a run of quoted segments writes.
+
+ `filesToRewrite` reads the crate's `.rs` and `.txt` sources, its `.json` data, and the `.toml` and `.md` files beside
+ them; a run whose last segment ends at one of these writes a file.
+ */
+const THE_FILE_SUFFIXES_A_MOVE_READS = [
+  '.json',
+  '.md',
+  '.rs',
+  '.toml',
+  '.txt',
+] as const;
+
+/**
+ Whether one quoted segment of a run is a segment a path of this crate climbs in from: its `src`, the source root's own
+ name, or the folder above a name.
+
+ @param segment - the segment's own text
+ @param sourceRoot - the crate's source root, which a path of the crate begins at
+
+ @returns whether a path of this crate begins at the segment
+
+ @example
+ ```ts
+ isARootOfAPath({ segment: 'native', sourceRoot: 'native' }); // true
+ isARootOfAPath({ segment: '/nonexistent/repository', sourceRoot: '' }); // false
+ ```
+ */
+function isARootOfAPath({ segment, sourceRoot, }: {
+  readonly segment: string;
+  readonly sourceRoot: string;
+},): boolean {
+  if (segment === 'src') return true;
+  if (sourceRoot !== '' && segment === sourceRoot) return true;
+  return segment === '.' || segment === '..';
+}
+
+/**
+ Whether one quoted segment of a run is a plain name of a path, which a flag or a whole path written in one segment is not.
+
+ @param segment - the segment's own text
+
+ @returns whether the segment is one name of a path
+
+ @example
+ ```ts
+ isAPlainPathName('nested'); // true
+ isAPlainPathName('--quiet'); // false
+ ```
+ */
+function isAPlainPathName(segment: string,): boolean {
+  if (segment === '.' || segment === '..') return true;
+  /**
+   The segment's first character, which no flag and no hidden name begins at.
+   */
+  const first: string | undefined = segment[0];
+  if (first === undefined || first === '-' || first === '.') return false;
+  for (const character of segment) {
+    if (character === '-' || character === '_' || character === '.') continue;
+    if (character >= '0' && character <= '9') continue;
+    if (character >= 'A' && character <= 'Z') continue;
+    if (character >= 'a' && character <= 'z') continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ Whether one quoted segment of a run is a file the move reads, which ends the path a run writes.
+
+ @param segment - the segment's own text
+
+ @returns whether the segment names a file
+
+ @example
+ ```ts
+ isAFileName({ segment: 'first_module.rs' }); // true
+ isAFileName({ segment: 'main' }); // false
+ ```
+ */
+function isAFileName({ segment, }: {
+  readonly segment: string;
+},): boolean {
+  return THE_FILE_SUFFIXES_A_MOVE_READS.some(function endsWith(suffix): boolean {
+    return segment.endsWith(suffix,);
+  },);
 }
 
 /**
@@ -4531,25 +4748,28 @@ function spellingsOfAFolderIn({ text, name, }: {
  another the move does not reach names two places for one path, so the move refuses the file and writes nothing.
 
  A folder whose target folder keeps its own name is no disagreement: the name stands after the move by design, and the file
- names one place.
+ names one place. A folder's files that land under a shelf keep the folder's own name as a path segment there, which is no
+ second spelling either: a spelling that stands under a slash is part of a longer path, and a longer path is another
+ folder's or a target folder's own.
 
  @param options - the file's path, its text before the rewrite and after it, the folders the move carries, the path pairs
- it rewrites and the crate's source root
+ it rewrites, the crate's source root and the folders standing inside each folder the move carries
 
  @returns one sentence for each path the file writes two ways after the rewrite, naming the file and both spellings
 
  @example
  ```ts
- const refused = spellingsThatDisagree({ path: 'bin/x.ts', before, after, carried, rewrites: paths, sourceRoot: 'native' });
+ const refused = spellingsThatDisagree({ path: 'bin/x.ts', before, after, carried, rewrites: paths, sourceRoot: 'native', childFolders: new Set() });
  ```
  */
-export function spellingsThatDisagree({ path, before, after, carried, rewrites, sourceRoot, }: {
+export function spellingsThatDisagree({ path, before, after, carried, rewrites, sourceRoot, childFolders, }: {
   readonly path: string;
   readonly before: string;
   readonly after: string;
   readonly carried: readonly CarriedFolder[];
   readonly rewrites: readonly PathRewrite[];
   readonly sourceRoot: string;
+  readonly childFolders: ReadonlySet<string>;
 },): readonly string[] {
   /**
    One sentence per path the file writes two ways, which is what the refusal names.
@@ -4576,8 +4796,8 @@ export function spellingsThatDisagree({ path, before, after, carried, rewrites, 
     /**
      How many times the file wrote each spelling before the rewrite and after it.
      */
-    const was: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: before, name: folder.from, },);
-    const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: after, name: folder.from, },);
+    const was: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: before, name: folder.from, sourceRoot, childFolders, },);
+    const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: after, name: folder.from, sourceRoot, childFolders, },);
     if (was.size === 0 || now.size === 0) continue;
     answer.push([
       `'${path}' writes the folder '${folder.from}' two ways: this move rewrote its path`,
@@ -4609,11 +4829,12 @@ export function spellingsThatDisagree({ path, before, after, carried, rewrites, 
     ],),].filter(function another(spelling): boolean {
       if (spelling === rewrite.from) return false;
       /**
-       The spelling read with the boundaries the move's own whole-path rewrite uses, so a longer path beneath it names
-       another folder and is no spelling of this one.
+       The spelling read with the boundaries the move's own whole-path rewrite uses: a longer path beneath it names
+       another folder, and a path segment under a slash is a target folder's own name after this move, so neither is a
+       spelling of this one.
        */
       return new RegExp(
-        `(?<![A-Za-z0-9_-])${escapeForRegExp({ text: spelling, },)}(?![A-Za-z0-9_*-])`,
+        `(?<![A-Za-z0-9_/.-])${escapeForRegExp({ text: spelling, },)}(?![A-Za-z0-9_*-])`,
         'u',
       ).test(after,);
     },);
@@ -7554,6 +7775,59 @@ function isFolderInside({ folder, name, crateRoot, folderPaths, }: {
 }
 
 /**
+ The names of the source folders that stand directly inside one folder, which a move of that folder carries no part of.
+
+ A folder's own `uses/` folder holds links and no source, so it names no module and is no folder inside. A folder that
+ stands nowhere answers no name, which is what a move of a folder an earlier move already took away reads.
+
+ @param crateRoot - the crate's root
+ @param folder - the folder's path under `src/`
+
+ @returns the name of each folder standing directly inside the folder
+
+ @example
+ ```ts
+ const children = await sourceFoldersInside({ crateRoot, folder: 'invocation' }); // Set { 'typed_network_command_relay' }
+ ```
+ */
+async function sourceFoldersInside({ crateRoot, folder, }: {
+  readonly crateRoot: string;
+  readonly folder: string;
+},): Promise<ReadonlySet<string>> {
+  /**
+   The name of each folder standing directly inside the folder.
+   */
+  const names: Set<string> = new Set();
+  /**
+   The folder itself, which a move reads before its first rename.
+   */
+  const below: string = join(
+    crateRoot,
+    'src',
+    folder,
+  );
+  /**
+   The folder's own entries, which a folder that stands nowhere answers no name for.
+   */
+  let entries: readonly Dirent[];
+  try {
+    entries = await readdir(below, { withFileTypes: true, },);
+  }
+  catch (error) {
+    /**
+     A folder that stands nowhere answers no name, which is what a move of a folder an earlier move took away reads.
+     */
+    if ((error as { readonly code?: unknown; }).code === 'ENOENT') return names;
+    throw error;
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name === 'uses') continue;
+    names.add(entry.name,);
+  }
+  return names;
+}
+
+/**
  The lines one `summary-missing` line becomes: one line for each entry the group's summary now owes a link to.
 
  A group's summary links each entry a folder inside the group uses. A folder the move splits into several target folders
@@ -10185,6 +10459,7 @@ async function applyPlan({ options, plan, undo, }: {
         carried: plan.carried,
         rewrites: plan.rewrites,
         sourceRoot: plan.sourceRoot,
+        childFolders: plan.childFolders,
       },);
       if (disagreements.length > 0) throw new SourceFolderMoveRefusal(disagreements.join(' ',),);
     }
