@@ -469,7 +469,7 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-09T19:48:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T01:47:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
@@ -644,6 +644,23 @@ Changes since `c45ea5d3d7`:
   excludes `bin/native-source-folder-move.unit.test.ts`,
   retires child-only parent indexes once child folders leave,
   and keeps in-place split indexes out of removed paths and `rustfmt`).
+- `913588ab76`:
+  `fix/git-policy-cli-the-two-spelling-crate-path-check-matches-only-the-moved-folders-own-module-chain`
+  (order 818,
+  run 1,
+  log `80033`;
+  anchors `spellingsOfAFolderIn`'s `crate::` check to the moved folder's own module chain).
+- `275efc4a26`:
+  `refactor/git-policy-cli-the-service-lock-inventory-guard-finds-files-by-module-name`
+  (order 819,
+  run 1,
+  log `80034`;
+  converts `service_lock_inventory_tests.rs` to module-name matching).
+- `ed95447d0f`:
+  `fix/git-policy-cli-the-four-other-lifted-packages-carry-the-two-layout-rules-with-allow-lists-of-their-own`
+  (run 1,
+  log `80035`;
+  standardizes allow-list headers across the lifted packages and widens the repository configuration unit test to cover all five lifted packages).
 
 ### Rounds sent back and currently running or queued
 
@@ -690,29 +707,21 @@ Changes since `c45ea5d3d7`:
 - `refactor/git-policy-cli-the-last-three-rust-files-blocking-the-round-seven-sweep-match-by-module-name`
   (order 817):
   completed and merged as `4f149b8cb8`.
-- `refactor/git-policy-cli-the-four-other-lifted-packages-carry-the-two-layout-rules-with-allow-lists-of-their-own`
-  (auto-queued after `107565c7da`,
-  **running**):
-  verifies the layout rules across the four lifted packages (all five already carry them with 0 allow-list entries).
+- `refactor/git-policy-cli-the-four-other-lifted-packages-carry-the-two-layout-rules-with-allow-lists-of-their-own`:
+  completed and merged as `ed95447d0f`.
 - `fix/git-policy-cli-the-two-spelling-crate-path-check-matches-only-the-moved-folders-own-module-chain`
-  (order 818,
-  `driver-host`,
-  `kept-survey-tables-2026-12-02/round-seven-last-two-refusals-2026-12-09.json`,
-  **queued**):
-  anchors `spellingsOfAFolderIn`'s `crate::` regex to the moved folder's own module chain so `safe_file_saving/saving_files_so_a_crash_leaves_no_half_file` moves cleanly beside `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file`.
+  (order 818):
+  completed and merged as `913588ab76`.
 - `refactor/git-policy-cli-the-service-lock-inventory-guard-finds-files-by-module-name`
-  (order 819,
-  prefix `ll`,
-  `wrapper-rented`,
-  `kept-survey-tables-2026-12-02/round-seven-last-two-refusals-2026-12-09.json`,
-  **queued**):
-  converts `service_lock_inventory_tests.rs` to match files by module name so `commit` moves cleanly.
+  (order 819):
+  completed and merged as `275efc4a26`.
 - `refactor/git-policy-cli-split-group-into-folders`
   (Round 7 real folder sweep,
+  order 820,
   prefix `lm`,
   `kept-survey-tables-2026-12-02/round-seven-split-group-into-folders-2026-12-09.json`,
-  **held on orders 818 and 819**):
-  auto-queues once 818 and 819 land,
+  **queued/starting**):
+  auto-queued once `913588ab76` and `275efc4a26` landed;
   runs `native:move:every-source-folder` end-to-end,
   mends any compile/clippy/test fallout on a rented machine,
   and unlocks the four held post-move briefs for Rounds 2 and 9.
