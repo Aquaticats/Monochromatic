@@ -26,7 +26,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::the_zfs_kernel_gate::Verdict;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict;
 use crate::worktree_clone_binding_record::registration_home::slot_of;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::pass_done_lines::{

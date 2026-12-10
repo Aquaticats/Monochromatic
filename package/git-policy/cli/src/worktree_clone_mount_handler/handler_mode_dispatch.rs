@@ -43,7 +43,7 @@ use crate::start_probe::{
     RecordPlace,
     skip_after_gate_refusal,
 };
-use crate::the_zfs_kernel_gate::gate_verdict::Verdict;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::Verdict;
 use crate::the_zfs_kernel_gate::{
     BeforeRequests,
     LiveGate,

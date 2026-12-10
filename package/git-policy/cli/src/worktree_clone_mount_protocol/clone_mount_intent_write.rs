@@ -31,11 +31,11 @@
 //! writer.nudge(nonce);
 //! ```
 
-use crate::the_zfs_kernel_gate::gate_verdict::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{
     BeforeRequests,
     Verdict,
 };
-use crate::the_zfs_kernel_gate::gate_words::verdict_line;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_words::verdict_line;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     MountIntent,
     intent_text,

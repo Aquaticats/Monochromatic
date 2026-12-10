@@ -12,8 +12,8 @@
 //!  the project's answer leaves judgeable must not be refused for carrying no
 //!  version.
 
-use super::gate_paths::GatePaths;
-use super::module_identity::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::gate_paths::GatePaths;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::module_identity::{
     ModuleIdentity,
     read_text,
 };

@@ -26,7 +26,7 @@
 //! const slot = theSlotAt(commonDir, 'one', slotPath); // { state, report, link }
 //! ```
 
-use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_binding_record::record_publication::read_binding;
 use crate::worktree_clone_binding_record::registration_home::{
     home_folder,

@@ -64,3 +64,51 @@ The commit `refactor(cli): the source folder 'subvolume' moves into the folders 
 //! Why:
 //!  Platform-specific code is easier to audit in one folder.
 ````
+
+### `the_zfs_kernel_gate/mod.rs`
+
+The commit `refactor(cli): the source folder 'the_zfs_kernel_gate' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The start-time ZFS compatibility gate the root-run handler runs before its
+//!  first ioctl:
+//!  the qualified target,
+//!  the device check,
+//!  the module's identity read,
+//!  the binding's layout comparison,
+//!  the second identity read with its one retry,
+//!  the verdict remembered per process,
+//!  and the words the caller and `doctor` print.
+//! Why:
+//!  A raw request built for another `zfs_cmd_t` writes another request's bytes
+//!  into a kernel that reads them as its own,
+//!  so nothing is sent before the loaded module's
+//!  declaration matches the one this crate compiles,
+//!  and a missing device,
+//!  a missing or
+//!  unreadable file,
+//!  a short read or any difference disables every raw request,
+//!  reads
+//!  included,
+//!  with no force flag and no environment override
+//!  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`).
+//!  The binding holds the reader,
+//!  the expectations and the comparison;
+//!  this folder holds the
+//!  paths,
+//!  the read order,
+//!  the module's identity,
+//!  the target allowlist,
+//!  the per-process
+//!  cache and the words,
+//!  as the decision record places them.
+//!  Nothing about the module's release is a rule:
+//!  by the project's answer of
+//!  2026-11-19,
+//!  "Any version,
+//!  layout decides",
+//!  the layout comparison and the request
+//!  numbers decide,
+//!  and the release string is identity and reporting only.
+````

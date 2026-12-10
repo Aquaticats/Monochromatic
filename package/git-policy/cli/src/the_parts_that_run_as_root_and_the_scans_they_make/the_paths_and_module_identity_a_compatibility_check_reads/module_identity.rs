@@ -209,7 +209,7 @@ impl ModuleIdentity {
 
 /// One text attribute,
 /// read to a page and stripped of one trailing newline.
-pub(super) fn read_text(path: &Path) -> Option<String> {
+pub(crate) fn read_text(path: &Path) -> Option<String> {
     let bytes: Vec<u8> = read_bytes(path)?;
     let mut text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
     if text.ends_with('\n') {

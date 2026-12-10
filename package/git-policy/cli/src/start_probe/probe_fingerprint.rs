@@ -30,8 +30,8 @@
 //! const fingerprint = ProbeFingerprint.read(livePaths()); // { kernel: '6.8.0-147-generic', module: '2.4.4-1', ... }
 //! ```
 
-use crate::the_zfs_kernel_gate::gate_paths::GatePaths;
-use crate::the_zfs_kernel_gate::module_identity::ModuleIdentity;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::gate_paths::GatePaths;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::module_identity::ModuleIdentity;
 use std::path::{
     Path,
     PathBuf,

@@ -507,6 +507,7 @@ missing-link src/standards_review -> src/waits_logs_names_and_checksums_used_eve
 missing-link src/standards_review -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/start_probe -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 missing-link src/start_probe -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/start_probe -> src/the_parts_that_run_as_root_and_the_scans_they_make/the_paths_and_module_identity_a_compatibility_check_reads
 missing-link src/start_probe -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
 missing-link src/start_probe -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/start_probe -> src/waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through
@@ -518,6 +519,7 @@ missing-link src/testing -> src/waits_logs_names_and_checksums_used_everywhere/l
 missing-link src/testing -> src/waits_logs_names_and_checksums_used_everywhere/recording_the_write_the_program_is_stuck_in
 missing-link src/testing -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/testing -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
+missing-link src/the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate -> src/the_parts_that_run_as_root_and_the_scans_they_make/the_paths_and_module_identity_a_compatibility_check_reads
 missing-link src/transaction -> src/commit
 missing-link src/transaction -> src/process
 missing-link src/transaction -> src/push

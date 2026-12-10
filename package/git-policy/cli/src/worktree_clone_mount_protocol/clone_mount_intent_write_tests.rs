@@ -24,7 +24,7 @@ use super::{
     intent_property_with_values,
     nudge_property,
 };
-use crate::the_zfs_kernel_gate::gate_verdict::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{
     BeforeRequests,
     Verdict,
 };

@@ -39,7 +39,7 @@ use crate::start_probe::RecordPlace;
 /// so the mode comes from the fixture rather than from the shell's mask.
 use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::test_support::fixture;
-use crate::the_zfs_kernel_gate::gate_verdict::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{
     Facts,
     Verdict,
 };

@@ -24,7 +24,7 @@
 //! ```
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::the_zfs_kernel_gate::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     MountIntent,
     MountOperation,

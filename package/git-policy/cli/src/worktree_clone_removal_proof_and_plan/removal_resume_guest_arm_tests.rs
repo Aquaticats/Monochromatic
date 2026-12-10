@@ -37,7 +37,7 @@
 //! test('the removal resume guest arms', () => { /* plan, bookmark, no force, one, two */ });
 //! ```
 
-use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_intent_write::CloneIntentWriter;

@@ -19,7 +19,7 @@
 //! const lines = finishTheRemovalPlansLive(commonDir);
 //! ```
 
-use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_removal_finish_pass::pass_over_the_plans::finish_the_removal_plans;

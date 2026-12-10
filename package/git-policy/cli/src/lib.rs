@@ -591,18 +591,6 @@ pub mod mount_namespace_scan;
 #[cfg(target_os = "linux")]
 pub mod start_probe;
 
-/// The start-time ZFS compatibility gate the root-run handler runs before its
-///  first ioctl:
-/// the qualified target,
-/// the device,
-/// the module's identity,
-/// the binding's layout comparison,
-/// the per-process verdict and the words a person reads.
-/// It is Linux only,
-/// like the binding it calls.
-#[cfg(target_os = "linux")]
-pub mod the_zfs_kernel_gate;
-
 /// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;

@@ -89,7 +89,7 @@ use crate::health::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
 };
-use crate::the_zfs_kernel_gate::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
 use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::worktree_clone_managed_lock::{
     Classification,

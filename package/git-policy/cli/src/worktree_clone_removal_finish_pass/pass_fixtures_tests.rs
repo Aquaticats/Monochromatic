@@ -287,7 +287,7 @@ impl AGate {
 impl BeforeRequests for AGate {
     fn verdict(&self) -> Verdict {
         let Some(detail) = &self.refused else {
-            return Verdict::Compatible(crate::the_zfs_kernel_gate::Facts {
+            return Verdict::Compatible(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Facts {
                 target: "x86_64-unknown-linux-gnu",
                 version: None,
                 absent: Vec::new(),

@@ -31,12 +31,12 @@
 //! const verdict = beforeRequests(); // the process's one answer, rechecked each use
 //! ```
 
-use super::gate_paths::GatePaths;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::gate_paths::GatePaths;
 use super::gate_target::{
     current_target,
     target_refusal,
 };
-use super::module_identity::ModuleIdentity;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::module_identity::ModuleIdentity;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityRefusal as Refusal,
     CompatibilityStep as Step,

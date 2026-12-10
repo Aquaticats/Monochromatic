@@ -17,7 +17,7 @@
 //! and the device arm is what makes the order observable
 //!  without this machine's kernel.
 
-use super::gate_paths::GatePaths;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::gate_paths::GatePaths;
 use super::gate_target::current_target;
 use super::gate_verdict::{
     Facts,
@@ -209,7 +209,7 @@ fn a_comparison_refusal_is_the_verdict_and_is_not_retried() {
     let calls: Cell<usize> = Cell::new(0);
     let verdict: Verdict = check_with(&fixture, &|_paths: &GatePaths| {
         calls.set(calls.get().saturating_add(1));
-        return Err(super::module_identity::ModuleIdentity::changed_under_the_check());
+        return Err(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::module_identity::ModuleIdentity::changed_under_the_check());
     });
     assert!(matches!(verdict, Verdict::Refused(_)));
     assert_eq!(calls.get(), 1);
