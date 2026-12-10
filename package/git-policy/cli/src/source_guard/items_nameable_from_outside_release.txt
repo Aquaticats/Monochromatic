@@ -12904,3 +12904,19 @@ running_every_check_in_order::the_repository_facts_the_transforms_and_the_events
 running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds field FindingEvent::fix_available
 running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds field FindingEvent::commit_correction
 running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding enum CommitCorrection
+
+# The re-exports the clone folder's index carries, listed so the surface a swept index publishes is a decision with a line
+# (2026-12-10, the split's round 7). Each is a `pub use` the move wrote; a round that finds no reader outside the crate
+# narrows it to `pub(crate) use` and deletes its line here.
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use clone_folder_identity_acl::MAXIMUM_ACL_BYTES
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_control::RECORD_MODE
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_control::STORE_FOLDER_MODE
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_control::STORE_OWNER
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_control::store_control_refusal
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_reading::RECORD_MAXIMUM_BYTES
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_records::PARENT_KEY
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_records::PARENT_RECORD_NAME
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_records::SLOT_NAME_MAXIMUM_BYTES
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_records::STORE_HEADER
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_records::StoredIdentity
+making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder pub use slot_identity_store_records::is_known_staging_name
