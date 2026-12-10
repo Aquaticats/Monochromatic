@@ -38,7 +38,7 @@
 //!  Three shapes are not findings, and each is a rule rather than a line to add to a list:
 //!  a statement inside an inline `mod other { ... }` body of its own file is read like any other,
 //!  because a body compiles or not by its file's own gate
-//!  (`binary/binary_tests.rs` holds six of the executable's target's statements that way);
+//!  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs` holds six of the executable's target's statements that way);
 //!  a statement whose names come from a module written inside the same file re-exports nothing of another file,
 //!  so `conflict/discarded_store.rs` and `worktree/worktree_ladder.rs` are right to write one;
 //!  and a `pub use` inside a string, raw-string or character literal is no statement at all,

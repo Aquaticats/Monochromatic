@@ -3924,7 +3924,7 @@ in the order the design gives
   because it answered no request.
 
 The proof is one guest arm
-(`src/binary/binary_zfs_shutdown_unmount_guest_tests.rs`,
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
 driven by `e2e/shutdown-unmount-guest.ts`):
 an idle clone's mount is unmounted,
 a busy one's is kept and named,
@@ -5155,7 +5155,7 @@ noglob and literal forms)
  and names no file,
  because which file the line would replace cannot then be read.
 The advice in that message is checked by running it:
-`src/binary/binary_conflict_side_tests.rs` reads each command out of the refusal and runs it in a fixture
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_conflict_side_tests.rs` reads each command out of the refusal and runs it in a fixture
 (the backup,
 the opt-out and the restore;
 the three `git show` sides and `git diff`;
@@ -5365,7 +5365,7 @@ and the whole history of an ordinary audit log
  A failed write never changes a command's result.
 
 The forms and their alternatives follow.
-Each alternative is run through the built executable by `src/binary/binary_discard_tests.rs`.
+Each alternative is run through the built executable by `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_discard_tests.rs`.
 
 - `git stash` (every form except `list`,
   `show` and `create`):
@@ -5596,7 +5596,7 @@ A linked worktree is also one whose remote settings a shell alias would change:
 the guard reads the `git` command a `!` alias runs,
 and `git -c 'alias.su=!git remote set-url' su origin <url>` is refused like `git remote set-url`.
 
-`src/binary/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
  outside the repository folder,
 every allowed form,
 the hatch and the main checkout through the built executable,
@@ -6512,7 +6512,7 @@ a path added on both sides or deleted on one,
  a link,
 a path whose mode differs between the sides,
 and a path whose `merge` attribute names a driver,
-`binary` or `-merge`.
+`the_fixtures_and_controls_a_test_of_the_built_program_uses` or `-merge`.
 
 The merge is Git's own line merge:
 `git merge-file --zdiff3` over the base,
@@ -7234,7 +7234,7 @@ Listing one with a severity is the only way to turn it on,
    default `warn`.
   Text files end with exactly one line feed.
   A file whose Git `text` attribute is unset (`-text`,
-  which `binary` includes) keeps its exact bytes,
+  which `the_fixtures_and_controls_a_test_of_the_built_program_uses` includes) keeps its exact bytes,
   so a package declares its exact-byte inputs,
   such as fuzz seeds,
   with `seed/** -text` in its own `.gitattributes`.
@@ -8412,7 +8412,7 @@ an object store or replacement base the environment moves away
 and configuration keys that can change the output.
 Differential controls run real Git and the readers over the same command lines
 (`src/repo_read_*_tests.rs`,
-`src/binary/binary_budget_tests.rs`).
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_budget_tests.rs`).
 
 Set `CLI_GIT_IN_PROCESS_READS=off` in the wrapper's environment to start Git for every one of these questions,
 for a measurement that compares both paths or to rule the readers out when output differs.
@@ -8523,7 +8523,7 @@ which names the path it refused.
 `correction_pass::*` in the executable's own tests holds the corrected tree of one file and of a thousand.
 
 The 5-second `timeout --signal=KILL` of the binary tests is a hang guard of the test harness
-(`TIME_BOUND_SECONDS` in `src/binary/binary_support.rs`),
+(`TIME_BOUND_SECONDS` in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support.rs`),
 short so that a mutant that loops fails every affected control
 quickly.
 It says nothing about how long a correct wrapped command may take.
@@ -9294,7 +9294,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call
-  `on_btrfs_or_acknowledged` (`src/binary/binary_support_btrfs_controls.rs`).
+  `on_btrfs_or_acknowledged` (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_btrfs_controls.rs`).
 - The control that needs a real ZFS mount follows the same rule,
   under `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`:
   the gate image sets it because its fixture root is that tmpfs and never a ZFS dataset,
@@ -9351,7 +9351,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   Three other controls prove the refusal for a program the list does not hold,
   and each gives its push a `PATH` made of a folder of its own fixture that links only the programs the push needs,
   so a machine with `git-lfs` in `/usr/bin` runs them green
-  (`src/binary/binary_support.rs`,
+  (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support.rs`,
   `path_of_a_folder_that_links_only`).
 - The controls that need a kernel namespace fail the same way rather than passing unrun,
   and the acknowledgement variable each refusal names is the only thing that lets one skip:
@@ -9376,7 +9376,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_root_taking_any_name.rs`,
   entered by `in_a_fixture_root_taking_any_name` in
   `src/testing/fixture_root_taking_any_name_of_unit_tests.rs` for the unit controls,
-  and in `src/binary/binary_support_fixture_directories.rs` for the binary ones).
+  and in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_directories.rs` for the binary ones).
   This host's home dataset refuses such a name under `utf8only=on`,
   and the gate's fixture root is already a tmpfs,
   so the gate answer is "it can" and no namespace is started there;
@@ -11514,7 +11514,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   never part of the release executable.
 - `src/source_guard/`:
   the controls that read the crate's own source text.
-- `src/binary/`:
+- `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`:
   the consumer-level controls that start the built executable;
   `binary_tests.rs` is the `native_binary`
   test root.

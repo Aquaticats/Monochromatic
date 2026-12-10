@@ -101,7 +101,7 @@ const PASS_LASTS: Duration = Duration::from_millis(400);
 fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "SKIP binary::zfs_lost_event_triggers_guest: {GUEST_VARIABLE} is unset, so these cases run only in the throwaway mvm guest"
+            "SKIP the_fixtures_and_controls_a_test_of_the_built_program_uses::zfs_lost_event_triggers_guest: {GUEST_VARIABLE} is unset, so these cases run only in the throwaway mvm guest"
         );
         return false;
     };
@@ -204,7 +204,9 @@ fn zfs_lost_event_zedlet_arm() {
     // variable of the driver's reaches it: the fixture folder the driver prepared is what proves this is its zedlet.
     let fixture: PathBuf = PathBuf::from(FIXTURE);
     if !fixture.join("parent").exists() {
-        println!("SKIP binary::zfs_lost_event_zedlet_arm: no fixture at {FIXTURE}");
+        println!(
+            "SKIP the_fixtures_and_controls_a_test_of_the_built_program_uses::zfs_lost_event_zedlet_arm: no fixture at {FIXTURE}"
+        );
         return;
     }
     let delivery: EventIdentity = EventIdentity::live();

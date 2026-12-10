@@ -4,7 +4,7 @@
 
  What:
   Hold `EXPECTED_MARKERS` of `slot-state-and-move-refusal-guest.ts`, as that file writes it, to the `println!` literals
-  of `src/binary/binary_zfs_slot_state_guest_tests.rs`, in both directions.
+  of `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_slot_state_guest_tests.rs`, in both directions.
  Why:
   The arm is Rust of the guest's build and the driver is TypeScript, so the two share no constant, and they drifted once
   before this control existed: since `b5fda7dced` the arm prints
@@ -47,7 +47,7 @@ const DRIVER_SOURCE = readFileSync(
 const ARM_SOURCE = readFileSync(
   resolve(
     import.meta.dirname,
-    '../src/binary/binary_zfs_slot_state_guest_tests.rs',
+    '../src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_slot_state_guest_tests.rs',
   ),
   'utf8',
 );

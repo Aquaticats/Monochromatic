@@ -5,7 +5,7 @@
 //! the quoting of the path,
 //! and what the sentence says the reset discards.
 //! Why:
-//!  The controls in `src/binary/binary_printed_remedies_tests.rs` run the printed text end to end;
+//!  The controls in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_printed_remedies_tests.rs` run the printed text end to end;
 //! these pin the words and the quoting that
 //!  make it run,
 //! so a change to either is a change to what a person pastes.

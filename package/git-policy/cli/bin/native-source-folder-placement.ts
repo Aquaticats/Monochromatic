@@ -850,7 +850,7 @@ function bracesOpenedLessClosedBy({ line, }: {
 
  @example
  ```ts
- pathValueIn({ line: 'path = "src/binary/binary_tests.rs"', key: 'path' }); // { text: 'src/binary/binary_tests.rs' }
+ pathValueIn({ line: 'path = "src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs"', key: 'path' }); // { text: 'src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs' }
  ```
  */
 function pathValueIn({

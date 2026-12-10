@@ -38,7 +38,7 @@
 //!  a unit text or an install line that a macro of another file expands to,
 //!  and a release file whose name this guard reads as test code
 //!  (`testing/`,
-//!  `binary/`,
+//!  `the_fixtures_and_controls_a_test_of_the_built_program_uses/`,
 //!  a name ending `_tests.rs` or holding `test_support`),
 //!  which `lib.rs` gates with `#[cfg(test)]` today.
 //!  The manager's program is read where the call's `(` ends its line and its literal stands on the next
@@ -598,7 +598,7 @@ fn is_test_file(relative: &str) -> bool {
     return name.ends_with("_tests.rs")
         || name.contains("test_support")
         || relative.starts_with("testing/")
-        || relative.starts_with("binary/");
+        || relative.starts_with("the_fixtures_and_controls_a_test_of_the_built_program_uses/");
 }
 
 /// The source root of this package,

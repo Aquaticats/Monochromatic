@@ -63,7 +63,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 ///  How long one real-Git query of this control may run before the wait ends it.
 /// Why:
 ///  Sixty seconds is the bound this crate gives one native Git command
-///  (`NATIVE_GIT_BOUND_SECONDS` in `binary/binary_support_program_names_and_time_bound.rs`,
+///  (`NATIVE_GIT_BOUND_SECONDS` in `the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_program_names_and_time_bound.rs`,
 ///  which is the supervisor's shared backstop),
 ///  and it rests on a measurement:
 ///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s

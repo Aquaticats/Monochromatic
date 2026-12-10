@@ -10877,7 +10877,7 @@ and a pass that refuses is the mode's whole refusal:
 it is printed on standard error and the command ends with the refusal status,
 which the gate's stop line's dash keeps from failing the shutdown.
 The proof is one guest arm
-(`src/binary/binary_zfs_shutdown_unmount_guest_tests.rs`,
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
 driven by `e2e/shutdown-unmount-guest.ts`),
 which calls the pass itself as root on a file-backed pool.
 The migration,
@@ -13067,7 +13067,7 @@ the protected key is offered before one that works,
 the connection runs through a `ProxyCommand`,
 and the clone ends 0
 (`a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command`
-in `src/binary/binary_ssh_terminal_tests.rs`).
+in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`).
 The wrapper adds no words of its own where a question was asked:
 the program it names answers nothing and prints nothing.
 The program that answers no question therefore still says nothing,
@@ -13118,7 +13118,7 @@ it opens the connection with none,
 at a terminal and without one,
 which a control against a throwaway `sshd` proves
 (`a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent`
-in `src/binary/binary_ssh_terminal_tests.rs`).
+in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`).
 A key whose passphrase no agent holds therefore fails at once,
 at a terminal or without one,
 and the words a person reads say how to start an agent and load the key
@@ -13215,7 +13215,7 @@ start an agent and load the key,
 or sign with a key without a passphrase.
 A control at a real pseudo-terminal shows the host-key refusal
 (`an_unknown_host_key_is_refused_at_a_terminal_and_never_asked`
-in `src/binary/binary_ssh_terminal_tests.rs`).
+in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`).
 A control that reads the terminal and the status cannot tell a program the confinement refused
 from the one that answers nothing,
 because an empty answer and a program that never started are the same refusal to the connection:
@@ -13223,11 +13223,11 @@ the only trace of the difference is OpenSSH's own line on standard error,
 `ssh_askpass: exec(<program>): Permission denied`,
 which the transcript holds because `run_at` appends the command's standard error to it.
 Both terminal controls therefore fail on that line as well
-(`assert_the_no_answer_program_ran` in `src/binary/binary_ssh_terminal_tests.rs`),
+(`assert_the_no_answer_program_ran` in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`),
 and the four controls that assert a password program was never started
 run the same recorder through the same program and against the same server first,
 proving it logs its question where the rule does not stand in its way
-(`the_recording_program_logs_its_question` in `src/binary/binary_lfs_server_tests.rs`,
+(`the_recording_program_logs_its_question` in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_server_tests.rs`,
 `git_logs_the_recorders_question` in `src/landing/service_push_retry_tests.rs`).
 Both variables also cover OpenSSH's own password and keyboard-interactive questions and a PKCS#11 token's PIN,
 which read the same function (`sshconnect2.c:1057`,
@@ -14183,7 +14183,7 @@ Every member and the root of a step are therefore held by a pidfd where the kern
 the start time is read before and after the descriptor is opened to show the number named one process
 throughout,
 and the signal goes through the descriptor with `pidfd_send_signal`.
-This is the pattern `src/binary/binary_supervisor_pin.rs` already uses for the hang guard of the binary tests,
+This is the pattern `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_pin.rs` already uses for the hang guard of the binary tests,
 in production form.
 A pin always is its descriptor,
 and a host that gives none has no pin at all:
@@ -19236,7 +19236,7 @@ because Git refuses the write and git-lfs ends with status 2
 `lfs/attribute.go:154-190` and `git/config.go:137-140`;
 measured with git-lfs 3.8.1 and plain `git` 2.56.1,
 every file read back through `git config --file <p> --list`,
-and `src/binary/binary_lfs_install_tests.rs` pins all four layouts against Git's own
+and `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_install_tests.rs` pins all four layouts against Git's own
 `git config --worktree`).
 A command git-lfs refuses before it writes a `filter.lfs.*` key is told the refusal,
 never a destination,
@@ -19842,10 +19842,10 @@ The step:
   upload;
   `git monochromatic-git-policy-cli doctor` explains the shims apart from the unsupported hooks (see "Doctor").
 
-Verified by `src/binary/binary_lfs_pre_push_tests.rs`
+Verified by `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_pre_push_tests.rs`
 (a stand-in `git-lfs` that records the arguments,
 the input and the origin's branch at the moment it ran)
-and `src/binary/binary_lfs_server_tests.rs`
+and `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_server_tests.rs`
 (the real `git-lfs` against an LFS server written inline in the test).
 
 ### Candidate content
@@ -22259,7 +22259,7 @@ The claim chain cannot be used for it either,
 because a claim must be placed whole and that is the call this filesystem refuses.
 The claim chain stays on the whole-file placement alone (`place_marked`);
 only the index lock has the fallback (`place_lock`).
-The kill controls are `src/binary/binary_fault_trace_lock_without_links_tests.rs`
+The kill controls are `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_fault_trace_lock_without_links_tests.rs`
 (kills at `lock-created-unmarked`,
 `lock-marked-unsynced` and each batch point under `strace --inject` of `EOPNOTSUPP` on `link`,
 `linkat` and `renameat2`);
@@ -23427,7 +23427,7 @@ and a record whose line was answered unwritten stays for the next command instea
 (the two sections above say the same about the same records).
 A control runs a commit whose standard error is a pipe filled to its capacity and never read,
 and expects the command to return with the commit on the branch and the pipe still full
-(`src/binary/binary_commit_stalled_standard_error_tests.rs`).
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_commit_stalled_standard_error_tests.rs`).
 A control runs a commit whose standard error is a pipe whose reader has gone,
 with a failed push's record waiting,
 and expects the command to return,
@@ -23437,7 +23437,7 @@ which shows it once
 (the same file).
 Every site above has such a control of its own,
 beside the scenario that makes its line
-(`src/binary/`).
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`).
 
 Every option the wrapper itself adds to a command line precedes the user's `--`,
 because Git reads every token after it as a path.
@@ -27967,7 +27967,7 @@ as the name of the socket its own entries go to,
 `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` at an abstract name nothing listens at,
 so a control's service writes into a record no other session reads,
 and a run of the suite under a unit leaves the machine's journal untouched
-(`src/binary/binary_support_fixture_service_start.rs`).
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_start.rs`).
 Phases that have no hook are reached through a test-only phase marker:
 `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=<phase>:kill[:<directory>]` makes the wrapper `SIGKILL` itself at the phase,
 and `<phase>:pause:<directory>` writes `<directory>/<phase>.reached` and waits for `<directory>/<phase>.release`.
@@ -29506,7 +29506,7 @@ because nothing was written.
 The refusal is the guard's decision on the command Git will run,
 so a shell alias (`git -c 'alias.su=!git remote set-url' su origin <url>`) is refused as the command is.
 
-`src/binary/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
 one made outside the repository folder,
 every read and every write to another file,
 the hatch,
@@ -29889,7 +29889,7 @@ Preserve these generated-output exclusion families exactly:
 ```
 
 A file whose Git `text` attribute is unset (`-text`,
-which the `binary` macro includes) keeps its exact bytes.
+which the `the_fixtures_and_controls_a_test_of_the_built_program_uses` macro includes) keeps its exact bytes.
 Only the value `unset` preserves a file:
 `set`,
 `auto`,

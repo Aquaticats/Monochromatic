@@ -10,7 +10,7 @@
 //!  whose name the command prints.
 //!  Nothing else removes such a file,
 //!  so a control that waits for a repository to be clean must not count it
-//!  (`binary/binary_support_scratch_left_behind.rs`).
+//!  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_scratch_left_behind.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

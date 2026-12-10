@@ -1,6 +1,6 @@
 //! What:
 //!  Which candidate paths have their `text` Git attribute unset (`-text`,
-//! which the `binary` macro includes),
+//! which the `the_fixtures_and_controls_a_test_of_the_built_program_uses` macro includes),
 //!  resolved by `git check-attr` against the same state the candidates were listed from.
 //! Why:
 //!  A path whose `text` attribute is unset declares that its exact bytes matter,

@@ -133,10 +133,10 @@ const SUBTREES: &[(&str, bool)] = &[
 ///  `truncate` or `perl` of the fixture,
 ///  and the crate's bound for one command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_limits.rs:60` to `:64`),
 ///  ten minutes,
 ///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
-///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
+///  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_program_names_and_time_bound.rs:93`).
 ///  A Sanoid run reads and writes a handful of datasets of a `1G` image,
 ///  so it lands far inside that,
 ///  and the driver gives the whole arm twenty minutes

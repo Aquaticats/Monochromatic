@@ -94,7 +94,7 @@ const STAYS: &[MayHold] = &[
               could not do is read on the run's own output",
     },
     MayHold {
-        file: "binary/binary_zfs_holder_scan_guest_tests.rs",
+        file: "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_holder_scan_guest_tests.rs",
         text: ".stderr(Stdio::inherit())",
         why: "the guest arm's `unshare` launcher reports a namespace it could not make, which a guest run's log is the \
               only place to read, and the script it runs holds a task and starts no service",
@@ -108,12 +108,12 @@ const STAYS: &[MayHold] = &[
 /// and the absence is the whole rule:
 ///  a guard whose scope no longer held these files would pass a tree that started a service on the run's stream.
 const ANCHORS: &[&str] = &[
-    "binary/binary_support_fixture_service_start.rs",
-    "binary/binary_support_fixture_services_of_the_worktrees.rs",
+    "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_start.rs",
+    "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_services_of_the_worktrees.rs",
 ];
 
 /// The one support that hands a fixture's service its streams.
-const THE_SERVICE_SUPPORT: &str = "binary/binary_support_fixture_service_start.rs";
+const THE_SERVICE_SUPPORT: &str = "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_start.rs";
 
 /// What:
 ///  The code lines of `text` that hold the token,

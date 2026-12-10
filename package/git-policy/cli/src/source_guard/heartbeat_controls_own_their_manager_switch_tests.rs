@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(staticsIn('binary/binary_service_heartbeat_tests.rs')).toEqual([]);
+//! expect(staticsIn('the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_heartbeat_tests.rs')).toEqual([]);
 //! ```
 
 use std::path::Path;
@@ -32,7 +32,8 @@ use crate::source_guard::source_scan_tests::{
 };
 
 /// The file whose fake managers may read only the value their own control hands them.
-const THE_HEARTBEAT_CONTROLS: &str = "binary/binary_service_heartbeat_tests.rs";
+const THE_HEARTBEAT_CONTROLS: &str =
+    "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_heartbeat_tests.rs";
 
 /// What:
 ///  `fn statics_in(text: &str) -> Vec<usize>` are the numbers of the lines of `text` that declare a `static` item.
@@ -138,7 +139,7 @@ fn the_scan_finds_a_planted_static() {
             ("lib.rs", "mod binary;\n"),
             ("binary.rs", "mod binary_service_heartbeat_tests;\n"),
             (
-                "binary/binary_service_heartbeat_tests.rs",
+                "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_heartbeat_tests.rs",
                 "/// A comment that names a static count is not one.\n\
                  fn a_control() {\n    assert_eq!(COUNT.load(), 0);\n}\n\
                  static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);\n",
@@ -154,7 +155,9 @@ fn the_scan_finds_a_planted_static() {
     .expect("the fixture sources");
     assert_eq!(
         found,
-        vec![String::from("binary/binary_service_heartbeat_tests.rs:5")],
+        vec![String::from(
+            "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_heartbeat_tests.rs:5"
+        )],
         "the planted static was not found"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());

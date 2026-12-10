@@ -35,7 +35,7 @@
 //!  read a pass no command reports,
 //!  and they went with the hint they read;
 //!  what a run prints where the correction is applied is a `fix-summary` alone,
-//!  which `binary::final_newline_hint_steps` reads through the built executable.
+//!  which `the_fixtures_and_controls_a_test_of_the_built_program_uses::final_newline_hint_steps` reads through the built executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

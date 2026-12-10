@@ -309,7 +309,7 @@ fn guest() -> bool {
     // ```
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "{SKIP_WORD} binary::zfs_shutdown_stop_line_guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway guest"
+            "{SKIP_WORD} the_fixtures_and_controls_a_test_of_the_built_program_uses::zfs_shutdown_stop_line_guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway guest"
         );
         return false;
     };

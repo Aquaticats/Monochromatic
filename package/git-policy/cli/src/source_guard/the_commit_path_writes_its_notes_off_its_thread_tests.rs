@@ -8,7 +8,7 @@
 //!  (`SPEC.md`;
 //!  the passage on the notes the commit path writes on standard error;
 //!  issue 6421).
-//!  The behavioural controls of `src/binary/` show one note at a time with a full pipe,
+//!  The behavioural controls of `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/` show one note at a time with a full pipe,
 //!  and two of the sites have no control that can run on every host:
 //!  a branch whose name is not text cannot be created on a file system that refuses such a name,
 //!  and a service that goes away between its answer and the hand-off is an instant no phase marker names.

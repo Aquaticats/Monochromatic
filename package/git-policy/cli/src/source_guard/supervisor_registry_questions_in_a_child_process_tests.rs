@@ -1,7 +1,7 @@
 //! What:
 //!  The ban on a control asking a question about the whole kill registry without a process of its own.
 //! Why:
-//!  `binary/binary_supervisor.rs` keeps one registry for the process,
+//!  `the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor.rs` keeps one registry for the process,
 //!  and the binary tests run as threads of one process under `cargo test`,
 //!  so a control that asks `unclaimed_kill` or `kill_to_abort` reads the records every other control planted.
 //!  Two controls of a threaded run failed with each other's message,
@@ -20,7 +20,7 @@
 //! ```
 
 /// What:
-///  `THE_CONTROLS_TEXT` is the whole text of `binary/binary_supervisor_tests.rs`,
+///  `THE_CONTROLS_TEXT` is the whole text of `the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_tests.rs`,
 ///  embedded when this check is built.
 /// Why:
 ///  The check reads that file's controls and never runs them,
@@ -28,9 +28,11 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theControlsText = readFileSync(join(__dirname, '../binary/binary_supervisor_tests.rs'), 'utf8');
+/// const theControlsText = readFileSync(join(__dirname, '../the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_tests.rs'), 'utf8');
 /// ```
-const THE_CONTROLS_TEXT: &str = include_str!("../binary/binary_supervisor_tests.rs");
+const THE_CONTROLS_TEXT: &str = include_str!(
+    "../the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_tests.rs"
+);
 
 /// What:
 ///  `THE_CONTROLS` is the path a finding names,
@@ -39,7 +41,8 @@ const THE_CONTROLS_TEXT: &str = include_str!("../binary/binary_supervisor_tests.
 /// Why:
 ///  A reader opens the path a finding gives from the crate's own folder,
 ///  without the `../` the `include_str!` needs.
-const THE_CONTROLS: &str = "binary/binary_supervisor_tests.rs";
+const THE_CONTROLS: &str =
+    "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_tests.rs";
 
 /// What:
 ///  `REGISTRY_WIDE_QUESTIONS` is the slice of calls whose answer is about every record in the process's registry,
@@ -282,7 +285,7 @@ fn asks_in_a_registry_of_its_own() {\n\
     assert_eq!(
         findings_in(planted),
         vec![String::from(
-            "binary/binary_supervisor_tests.rs:3 (asks_in_the_run_s_own_process)"
+            "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_tests.rs:3 (asks_in_the_run_s_own_process)"
         )],
         "the planted control that asks in the run's own process was not the one finding"
     );

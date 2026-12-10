@@ -175,7 +175,7 @@ fn a_file_whose_text_attribute_is_unset_keeps_its_bytes() {
     remove(root.as_path());
 }
 
-/// The `binary` macro unsets `text`,
+/// The `the_fixtures_and_controls_a_test_of_the_built_program_uses` macro unsets `text`,
 ///  so a UTF-8 file it names keeps its bytes.
 #[test]
 fn a_file_marked_binary_keeps_its_bytes() {

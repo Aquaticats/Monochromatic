@@ -456,7 +456,10 @@ fn the_real_crate_is_fully_classified() {
         "the service mode is release code of the library, not a target root"
     );
     assert!(
-        test_only_of(&listing, "binary/binary_tests.rs"),
+        test_only_of(
+            &listing,
+            "the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs"
+        ),
         "a [[test]] target is test-only"
     );
     assert!(

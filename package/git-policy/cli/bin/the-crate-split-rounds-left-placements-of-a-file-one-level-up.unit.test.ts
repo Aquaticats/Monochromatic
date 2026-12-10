@@ -60,7 +60,7 @@ const scratchParent = join(
 
 /**
  The level the plan's data spells every path with, copied from the keys of `layout-placement/decided/native.json`, which
- spell `native/binary/binary_budget_trace.rs` and the paths beside it.
+ spell `native/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_budget_trace.rs` and the paths beside it.
  */
 const LEVEL = 'native';
 

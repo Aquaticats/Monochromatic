@@ -1303,7 +1303,7 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
 ///  so a plan that cannot be read leaves nothing to prove the clone by,
 ///  and a clone the pool does not answer leaves nothing to plan against.
 ///  The state is the guest arm's
-///  (`binary/binary_zfs_removal_force_guest_plan_tests.rs`),
+///  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_force_guest_plan_tests.rs`),
 ///  and this machine's scripted pool plants it without a device:
 ///  the plan file holds text the grammar refuses and the pool answers no identity for the clone.
 ///  Two forces reach this refusal too,

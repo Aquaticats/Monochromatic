@@ -111,10 +111,10 @@ const A_STOPPED_HOLDERS_END_CEILING: Duration =
 ///  a handler is one sweep of the slots and the staging folders of the fixture,
 ///  and the crate's bound for one command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_limits.rs:60` to `:64`),
 ///  ten minutes,
 ///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
-///  (`binary/binary_support_program_names_and_time_bound.rs:93`).
+///  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_program_names_and_time_bound.rs:93`).
 ///  A handler that never answers then fails this arm by name instead of holding the guest run.
 const A_HANDLERS_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 

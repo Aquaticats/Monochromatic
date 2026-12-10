@@ -317,7 +317,7 @@ async fn remove_tree_split_awaiting(path: &Path) -> std::io::Result<()> {
     }
     // The directories above the split depth hold nothing now, so this is a handful of known removals rather than a
     //  walk: it stays on the caller, where the sweep that kills the copy at each `rmdir` still traces the wrapper's own
-    //  thread (`binary/binary_fault_trace_tests.rs`, `copy_flow`).
+    //  thread (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_fault_trace_tests.rs`, `copy_flow`).
     return remove_shallow_directories(shallow.as_slice());
 }
 

@@ -18,7 +18,7 @@
 //! and the gate log shows that line because the suite runs with `--success-output=final`.
 //!  One copy of the decision serves the four binary-level controls and the one library control that ask it,
 //! and the binary target includes this file by path
-//!  (`src/binary/binary_tests.rs`),
+//!  (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs`),
 //! the way it includes
 //! `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_alive.rs`.
 //!

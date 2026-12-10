@@ -8,7 +8,7 @@
 //!      TypeScript wrapper (deleted on 2026-10-13 in `642b6d72cb`) reported them with,
 //!  so a file reported before the rewrite is reported the same way after it.
 //!  A file whose `text` Git attribute is unset (`-text`,
-//! which `binary` includes) keeps its exact bytes,
+//! which `the_fixtures_and_controls_a_test_of_the_built_program_uses` includes) keeps its exact bytes,
 //!      which the TypeScript wrapper could only do by path;
 //!  the attribute travels with a package that moves,
 //!      where a path list goes stale.

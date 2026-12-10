@@ -89,7 +89,7 @@ pub enum Left {
     /// A stage is larger than the pass takes.
     TooLarge,
     /// The `merge` attribute names a driver,
-    /// `binary` or is unset,
+    /// `the_fixtures_and_controls_a_test_of_the_built_program_uses` or is unset,
     /// so the merge belongs to that setting.
     Driver(String),
     /// At least one line region holds two different changes of the same words,

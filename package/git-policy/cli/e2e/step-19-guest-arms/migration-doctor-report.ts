@@ -190,7 +190,7 @@ const theReadingMarkers: readonly string[] = [
   word that is not `monochromatic-git-policy-cli zfs-root <mode>` with status 2 and the modes' usage, and a `git` that
   is not this program hands `monochromatic-git-policy-cli doctor` to the real Git, which answers
   `'doctor' is not a git command`. The wrapper's own controls start it as `git` with those two words
-  (`binary/binary_zfs_add_grants_guest_tests.rs`, `doctor_as_the_account`), so the reading does the same.
+  (`the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_grants_guest_tests.rs`, `doctor_as_the_account`), so the reading does the same.
 
   It is exported because the reading taken while the checkout is unmounted starts the same program the same way, and one
   spelling of the folder keeps the two readings on one install.

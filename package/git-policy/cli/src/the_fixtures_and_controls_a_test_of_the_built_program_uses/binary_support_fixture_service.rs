@@ -84,11 +84,11 @@ pub struct FixtureService {
     /// The running service of each worktree,
     /// by the worktree's own Git directory.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
-    pub(super) children: std::sync::Mutex<std::collections::HashMap<PathBuf, Child>>,
+    pub(crate) children: std::sync::Mutex<std::collections::HashMap<PathBuf, Child>>,
     /// The end of the channel of every copy of a service's stream this fixture started,
     /// so a read of the log can wait for the copy instead of the clock.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
-    pub(super) log_copies: std::sync::Mutex<Vec<std::sync::mpsc::Receiver<()>>>,
+    pub(crate) log_copies: std::sync::Mutex<Vec<std::sync::mpsc::Receiver<()>>>,
     /// What:
     ///  The worktrees whose service the command starts itself,
     ///  so the fixture's stop retires whatever answers at their addresses.
@@ -96,7 +96,7 @@ pub struct FixtureService {
     ///  A service a command started answers under this fixture's runtime directory as well,
     ///  and a stop that left it listening would keep the worktree served by a service the fixture did not start.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
-    pub(super) started_by_the_command: std::sync::Mutex<Vec<PathBuf>>,
+    pub(crate) started_by_the_command: std::sync::Mutex<Vec<PathBuf>>,
     /// The runtime directory the wrapper finds the services' sockets in.
     pub runtime: PathBuf,
 }

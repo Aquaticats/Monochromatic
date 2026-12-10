@@ -28,7 +28,7 @@
 //! that is text,
 //! small,
 //! and not claimed by a merge
-//!  driver or the `binary` attribute,
+//!  driver or the `the_fixtures_and_controls_a_test_of_the_built_program_uses` attribute,
 //! is re-merged;
 //! everything else is left to the person exactly as Git left it.
 //!

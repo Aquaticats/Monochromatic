@@ -1244,7 +1244,7 @@ three guest tests at `test result: ok. 1 passed` each,
 with every `DOCTOR-GUEST-REMOVAL` and `CLONE-FACTS-GUEST` line they print.
 The third test,
 `zfs_doctor_route_guest_three_groups_and_each_finding`,
-fails at `src/binary/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
+fails at `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
 with the step-19 and step-20 facts unread,
 it expects the `cancel-command` check to be
 `unknown` and the product answers `pass`.
@@ -1366,7 +1366,7 @@ and a run killed part-way leaves the same mounts for the next run's first lines.
 ## The ZFS sweep arms
 
 The same driver runs plan step 8's arms in the same guest,
-under `src/binary/binary_zfs_sweep_guest_tests.rs` and the `sweep-arm.log` it pulls back
+under `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_sweep_guest_tests.rs` and the `sweep-arm.log` it pulls back
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 step 8,
 "Acceptance tests" and "VM measurements").
@@ -1626,7 +1626,7 @@ which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdow
 The arm calls the pass itself as root,
 so what it proves is the pass and not the mode above it.
 The pass is `src/worktree_clone_shutdown_unmount_pass/`,
-the arm is `src/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
+the arm is `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
 the build unpacks this worktree and compiles the crate's test targets,
 and the arm runs one `nextest` filterset.
@@ -2300,13 +2300,13 @@ which `b5fda7dced` says before the removal's proof,
 merged at `75f2a0e009` on 2026-11-28T19:18:49-05:00:
 
 ```text
-thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/binary/binary_zfs_removal_refusal_guest_tests.rs:620:5:
+thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_refusal_guest_tests.rs:620:5:
 `git worktree remove` is refused: the clone bound to the slot `fix-flaky-test` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force fix-flaky-test`, which destroys the clone with whatever its dataset holds: one force passes this refusal.
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.48s
 ```
 
 The line it names is the arm's unmounted-clone assertion at
-`src/binary/binary_zfs_removal_refusal_guest_tests.rs:675:5`
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_refusal_guest_tests.rs:675:5`
 since `e02a5842f8` on 2026-11-29T06:03:22-05:00,
 which reads the refusal's own sentence rather than the whole refusal.
 
@@ -3304,7 +3304,7 @@ so the arms run only in a guest of the round's own,
 and each one starts the built wrapper through a `git` link in a fixture search
 path with an environment that names no session bus.
 
-The arms live in `src/binary/binary_zfs_grammar_commands_guest_tests.rs`
+The arms live in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_grammar_commands_guest_tests.rs`
 and run one at a time,
 one `native_binary` nextest run each,
 because each builds the design's checkout and its clone over the same pool:
@@ -3391,7 +3391,7 @@ its measurement arm
 and the holder scan beside it are in `e2e/step-22-arms/`,
 and two more arms live beside the measurement arm as files of the `native_binary` test target,
 which the same test calls in the order the record reads:
-`src/binary/binary_zfs_step_22_large_parent_guest_tests.rs`
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_large_parent_guest_tests.rs`
 sweeps a parent at 16,
 64,
 128,
@@ -3803,7 +3803,7 @@ The run's own lines about that arm,
 whole:
 
 ```text
-thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/binary/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
 the act ended the one task of the namespace that held the copy, so the clone's destroy could finish: REMOVAL-FORCE arm=15 ...
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1452 filtered out; finished in 1.79s
 ```
