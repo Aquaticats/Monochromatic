@@ -64,9 +64,6 @@ pub mod understanding_the_git_command_you_typed;
 ///  the library `safe-file-saving`’s first folder while it still lives here.
 pub mod safe_file_saving;
 
-/// The `markdown/autofix` policy and its in-process linter.
-pub mod markdown;
-
 /// The standards-review shadow run:
 ///  its request,
 ///  the patch it covers,

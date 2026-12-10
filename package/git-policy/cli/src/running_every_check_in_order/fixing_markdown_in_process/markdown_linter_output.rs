@@ -106,20 +106,22 @@ pub struct LintRun {
 ///  `&[MarkdownRule]` borrows the rules the
 ///       configuration selected.
 /// Why:
-///   The linter prefixes every Markdown rule with `markdown/`;
+///   The linter prefixes every Markdown rule with `running_every_check_in_order/fixing_markdown_in_process/`;
 ///  a code of a rule the
 ///       one-rule configuration did not select means the linter ran something else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const selectedRule = (code, rules) => rules.find(rule => code === `markdown/${ruleName(rule)}`);
+/// const selectedRule = (code, rules) => rules.find(rule => code === `running_every_check_in_order/fixing_markdown_in_process/${ruleName(rule)}`);
 /// ```
 fn selected_rule(
     code: &str,
     rules: &[MarkdownRule],
 ) -> Option<MarkdownRule> {
     for rule in rules {
-        if code.strip_prefix("markdown/") == Some(markdown_rule_name(*rule)) {
+        if code.strip_prefix("running_every_check_in_order/fixing_markdown_in_process/")
+            == Some(markdown_rule_name(*rule))
+        {
             return Some(*rule);
         }
     }

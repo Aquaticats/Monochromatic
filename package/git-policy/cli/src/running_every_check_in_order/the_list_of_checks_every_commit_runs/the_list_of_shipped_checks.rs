@@ -66,8 +66,8 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 /// The Markdown autofix check,
 ///  its state and the linter the executable gives it.
-use crate::markdown::markdown_linter::embedded_linter;
-use crate::markdown::policy_markdown::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter::embedded_linter;
+use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::{
     MarkdownState,
     check_markdown,
     markdown_state,

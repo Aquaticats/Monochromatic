@@ -13741,7 +13741,7 @@ of the review call and of the whole review).
   holds
   nothing up,
   and a helper still running when the leader has exited is left alone.
-- The Markdown linter (`src/markdown/markdown_linter_guard.rs`) runs on a thread of the wrapper,
+- The Markdown linter (`src/running_every_check_in_order/fixing_markdown_in_process/markdown_linter_guard.rs`) runs on a thread of the wrapper,
   so its signs are those
   of that
   thread (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs`):
@@ -20153,7 +20153,7 @@ interrupted fix displaced.
 No lock stands in this route:
 the lock inventory guard covers `src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/, src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/`,
 `src/policy/`,
-`src/markdown/`,
+`src/running_every_check_in_order/fixing_markdown_in_process/`,
 `src/standards_review/` and `src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/`,
 and a lock there must be listed with its reason beside it.
 

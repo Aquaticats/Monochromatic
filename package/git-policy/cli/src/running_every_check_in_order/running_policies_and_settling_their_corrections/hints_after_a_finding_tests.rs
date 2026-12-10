@@ -25,7 +25,7 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dep
     DEPENDENT_VERSION_STALE_CODE,
     DEPENDENT_VERSION_UNSUPPORTED_CODE,
 };
-use crate::markdown::policy_markdown::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::{
     MARKDOWN_AUTOFIX_CODE,
     MARKDOWN_VIOLATION_CODE,
 };

@@ -123,7 +123,11 @@ pub fn one_rule_configuration(
     let mut settings: Vec<JsoncEntry> = Vec::new();
     for rule in rules {
         settings.push(member(
-            format!("markdown/{}", markdown_rule_name(*rule)).as_str(),
+            format!(
+                "running_every_check_in_order/fixing_markdown_in_process/{}",
+                markdown_rule_name(*rule)
+            )
+            .as_str(),
             rule_settings(*rule, exclude),
         ));
     }

@@ -22,6 +22,7 @@
 //! ```
 
 pub mod checking_version_bumps_in_a_commit;
+pub mod fixing_markdown_in_process;
 pub mod running_policies_and_settling_their_corrections;
 pub mod the_built_in_policies;
 pub mod the_list_of_checks_every_commit_runs;

@@ -279,7 +279,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               the blocking pool",
     },
     Allowed {
-        file: "markdown/markdown_linter_guard.rs",
+        file: "running_every_check_in_order/fixing_markdown_in_process/markdown_linter_guard.rs",
         rule: "thread-start",
         why: "the guarded Markdown linter; its thread is also what the no-progress watcher reads",
     },

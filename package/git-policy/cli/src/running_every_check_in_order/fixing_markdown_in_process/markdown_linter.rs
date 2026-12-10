@@ -29,22 +29,22 @@
 //! ```
 
 /// Import the one-rule configuration.
-use crate::markdown::markdown_linter_config::one_rule_configuration;
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_config::one_rule_configuration;
 /// Import the guarded thread runner.
-use crate::markdown::markdown_linter_guard::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_guard::{
     GuardFailure,
     GuardLimits,
     NoticeSink,
     run_guarded,
 };
 /// Import the reading of one run.
-use crate::markdown::markdown_linter_output::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     LintRun,
     explanation,
     interpret_embedded_run,
 };
 /// Import the interface this linter provides.
-use crate::markdown::policy_markdown::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::{
     LintRequest,
     MarkdownLinter,
 };

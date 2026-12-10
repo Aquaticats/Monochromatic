@@ -11448,7 +11448,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   triggers,
   events,
   passes over candidates and the direct fix.
-- `src/markdown/`,
+- `src/running_every_check_in_order/fixing_markdown_in_process/`,
   `src/running_every_check_in_order/checking_version_bumps_in_a_commit/`,
   `src/standards_review/`:
   three policies large enough for a folder each.

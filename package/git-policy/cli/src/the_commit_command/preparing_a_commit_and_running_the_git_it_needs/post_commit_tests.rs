@@ -526,7 +526,7 @@ fn a_landed_markdown_file_is_checked_in_process() {
                 PolicyEvent::Finding(finding)
                     if finding.policy == PolicyId::MarkdownAutofix
                         && finding.trigger == Trigger::PostCommit
-                        && finding.code == crate::markdown::policy_markdown::MARKDOWN_VIOLATION_CODE
+                        && finding.code == crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::MARKDOWN_VIOLATION_CODE
             );
         }),
         "{outcome:?}"

@@ -50,12 +50,12 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     markdown_rule_name,
 };
 /// Import the compiled `exclude` patterns.
-use crate::markdown::markdown_exclude::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_exclude::{
     ExcludeMatcher,
     compile_exclude,
 };
 /// Import what one usable linter run returns.
-use crate::markdown::markdown_linter_output::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     LintRun,
     RemainingFinding,
 };
@@ -370,7 +370,10 @@ fn top_level<F: RepositoryFacts>(facts: &mut F) -> Result<PathBuf, PolicyOutcome
 fn rule_list(options: &MarkdownAutofixOptions) -> String {
     let mut names: Vec<String> = Vec::new();
     for rule in &options.rules {
-        names.push(format!("markdown/{}", markdown_rule_name(*rule)));
+        names.push(format!(
+            "running_every_check_in_order/fixing_markdown_in_process/{}",
+            markdown_rule_name(*rule)
+        ));
     }
     return names.join(", ");
 }

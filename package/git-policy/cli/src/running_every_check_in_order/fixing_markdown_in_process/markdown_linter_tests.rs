@@ -34,13 +34,13 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     MarkdownRule,
     PolicyConfig,
 };
-use crate::markdown::markdown_linter_guard::GuardFailure;
-use crate::markdown::markdown_linter_output::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_guard::GuardFailure;
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     EXPLANATION_LIMIT,
     LintRun,
     RemainingFinding,
 };
-use crate::markdown::policy_markdown::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::{
     LintRequest,
     MarkdownLinter,
 };

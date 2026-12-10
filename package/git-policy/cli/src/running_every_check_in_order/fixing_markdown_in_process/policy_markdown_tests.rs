@@ -30,7 +30,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::MarkdownRule;
-use crate::markdown::markdown_linter_output::{
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     LintRun,
     RemainingFinding,
 };
@@ -259,7 +259,7 @@ fn correction(
 #[test]
 fn each_eligible_candidate_reaches_the_linter_once_in_order() {
     if !in_a_fixture_root_taking_any_name(
-        "markdown::policy_markdown::tests::each_eligible_candidate_reaches_the_linter_once_in_order",
+        "running_every_check_in_order::fixing_markdown_in_process::policy_markdown::tests::each_eligible_candidate_reaches_the_linter_once_in_order",
     ) {
         return;
     }
@@ -419,7 +419,7 @@ fn exclude_patterns_that_do_not_compile_fail_the_policy() {
     let repo: PathBuf = single_repository(root.as_path());
     // What: A trailing escape is the shape left that the glob compiler refuses, and Git matches nothing with.
     // Why:  A literal brace and a character range that runs backwards are no longer such patterns: both are read
-    //       the way Git reads them (`markdown::markdown_exclude`, `monochromatic_lint::gitignore_pattern`).
+    //       the way Git reads them (`running_every_check_in_order::fixing_markdown_in_process::markdown_exclude`, `monochromatic_lint::gitignore_pattern`).
     //
     // In TS you'd write (pseudocode):
     // // scriptedState(rewrite, ['a\\']) and expect the policy to fail naming that pattern.
