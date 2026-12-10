@@ -15,7 +15,7 @@
 //! // expect(fields(answeredLine(record)).queued_ms).toBe(String(queued));
 //! ```
 
-use crate::landing::service_index_found::WaitNotes;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
 use crate::service::service_timing_answered_line::answered_line;
 use crate::service::service_timing_life_lines::{
     ExitReason,
@@ -372,22 +372,22 @@ const SYNC_LOCK_MARKER_MS: u64 = 43;
 fn landing_with_syncs() -> LandTiming {
     let mut timed: LandTiming = landing();
     timed.syncs = vec![
-        crate::landing::service_durable_syncs::SyncFigure {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure {
             what: "built-index",
             waited: true,
             took: Duration::from_millis(SYNC_BUILT_INDEX_MS),
         },
-        crate::landing::service_durable_syncs::SyncFigure {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure {
             what: "intent-file",
             waited: false,
             took: Duration::ZERO,
         },
-        crate::landing::service_durable_syncs::SyncFigure {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure {
             what: "lock-marker",
             waited: true,
             took: Duration::from_millis(SYNC_LOCK_MARKER_MS),
         },
-        crate::landing::service_durable_syncs::SyncFigure {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure {
             what: "intent-dir",
             waited: false,
             took: Duration::ZERO,

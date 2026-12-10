@@ -67,13 +67,13 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::KEPT_BESIDE_SUFFIX;
 /// The pair of spellings of each name the folds above work on.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::RenamedName;
-use crate::landing::earlier_service_process_look::{
+use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look::{
     earlier_service_process_hold,
     effective_user,
 };
 /// The look at an earlier program of this Git directory,
 /// and the ceiling on that look.
-use crate::landing::earlier_service_process_look_answers::{
+use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look_answers::{
     Hold,
     Holding,
     ServiceLook,

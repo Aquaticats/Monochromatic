@@ -18,14 +18,14 @@
 //! const kept = keepOne(git, commonDir, held); // nothing, one line for the person, or the refusal
 //! ```
 
-use crate::landing::held_commit_record::Held;
-use crate::landing::service_scratch_ref_names_and_values::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::{
     RefValue,
     kept_ref,
     rescue_ref,
     value_of,
 };
-use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
+use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept,

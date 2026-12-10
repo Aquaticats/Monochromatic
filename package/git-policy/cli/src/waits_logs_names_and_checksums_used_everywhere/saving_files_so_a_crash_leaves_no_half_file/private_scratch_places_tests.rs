@@ -546,8 +546,8 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     // The client that made this tree was killed a moment ago, and nothing a marker says can take the tree from its landing.
     let gone: String = format!(
         "{}{}0 0 1.1:0\n",
-        crate::landing::service_index_marker::LOCK_MARKER,
-        crate::landing::service_index_marker::MARKER_VERSION
+        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
     );
     std::fs::write(read_by_a_landing.join("owner"), gone.as_bytes())
         .expect("a marker naming a process that is gone");

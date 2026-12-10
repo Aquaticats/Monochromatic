@@ -134,7 +134,7 @@ pub(crate) async fn answer_request(
                 //  looks them up by its record's id, so each push speaks and searches with the values of the command that asked
                 //  for it (`push_record_waiting_for_its_programs`).
                 for (id, programs) in push_programs {
-                    crate::landing::push_record_waiting_for_its_programs::remember(
+                    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
                         git_dir.as_path(),
                         id.as_str(),
                         programs,
@@ -156,7 +156,7 @@ pub(crate) async fn answer_request(
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
             Some(false) => {
                 for id in records {
-                    crate::landing::push_record_waiting_for_its_programs::forget(
+                    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget(
                         git_dir.as_path(),
                         id.as_str(),
                     );
@@ -182,7 +182,7 @@ pub(crate) async fn answer_request(
         }) => match is_foreign(shared, git_dir.clone()).await {
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
             // Nothing is answered: the compile is a job of the blocking pool, and the connection closes with this function.
-            Some(false) => crate::landing::service_rules_precompile::warm_in_background(repository),
+            Some(false) => crate::the_background_commit_helper::landing_commits::service_rules_precompile::warm_in_background(repository),
             None => tell_unavailable(write_half).await,
         },
         Ok(ClientMessage::Withdraw {

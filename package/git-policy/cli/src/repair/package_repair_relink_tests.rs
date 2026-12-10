@@ -10,21 +10,21 @@ use super::{
     hand_over_with,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_route::Route;
-use crate::landing::work_item_claim_taking::claim_next_of;
-use crate::landing::work_item_enqueue::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
     Enqueued,
     enqueue,
 };
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_record::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     Claimed,
     WorkItem,
 };
-use crate::landing::work_item_settling::settle;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     DONE,
     PENDING,
     state_directory,
@@ -88,7 +88,7 @@ fn no_service(
 /// A starter that starts nothing.
 fn nothing_to_set_up(
     _host: &crate::service::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure> {
+) -> Result<(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure>{
     return Ok(());
 }
 
@@ -367,7 +367,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
     let recording = |asked_host: &ServiceHost| -> Result<
         (),
-        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
     > {
         asked.borrow_mut().push(asked_host.service_binary.clone());
         return Ok(());

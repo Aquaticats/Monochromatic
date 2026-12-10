@@ -597,7 +597,7 @@ fn a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside
         repo.join(".git").as_path(),
         program.as_path(),
         &[(
-            git_policy_cli::landing::service_index_prestage_making_control_window::PARK_VARIABLE,
+            git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_prestage_making_control_window::PARK_VARIABLE,
             park.to_string_lossy().into_owned(),
         )],
         log.as_path(),

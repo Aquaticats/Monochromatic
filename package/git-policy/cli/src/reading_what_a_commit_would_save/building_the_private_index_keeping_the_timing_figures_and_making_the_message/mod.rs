@@ -3,21 +3,16 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `commit_index_builds.rs`:
-//!   how each build of the private commit index was made,
-//!   and whether it kept the real index's stat data,
-//!   for the timing record.
 //! - `commit_build_part_durations.rs`:
 //!   how long each stretch of a commit's build phase held no Git child,
 //!   by name,
 //!   for the timing record.
-//! - `prepare_work_spans.rs`:
-//!   what the preparation's own work did,
-//!   by name,
-//!   for the timing record:
-//!   reading and copying the index,
-//!   writing its entries,
-//!   and each policy.
+//! - `commit_facts.rs`:
+//!   rule facts from the real repository with candidates read from the private index.
+//! - `commit_index_builds.rs`:
+//!   how each build of the private commit index was made,
+//!   and whether it kept the real index's stat data,
+//!   for the timing record.
 //! - `commit_index_stat_staleness_staging.rs`:
 //!   what a commit stages from the worktree,
 //!   as the stat-data question reads it.
@@ -32,33 +27,45 @@
 //!   and the answer it gives.
 //! - `commit_index_stat_staleness_reading.rs`:
 //!   the one reading of an index file the stat-data question is answered from.
+//! - `commit_timing_json_words.rs`:
+//!   the small JSON words one timing record is written with:
+//!   a duration in whole milliseconds,
+//!   the word for a field with no value,
+//!   and the landing's own figures as one object.
+//! - `commit_timing_place.rs`:
+//!   where one timing record goes:
+//!   the worktree's Git directory,
+//!   the common Git directory that holds the file,
+//!   and the service instance it names.
+//! - `commit_timing_submit.rs`:
+//!   what the client did to hand one request to the service and get its answer,
+//!   as the timing record states it.
+//! - `prepare_work_spans.rs`:
+//!   what the preparation's own work did,
+//!   by name,
+//!   for the timing record:
+//!   reading and copying the index,
+//!   writing its entries,
+//!   and each policy.
 //! - `commit_index_stat_staleness.rs`:
 //!   the question whether an index still records the stat data its worktree has,
 //!   so the refresh runs only when it would change something.
 //! - `private_index_request.rs`:
 //!   the private index and object store a commit's preparation selects,
 //!   and the Git request that carries them.
-//! - `commit_index_stat_refresh.rs`:
-//!   the refresh of an index's stat data before the scratch commit,
-//!   so its ceiling does not end a commit over a moved worktree.
 //! - `commit_index_private_git.rs`:
 //!   the one Git start every private-index step makes,
 //!   and the empty index a repository with no index file starts from.
-//! - `commit_facts.rs`:
-//!   rule facts from the real repository with candidates read from the private index.
-//! - `commit_timing_submit.rs`:
-//!   what the client did to hand one request to the service and get its answer,
-//!   as the timing record states it.
-//! - `commit_timing_place.rs`:
-//!   where one timing record goes:
-//!   the worktree's Git directory,
-//!   the common Git directory that holds the file,
-//!   and the service instance it names.
-//! - `commit_timing_json_words.rs`:
-//!   the small JSON words one timing record is written with:
-//!   a duration in whole milliseconds,
-//!   the word for a field with no value,
-//!   and the landing's own figures as one object.
+//! - `commit_index_stat_refresh.rs`:
+//!   the refresh of an index's stat data before the scratch commit,
+//!   so its ceiling does not end a commit over a moved worktree.
+//! - `service_commit_args.rs`:
+//!   which commit command lines the commit service covers,
+//!   and the message they stand for.
+//! - `service_commit_args_message.rs`:
+//!   the commit message Git makes of the `-m` texts when no editor opens.
+//! - `service_message_the_text_steps.rs`:
+//!   the text steps of a commit's message in the order Git applies them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -135,3 +142,13 @@ pub mod commit_index_stat_staleness_walk;
 
 /// The one reading of an index file the stat-data question is answered from.
 pub mod commit_index_stat_staleness_reading;
+
+/// The commit message Git makes of the `-m` texts when no editor opens.
+pub mod service_commit_args_message;
+
+/// Which commit command lines the commit service covers,
+/// and the message they stand for.
+pub mod service_commit_args;
+
+/// The text steps of a commit's message in the order Git applies them.
+pub mod service_message_the_text_steps;

@@ -26,12 +26,12 @@
 //! const ended = endPlansOfGoneRepositories(journal); // ['refs/heads/main of 0123']
 //! ```
 
-use crate::landing::unreachable_git_dir_proven_gone::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::{
     Proof,
     prove,
     the_mounts,
 };
-use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::push::push_retry_store::remove;
 use crate::push::push_retry_store_loaded::load;
 use crate::push::push_retry_store_plan_record::StoredPlan;

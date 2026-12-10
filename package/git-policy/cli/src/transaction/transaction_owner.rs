@@ -547,5 +547,5 @@ mod tests;
 
 /// The held record's controls, which moved beside the record they read.
 #[cfg(test)]
-#[path = "../landing/held_push_holder_and_verdict_tests.rs"]
+#[path = "../waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/held_push_holder_and_verdict_tests.rs"]
 mod held_record_tests;

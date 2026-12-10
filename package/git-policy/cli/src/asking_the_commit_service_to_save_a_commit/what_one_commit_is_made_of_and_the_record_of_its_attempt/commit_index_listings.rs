@@ -41,7 +41,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 /// its request builder and the failure text.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 /// The sentence a failure says about the person's own work when nothing in the repository changed.
-use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED_AND_THE_STAGED_WORK;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED_AND_THE_STAGED_WORK;
 use crate::transaction::transaction_git::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,

@@ -6,7 +6,7 @@
 //!  (`testing/process_wide_state_child_test_support.rs`,
 //!  issue 6522).
 
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_client_send_and_wait::submit;
 use crate::service::service_client_settings_and_watches::Activation;
@@ -406,8 +406,8 @@ fn a_request_that_was_never_sent_keeps_the_answer_that_nothing_answered() {
         failure,
         ClientFailure::DidNotStart {
             unit: None,
-            answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
-            asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing
+            answer: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+            asked: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing
         },
         "nothing was sent, so nothing landed"
     );
@@ -516,14 +516,14 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
                 failure, expected,
                 "the person is told the commit was not made"
             );
-            let words: String = crate::landing::service_messages::render(&failure);
+            let words: String = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render(&failure);
             assert!(
                 words.contains("interrupted") && words.contains("was not made"),
                 "{words}"
             );
             assert!(
                 words.contains(
-                    crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED
+                    crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED
                 ),
                 "{words}"
             );
@@ -643,7 +643,7 @@ fn a_give_up_after_a_whole_delivery_says_the_result_is_not_known() {
         "an earlier attempt delivered the whole line, so nothing may say the service never took it"
     );
     assert!(
-        !crate::landing::service_commit_tree_ownership::the_service_never_took(&Err(
+        !crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_commit_tree_ownership::the_service_never_took(&Err(
             failure.clone()
         )),
         "and the scratch tree stays with the service's claim on it"

@@ -49,8 +49,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-use git_policy_cli::landing::work_item_record::work_directory;
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     HELD,
     state_directory,
 };
@@ -584,7 +584,7 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     stop_the_service(&world.fixture);
     // What the killed command would have done next: the approved record becomes runnable while no service runs to take it.
     assert!(
-        git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::promote(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::promote(
             work.as_path(),
             held[0].as_str()
         ),

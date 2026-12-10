@@ -268,12 +268,12 @@ fn a_refused_commit_is_not_published_by_the_next_commit() {
     // The verdict is on disk and holds the branch back when the same state is read by the library:
     // a command that says nothing is
     //  either a record that is gone or a question that answered nothing.
-    let work: PathBuf = git_policy_cli::landing::work_item_record::work_directory(
+    let work: PathBuf = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
         setup.repo.join(".git").as_path(),
     );
     let verdicts: Vec<
-        git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict,
-    > = git_policy_cli::landing::work_item_holding::blocked_verdicts(work.as_path());
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict,
+    > = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::blocked_verdicts(work.as_path());
     assert_eq!(
         verdicts.len(),
         1,

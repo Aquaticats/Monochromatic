@@ -78,7 +78,7 @@ fn removal_command(worktree: &Path) -> String {
 /// ```
 fn record_place(one: &HandedOverWorktree) -> String {
     let work: std::path::PathBuf =
-        crate::landing::work_item_record::work_directory(one.record.git_dir.as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(one.record.git_dir.as_path());
     return format!("{} carries the record {}", work.display(), one.record.id());
 }
 

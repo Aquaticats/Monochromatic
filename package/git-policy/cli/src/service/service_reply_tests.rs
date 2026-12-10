@@ -358,7 +358,7 @@ const MILLISECONDS_IN_A_BEAT_A_LATE_NOTE_OUTLIVES: u64 = 1_000;
 ///  How many of the beats above a client of that control waits for its notice:
 ///  two.
 /// Why:
-///  The queued control of `landing/service_land_hung_write_tests.rs` gives its second client a ceiling of two beats
+///  The queued control of `the_background_commit_helper/landing_commits/service_land_hung_write_tests.rs` gives its second client a ceiling of two beats
 ///  (`SECOND_CEILING`,
 ///  two seconds,
 ///  beside a beat of one),
@@ -475,7 +475,7 @@ impl NoteSource for ANoteWhoseReadOutlivesItsBeat {
 ///  so the read gets its turn about one beat after it asks
 ///  (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
 ///   The notice of a write that never ends is what a waiting client's error names,
-///  and the queued control of `landing/service_land_hung_write_tests.rs` gives its client a ceiling of two beats:
+///  and the queued control of `the_background_commit_helper/landing_commits/service_land_hung_write_tests.rs` gives its client a ceiling of two beats:
 ///  the read's turn is one of them,
 ///  so the ask has to come at the beginning of the wait and words the read finds must be written as soon as it
 ///  answers.

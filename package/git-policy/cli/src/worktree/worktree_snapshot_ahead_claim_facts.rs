@@ -21,7 +21,7 @@
 //! ```
 
 /// Import the work item states that say a request was refused for good.
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     FAILED,
     state_directory,
 };

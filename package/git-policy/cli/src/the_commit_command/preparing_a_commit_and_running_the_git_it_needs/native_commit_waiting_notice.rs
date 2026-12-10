@@ -119,7 +119,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The configuration the commit is built under.
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// Whether the commit's arguments open an editor.
-use crate::landing::service_commit_args_editor_opening::opens_editor;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_commit_args_editor_opening::opens_editor;
 /// The number of the step,
 /// published the moment it starts.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_number_told_at_start::ChildNumber;

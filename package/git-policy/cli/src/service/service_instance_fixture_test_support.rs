@@ -24,7 +24,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
+use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::WATCH_DIRECTORY;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,

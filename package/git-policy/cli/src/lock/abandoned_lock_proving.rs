@@ -127,13 +127,13 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The commit service's marker,
 /// whose locks belong to the landing's own reclaimer.
-use crate::landing::service_index_marker::marker_of_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
 /// The platform whose scans and placements this process uses.
-use crate::landing::service_index_placement::SYSTEM;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 /// The open that never waits,
 /// the comparison of one file with the name it was reached by,
 /// and the service's reclaimer.
-use crate::landing::service_index_reclaim::{
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::{
     Reclaimed,
     StaleMark,
     open_to_judge,
@@ -471,7 +471,7 @@ fn pid_file_metadata(pid_file: &Path) -> Option<crate::lock::index_lock_evidence
 /// ```ts
 /// const marked = markerOf(lock); // opened, read, closed
 /// ```
-fn marker_of(lock: &Path) -> Option<crate::landing::service_index_marker::Marked> {
+fn marker_of(lock: &Path) -> Option<crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked>{
     let file: std::fs::File = open_to_judge(lock).ok()?;
     return marker_of_file(&file);
 }

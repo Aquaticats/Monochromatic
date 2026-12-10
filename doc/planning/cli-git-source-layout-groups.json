@@ -3356,7 +3356,7 @@
       ]
     },
     "named_changes": [
-      "service_index_lock::Announcer -> service_index_lock_names_and_failures",
+      "the_hold_on_the_index_lock::Announcer -> service_index_lock_names_and_failures",
       "message_when_the_program_panics::while_panics_are_expected -> panics_that_the_caller_expects",
       "message_when_the_program_panics::panics_are_expected_here -> panics_that_the_caller_expects",
       "earlier_service_journal_adopted::earlier_journals_in_state -> wrapper_names_old_and_new",

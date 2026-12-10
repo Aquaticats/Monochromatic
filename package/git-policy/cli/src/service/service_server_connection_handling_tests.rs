@@ -9,7 +9,7 @@
 //! which catches that panic and gives `NoThreadToStart`.
 
 use super::*;
-use crate::landing::service_work_kinds_and_a_wake::Wake;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_fault::hooks::{
     self,
@@ -1100,7 +1100,7 @@ fn a_client_is_greeted_and_beaten_while_every_place_of_the_pool_is_held() {
 /// and that a refusal is not a forget.
 #[test]
 fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
-    use crate::landing::push_record_waiting_for_its_programs::{
+    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::{
         held,
         remember,
     };
@@ -1184,8 +1184,8 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
         "a refused message forgets nothing"
     );
     // Leave the process's memory as it was found for the controls that run beside this one.
-    crate::landing::push_record_waiting_for_its_programs::forget_every(own.as_path());
-    crate::landing::push_record_waiting_for_its_programs::forget_every(elsewhere.as_path());
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget_every(own.as_path());
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget_every(elsewhere.as_path());
 }
 
 /// What:

@@ -93,7 +93,7 @@ fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {
             .expect_err("a server that never greets fails the commit");
     let said: String = match refused {
         crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop::Client(failure) => {
-            crate::landing::service_messages::render(&failure)
+            crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render(&failure)
         }
         other => {
             panic!("a start that did not greet stops the commit with a client failure: {other:?}")

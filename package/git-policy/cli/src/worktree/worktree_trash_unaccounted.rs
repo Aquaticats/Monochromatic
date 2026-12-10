@@ -20,11 +20,11 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
-use crate::landing::held_push_release_wakes_the_service::WakeTheService;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeTheService;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
     PENDING,
@@ -103,7 +103,7 @@ pub fn name_unaccounted_trash(
             //       (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`).
             //       A record's name begins with its kind (`work_item_ids_and_names.rs`), so the name answers the question the
             //       bytes would.
-            if !crate::landing::work_item_ids_and_names::names_a_trash_record(
+            if !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::names_a_trash_record(
                 entry.file_name().to_string_lossy().as_ref(),
             ) {
                 continue;
@@ -152,7 +152,7 @@ pub fn name_unaccounted_trash(
 /// const isPastAClaimLease = (age) => age > CLAIM_LEASE_MS;
 /// ```
 fn is_past_a_claim_lease(age: std::time::Duration) -> bool {
-    return age > crate::landing::claim_time::CLAIM_LEASE;
+    return age > crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE;
 }
 
 /// What:

@@ -24,17 +24,17 @@
 //! for await (const batch of queue.batches()) { const outcomes = await landBatch(batch); for (...) reply(outcome); }
 //! ```
 
-use crate::landing::service_captures::CaptureMemory;
-use crate::landing::service_claim_watch::{
+use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
+use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::landing::service_index_ownership::unsettled_locks;
-use crate::landing::service_index_prestage::PrestageGuard;
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_kinds_and_a_wake::Wake;
-use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::unsettled_locks;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::PrestageGuard;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping;
 use crate::push::push_retry::PushRetries;
 use crate::service::service_busy::LandingBoard;
@@ -120,7 +120,7 @@ pub fn serve(
 ) {
     // The loop is the one landing: what a landing remembers (its board, its queued syncs, its unsettled locks) belongs to this
     //  scope and ends with it, and no other thread of the service reads it (`landing_state_carried_by_its_task.rs`).
-    crate::landing::landing_state_carried_by_its_task::in_a_landing_with(
+    crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing_with(
         (listener, context, settings),
         serve_in_a_landing,
     );
@@ -295,7 +295,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     let pruned: usize = prune_done(
         in_the_landing.journal.as_path(),
         DONE_RETAINED,
-        &crate::landing::claim_time::ClaimTime::read(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
     );
     if pruned > 0 {
         crate::service_log!(
@@ -307,7 +307,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // What the earlier release's helper of this worktree finished counts as landed too: a client it never answered asks again.
     if let Some(instance) = settings.instance.as_deref() {
         landed.extend(
-            crate::landing::earlier_service_journal_adopted::earlier_commits_landed(
+            crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::earlier_service_journal_adopted::earlier_commits_landed(
                 in_the_landing.journal.as_path(),
                 instance,
             ),
@@ -448,7 +448,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
 ///  and a service that has answered nothing else must not spend that wait on another session's disk.
 /// What is still queued reaches the disk with the operating system's write-back,
 ///  which a power cut loses as it loses any write the page cache held
-///  (`landing/service_durable.rs`,
+///  (`waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/service_durable.rs`,
 ///  the owner's "Force at leaving,
 ///  else background").
 ///

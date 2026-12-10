@@ -39,25 +39,25 @@
 /// Import the one diagnostic log this crate writes.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the client configuration every session of this wrapper reaches a service with.
-use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
-use crate::landing::service_messages::render;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_commit_input_notes_and_embedded_commit::managed_client_config;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 /// Import the words and the rendering of a client's failure.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// Import the route a session's environment names.
-use crate::landing::service_route::route_from_environment;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::route_from_environment;
 /// Import the queue's own names:
 /// its record,
 /// its pending state,
 /// the work to add,
 /// and the directory a state lives in.
-use crate::landing::work_item_enqueue::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
     Enqueued,
     enqueue,
 };
-use crate::landing::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 /// Import the directory the queue's states live in.
-use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -192,7 +192,7 @@ pub fn hand_over_with(
     let reason: String = match (reach.router)(real_git, common_dir) {
         None => String::from("no commit service can be started from this session"),
         Some(route) => {
-            let crate::landing::service_route::Route {
+            let crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route {
                 address,
                 host,
             } = route;

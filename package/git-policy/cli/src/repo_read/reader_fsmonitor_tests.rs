@@ -20,8 +20,8 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     InvocationLayout,
     capture_invocation_layout,
 };
-use crate::landing::landing_location::resolve_landing_location;
-use crate::landing::service_route::worktree_git_dir;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::landing_location::resolve_landing_location;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::worktree_git_dir;
 use crate::repo_read::repo_read_layout::{
     read_layout_after_success,
     read_layout_after_success_for,

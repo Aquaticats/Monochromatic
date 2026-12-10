@@ -447,11 +447,11 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
         "the words say what became of the push: {said}"
     );
     let work: PathBuf =
-        crate::landing::work_item_record::work_directory(repo.join(".git").as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(repo.join(".git").as_path());
     let queued: Vec<String> = std::fs::read_dir(
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
             work.as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
         ),
     )
     .map(|listing| {
@@ -463,8 +463,8 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
             .collect();
     })
     .unwrap_or_default();
-    let wanted: String = crate::landing::work_item_record::WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let wanted: String = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
         repository: PathBuf::new(),
         git_dir: PathBuf::new(),
         branch_ref: String::from("refs/heads/main"),

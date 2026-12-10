@@ -16,7 +16,7 @@
 //! So a person who must end a service by hand has a word of the wrapper's own,
 //!  and this is it.
 //! The sentence of a commit whose service stopped names this command
-//! (`landing/service_messages_what_a_failure_gives_a_person.rs`,
+//! (`waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/service_messages_what_a_failure_gives_a_person.rs`,
 //!  `STOP_THE_SERVICE_COMMAND`),
 //!  because a machine with no service manager has no `systemctl` to restart it with.
 //!  The ask is the retire message a commit already sends when it replaces a service of another release

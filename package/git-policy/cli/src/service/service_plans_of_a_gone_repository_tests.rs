@@ -9,8 +9,8 @@
 //! so each side of both lines has a control here.
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::push::push_retry_store::{
     name_of,
     save,
@@ -85,7 +85,7 @@ fn a_plan_of_a_deleted_repository_ends_and_the_plans_of_repositories_that_are_th
     let root: PathBuf = fixture("plans-of-a-gone-repository");
     let journal: PathBuf = root.join("journal");
     let plans: PathBuf =
-        journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
+        journal.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // A repository that is there, whose push a later round must still be able to take.
     let alive_repository: PathBuf = root.join("alive");
     let alive_git_dir: PathBuf = alive_repository.join(".git");
@@ -159,7 +159,7 @@ fn a_plan_of_a_repository_behind_a_directory_that_cannot_be_searched_stays() {
     let root: PathBuf = fixture("plans-of-a-denied-repository");
     let journal: PathBuf = root.join("journal");
     let plans: PathBuf =
-        journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
+        journal.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let private: PathBuf = root.join("holder/private");
     let repository: PathBuf = private.join("repository");
     let git_dir: PathBuf = repository.join(".git");
@@ -211,7 +211,7 @@ fn a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end() {
     let root: PathBuf = fixture("plans-of-an-unreadable-plan");
     let journal: PathBuf = root.join("journal");
     let plans: PathBuf =
-        journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
+        journal.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let repository: PathBuf = root.join("repository");
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a live repository");
@@ -241,7 +241,7 @@ fn ending_a_plan_leaves_the_other_records_of_the_journal_alone() {
     let root: PathBuf = fixture("plans-of-a-gone-journal");
     let journal: PathBuf = root.join("journal");
     let plans: PathBuf =
-        journal.join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
+        journal.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let (gone_git_dir, gone_repository) =
         a_deleted_repository(root.join("work").as_path(), "repository-a");
     save(
@@ -258,7 +258,7 @@ fn ending_a_plan_leaves_the_other_records_of_the_journal_alone() {
         crate::service::service_journal_file_names::DONE_EXTENSION
     ));
     std::fs::write(landed.as_path(), "seq=7\n").expect("a finished batch");
-    let watched: PathBuf = journal.join(crate::landing::service_claim_watch::WATCH_DIRECTORY);
+    let watched: PathBuf = journal.join(crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::WATCH_DIRECTORY);
     std::fs::create_dir_all(watched.as_path())
         .expect("the folder of the repositories an earlier service was woken for");
     std::fs::write(watched.join("repository"), "a wake it was asked for\n")

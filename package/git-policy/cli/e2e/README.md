@@ -386,7 +386,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   The first lands,
   and the second,
   which prepared against the branch before that,
-  has the bytes it captured merged onto the branch (`src/landing/service_replay.rs`);
+  has the bytes it captured merged onto the branch (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_replay.rs`);
   a write the harness makes after the second command started never appears in its commit.
 - `shared-file-adjacent-edits`:
   the first agent edits one line and is queued at a frozen service,
@@ -541,7 +541,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   the same kill and restart with nobody committing afterwards:
   no wrapper command runs and no wake reaches the restarted service,
   so the claims can be run only by the service's own look at the repositories it was woken for
-  (`src/landing/service_claim_watch.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/service_claim_watch.rs`).
   It answers the objection that the recovery of `sigkill-service-during-work` might depend on the follow-up commit's wake,
   and it fails with the claims left in `claimed` on a service without that look (2026-11-04).
   It runs just over the lease,

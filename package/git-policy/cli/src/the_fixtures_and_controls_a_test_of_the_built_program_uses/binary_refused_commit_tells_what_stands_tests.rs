@@ -9,7 +9,7 @@
 //!  last,
 //!  while the commit the summary named was in the object store (issue 6290).
 //!  The summary is printed by the step that runs real Git in the scratch repository with the terminal attached
-//!  (`landing/service_native.rs`,
+//!  (`the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_native.rs`,
 //!  `build_with_git`),
 //!  which is before the request reaches the service,
 //!  so the control reads both streams through one pipe and says which line the terminal held first.
@@ -49,9 +49,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use git_policy_cli::landing::service_messages::render;
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use std::os::fd::FromRawFd as _;
 use std::path::{
     Path,

@@ -19,7 +19,7 @@
 //! ```
 
 /// The place of the lock.
-use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 /// The bounded scan of open descriptors.
 use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// Evidence about the holder of a lock:

@@ -50,7 +50,7 @@
 ///   The same question is what a name below the worktree is asked here:
 /// may something still put a repository there,
 /// and the answer that ends a plan is `Gone`.
-use crate::landing::unreachable_git_dir_proven_gone::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::{
     Proof,
     prove,
     the_mounts,

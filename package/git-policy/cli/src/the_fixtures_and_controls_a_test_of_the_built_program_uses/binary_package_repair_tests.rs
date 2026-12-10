@@ -385,13 +385,13 @@ fn wait_for_pnpm_runs(
 ///  a record the service moves forward while the reader walks them is counted once
 ///  under the first of these folders the reader met it in (`queued_records_holding`).
 const WORK_STATES: &[&str] = &[
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::HELD,
-    git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::RECOVERING,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::CLAIMED,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::HELD,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED,
 ];
 
 /// Every state a take leads a record of this queue through,
@@ -404,11 +404,11 @@ const WORK_STATES: &[&str] = &[
 /// Why `failed` is listed:
 ///  a settlement of the claim names it as well as `done`.
 const STATES_A_TAKE_LEADS_THE_ITEM_THROUGH: &[&str] = &[
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
-    git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::RECOVERING,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::CLAIMED,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE,
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED,
 ];
 
 /// What:
@@ -535,7 +535,7 @@ fn record_id_at(path: &Path) -> String {
     // return idOfEntry(entryNameAt(path));
     // ```
     return String::from(
-        git_policy_cli::landing::work_item_state_directories_and_claim_names::id_of_entry(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::id_of_entry(
             entry_name_at(path).as_str(),
         ),
     );
@@ -728,7 +728,7 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let record: PathBuf = fake_pnpm(&fixture, 0);
     let work: PathBuf = repo
         .join(".git")
-        .join(git_policy_cli::landing::work_item_record::WORK_DIRECTORY);
+        .join(git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY);
     add_without_waiting_for_the_after_commit_work(&fixture, repo.as_path(), &[], "one", "../one");
     let one: PathBuf = fixture.root.join("one");
     // No wait of any kind stands between the add's answer and this reading.
@@ -784,7 +784,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
     let common: PathBuf = fixture.root.join("repo/.git");
     std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
     let one: PathBuf = fixture.root.join("one");
-    let work: PathBuf = common.join(git_policy_cli::landing::work_item_record::WORK_DIRECTORY);
+    let work: PathBuf = common.join(git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY);
     let entry: git_policy_cli::repair::package_repair_relink_record::RelinkEntry =
         git_policy_cli::repair::package_repair_relink_record::RelinkEntry {
             root: one.clone(),
@@ -792,7 +792,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
                 git_policy_cli::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
         };
-    let item: git_policy_cli::landing::work_item_record::WorkItem =
+    let item: git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
         git_policy_cli::repair::package_repair_relink_work_item::item_of(
             common.as_path(),
             one.as_path(),
@@ -803,8 +803,8 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
         )
         .expect("the record an add of this worktree writes");
     assert_eq!(
-        git_policy_cli::landing::work_item_enqueue::enqueue(work.as_path(), &item),
-        Ok(git_policy_cli::landing::work_item_enqueue::Enqueued::Added)
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue(work.as_path(), &item),
+        Ok(git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::Enqueued::Added)
     );
     run_before_each_record_is_read(Some(claim_the_record_the_queue_listed));
     let look: QueueLook = queued_records_holding(work.as_path(), one.to_str().expect("utf8"));
@@ -848,8 +848,8 @@ fn two_names_of_one_record_are_counted_once() {
     // ```ts
     // const stamp = ClaimTime.read();
     // ```
-    let stamp: git_policy_cli::landing::claim_time::ClaimTime =
-        git_policy_cli::landing::claim_time::ClaimTime::read();
+    let stamp: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read();
     // What: the id of a relink record of this queue: a kind and a hexadecimal object name.
     // Why: the three cases below are relations between ids, and this is the one the first case is about.
     //
@@ -866,7 +866,7 @@ fn two_names_of_one_record_are_counted_once() {
     // const claim = claimFileName(id, 'a generation', stamp);
     // ```
     let claim: String =
-        git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::claim_file_name(
             id,
             "a generation of a claim",
             &stamp,
@@ -931,7 +931,7 @@ fn two_names_of_one_record_are_counted_once() {
     // const prefixedClaim = claimFileName(aPrefixedId, 'a generation', stamp);
     // ```
     let prefixed_claim: String =
-        git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::claim_file_name(
             a_prefixed_id,
             "a generation of a claim",
             &stamp,
@@ -1005,10 +1005,10 @@ fn claim_the_record_the_queue_listed(record: &Path) {
     let Some(work) = state_folder.parent() else {
         return;
     };
-    let taken: Result<Option<git_policy_cli::landing::work_item_record::Claimed>, String> =
-        git_policy_cli::landing::work_item_claim_taking::claim_next(
+    let taken: Result<Option<git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed>, String> =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next(
             work,
-            &git_policy_cli::landing::claim_time::ClaimTime::read(),
+            &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
         );
     if let Err(reason) = taken {
         panic!("the claim of the record {record:?} failed: {reason}");

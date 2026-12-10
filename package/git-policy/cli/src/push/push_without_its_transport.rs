@@ -27,7 +27,7 @@
 //! const words = await wordsOfAPushWithoutItsTransport(git, item); // a skip's text, shown by the person's next command
 //! ```
 
-use crate::landing::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::push::auto_push::{
     Planned,
     push_arguments,

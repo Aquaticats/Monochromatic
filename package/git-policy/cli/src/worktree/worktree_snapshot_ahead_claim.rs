@@ -285,7 +285,7 @@ fn wait_for_one(
 ) -> Waited {
     let began: Instant = Instant::now();
     let notice_after: Duration = waiting_notice_after();
-    let work: PathBuf = crate::landing::work_item_record::work_directory(source.git_dir.as_path());
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(source.git_dir.as_path());
     let mut noticed: bool = false;
     loop {
         if let Some((made, proof, copied_at_millis)) = claim_now(source, stage, environment, stale)

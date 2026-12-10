@@ -49,7 +49,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The five folders a record of the after-commit queue stands in,
 /// which the wait's control moves one record through.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
@@ -1144,7 +1144,7 @@ fn wait_with_moves(
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     let work: PathBuf =
-        git_policy_cli::landing::work_item_record::work_directory(git_dir.as_path());
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     for state in [PENDING, RECOVERING, CLAIMED, DONE, FAILED] {
         std::fs::create_dir_all(work.join(state)).expect("a state folder");
     }

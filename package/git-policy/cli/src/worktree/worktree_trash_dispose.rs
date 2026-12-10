@@ -42,8 +42,8 @@
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_or_in_turn;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
-use crate::landing::work_item_kinds_and_their_names::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::worktree::worktree_trash_dispose_after_the_entries::settle_trash_removal;
 use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
 use crate::worktree::worktree_trash_dispose_the_trash_held_open::ATrashToOpen;

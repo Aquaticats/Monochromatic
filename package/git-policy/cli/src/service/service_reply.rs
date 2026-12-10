@@ -248,7 +248,7 @@ impl NoteSource for NothingToSay {
 /// a client's ceiling is a whole number of beats away from its request,
 /// so an ask made at the interval's end leaves the read one interval and no more,
 ///  and a pool turn of one interval then carries the words past that ceiling
-/// (measured for `landing::service_land::hung_write_tests`,
+/// (measured for `the_background_commit_helper::landing_commits::service_land::hung_write_tests`,
 ///  2026-12-06:
 ///  ask at 3121.3 ms,
 ///  the read's turn at 4167.5 ms,

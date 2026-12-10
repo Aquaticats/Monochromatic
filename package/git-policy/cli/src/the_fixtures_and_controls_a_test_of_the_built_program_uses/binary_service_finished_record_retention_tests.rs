@@ -35,7 +35,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use git_policy_cli::landing::claim_time::ClaimTime;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
@@ -260,7 +260,7 @@ fn landed(
 ) -> Submitted {
     let answered: Result<
         Submitted,
-        git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
     > = submit(config, request, &mut std::io::sink());
     return answered
         .unwrap_or_else(|failure| panic!("{what}: the service did not answer: {failure:?}"));

@@ -47,7 +47,7 @@ use crate::support_fixture_service::Fixture;
 ///  A record in `done` is a filling that ran,
 ///  one in `failed` is a filling the service gave up on,
 ///  and the other four are work that may yet run.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
 };
@@ -191,7 +191,7 @@ pub fn a_filling_that_did_not_run_to_its_end_within(
     worktree: &Path,
     patience: Duration,
 ) -> Option<String> {
-    let work: PathBuf = git_policy_cli::landing::work_item_record::work_directory(git_dir);
+    let work: PathBuf = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir);
     let standing: Standing = the_standing_the_wait_found(work.as_path(), worktree, patience);
     if matches!(standing, Standing::Done) {
         return None;
@@ -370,7 +370,7 @@ fn stands_in(
     worktree: &Path,
 ) -> bool {
     let directory: PathBuf =
-        git_policy_cli::landing::work_item_state_directories_and_claim_names::state_directory(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
             work, state,
         );
     let Ok(entries) = std::fs::read_dir(directory) else {
@@ -380,11 +380,11 @@ fn stands_in(
         let Ok(text) = std::fs::read_to_string(entry.path()) else {
             continue;
         };
-        let Ok(item) = git_policy_cli::landing::work_item_record::WorkItem::decode(text.as_str())
+        let Ok(item) = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem::decode(text.as_str())
         else {
             continue;
         };
-        if item.kind == git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind::Prewarm
+        if item.kind == git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Prewarm
             && item.repository == worktree
         {
             return true;

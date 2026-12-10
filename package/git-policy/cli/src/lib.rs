@@ -97,12 +97,15 @@ pub mod shadow;
 ///  phases and recovery.
 pub mod transaction;
 
-/// What the commit service does to land a commit:
-///  the serialized step,
-///  the index lock hold,
-///  preparation,
-///  replay and after-commit work.
-pub mod landing;
+/// The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first,
+/// with the note that tells the helper which repositories still owe after-commit work,
+/// the Git directories a woken helper keeps, and the worktree each helper instance belongs to.
+pub mod pushing_after_a_commit_and_pushing_by_hand;
+/// Git puts a lock file beside a file it changes; this waits for those, holds the one the commit helper needs,
+/// finds who holds one and clears the ones a process that ended left,
+/// asks Git the object questions a landing cannot answer from the files, keeps a commit on the wrapper's own reference,
+/// and decides whether a commit's writes wait for the disk.
+pub mod waiting_your_turn_to_change_git_files;
 
 /// The resident commit service:
 ///  protocol,

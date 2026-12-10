@@ -161,7 +161,7 @@ impl TheSweepOfMarkersAtTheStop {
 /// ```
 pub(crate) fn start_the_sweep_at_the_stop() -> TheSweepOfMarkersAtTheStop {
     return start_the_sweep_with(
-        crate::landing::service_index_prestage::remove_the_file_made_ahead,
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::remove_the_file_made_ahead,
     );
 }
 

@@ -27,8 +27,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
-use crate::landing::work_item_kinds_and_their_names::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::service::service_review_key::{
     KEY_VARIABLES,
     ReviewKey,
@@ -336,7 +336,7 @@ pub fn review_item_in(
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The round of the service's work is tasks
-/// (`landing/service_round.rs`),
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`),
 /// and the wait for a review is the runtime's timer there:
 /// the job starts Git,
 /// so the synchronous wait cannot be made from a task at all,

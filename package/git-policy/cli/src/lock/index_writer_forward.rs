@@ -36,17 +36,17 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// The once-per-process Git version check.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::check_git_version;
 /// The index a command writes.
-use crate::landing::landing_location::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::landing_location::{
     LandingLocation,
     resolve_landing_location,
 };
 /// Starting a command again when the commit service took the index first.
-use crate::landing::service_hold_retry::{
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_hold_retry::{
     may_run_again,
     run_again_while_service_holds,
 };
 /// The wait for the commit service's own hold on the index.
-use crate::landing::service_index_wait::wait_for_service_hold_here;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::waiting_for_the_services_hold::wait_for_service_hold_here;
 /// The wait for any program's hold on the index lock,
 /// before a merge that native Git runs.
 use crate::lock::index_holder_wait::wait_for_index_release_here;

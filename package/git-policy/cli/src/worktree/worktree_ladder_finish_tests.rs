@@ -726,7 +726,7 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     std::fs::create_dir_all(common.join("monochromatic-git-policy-cli"))
         .expect("the queue's parent");
     std::fs::write(
-        common.join(crate::landing::work_item_record::WORK_DIRECTORY),
+        common.join(crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY),
         b"not a directory\n",
     )
     .expect("a file where the queue's directory would be");
@@ -791,14 +791,14 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
         .trash
         .expect("the snapshot left a trash for the disposal");
     let record: PathBuf =
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
-            crate::landing::work_item_record::work_directory(pending.common_dir.as_path())
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(pending.common_dir.as_path())
                 .as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
         )
         .join(format!("trash-{}", pending.manifest.name));
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem::decode(
+    let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem::decode(
             std::fs::read_to_string(record.as_path())
                 .expect("the record is written before the rung returns")
                 .as_str(),

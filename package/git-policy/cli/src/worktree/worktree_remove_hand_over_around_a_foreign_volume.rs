@@ -21,7 +21,7 @@
 //! removeAroundWhatIsNotThisRemovals(context, item, target, registration): Verdict
 //! ```
 
-// What:     `use crate::landing::work_item_kinds_and_their_names::Verdict;` imports the three answers a service call
+// What:     `use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;` imports the three answers a service call
 //           gives: done, try again, or failed with words.
 // Why:      The caller of this removal is the service's own record handler, which reads
 //           exactly that answer.
@@ -30,7 +30,7 @@
 // ```ts
 // import type { Verdict } from '../work_item_kinds_and_their_names';
 // ```
-use crate::landing::work_item_kinds_and_their_names::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 // What:     `use crate::transaction::transaction_git::GitContext;` imports how a removal starts real
 //           Git, which the service reads from the repository it serves.
 // Why:      The removal makes the person's own checks, and each of them starts Git.
@@ -40,7 +40,7 @@ use crate::landing::work_item_kinds_and_their_names::Verdict;
 // import type { GitContext } from '../transaction_git';
 // ```
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-// What:     `use crate::landing::work_item::WorkItem;` imports the durable record of one
+// What:     `use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item::WorkItem;` imports the durable record of one
 //           handed-over removal.
 // Why:      The worktree this removal acts on is the one that record names.
 //
@@ -48,7 +48,7 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // ```ts
 // import type { WorkItem } from '../work_item';
 // ```
-use crate::landing::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 // What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the plan of one
 //           `git worktree remove`.
 // Why:      The person's removal is made here, so this file builds the plan the command

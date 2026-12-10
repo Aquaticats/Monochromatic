@@ -116,9 +116,9 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
+            kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
             repository: root.join("repo"),
             git_dir: here.clone(),
             branch_ref: String::from("refs/heads/main"),
@@ -237,9 +237,9 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
+            kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
             repository: root.join("repo"),
             git_dir: here.clone(),
             branch_ref: String::from("refs/heads/main"),

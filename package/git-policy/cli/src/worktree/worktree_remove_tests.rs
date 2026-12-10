@@ -836,7 +836,7 @@ fn btrfs_a_snapshot_ahead_is_left_for_the_service_instead_of_destroyed_by_the_re
         "nothing of the snapshot was deleted"
     );
     let pending: PathBuf =
-        crate::landing::work_item_record::work_directory(common.as_path()).join("pending");
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).join("pending");
     let records: String = entries_with_prefix(pending.as_path(), "subvolume-delete-")
         .iter()
         .filter_map(|path| return std::fs::read_to_string(path).ok())

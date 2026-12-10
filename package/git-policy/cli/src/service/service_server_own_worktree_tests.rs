@@ -174,8 +174,8 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     let plan: crate::push::push_retry_store_plan_record::StoredPlan =
         crate::push::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
-            item: crate::landing::work_item_record::WorkItem {
-                kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+            item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
+                kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
                 repository: repository.clone(),
                 git_dir: git_dir.clone(),
                 branch_ref: String::from("refs/heads/main"),
@@ -190,7 +190,7 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     crate::push::push_retry_store::save(
         world
             .journal
-            .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
+            .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
             .as_path(),
         &plan,
     )

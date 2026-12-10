@@ -528,9 +528,9 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
                 "a quiet add says nothing, and a hand-over that fails is a warning of its own"
             );
             let record: PathBuf =
-                crate::landing::work_item_state_directories_and_claim_names::state_directory(
-                    crate::landing::work_item_record::work_directory(common.as_path()).as_path(),
-                    crate::landing::work_item_state_directories_and_claim_names::PENDING,
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+                    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).as_path(),
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
                 )
                 .join(format!("trash-{}", pending.manifest.name));
             assert!(

@@ -8,9 +8,9 @@ use super::*;
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -206,7 +206,7 @@ fn a_trash_no_service_can_take_is_named_by_a_record_and_left_standing() {
                 "the command returns without emptying anything"
             );
             let record: PathBuf = state_directory(
-                crate::landing::work_item_record::work_directory(common.as_path()).as_path(),
+                crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).as_path(),
                 PENDING,
             )
             .join(format!("trash-{name}"));
@@ -257,7 +257,7 @@ fn an_add_that_set_nothing_aside_hands_nothing_over() {
     finish_trash_and_repair(&invocation, &after, &mut stderr);
     assert_eq!(stderr, Vec::<u8>::new());
     assert!(
-        !crate::landing::work_item_record::work_directory(common.as_path()).exists(),
+        !crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).exists(),
         "no work directory is made for nothing"
     );
     remove(root.as_path());

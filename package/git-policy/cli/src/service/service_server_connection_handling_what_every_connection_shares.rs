@@ -15,7 +15,7 @@
 //! type ConnectionShared = { queue: Queue<Job>; work: Queue<Wake>; board: LandingBoard; drawn: DrawnShadows; release: string; instance?: string; ownGitDir?: string };
 //! ```
 
-use crate::landing::service_work_kinds_and_a_wake::Wake;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_server_queue_types_and_send::Job;
 use std::path::PathBuf;

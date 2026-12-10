@@ -12,8 +12,8 @@
 //! a test whose subject moves into a lifted library and whose tests need the program does not follow it.
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_clean_arguments::manual_command;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;

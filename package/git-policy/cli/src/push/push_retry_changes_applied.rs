@@ -31,7 +31,7 @@ use super::push_retry_waiting_branches::{
     without_branch,
 };
 /// Import the push item a planned try pushes again.
-use crate::landing::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 /// Import the borrowed and owned path types a plan names its Git directory with.
 use std::path::{
     Path,
@@ -98,7 +98,7 @@ impl PushRetries {
             due,
         });
         for gone in replaced {
-            crate::landing::push_record_waiting_for_its_programs::forget(git_dir, gone.as_str());
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget(git_dir, gone.as_str());
         }
     }
 
@@ -136,7 +136,7 @@ impl PushRetries {
             .collect();
         self.waiting = without_branch(std::mem::take(&mut self.waiting), git_dir, branch_ref);
         for item in ended {
-            crate::landing::push_record_waiting_for_its_programs::forget(git_dir, item.as_str());
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget(git_dir, item.as_str());
         }
     }
 

@@ -195,13 +195,13 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
             (
                 "queue.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::landing::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
+                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
                  std::fs::read_to_string(path).ok();\n}\n",
             ),
             (
                 "plain.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::landing::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
+                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
                  crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path).ok();\n}\n",
             ),
             ("lib.rs", "pub mod plain;\npub mod queue;\n"),
@@ -320,7 +320,7 @@ fn a_file_that_reads_beside_a_marker_is_a_finding() {
         &[(
             "beside.rs",
             "pub fn read() -> Option<String> {\n    let path = \
-             crate::landing::work_item_state_directories_and_claim_names::state_directory(std::path::Path::new(\".\"), \"pending\");\n    \
+             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(std::path::Path::new(\".\"), \"pending\");\n    \
              return std::fs::read_to_string(path.join(\"../config\")).ok();\n}\n",
         )],
     );

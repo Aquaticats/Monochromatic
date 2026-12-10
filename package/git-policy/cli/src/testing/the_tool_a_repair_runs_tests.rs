@@ -1760,7 +1760,7 @@ impl Drop for StandardErrorPutBack {
 /// (`wait_ceilings.rs`,
 /// `REPAIR_NOTICE_WRITE_CEILING`).
 /// Descriptor 2 is a full pipe for this control,
-/// which nextest runs in a process of its own (`landing/work_item_tests.rs`,
+/// which nextest runs in a process of its own (`what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item_tests.rs`,
 /// `a_failing_standard_error_does_not_stop_the_queue`).
 ///
 /// In TS you'd write (pseudocode):

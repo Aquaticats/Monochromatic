@@ -268,7 +268,7 @@ Read-only commands,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
-  `src/landing/service_index_unheld_removal.rs`);
+  `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`);
   widening the removal to such locks is the owner's to decide.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
   2026-11-04:
@@ -1326,7 +1326,7 @@ Read-only commands,
    the service writes one line naming it and the time the round spent,
    and the round that follows (five seconds later) claims it again
    (`HOUSEKEEPING_OF_ONE_ROUND`,
-   `src/landing/housekeeping_of_one_round.rs`).
+   `src/the_background_commit_helper/landing_commits/housekeeping_of_one_round.rs`).
    A trash the service cannot empty is reported by the service with its reason and its record settles as failed;
      every
    later command run in that worktree,
@@ -2506,7 +2506,7 @@ The command stops only an instance whose Git directory is missing and whose repo
 the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries,
 while an empty one may be a drive that is not mounted yet and proves nothing
 (the proof is the one the pushes waiting for a new try are read by,
-`src/landing/unreachable_git_dir_proven_gone.rs`),
+`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/unreachable_git_dir_proven_gone.rs`),
 says which worktree each stopped instance was,
 and names an instance that maps to nothing without touching it:
 one whose socket file or note still stands may have a service running,
@@ -10401,7 +10401,7 @@ In a Rust test that is
 `.env("GIT_ASKPASS", "")`,
 `.env("GIT_TERMINAL_PROMPT", "0")`,
 `.env("SSH_ASKPASS", "false")` and `.env("SSH_ASKPASS_REQUIRE", "force")`.
-A test that has to see the prompt program start (the controls in `src/landing/service_push_retry_tests.rs`) points
+A test that has to see the prompt program start (the controls in `src/the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs`) points
 both `GIT_ASKPASS` and `SSH_ASKPASS` at a recorder that answers a name,
 so no window opens,
 and its log answers whether the
@@ -11464,7 +11464,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   the shadow repository it prepares on and replays
   onto,
   and the durable transaction records with their recovery.
-- `src/landing/` and `src/service/`:
+- `src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/, src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/, src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs/, src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/, src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/, src/pushing_after_a_commit_and_pushing_by_hand/the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/reading_what_git_saved_on_disk/finding_the_git_folders/, src/running_the_real_git_program/the_repository_locations_and_worktree_command_plans_of_one_command/, src/the_background_commit_helper/after_commit_work_of_the_service/, src/the_background_commit_helper/landing_commits/, src/the_background_commit_helper/sending_the_commit_request_and_settling_what_landed/, src/the_background_commit_helper/settling_the_batches_an_earlier_service_left_open/, src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/, src/waiting_your_turn_to_change_git_files/asking_git_what_the_object_reader_would_not_answer/, src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/, src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/, src/waiting_your_turn_to_change_git_files/keeping_one_commit_on_the_wrappers_own_side_reference/, src/waiting_your_turn_to_change_git_files/the_state_a_landing_carries_with_its_task/, src/waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/, src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/, src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/, src/waits_logs_names_and_checksums_used_everywhere/what_a_wait_for_the_index_lock_found_and_where_its_time_went/, src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/making_a_commits_records_reach_the_disk_in_the_background/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/` and `src/service/`:
   what the resident commit service does to land a commit,
   and the service mode's
   code around
@@ -11667,7 +11667,7 @@ What the service has to do after a command returns is a record in the worktree's
 and a command that writes one wakes the service with one line over its socket.
 A service that keeps running does not wait for that line:
 it reads the notes in its journal every five seconds (`LOOK_AGAIN_AFTER` in
-`src/landing/service_claim_watch.rs`)
+`src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/service_claim_watch.rs`)
 and lists the records waiting in each repository the notes name,
 so a client killed between a record and its wake,
 a wake lost on a socket that was full,
@@ -12153,7 +12153,7 @@ all durations in whole milliseconds taken from the monotonic clock:
   `doc/planning/cli-git-commit-latency-under-many-agents.md`.
 - `prepareParts` splits the preparation by the stretch of work it was in,
   as `{"layout": {"ms": 12, "calls": 1, "childrenMs": 480}, ...}`:
-  the seams are one line each in `src/landing/service_prepare.rs`,
+  the seams are one line each in `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_prepare.rs`,
   `ms` is the time that stretch spent without a Git child
   (the steps are listed apart in `steps`),
   `childrenMs` is the time of the Git steps that began inside it,

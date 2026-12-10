@@ -37,9 +37,9 @@
 use super::index_reset_file_reset::reset_file_guarded;
 /// The line this update leaves for a person reading the wrapper's diagnostics.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::landing::service_index_hold::IndexLock;
-use crate::landing::service_land_copy::PrivateCopy;
-use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
+use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
+use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 /// The hook the update is guarded by,
 /// and the copy and lock it works on.
 use crate::repo_read::repo_read_hook::guarded;

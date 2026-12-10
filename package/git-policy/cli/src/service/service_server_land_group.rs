@@ -39,10 +39,10 @@ use crate::service::service_server_land_group_the_words_a_client_waits_with::{
     waited_since_accepted,
 };
 
-use crate::landing::service_captures::CaptureMemory;
-use crate::landing::service_land::land_batch_timed;
-use crate::landing::service_land_context::LandContext;
-use crate::landing::the_names_of_the_index_lock::storage_failure;
+use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
+use crate::the_background_commit_helper::landing_commits::service_land::land_batch_timed;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
 use crate::service::service_journal::{
     BatchClaim,
     claim_batch,

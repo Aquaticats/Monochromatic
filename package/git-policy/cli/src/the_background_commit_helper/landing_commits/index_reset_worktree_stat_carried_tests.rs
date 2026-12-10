@@ -41,7 +41,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     IndexStamp,
     StatData,
 };
-use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,

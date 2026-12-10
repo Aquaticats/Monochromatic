@@ -21,7 +21,7 @@ pub fn signs_commit(
     snapshot: Option<&ConfigSnapshot>,
     commit_arguments: &[OsString],
 ) -> bool {
-    if crate::landing::service_prepare_changes_config_and_pathspec_steps::config_signs(snapshot) {
+    if crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_changes_config_and_pathspec_steps::config_signs(snapshot) {
         return true;
     }
     let mut asked: bool = false;

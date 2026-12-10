@@ -17,7 +17,7 @@
 //! ```
 
 /// The verdicts the post-commit gates kept.
-use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 /// The unchanged ancestry question a reconcile asks the same Git,
 /// awaited here.
 use crate::push::auto_push_reconcile_basics_and_limits::{

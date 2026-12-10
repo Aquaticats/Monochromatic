@@ -9,12 +9,12 @@
 use super::keep_held_commits;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::landing::held_commit_record::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
     path_of,
     write,
 };
-use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
+use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -41,13 +41,13 @@ const SEQ: u64 = 7;
 
 /// The reference of the common Git directory a held commit of batch `seq` is kept on.
 fn the_kept_name(seq: u64) -> String {
-    return crate::landing::service_scratch_ref_names_and_values::kept_ref(seq);
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::kept_ref(seq);
 }
 
 /// The reference beside it,
 /// written when the batch's own kept reference cannot be written.
 fn the_rescue_name(seq: u64) -> String {
-    return crate::landing::service_scratch_ref_names_and_values::rescue_ref(seq);
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::rescue_ref(seq);
 }
 
 /// A repository,

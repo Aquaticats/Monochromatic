@@ -191,7 +191,7 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the program the kernel holds, in the line that says why the ceiling stood aside",
     },
     ASentence {
-        file: "landing/earlier_service_journal_adopted.rs",
+        file: "the_background_commit_helper/settling_the_batches_an_earlier_service_left_open/earlier_service_journal_adopted.rs",
         function: "program_note",
         wrapping: "Backticks",
         names: 2,
@@ -212,14 +212,14 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the process whose command line this check could not read",
     },
     ASentence {
-        file: "landing/service_index_found.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/what_a_wait_for_the_index_lock_found_and_where_its_time_went/service_index_found.rs",
         function: "open_by_text",
         wrapping: "Parentheses",
         names: 1,
         why: "the processes a scan saw holding a lock open, as the `open_by` field",
     },
     ASentence {
-        file: "landing/service_index_holder_look.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_holder_look.rs",
         function: "holder_words",
         wrapping: "Parentheses",
         names: 1,

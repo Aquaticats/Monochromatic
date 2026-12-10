@@ -25,8 +25,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
     path_of_hex,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_watched_repositories::named_repositories;
+use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::WATCH_DIRECTORY;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_watched_repositories::named_repositories;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
 use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
@@ -103,12 +103,12 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
     //  drive that is not mounted. The proof the retry plans use is what tells the two apart, and it reads no worktree of its
     //  own: a worktree that is still there is one whose Git directory moved, which the caller of the proof names where it knows it.
     return matches!(
-        crate::landing::unreachable_git_dir_proven_gone::prove(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::prove(
             git_dir,
             None,
-            &crate::landing::unreachable_git_dir_proven_gone::the_mounts()
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::the_mounts()
         ),
-        crate::landing::unreachable_git_dir_proven_gone::Proof::Gone(_)
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::Proof::Gone(_)
     );
 }
 

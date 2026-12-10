@@ -7,7 +7,7 @@
 //! and the two names it writes.
 
 use super::*;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
     state_directory,
@@ -124,7 +124,7 @@ fn make_one_ahead(fixture: &Fixture) -> OsString {
     let verdict = crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&item);
     assert_eq!(
         verdict,
-        crate::landing::work_item_kinds_and_their_names::Verdict::Done,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Done,
         "the service makes one snapshot ahead"
     );
     let made: Vec<OsString> = kept_in(fixture.pool.as_path(), fixture.repo.as_path());
@@ -279,7 +279,7 @@ fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
     };
     let stage: PathBuf = stage_of(&fixture, "given-up");
     let git_dir: PathBuf = fixture.repo.join(".git");
-    let work: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     let handed: RefCell<Vec<OsString>> = RefCell::new(Vec::new());
     let service: AheadService<'_> = AheadService {
         ask: &|| {
@@ -291,14 +291,14 @@ fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
             )?;
             let id: String = asked.id();
             std::fs::rename(
-                crate::landing::work_item_state_directories_and_claim_names::state_directory(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
                     work.as_path(),
-                    crate::landing::work_item_state_directories_and_claim_names::PENDING,
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
                 )
                 .join(id.as_str()),
-                crate::landing::work_item_state_directories_and_claim_names::state_directory(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
                     work.as_path(),
-                    crate::landing::work_item_state_directories_and_claim_names::FAILED,
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED,
                 )
                 .join(id.as_str()),
             )
@@ -505,7 +505,7 @@ fn btrfs_the_service_makes_snapshots_ahead_up_to_what_an_add_keeps() {
         .expect("a request");
         assert_eq!(
             crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&item),
-            crate::landing::work_item_kinds_and_their_names::Verdict::Done,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Done,
             "snapshot {made} is made"
         );
         assert_eq!(
@@ -523,7 +523,7 @@ fn btrfs_the_service_makes_snapshots_ahead_up_to_what_an_add_keeps() {
     assert!(
         matches!(
             verdict,
-            crate::landing::work_item_kinds_and_their_names::Verdict::Skipped(_)
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Skipped(_)
         ),
         "the pool is full, so nothing more is made: {verdict:?}"
     );
@@ -552,7 +552,7 @@ fn btrfs_a_record_that_names_another_tree_makes_no_snapshot() {
     assert!(
         matches!(
             verdict,
-            crate::landing::work_item_kinds_and_their_names::Verdict::Failed(_)
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Failed(_)
         ),
         "the record names a tree its Git directory does not own: {verdict:?}"
     );
@@ -724,7 +724,7 @@ fn a_delete_the_service_gave_up_on_is_queued_again() {
     let git_dir: PathBuf = repo.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("a Git directory");
     let pool: PathBuf = pool_folder(git_dir.as_path());
-    let work: PathBuf = crate::landing::work_item_record::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path());
     let name: OsString = ahead_name(repo.as_path(), SystemTime::UNIX_EPOCH).expect("a name");
     let id: String = deletion_item(git_dir.as_path(), pool.as_path(), name.as_os_str()).id();
     hand_over_with(

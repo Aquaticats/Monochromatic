@@ -34,7 +34,7 @@
 
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
-use crate::landing::service_index_identity::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     BOOT_SEPARATOR,
     current_pid_scope,
     own_identity,

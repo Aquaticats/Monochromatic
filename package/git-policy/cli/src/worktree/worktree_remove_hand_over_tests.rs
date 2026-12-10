@@ -21,12 +21,12 @@
 
 use super::*;
 #[cfg(test)]
-use crate::landing::service_work_worktree_upkeep::delete_subvolume_of;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::Verdict;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_worktree_upkeep::delete_subvolume_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -399,11 +399,11 @@ fn two_subvolumes_of_one_id_on_two_filesystems_are_two_records() {
     );
     assert_eq!(
         enqueue(work_directory(common.as_path()).as_path(), &first).expect("first enqueue"),
-        crate::landing::work_item_enqueue::Enqueued::Added
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::Enqueued::Added
     );
     assert_eq!(
         enqueue(work_directory(common.as_path()).as_path(), &second).expect("second enqueue"),
-        crate::landing::work_item_enqueue::Enqueued::Added,
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::Enqueued::Added,
         "a subvolume on another filesystem is its own work, whatever id it carries there"
     );
     remove(root.as_path());
@@ -443,10 +443,10 @@ fn a_claimed_record_whose_consumer_found_no_directory_is_deleted_here() {
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::landing::work_item_record::Claimed =
-        crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read(),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
             &[WorkKind::SubvolumeDelete],
         )
         .expect("claim")
@@ -507,18 +507,18 @@ fn a_renamed_subvolume_whose_record_was_already_settled_is_deleted_here() {
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::landing::work_item_record::Claimed =
-        crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read(),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
             &[WorkKind::SubvolumeDelete],
         )
         .expect("claim")
         .expect("the record is claimable");
-    crate::landing::work_item_settling::settle(
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle(
         work.as_path(),
         &claimed,
-        crate::landing::work_item_state_directories_and_claim_names::DONE,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE,
     )
     .expect("the service settles it before the rename");
     hand_over_with(
@@ -1028,19 +1028,19 @@ fn removal_records_for(
     common: &Path,
     target: &Path,
 ) -> Vec<WorkItem> {
-    let work: PathBuf = crate::landing::work_item_record::work_directory(common);
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common);
     // What: `Vec::new()` makes an empty growable array, whose sibling is the fixed-length `[T; N]`.
     // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
     let mut found: Vec<WorkItem> = Vec::new();
     // What: `entries_oldest_first` lists one state of the queue and answers each entry's name with the time it was written.
     for (name, _written) in
-        crate::landing::work_item_state_directories_and_claim_names::entries_oldest_first(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::entries_oldest_first(
             work.as_path(),
             PENDING,
         )
     {
         let path: PathBuf =
-            crate::landing::work_item_state_directories_and_claim_names::state_directory(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
                 work.as_path(),
                 PENDING,
             )
@@ -1698,8 +1698,8 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         linked.common.as_path(),
         &["reflog", "expire", "--expire=now", "--all"],
     );
-    let record: crate::landing::held_commit_record::Held =
-        crate::landing::held_commit_record::Held {
+    let record: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held {
             seq: 7,
             journal: linked.root.join("journal"),
             repository: linked.worktree.clone(),
@@ -1717,7 +1717,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             locks: vec![linked.common.join("refs/heads/topic.lock")],
             created: String::from("2026-01-01T00:00:00+00:00"),
         };
-    crate::landing::held_commit_record::write(admin.as_path(), &record)
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(admin.as_path(), &record)
         .expect("the record of the hold");
     assert_eq!(
         crate::testing::test_support::git_text(
@@ -1916,7 +1916,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
 
 /// The work directory of one repository's queue.
 fn work_of(common: &Path) -> PathBuf {
-    return crate::landing::work_item_record::work_directory(common);
+    return crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common);
 }
 
 /// Write a record into one state of the queue,
@@ -2233,9 +2233,9 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     std::fs::write(by_kind.as_path(), unknown_kind.as_bytes())
         .expect("a record of a kind this build does not know");
     assert!(
-        crate::landing::work_item_claim_taking::claim_next(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read()
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
         )
         .expect("a claim finds nothing to take")
         .is_none(),
@@ -2256,9 +2256,9 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     std::fs::write(by_kind.as_path(), newer_version.as_bytes())
         .expect("a record of a version this build does not know");
     assert!(
-        crate::landing::work_item_claim_taking::claim_next(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read()
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
         )
         .expect("a claim finds nothing to take")
         .is_none(),
@@ -2278,9 +2278,9 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     // A record that is no record at all is still settled where nothing reads it again.
     std::fs::write(by_kind.as_path(), b"this is not a record\n").expect("a file that is no record");
     assert!(
-        crate::landing::work_item_claim_taking::claim_next(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read()
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
         )
         .expect("a claim finds nothing to take")
         .is_none(),
@@ -2423,18 +2423,18 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::landing::work_item_record::Claimed =
-        crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read(),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
             &[WorkKind::SubvolumeDelete],
         )
         .expect("claim")
         .expect("the record is claimable");
-    crate::landing::work_item_settling::settle(
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle(
         work.as_path(),
         &claimed,
-        crate::landing::work_item_state_directories_and_claim_names::DONE,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE,
     )
     .expect("a round looked before the rename and settled a delete it found nothing for");
     // A subvolume inside the one being removed is a reason the kernel refuses its destroy, and one that lasts while it stands.
@@ -2472,10 +2472,10 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
         nested.as_path(),
     )
     .expect("the subvolume inside it is destroyed");
-    let queued: crate::landing::work_item_record::Claimed =
-        crate::landing::work_item_claim_taking::claim_next_of(
+    let queued: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
             work.as_path(),
-            &crate::landing::claim_time::ClaimTime::read(),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
             &[WorkKind::SubvolumeDelete],
         )
         .expect("claim")
@@ -2497,12 +2497,12 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
     let common: PathBuf = root.join("common");
     let failed: PathBuf = state_directory(
         work_directory(common.as_path()).as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED,
     );
     crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(failed.as_path())
         .expect("the failed folder");
     let record: PathBuf = failed.join(
-        crate::landing::work_item_record::WorkItem {
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
             kind: WorkKind::SubvolumeDelete,
             repository: PathBuf::new(),
             git_dir: PathBuf::new(),

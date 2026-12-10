@@ -22,7 +22,7 @@
 //!  "The wrapper's own Git and fsmonitor").
 //!  The wrapper's own waits are safe by construction:
 //!  each sets its watch when it starts waiting
-//!  (`landing/service_index_watch.rs`),
+//!  (`waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/watching_the_lock_folder.rs`),
 //!  so no watch of the wrapper's outlives a mount.
 //!  Plan step 21 builds this,
 //!  and the add's end calls it once the fill is verified

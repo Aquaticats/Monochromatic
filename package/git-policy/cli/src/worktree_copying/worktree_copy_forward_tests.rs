@@ -1143,7 +1143,7 @@ fn a_removal_the_sweep_handed_over(
     common: &Path,
     worktree: &Path,
     registration: &Path,
-) -> crate::landing::work_item_record::WorkItem {
+) -> crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem{
     let context: GitContext = GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),

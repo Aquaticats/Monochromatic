@@ -24,9 +24,9 @@
 //! const { stream, version } = await reach(config, notices, announced, trace, serviceSeen);
 //! ```
 
-use crate::landing::service_messages_of_a_wait_for_the_service::starting_notice;
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::landing::service_messages_the_failures_a_person_can_meet::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::starting_notice;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::{
     ManagerLastWords,
     RequestedStart,
 };

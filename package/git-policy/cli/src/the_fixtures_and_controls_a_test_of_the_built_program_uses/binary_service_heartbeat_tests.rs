@@ -28,11 +28,11 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files
     sweep_stale,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
-use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::{
     position_notice,
     silent_notice,
 };
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::service::service_client_send_and_wait::{
     submit,
     submit_traced,
@@ -1056,8 +1056,8 @@ fn a_manager_that_cannot_be_asked_leaves_the_wait_to_the_start_wait() {
         matches!(
             answered,
             Err(ClientFailure::DidNotStart {
-                answer: git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
-                asked: git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
+                answer: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+                asked: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
                 ..
             })
         ),
@@ -1471,7 +1471,7 @@ fn proven_notice() -> ServiceMessage {
     let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
             within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
-            ending: git_policy_cli::landing::service_index_holder_look::COMMIT_WITHDRAWN,
+            ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     return ServiceMessage::Waiting {
         text: git_policy_cli::lock::index_lock_evidence_words::proven_holder_line(
@@ -1789,7 +1789,7 @@ fn an_unproven_wait_that_a_later_notice_proves_is_recorded_as_proven() {
     let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
             within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
-            ending: git_policy_cli::landing::service_index_holder_look::COMMIT_WITHDRAWN,
+            ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     let unproven: ServiceMessage = ServiceMessage::Waiting {
         text: git_policy_cli::lock::index_lock_evidence_words::unproven_wait_line(

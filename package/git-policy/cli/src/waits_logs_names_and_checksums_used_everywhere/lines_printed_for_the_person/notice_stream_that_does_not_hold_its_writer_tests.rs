@@ -555,10 +555,10 @@ const THE_CALL_THAT_WRITES: &str = "submit_traced";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'landing/service_commit_waiting_notices.rs', text: 'submit_traced', line: '...', why: '...' }];
+/// const MAY_HOLD = [{ file: 'the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_waiting_notices.rs', text: 'submit_traced', line: '...', why: '...' }];
 /// ```
 const MAY_HOLD: &[MayHold] = &[MayHold {
-    file: "landing/service_commit_waiting_notices.rs",
+    file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_waiting_notices.rs",
     text: "submit_traced",
     line: "submit_traced(&waiting_config, request, &mut notices, trace);",
     why: "the one call that hands a commit's waiting notices over is written on top of this one, inside the \
@@ -589,7 +589,9 @@ const SCOPE_ANCHORS: &[(&str, &str)] = &[(
 #[test]
 fn the_entry_names_the_use_the_stream_s_file_holds() {
     let twice: Vec<(String, String)> = vec![(
-        String::from("landing/service_commit_waiting_notices.rs"),
+        String::from(
+            "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_waiting_notices.rs",
+        ),
         String::from(
             "fn say() { submit_traced(&waiting, request, &mut notices, trace); }\nfn say_again() { submit_traced(&waiting, request, &mut notices, trace); }\n",
         ),

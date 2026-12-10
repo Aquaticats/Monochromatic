@@ -24,7 +24,7 @@
 //! ```ts
 //! `answered request=${JSON.stringify(id)} outcome=${outcome} queued_ms=${queued} ...`
 //! ```
-use crate::landing::service_durable_syncs::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::{
     syncs_held,
     syncs_waited_count,
     syncs_word,

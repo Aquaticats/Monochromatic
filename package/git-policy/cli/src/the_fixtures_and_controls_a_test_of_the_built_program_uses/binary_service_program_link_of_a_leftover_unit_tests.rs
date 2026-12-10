@@ -544,7 +544,7 @@ enum WhatTheFirstAttemptAnswered {
 /// What:
 ///  The sentence the product prints when its start wait runs out,
 ///  built the way `nothing_answered` builds it
-///  (`src/landing/service_messages_of_a_service_that_stopped.rs:65`),
+///  (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/service_messages_of_a_service_that_stopped.rs:65`),
 ///  with an address this control made up.
 /// Why:
 ///  The reader below reads the product's sentence and not one written to fit it,
@@ -597,7 +597,7 @@ const THE_ADDRESS_OF_ANOTHER_WORKTREE: &str =
 /// Why:
 ///  The reader finds the sentence by its own words and by no other part of the answer,
 ///  and `nothing_answered` writes them
-///  (`src/landing/service_messages_of_a_service_that_stopped.rs:65`).
+///  (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/service_messages_of_a_service_that_stopped.rs:65`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

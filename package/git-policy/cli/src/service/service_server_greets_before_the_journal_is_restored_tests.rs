@@ -11,7 +11,6 @@
 //! ```
 
 use super::*;
-use crate::landing::service_land_context::LandContext;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_journal_restored_at_start::read_at_a_start_point;
 use crate::service::service_protocol_encode_client_messages::encode_client;
@@ -27,6 +26,7 @@ use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_text;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use std::io::{
     BufReader,
     Write,
@@ -194,7 +194,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     // Why:  the hold names the read of that plan, so it is this control's hold and no other control's (issue 6497).
     let plans: std::path::PathBuf = world
         .journal
-        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
+        .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // The journal's read answers only when this control lets it go.
     let (reached, let_go) = crate::service::service_fault::hooks::hold_the_point(
         read_at_a_start_point(plans.as_path()).as_str(),

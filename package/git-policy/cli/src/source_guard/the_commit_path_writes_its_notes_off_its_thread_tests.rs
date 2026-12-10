@@ -183,16 +183,16 @@ const THE_SHARED_HANDLE_BY_PATH: &[&str] = &["/dev/stderr", "/dev/fd/2", "/proc/
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NOTE_FILES = ['the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs', 'landing/service_commit_input_notes_and_embedded_commit.rs', ...];
+/// const THE_NOTE_FILES = ['the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs', 'asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs', ...];
 /// ```
 const THE_NOTE_FILES: &[&str] = &[
     "the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs",
     "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs",
-    "landing/service_commit_input_notes_and_embedded_commit.rs",
-    "landing/service_commit_rebuild_ceiling.rs",
-    "landing/service_commit_requests_and_landing_report.rs",
-    "landing/service_commit_the_answers_of_the_service.rs",
-    "landing/service_landed_aftermath.rs",
+    "asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs",
+    "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_rebuild_ceiling.rs",
+    "the_background_commit_helper/sending_the_commit_request_and_settling_what_landed/service_commit_requests_and_landing_report.rs",
+    "the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/service_commit_the_answers_of_the_service.rs",
+    "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/service_landed_aftermath.rs",
 ];
 
 /// What:
@@ -209,10 +209,10 @@ const THE_NOTE_FILES: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'landing/service_commit_input_notes_and_embedded_commit.rs', text: 'stderr', line: '...', why: '...' }];
+/// const MAY_HOLD = [{ file: 'asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs', text: 'stderr', line: '...', why: '...' }];
 /// ```
 const MAY_HOLD: &[MayHold] = &[MayHold {
-    file: "landing/service_commit_input_notes_and_embedded_commit.rs",
+    file: "asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs",
     text: "stderr",
     line: "let _reported = writeln!(std::io::stderr(), \"fatal: write error: {error}\");",
     why: "a commit that cannot say its summary ends as Git does, with `fatal: write error` on standard error and \
@@ -404,7 +404,9 @@ fn the_check_fails_on_a_note_file_that_takes_the_shared_standard_error() {
         );
     }
     let excused_file: Vec<(String, String)> = vec![(
-        String::from("landing/service_commit_input_notes_and_embedded_commit.rs"),
+        String::from(
+            "asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs",
+        ),
         String::from(
             "use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::MeasuredStandardError;\nfn say() { let _ = writeln!(std::io::stderr(), \"one\"); }\nfn also() { let _ = writeln!(std::io::stderr(), \"two\"); }\n",
         ),
@@ -430,7 +432,9 @@ fn the_check_fails_on_a_note_file_that_takes_the_shared_standard_error() {
 #[test]
 fn the_check_excuses_the_refused_summary_in_the_file_the_entry_names() {
     let named: Vec<(String, String)> = vec![(
-        String::from("landing/service_commit_input_notes_and_embedded_commit.rs"),
+        String::from(
+            "asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs",
+        ),
         String::from(
             "fn print_summary() {\n    let _reported = writeln!(std::io::stderr(), \"fatal: write error: {error}\");\n}\n",
         ),

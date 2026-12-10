@@ -23,17 +23,17 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
-use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_note_format::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::WATCH_DIRECTORY;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_note_format::{
     WATCH_EXTENSION,
     decode,
     read_file,
 };
-use crate::landing::service_claim_watch_watched_repositories::notes_of;
-use crate::landing::service_rules_precompile::is_the_remembered_repository;
-use crate::landing::work_item_record::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_watched_repositories::notes_of;
+use crate::the_background_commit_helper::landing_commits::service_rules_precompile::is_the_remembered_repository;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::service::service_journal_file_names::{
     CLAIM_EXTENSION,
     CONCLUSION_COPY_EXTENSION,

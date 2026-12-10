@@ -40,7 +40,7 @@ const WRITTEN: &str = "written-through-the-slot";
 ///  An inotify watch on one directory's new entries,
 ///  closed however the control ends.
 /// Why:
-///  The controls need the one answer `landing/service_index_watch.rs` does not give
+///  The controls need the one answer `waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/watching_the_lock_folder.rs` does not give
 ///  (whether the event arrived,
 ///  rather than whether to look again),
 ///  and a descriptor held across an assertion that fails must still be closed.

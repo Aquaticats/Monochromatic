@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::landing::service_index_identity::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     holder_state,
 };

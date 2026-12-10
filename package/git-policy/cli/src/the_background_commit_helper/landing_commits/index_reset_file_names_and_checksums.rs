@@ -23,7 +23,7 @@ use crate::the_background_commit_helper::landing_commits::index_reset_tree::{
     root_tree,
 };
 /// The index paths a caller hands the landing.
-use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 use crate::repo_read::repo_read_layout::RepoLayout;
 /// The most bytes of index file this reads,
 /// which is the bound the in-process query layer already puts on it.

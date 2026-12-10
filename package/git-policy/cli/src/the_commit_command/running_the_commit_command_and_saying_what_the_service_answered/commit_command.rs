@@ -57,15 +57,15 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::MeasuredStandardError;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::check_git_version;
-use crate::landing::service_landed_aftermath::ServiceCommit;
-use crate::landing::service_commit::service_commit;
-use crate::landing::service_handoff::{
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_landed_aftermath::ServiceCommit;
+use crate::the_commit_command::running_the_commit_command_and_saying_what_the_service_answered::service_commit::service_commit;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_handoff::{
     ServiceHandoff,
     forget_the_push,
     hand_over,
     promote_the_push,
 };
-use crate::landing::service_messages::render;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
@@ -309,7 +309,7 @@ fn post_commit(
             } else {
                 said.as_str()
             },
-            &crate::landing::held_push_release_wakes_the_service::AskTheService {
+            &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService {
                 context: command.context,
             },
         );
