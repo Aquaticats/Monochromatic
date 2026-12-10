@@ -39,9 +39,9 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
-use crate::transaction::transaction_journal::RefFormat;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::fs::FileTimes;
 use std::os::unix::ffi::OsStringExt;
@@ -770,7 +770,7 @@ fn unmerged_paths_are_listed_once() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
     let info: String =
         format!("100644 {blob} 1\ta.txt\n100644 {blob} 2\ta.txt\n100644 {blob} 3\ta.txt\n");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
@@ -805,7 +805,7 @@ fn unmerged_paths_of_a_nested_directory_are_named_from_the_top() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "sub/f"]);
     let info: String =
         format!("100644 {blob} 1\tsub/f\n100644 {blob} 2\tsub/f\n100644 {blob} 3\tsub/f\n");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
@@ -1140,7 +1140,7 @@ fn names_that_are_not_utf8_stay_bytes_from_the_pathspec_to_the_listings() {
         vec![b"caf\xe9.txt".to_vec()]
     );
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,

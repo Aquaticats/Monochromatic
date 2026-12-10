@@ -30,9 +30,9 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
     indexed_request,
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_unmerged_staging::unmerged_staging_request;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

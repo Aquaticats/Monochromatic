@@ -38,7 +38,7 @@ use crate::service::service_timing_log_entry::{
     log_entry,
 };
 /// The captured output of one Git start.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 
 /// The field a reader filters the journal on to find the entries of this module.
 pub const COMMAND_FIELD: &str = "CLI_GIT_INNER_COMMAND";

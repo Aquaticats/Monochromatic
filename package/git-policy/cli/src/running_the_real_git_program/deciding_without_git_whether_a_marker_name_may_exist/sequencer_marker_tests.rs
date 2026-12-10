@@ -22,11 +22,11 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 };
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_text;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
-use crate::transaction::transaction_journal::Conclusion;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
 
 /// The three markers in the order the commit path asks.
 const NAMES: &[&str] = &["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"];

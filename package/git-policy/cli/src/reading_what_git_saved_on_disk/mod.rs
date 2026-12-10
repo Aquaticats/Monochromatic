@@ -7,4 +7,5 @@ pub mod reading_branches_tags_and_markers;
 pub mod reading_git_settings_from_files;
 pub mod reading_saved_commits_and_files;
 pub mod settings_that_decide_how_the_index_is_read;
+pub mod what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured;
 pub mod writing_the_whole_index_file_as_git_writes_it;

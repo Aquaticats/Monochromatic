@@ -3,8 +3,13 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `transaction_git.rs`:
+//!   running real Git for transaction,
+//!   recovery and landing work.
 //! - `git_metadata.rs`:
 //!   captured read-only real-Git queries over raw bytes.
+//! - `transaction_git_awaiting.rs`:
+//!   running real Git for a caller that is itself a task of the runtime.
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the_word_a_typed_line_names_and_running_git_for_it/index.ts: one `export * from './file'` per module below.
@@ -33,3 +38,10 @@ pub mod forwarded_command;
 
 /// Captured read-only real-Git queries over raw bytes.
 pub mod git_metadata;
+
+/// Running real Git for transaction,
+///  recovery and landing work.
+pub mod transaction_git;
+
+/// Running real Git for a caller that is itself a task of the runtime.
+pub mod transaction_git_awaiting;

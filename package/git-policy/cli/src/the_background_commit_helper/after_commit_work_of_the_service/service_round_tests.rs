@@ -1014,7 +1014,7 @@ impl WorkHandlers for PanicsOn {
 /// The measured fact decides the shape the
 ///  conversion must take:
 /// the lanes become tasks of the runtime and their Git is awaited
-/// (`transaction/transaction_git_awaiting.rs`).
+/// (`running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git_awaiting.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1026,18 +1026,18 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let repo: PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let context = crate::testing::test_support::git_context();
-    let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+    let request: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
             repo.as_path(),
             &["rev-parse", "--show-toplevel"],
         );
     let asked: Result<
-        std::io::Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput>,
+        std::io::Result<crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput>,
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
             move || {
-                return crate::transaction::transaction_git::run_git(&context, &request);
+                return crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git(&context, &request);
             },
         )
         .await;

@@ -70,7 +70,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::naming_a_copy_made_ahead_and_asking_the_service_for_one::worktree_snapshot_ahead_asks::DELETE_REFERENCE;`
 //           imports the reference a record of a subvolume delete carries.
 // Why:      The name of that reference is what the snapshot ahead's queue asks with, so it stands in

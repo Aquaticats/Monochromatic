@@ -85,7 +85,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// ```ts
 /// const thePlacesThatSayWhatTheBuildDoes = [
 ///   ['service/service_warm_request_control_window.rs', 1],
-///   ['transaction/transaction_phase.rs', 2],
+///   ['waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs', 2],
 ///   ['transaction/mod.rs', 2],
 /// ];
 /// ```
@@ -94,7 +94,10 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// and this list holds the places this crate builds.
 const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
     ("service/service_warm_request_control_window.rs", 1),
-    ("transaction/transaction_phase.rs", 2),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
+        2,
+    ),
     ("transaction/mod.rs", 2),
 ];
 

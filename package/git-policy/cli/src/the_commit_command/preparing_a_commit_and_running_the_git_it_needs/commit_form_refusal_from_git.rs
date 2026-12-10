@@ -57,9 +57,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// Running one real-Git start and reading its answer.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

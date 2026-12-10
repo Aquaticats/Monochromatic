@@ -30,7 +30,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// Names and sets of unsaved work.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::status_paths;
 /// What a Git start wrote.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// Owned operating-system text (sibling `&OsStr` borrows it),
 /// which a Git start's arguments are.
 use std::ffi::OsString;

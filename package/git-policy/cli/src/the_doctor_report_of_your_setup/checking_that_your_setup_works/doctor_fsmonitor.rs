@@ -52,8 +52,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 
 use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

@@ -70,7 +70,7 @@ use crate::shadow::shadow_pool_sweeps::{
     sweep_abandoned,
 };
 /// One Git start.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
@@ -179,7 +179,7 @@ pub fn take(
     destination: &Path,
 ) -> bool {
     // A reftable repository's shadow is Git's own tables, which no member of this pool holds.
-    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat::Reftable {
         return false;
     }
     let root: PathBuf = pool_root(template);
@@ -307,7 +307,7 @@ pub fn fill(
     context: &GitContext,
     template: &ShadowTemplate,
 ) -> Result<Option<PathBuf>, GitFailure> {
-    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat::Reftable {
         return Ok(None);
     }
     match keeps_its_own_info(template.common_dir.as_path(), template.git_dir.as_path()) {

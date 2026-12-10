@@ -83,7 +83,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 };
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A path on the filesystem.
 use std::io::Write;
 use std::path::{

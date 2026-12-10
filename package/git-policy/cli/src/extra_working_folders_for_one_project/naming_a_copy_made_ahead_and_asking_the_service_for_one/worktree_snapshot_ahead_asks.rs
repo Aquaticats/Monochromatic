@@ -53,7 +53,7 @@ use crate::service::wait_ceilings::{
     waiting_notice_after,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::Path;
 use std::time::Duration;

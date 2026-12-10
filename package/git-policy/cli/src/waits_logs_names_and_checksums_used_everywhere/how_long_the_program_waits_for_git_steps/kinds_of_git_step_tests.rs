@@ -166,7 +166,7 @@ fn the_classes_have_different_labels() {
 ///  "Tests that name a higher crate").
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::grace_for;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::watched_timeout_text;
-use crate::transaction::transaction_git::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{
     reader_subject,
     watch_terms_of,
 };

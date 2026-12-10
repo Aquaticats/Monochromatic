@@ -581,7 +581,7 @@ fn a_ref_lookup_that_cannot_start_reports_the_install_already_found() {
         .as_bytes(),
     );
     // Named options make the in-process readers decline, so every step here is a child and the last one can be missing.
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = shim.clone();
     context.global_prefix = vec![

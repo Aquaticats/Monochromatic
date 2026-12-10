@@ -72,7 +72,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 /// The Git context the worktree's attributes are read in,
 /// and the paths a caller resets.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The path the private copy is written to.
 use std::path::Path;
 /// The update,

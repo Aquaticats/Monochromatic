@@ -28,9 +28,9 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     IndexFlags,
     read_index_flags,
 };
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 /// The failure a step of the commit reports.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitRequest,

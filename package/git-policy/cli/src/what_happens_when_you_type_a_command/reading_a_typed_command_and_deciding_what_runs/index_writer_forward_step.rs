@@ -83,7 +83,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::TipWatch;
 /// The branch as the merge found it,
 /// for the sweep after it landed.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::LandedWindow;
 
 /// What:

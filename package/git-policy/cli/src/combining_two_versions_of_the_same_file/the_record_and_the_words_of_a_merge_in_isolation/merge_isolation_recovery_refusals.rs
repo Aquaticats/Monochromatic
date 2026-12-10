@@ -17,7 +17,7 @@
 /// The intent record a refusal names.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 /// The fail-closed recovery failure a refusal is spelled in.
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

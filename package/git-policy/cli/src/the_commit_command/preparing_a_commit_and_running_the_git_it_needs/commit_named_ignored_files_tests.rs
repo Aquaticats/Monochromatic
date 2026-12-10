@@ -19,7 +19,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use std::path::{
     Path,
     PathBuf,

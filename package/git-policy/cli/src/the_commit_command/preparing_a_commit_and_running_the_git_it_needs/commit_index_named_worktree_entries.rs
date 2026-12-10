@@ -110,7 +110,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The transaction Git wrapper:
 /// the context a step runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` owns one whole selection element.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are a borrowed and an owned filesystem path.

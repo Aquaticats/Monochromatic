@@ -100,7 +100,7 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 /// The captured-query runner and its byte helpers.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// The transaction Git context.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The common directory of a location's identity.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     common_directory,

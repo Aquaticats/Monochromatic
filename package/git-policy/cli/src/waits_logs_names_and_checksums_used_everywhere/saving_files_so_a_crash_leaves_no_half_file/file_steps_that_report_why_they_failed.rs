@@ -16,7 +16,7 @@
 //! ```
 
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
@@ -121,5 +121,5 @@ pub fn lock_pid_path(real_index: &Path) -> PathBuf {
 
 /// Recovery file controls stay out of the release executable.
 #[cfg(test)]
-#[path = "recovery_files_tests.rs"]
+#[path = "file_steps_that_report_why_they_failed_tests.rs"]
 pub(crate) mod tests;

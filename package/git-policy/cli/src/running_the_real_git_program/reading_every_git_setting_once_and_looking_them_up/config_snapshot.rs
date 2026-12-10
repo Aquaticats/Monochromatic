@@ -62,11 +62,11 @@ use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_rea
 use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::plain_path;
 /// Debug logging of a snapshot that could not be used.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The same start awaited by a caller that is a task of the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// One required Git start with the caller's context.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

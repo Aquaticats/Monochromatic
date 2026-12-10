@@ -26,9 +26,9 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRefusal;
-use crate::transaction::recovery_error::RecoveryError;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 use std::path::Path;
 
 /// The prefix of the names that keep a merge commit whose saved name no longer holds it.

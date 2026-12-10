@@ -34,7 +34,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::uses_lfs;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::{Change, Cleanup};
-use crate::transaction::transaction_journal::{
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::{
     AddedPath,
     Conclusion,
     TransactionMode,

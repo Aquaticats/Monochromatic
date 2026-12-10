@@ -40,8 +40,8 @@
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_name::batch_and_rescued_of;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -175,7 +175,7 @@ async fn answered_as_text(
         Err(error) => {
             return Err(format!(
                 "Git could not be run ({}): {error}",
-                crate::transaction::transaction_git_request_and_reply_types::command_text(
+                crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text(
                     request.arguments.as_slice()
                 )
             ));
@@ -184,7 +184,7 @@ async fn answered_as_text(
     if output.code != Some(0) {
         return Err(format!(
             "`{}` answered {}: {}",
-            crate::transaction::transaction_git_request_and_reply_types::command_text(
+            crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text(
                 request.arguments.as_slice()
             ),
             exit_status_words(output.code),

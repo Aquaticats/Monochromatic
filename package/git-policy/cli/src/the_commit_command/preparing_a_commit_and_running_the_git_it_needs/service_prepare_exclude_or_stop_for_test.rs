@@ -22,8 +22,8 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 /// which the landing's owed-index update owns.
 use crate::the_background_commit_helper::landing_commits::owed_index_update::exclude_or_stop;
 use crate::the_background_commit_helper::landing_commits::service_land_start::IndexWitness;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 
 /// What:
 ///  The staging step of the preparation at `capture`,

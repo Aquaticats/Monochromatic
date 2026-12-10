@@ -49,7 +49,7 @@ use crate::service::wait_ceilings::{
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:

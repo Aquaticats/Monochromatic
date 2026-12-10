@@ -66,7 +66,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::time::{

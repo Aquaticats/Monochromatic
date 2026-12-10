@@ -88,12 +88,6 @@ pub mod the_commit_command;
 /// The shadow repository and the replay of captured changes onto it.
 pub mod shadow;
 
-/// Durable transaction state:
-///  owner records,
-///  journal,
-///  phases and recovery.
-pub mod transaction;
-
 /// The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first,
 /// with the note that tells the helper which repositories still owe after-commit work,
 /// the Git directories a woken helper keeps, and the worktree each helper instance belongs to.

@@ -20,7 +20,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure;
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
-use crate::transaction::transaction_step_durations::StepFigure;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::StepFigure;
 use std::path::Path;
 use std::time::{
     Duration,

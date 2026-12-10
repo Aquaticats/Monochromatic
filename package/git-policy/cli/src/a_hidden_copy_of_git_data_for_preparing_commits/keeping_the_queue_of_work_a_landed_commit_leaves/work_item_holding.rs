@@ -43,7 +43,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     HELD,
     state_directory,
 };
-use crate::transaction::transaction_owner::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     Holding,
     Verdict,
     holding_in,

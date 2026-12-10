@@ -31,7 +31,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     value_of,
 };
 use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits_keeping::remember_the_commit_of_a_worktree;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept_from_an_unreadable_record,

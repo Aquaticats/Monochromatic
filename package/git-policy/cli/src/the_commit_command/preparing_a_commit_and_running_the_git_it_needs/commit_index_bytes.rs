@@ -31,7 +31,7 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
     note_span,
 };
 /// The failure a step of the commit reports.
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
 /// `FileTimes` carries the copied access and modification times.
 use std::fs::FileTimes;
 /// `Permissions` carries the copied mode.

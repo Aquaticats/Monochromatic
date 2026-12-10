@@ -13,7 +13,7 @@
 //! runTransactionGit({ gitPath, cwd, indexPath, objectDirectory, args })
 //! ```
 
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

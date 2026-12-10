@@ -820,7 +820,7 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
         "Git names the submodules it refuses: {}",
         String::from_utf8_lossy(stock.stderr.as_slice())
     );
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
     let request: RemoveRequest<'_> = RemoveRequest {

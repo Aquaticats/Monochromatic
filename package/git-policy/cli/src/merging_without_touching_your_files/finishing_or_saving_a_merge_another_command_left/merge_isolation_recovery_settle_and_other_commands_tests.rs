@@ -183,7 +183,7 @@ fn place_with_git(
     world: &World,
     shim: PathBuf,
 ) -> RecoveryPlace {
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = shim;
     return RecoveryPlace {

@@ -55,7 +55,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// The bytes of a file as Git's object store reads them.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{

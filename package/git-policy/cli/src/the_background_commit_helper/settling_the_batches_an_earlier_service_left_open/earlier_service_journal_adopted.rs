@@ -135,7 +135,7 @@ use crate::service::service_timing_log_entry::log_entry;
 use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// How long that look may take.
 use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::path::{
     Path,

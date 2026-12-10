@@ -36,7 +36,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 };
 /// The record field naming the command that will decide the commit's checks,
 /// and the two beside it.
-use crate::transaction::transaction_owner::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     HOLDER_FIELD,
     Holding,
     REASON_FIELD,

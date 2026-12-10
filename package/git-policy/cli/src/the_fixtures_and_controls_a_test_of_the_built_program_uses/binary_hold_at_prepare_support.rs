@@ -30,7 +30,7 @@ use crate::supervisor_registry::{
 };
 use crate::support_fixture_service::Fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::io::{
     BufRead,
     BufReader,

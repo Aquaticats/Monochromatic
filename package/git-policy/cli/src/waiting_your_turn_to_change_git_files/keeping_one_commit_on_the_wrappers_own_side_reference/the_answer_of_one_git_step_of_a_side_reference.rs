@@ -33,9 +33,9 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     is_not_known,
 };
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

@@ -12,7 +12,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::Captured;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::MergeSite;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::Merged;
-use crate::transaction::transaction_journal::capture_stamp;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::capture_stamp;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_replay_the_captured_change::captured_tree;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_the_merge_onto_the_branch::first_landed;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_the_merge_onto_the_branch::merge_captured;
@@ -26,7 +26,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::PathBuf;
 
 const FILE: &str = "f.txt";

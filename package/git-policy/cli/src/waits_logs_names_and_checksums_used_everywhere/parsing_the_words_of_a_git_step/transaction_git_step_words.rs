@@ -17,7 +17,7 @@
 
 /// The request whose words are split,
 /// and the arguments it holds.
-use super::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text,
 /// the type of a command-line argument.
 use std::ffi::OsString;
@@ -64,7 +64,7 @@ pub(crate) fn subcommand_of(arguments: &[OsString]) -> Option<(usize, String)> {
 /// ```ts
 /// request.args.slice(position + 1).map(String)
 /// ```
-pub(super) fn words_after(
+pub(crate) fn words_after(
     request: &GitRequest,
     position: usize,
 ) -> Vec<String> {
@@ -83,20 +83,20 @@ pub(super) fn words_after(
 /// Only options that a proven form lists are accepted,
 /// so no option here takes a value the next word could be mistaken
 ///  for.
-pub(super) struct Words<'a> {
+pub(crate) struct Words<'a> {
     /// The words that start with a hyphen,
     /// before any `--`.
-    pub(super) options: Vec<&'a str>,
+    pub(crate) options: Vec<&'a str>,
     /// The other words before any `--`.
-    pub(super) before: Vec<&'a str>,
+    pub(crate) before: Vec<&'a str>,
     /// The words after a `--`,
     /// when there was one.
-    pub(super) after: Option<Vec<&'a str>>,
+    pub(crate) after: Option<Vec<&'a str>>,
 }
 
 impl<'a> Words<'a> {
     /// Sort `words`.
-    pub(super) fn of(words: &'a [String]) -> Self {
+    pub(crate) fn of(words: &'a [String]) -> Self {
         let mut sorted: Words<'a> = Words {
             options: Vec::new(),
             before: Vec::new(),
@@ -114,7 +114,7 @@ impl<'a> Words<'a> {
     }
 
     /// Whether every option is one of `allowed`.
-    pub(super) fn only_options(
+    pub(crate) fn only_options(
         &self,
         allowed: &[&str],
     ) -> bool {
@@ -127,7 +127,7 @@ impl<'a> Words<'a> {
     }
 
     /// Whether any word came after a `--` and there is at least one of them.
-    pub(super) fn names_paths(&self) -> bool {
+    pub(crate) fn names_paths(&self) -> bool {
         return match &self.after {
             Some(paths) => !paths.is_empty(),
             None => false,
@@ -135,7 +135,7 @@ impl<'a> Words<'a> {
     }
 
     /// How many of `wanted` are among the options.
-    pub(super) fn count_present(
+    pub(crate) fn count_present(
         &self,
         wanted: &[&str],
     ) -> usize {
@@ -149,7 +149,7 @@ impl<'a> Words<'a> {
     }
 
     /// Whether the option `wanted` is there.
-    pub(super) fn has(
+    pub(crate) fn has(
         &self,
         wanted: &str,
     ) -> bool {

@@ -31,13 +31,13 @@ use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::ope
     path_message_text,
 };
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
 /// One added-path record,
 ///  which carries the bytes the worktree copy receives.
-use crate::transaction::transaction_journal::AddedPath;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::InstallResult;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;

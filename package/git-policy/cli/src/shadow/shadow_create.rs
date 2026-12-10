@@ -46,7 +46,7 @@ use crate::shadow::shadow_git::shadow_repository_path;
 /// which is the question a claim and a hand-out both ask.
 use crate::shadow::shadow_pool_member::refusal;
 /// Process context and the failure of a step.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

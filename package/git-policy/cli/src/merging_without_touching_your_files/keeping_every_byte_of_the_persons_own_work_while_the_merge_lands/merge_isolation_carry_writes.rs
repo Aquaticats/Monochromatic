@@ -44,11 +44,11 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::worktree_path;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_kept_copies::keep_the_copy;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
-use crate::transaction::transaction_phase::Phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -143,7 +143,7 @@ fn reach_mark(
     phase: Phase,
     occurrence: Option<u64>,
 ) -> Result<(), CarryFailure> {
-    return match crate::transaction::transaction_phase::reach_transaction_phase(phase, occurrence) {
+    return match crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(phase, occurrence) {
         Ok(()) => Ok(()),
         Err(error) => Err(CarryFailure::Failed(format!("{error}"))),
     };

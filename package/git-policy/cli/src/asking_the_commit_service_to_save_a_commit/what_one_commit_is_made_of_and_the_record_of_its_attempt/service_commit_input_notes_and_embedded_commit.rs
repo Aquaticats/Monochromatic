@@ -56,8 +56,8 @@ use crate::service::service_host_of_a_worktree::ServiceHost;
 use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 use std::ffi::OsString;
 use std::io::{
     Read,

@@ -23,7 +23,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// Where one worktree's ref files live and what format they are in.
 use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::RefFilesLayout;
 /// The ref storage backend.
-use crate::transaction::transaction_journal::RefFormat;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

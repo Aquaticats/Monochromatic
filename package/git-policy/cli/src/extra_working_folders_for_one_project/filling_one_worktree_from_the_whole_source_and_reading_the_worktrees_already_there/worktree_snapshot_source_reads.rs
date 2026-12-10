@@ -21,7 +21,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
     read_config_snapshot,
     read_config_snapshot_awaiting,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{
     begin_work,
     end_work,

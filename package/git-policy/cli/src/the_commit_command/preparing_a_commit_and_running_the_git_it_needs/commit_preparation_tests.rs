@@ -51,7 +51,7 @@ use crate::testing::test_support::fixture_git_commands::query_ending::QueryEndin
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{git_context, git_text};
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -1989,7 +1989,7 @@ fn preparation_starts(
     //  (`service_land_attempt_values.rs` names the batch's own common directory), so this fixture names the one it is
     //  about, as `testing/test_support.rs` and `a_hidden_copy_of_git_data_for_preparing_commits/the_references_kept_for_unlanded_commits/kept_reference_pass.rs` do.
     let (recorded, log) = crate::testing::recording_git::recording_context(root);
-    let context = crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let context = crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
         common_dir: Some(repo.join(".git")),
         ..recorded
     };

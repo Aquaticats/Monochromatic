@@ -114,8 +114,8 @@ fn an_alternate_index_is_reported_apart_from_the_real_one() {
         OsString::from("GIT_INDEX_FILE"),
         repo.join("alternate").into_os_string(),
     ));
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: PathBuf::from(REAL_GIT),
             overlay,
             global_prefix: Vec::new(),
@@ -152,8 +152,8 @@ fn a_line_feed_in_the_repository_name_keeps_its_own_paths() {
     );
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
     overlay.extend(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: PathBuf::from(REAL_GIT),
             overlay,
             global_prefix: Vec::new(),

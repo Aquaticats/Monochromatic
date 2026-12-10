@@ -1032,3 +1032,17 @@ The commit `refactor(cli): the source folder 'safe_file_saving/saving_files_so_a
 //! A path that is not UTF-8 keeps its bytes to the last call that writes them,
 //! so the two spellings of one path stand together.
 ````
+
+### `transaction/mod.rs`
+
+The commit `refactor(cli): the source folder 'transaction' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Durable transaction state:
+//!  owner records,
+//!  journal,
+//!  phases and recovery.
+//! Why:
+//!  Every durable state shares one fail-closed recovery.
+````

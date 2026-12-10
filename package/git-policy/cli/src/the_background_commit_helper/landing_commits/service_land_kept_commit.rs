@@ -34,7 +34,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 };
 use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_side_references_a_commit_is_kept_on::keep_the_batches_commit;
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
 ///  Keeps the commit of a batch that recovery drops on `refs/cli-git/kept/<number>`,

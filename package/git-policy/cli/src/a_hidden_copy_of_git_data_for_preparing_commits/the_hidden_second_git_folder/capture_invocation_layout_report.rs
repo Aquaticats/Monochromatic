@@ -33,7 +33,7 @@ use crate::rules_about_what_a_command_may_do::turning_a_read_layout_into_the_sha
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,

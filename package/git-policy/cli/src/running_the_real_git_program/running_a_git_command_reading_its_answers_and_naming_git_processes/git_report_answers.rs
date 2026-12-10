@@ -24,7 +24,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
     without_the_terminator,
 };
 /// Failure text of one Git start the layout reports as unusable.
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

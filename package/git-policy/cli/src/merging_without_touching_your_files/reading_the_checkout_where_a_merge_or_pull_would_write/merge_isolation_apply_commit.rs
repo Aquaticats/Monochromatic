@@ -24,7 +24,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     Signing,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 
 /// What:
 ///  Create the merge commit with its parents in Git's order,

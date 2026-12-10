@@ -14,13 +14,13 @@
 //! ```ts
 //! // mayBeRerun(request): boolean; mayBeEnded(request): boolean; isSideRefWrite(request): boolean; subcommandOf(args)
 //! ```
-use super::transaction_git_step_words::{
+use crate::waits_logs_names_and_checksums_used_everywhere::parsing_the_words_of_a_git_step::transaction_git_step_words::{
     Words,
     words_after,
 };
 /// The request whose command line is judged.
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::transaction::transaction_git_step_words::subcommand_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
 
 /// Commands whose second run after a refusal is harmless:
 /// they read,

@@ -17,7 +17,7 @@
 /// Trim with JavaScript's whitespace rules,
 /// as `String.prototype.trim` does.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
-use crate::transaction::transaction_git::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{
     run_git,
     run_git_checked,
 };
@@ -25,7 +25,7 @@ use crate::transaction::transaction_git::{
 ///  the request a question is asked with,
 ///  the failure its answer is reported as,
 ///  and the two starts that differ only in what a nonzero exit means.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,

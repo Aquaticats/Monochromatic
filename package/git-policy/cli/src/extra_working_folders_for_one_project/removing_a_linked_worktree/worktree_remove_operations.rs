@@ -64,7 +64,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
 // import { readMountFacts } from '../fs_mount_options';
 // ```
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
-// What:     `use crate::transaction::transaction_git::GitContext;` imports the Git the removal
+// What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::GitContext;` imports the Git the removal
 //           runs and the overlay it runs Git in.
 // Why:      The hand-over of a subvolume to the commit service carries that context.
 //
@@ -72,7 +72,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::{TheWorktreeToProve,
 //           check_clean_for_a_removal, check_clean_for_a_removal_by_content};` imports
 //           the two faces of the proof a removal makes before it destroys a worktree.

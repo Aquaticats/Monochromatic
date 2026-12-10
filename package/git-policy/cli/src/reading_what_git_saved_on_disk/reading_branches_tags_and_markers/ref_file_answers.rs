@@ -22,7 +22,7 @@
 /// Bounded no-follow reading of a regular file.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The ref storage backend and the symbolic `HEAD` answer.
-use crate::transaction::transaction_journal::{
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::{
     RefFormat,
     SymbolicHead,
 };

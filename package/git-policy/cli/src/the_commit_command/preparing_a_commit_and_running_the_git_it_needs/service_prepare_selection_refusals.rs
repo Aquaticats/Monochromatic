@@ -38,7 +38,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionResult;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitFailure};
 use std::path::Path;
 
 /// What:

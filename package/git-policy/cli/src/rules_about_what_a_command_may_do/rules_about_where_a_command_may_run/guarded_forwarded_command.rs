@@ -59,7 +59,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     without_directory_changes,
 };
 /// The transaction Git context the resolver asks for an alias.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::{
     OsStr,

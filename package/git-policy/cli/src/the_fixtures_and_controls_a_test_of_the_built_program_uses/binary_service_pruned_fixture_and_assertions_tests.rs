@@ -30,7 +30,7 @@ use crate::support_observation::{
 use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::path::{
     Path,
     PathBuf,

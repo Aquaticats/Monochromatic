@@ -88,7 +88,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// and the Git context every read and write names.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A path of the worktree.
 use std::path::Path;
 

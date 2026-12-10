@@ -291,7 +291,7 @@ pub(crate) fn fake_pnpm(
 /// const ask = () => commonDirectoryAwaiting(git, destination);
 /// ```
 fn the_common_directory_ask(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     worktree: &std::path::Path,
 ) -> Box<
     dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>
@@ -304,7 +304,7 @@ fn the_common_directory_ask(
         let git = the_git.clone();
         let destination: PathBuf = the_worktree.clone();
         return Box::pin(async move {
-            return crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
                 &git,
                 destination.as_path(),
             )
@@ -368,7 +368,7 @@ pub(crate) fn the_repair_of_with(
 ) -> WhatTheRepairDid {
     let context = git_context();
     let manifest_directories: Option<Result<Vec<PathBuf>, String>> = Some(
-        crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
             &context,
             scene.destination.as_path(),
         ),

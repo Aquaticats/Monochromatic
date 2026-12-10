@@ -20,7 +20,7 @@
 //! ```
 
 /// The step name made safe to write into a record.
-use crate::transaction::transaction_step_durations::plain_name;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::plain_name;
 /// A lock around the one note.
 use std::sync::Mutex;
 

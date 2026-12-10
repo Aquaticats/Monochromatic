@@ -54,7 +54,7 @@ use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::ope
     os_from_path_bytes,
 };
 /// Commit selection mode of the transaction.
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 
 /// What:
 ///  Bring Git's own table of `git commit` long options and its abbreviation rules into this file.

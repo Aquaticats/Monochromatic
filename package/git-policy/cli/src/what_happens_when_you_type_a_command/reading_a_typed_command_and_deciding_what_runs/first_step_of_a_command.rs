@@ -43,9 +43,9 @@ use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repo
     LinkGate,
     link_gate,
 };
-use crate::transaction::recovery_error::RecoveryError;
-use crate::transaction::recovery_files::recovery_path_exists;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::recovery_path_exists;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::io::Write;

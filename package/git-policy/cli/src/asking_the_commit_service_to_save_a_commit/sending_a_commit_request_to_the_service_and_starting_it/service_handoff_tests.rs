@@ -19,7 +19,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::transaction::transaction_owner::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     Holding,
     Verdict,
     holding_in,
@@ -1126,7 +1126,7 @@ fn a_held_push_whose_command_still_runs_is_left_to_it() {
         Activation::Unsupported(Platform::LinuxWithoutUserServices),
     );
     let holding: Holding = Holding {
-        holder: crate::transaction::transaction_owner::this_command(),
+        holder: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
         verdict: Verdict::Passed,
         reason: String::new(),
     };
@@ -1208,7 +1208,7 @@ fn a_retry_that_finishes_the_commit_takes_the_first_try_s_hold_over() {
     );
     assert_eq!(
         holding.holder,
-        crate::transaction::transaction_owner::this_command(),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
         "and named itself as the command that decided: {after}"
     );
     let written: WorkItem = WorkItem::decode(after.as_str()).expect("the item the record states");

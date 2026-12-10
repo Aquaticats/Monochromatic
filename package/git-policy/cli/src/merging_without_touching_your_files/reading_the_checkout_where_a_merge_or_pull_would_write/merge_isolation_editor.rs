@@ -38,7 +38,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// The start that rides out a refused start of a child.
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// Owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

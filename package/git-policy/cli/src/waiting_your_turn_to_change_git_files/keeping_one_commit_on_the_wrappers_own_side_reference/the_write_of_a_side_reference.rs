@@ -44,12 +44,12 @@ use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrap
     answering_awaiting,
 };
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::which_git_steps_run_again_or_end_early::NO_REFLOG_SETTING;
 use std::path::Path;
 
 /// How many times a side reference is written when the wait for a write ended without an answer.

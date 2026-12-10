@@ -39,7 +39,7 @@ use crate::testing::test_support::{
     REAL_GIT,
     git_text,
 };
-use crate::transaction::transaction_owner::current_transaction_owner;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
 use std::path::{
     Path,
     PathBuf,

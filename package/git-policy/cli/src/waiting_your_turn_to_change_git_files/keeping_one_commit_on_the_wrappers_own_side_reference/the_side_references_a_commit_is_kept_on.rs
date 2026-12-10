@@ -27,7 +27,7 @@ use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrap
     write_until_the_reference_names,
     write_until_the_reference_names_awaiting,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:

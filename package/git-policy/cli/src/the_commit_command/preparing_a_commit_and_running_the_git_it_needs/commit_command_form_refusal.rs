@@ -49,7 +49,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The transaction Git wrapper,
 ///  whose context the question runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.

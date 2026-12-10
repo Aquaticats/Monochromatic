@@ -40,9 +40,9 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow::u
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::Prepared;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::{ALLOWED_MODES, Change, MAX_CHANGES, is_object_name, is_plain_path};
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_journal::AddedPath;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;
 use std::ffi::OsString;
 use std::path::{

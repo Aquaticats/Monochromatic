@@ -17,6 +17,10 @@
 //! - `package_repair_relink.rs`: Hand the relinking of a new worktree's copied package state to the commit service instead of.
 //! - `package_repair_relink_hand_over.rs`
 //! - `package_repair_relink_job.rs`: Relink the copied package state of a new worktree inside the commit service, after the add that.
+//! - `the_git_facts_a_package_repair_is_given.rs`:
+//!   the directories of a worktree's tracked manifests,
+//!   which a package repair's caller asks Git for before it calls the repair,
+//!   and the ask for the repository's common Git directory that the repair makes only where it reads it.
 //!
 
 /// The hand-over of a new worktree's Cargo build directories to the commit service,
@@ -78,3 +82,8 @@ pub mod package_repair_relink_notice;
 /// and the value the library asks it through.
 #[cfg(target_os = "linux")]
 pub mod package_repair_relink_hand_over;
+
+/// The directories of a worktree's tracked manifests,
+/// which a package repair's caller asks Git for before it calls the repair,
+/// and the ask for the repository's common Git directory that the repair makes only where it reads it.
+pub mod the_git_facts_a_package_repair_is_given;

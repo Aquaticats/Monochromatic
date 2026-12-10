@@ -49,11 +49,11 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// before Git's own read of it.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_pruned::reach_service_phase;
 use crate::shadow::shadow_create::take_or_create_shadow;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 /// The phases a commit reaches,
 /// which the service's own marker helper numbers.
-use crate::transaction::transaction_phase::Phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 use std::ffi::OsString;
 use std::path::{
     Path,

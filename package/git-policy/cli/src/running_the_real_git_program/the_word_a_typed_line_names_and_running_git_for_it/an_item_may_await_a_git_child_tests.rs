@@ -26,8 +26,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_failed_run_says_to_a_person::OrderedRunError;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::future::Future;
@@ -172,7 +172,7 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
             // ```ts
             // const output = await runGitAwaiting(self.context, request); if (output === undefined) return undefined;
             // ```
-            let output = crate::transaction::transaction_git_awaiting::run_git_awaiting(
+            let output = crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting(
                 &self.context,
                 &request,
             )

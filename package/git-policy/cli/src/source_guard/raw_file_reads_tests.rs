@@ -268,7 +268,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "own-record",
     ),
-    ("transaction/recovery_files.rs", 1, "own-record"),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/file_steps_that_report_why_they_failed.rs",
+        1,
+        "own-record",
+    ),
     (
         "extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_clone_block_cloning.rs",
         1,

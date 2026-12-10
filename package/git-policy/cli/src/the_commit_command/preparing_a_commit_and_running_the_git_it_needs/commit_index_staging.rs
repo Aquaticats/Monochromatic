@@ -68,17 +68,17 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
     CaptureIndexes,
     indexed_request,
 };
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the request it is asked with,
 ///  and the start that requires success.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
 /// Commit selection mode of the transaction.
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 /// `Path` is a borrowed filesystem path.
 use std::ffi::OsString;
 use std::path::Path;

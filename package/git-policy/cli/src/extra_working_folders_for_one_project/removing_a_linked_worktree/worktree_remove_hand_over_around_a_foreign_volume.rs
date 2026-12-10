@@ -31,7 +31,7 @@
 // import type { Verdict } from '../work_item_kinds_and_their_names';
 // ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
-// What:     `use crate::transaction::transaction_git::GitContext;` imports how a removal starts real
+// What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::GitContext;` imports how a removal starts real
 //           Git, which the service reads from the repository it serves.
 // Why:      The removal makes the person's own checks, and each of them starts Git.
 //
@@ -39,7 +39,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item::WorkItem;` imports the durable record of one
 //           handed-over removal.
 // Why:      The worktree this removal acts on is the one that record names.

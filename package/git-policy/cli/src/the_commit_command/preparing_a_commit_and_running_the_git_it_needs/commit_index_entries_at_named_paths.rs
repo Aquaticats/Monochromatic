@@ -78,7 +78,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_la
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The context a question runs in:
 ///  the real Git and the caller's environment additions.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `BTreeMap<K, V>` keeps its keys sorted,
 /// which is the path order Git writes an index in.
 use std::collections::BTreeMap;

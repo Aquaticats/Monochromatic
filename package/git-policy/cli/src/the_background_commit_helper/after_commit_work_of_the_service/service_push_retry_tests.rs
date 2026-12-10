@@ -344,7 +344,7 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
         stand_in.as_path(),
         script.as_bytes(),
     );
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
     let handlers: GitHandlers = GitHandlers::new(context);
@@ -4531,7 +4531,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
             AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
         ],
     );
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
     let handlers: Arc<GitHandlers> =

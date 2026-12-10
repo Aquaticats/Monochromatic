@@ -38,10 +38,10 @@ use crate::shadow::shadow_git::{
     git_dir_option,
     shadow_request,
 };
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 /// Context,
 /// one required Git start and failure text.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -280,7 +280,7 @@ pub fn run_native_commit_within(
     //  signing and an editor included.
     let step: String = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments.as_slice());
     let cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence =
-        crate::transaction::transaction_git::watch_terms_of(
+        crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::watch_terms_of(
             crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
             false,
         )
@@ -329,7 +329,7 @@ pub fn run_native_commit_within(
     // The step's own figure is the child alone. The notice's own end is reported beside it in `scratchSteps`, and the time
     // the signing program ran below the step is there too, so a long step names no work the person's terminal did and no
     // line the notice could not hand to a reader that stopped reading.
-    crate::transaction::transaction_step_durations::note_step(
+    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::note_step(
         step.as_str(),
         began,
         began.elapsed(),

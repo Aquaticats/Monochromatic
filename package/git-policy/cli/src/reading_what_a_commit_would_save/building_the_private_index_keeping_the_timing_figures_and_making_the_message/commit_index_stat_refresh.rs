@@ -62,11 +62,11 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 /// A Git request naming one index,
 /// so the step is classed and bounded as the index writer it is.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// One Git start,
 /// its output,
 /// and the context it runs in.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

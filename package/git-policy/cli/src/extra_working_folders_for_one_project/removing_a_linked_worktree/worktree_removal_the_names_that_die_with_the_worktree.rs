@@ -56,7 +56,7 @@ use super::worktree_removal_what_a_record_holds::{
     read_a_record_or_nothing,
     refusal_words,
 };
-// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+// What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      The references Git keeps for one worktree are named only by Git, because it alone knows which namespaces those
 //           are, so that one question is put to it.
@@ -65,8 +65,8 @@ use super::worktree_removal_what_a_record_holds::{
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

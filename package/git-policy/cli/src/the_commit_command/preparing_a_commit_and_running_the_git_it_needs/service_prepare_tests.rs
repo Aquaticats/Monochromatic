@@ -13,7 +13,7 @@
 
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_unmerged_staging::unmerged_staging_request;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

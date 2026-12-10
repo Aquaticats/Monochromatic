@@ -45,15 +45,15 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_request;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::transaction::transaction_git_request_and_reply_types::command_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::command_text;
 /// The step both faces start,
 /// what it answers once it ended,
 /// and how one start's answer is read.
-use crate::transaction::transaction_git_step_about_to_start::{
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_git_step_about_to_start::{
     StepAboutToStart,
     answer_of_a_start,
     start_failure,
@@ -64,8 +64,8 @@ use crate::transaction::transaction_git_step_about_to_start::{
 /// The bound a step is given,
 /// which the step's own preparation reads and the controls of the bounds still ask.
 #[cfg(test)]
-use crate::transaction::transaction_git_step_bounds::step_bound;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::may_be_rerun;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::step_bound;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::which_git_steps_run_again_or_end_early::may_be_rerun;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// A span of time,
@@ -493,7 +493,7 @@ fn run_git_watched(
         request.started_child.as_ref().map(|cell: &std::sync::Arc<std::sync::atomic::AtomicI32>| {
             return monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::TheChildACallerWatches {
                 cell,
-                abandoned: crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                abandoned: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
             };
         }),
     );

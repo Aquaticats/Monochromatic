@@ -45,7 +45,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow::i
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::guarded;
 /// The Git context the guard is read in,
 /// and the lock and copy only the landing's holder has.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The repository and the private copy's path.
 use std::path::{
     Path,

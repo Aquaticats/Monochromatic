@@ -25,9 +25,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 
 /// The plan a pull's command line was read into.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::pull_isolation_options::PullPlan;
-use crate::transaction::transaction_git::run_git;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// Real Git for the queries.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

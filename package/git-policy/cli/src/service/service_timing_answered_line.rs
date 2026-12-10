@@ -32,7 +32,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::longest_healthy;
 use crate::service::service_timing_records::Answered;
 use crate::service::service_timing_wait_line::lock_notes_fields;
-use crate::transaction::transaction_step_durations::steps_word;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::steps_word;
 use std::time::Duration;
 
 /// What:

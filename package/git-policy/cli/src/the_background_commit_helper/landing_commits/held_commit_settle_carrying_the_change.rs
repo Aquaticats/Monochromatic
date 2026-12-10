@@ -30,7 +30,7 @@ use crate::the_background_commit_helper::landing_commits::held_commit_replay::{
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::service::service_journal::write_intent;
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
 ///  Carries the batch onto the branch as it is now,

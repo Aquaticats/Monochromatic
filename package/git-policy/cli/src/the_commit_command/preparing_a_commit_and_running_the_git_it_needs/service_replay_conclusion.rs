@@ -18,7 +18,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     TransactionStop,
     failed,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:
@@ -67,7 +67,7 @@ pub(crate) fn the_same_conclusion(
 /// The failure of reading the conclusion state,
 /// as the stop that names what could not be read.
 pub(crate) fn the_state_read_failure(
-    error: crate::transaction::transaction_git_request_and_reply_types::GitFailure
+    error: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure
 ) -> TransactionStop {
     return failed(format!(
         "reading the state of the merge, cherry-pick or revert this commit concludes failed: {error}"

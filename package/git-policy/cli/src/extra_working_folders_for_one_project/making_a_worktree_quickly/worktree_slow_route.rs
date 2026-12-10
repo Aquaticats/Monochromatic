@@ -32,7 +32,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_slow_route_unclean::explain_unclean;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_slow_route_unclean::status_failed;

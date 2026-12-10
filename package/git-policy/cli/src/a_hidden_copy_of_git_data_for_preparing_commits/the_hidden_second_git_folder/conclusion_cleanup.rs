@@ -23,27 +23,27 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// Shadow commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
-use crate::transaction::recovery_error::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
 /// Exact reads and existence probes.
-use crate::transaction::recovery_files::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::{
     path_present,
     read_optional,
     remove_file_if_present,
 };
-use crate::transaction::transaction_git::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{
     run_git,
     run_git_checked,
 };
 /// Running real Git.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
 /// The ref storage backend.
-use crate::transaction::transaction_journal::RefFormat;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 /// `BTreeMap` is a sorted map.
 use std::collections::BTreeMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -127,7 +127,7 @@ pub fn resolve_pseudoref(
     context: &GitContext,
     request: GitRequest,
 ) -> Option<String> {
-    let output: crate::transaction::transaction_git_request_and_reply_types::GitOutput =
+    let output: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput =
         run_git(context, &request).ok()?;
     if !output.succeeded() {
         return None;

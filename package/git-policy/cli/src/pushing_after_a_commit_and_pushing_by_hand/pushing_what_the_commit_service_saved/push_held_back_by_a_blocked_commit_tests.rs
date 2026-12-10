@@ -497,7 +497,7 @@ fn the_line_names_the_branch_the_commit_and_its_verdict() {
     );
     let git_dir: PathBuf = world.repo.join(".git");
     // The questions are asked with the same Git context a command holds, in the worktree the command runs in.
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let history: ContextHistory<'_> = ContextHistory {
         context: &context,
@@ -771,7 +771,7 @@ fn a_commit_whose_own_checks_have_not_decided_is_not_published() {
     hold(
         work.as_path(),
         &item,
-        crate::transaction::transaction_owner::this_command().as_str(),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
     )
     .expect("the push is held while its checks run");
 
@@ -828,7 +828,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
             work.as_path(),
             older_item.id().as_str(),
             a_command_that_has_ended().as_str(),
-            crate::transaction::transaction_owner::Verdict::Passed,
+            crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::Verdict::Passed,
             ""
         ),
         "the older record holds the pass its command left"
@@ -838,7 +838,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
     hold(
         work.as_path(),
         &newer_item,
-        crate::transaction::transaction_owner::this_command().as_str(),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
     )
     .expect("the newer commit's gate still runs");
 
@@ -927,7 +927,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     hold(
         work.as_path(),
         &racing_item,
-        crate::transaction::transaction_owner::this_command().as_str(),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
     )
     .expect("the racing commit's gate still runs");
     // The record of the commit whose gate runs is put aside, so the service reads a worktree that holds none, and the branch is
@@ -959,7 +959,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         stand_in.as_path(),
         script.as_bytes(),
     );
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
     // Every question the push asks starts the stand-in, so the one that lands the commit is the push's own reading of the
@@ -1029,7 +1029,7 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
     hold(
         work.as_path(),
         &refused_item,
-        crate::transaction::transaction_owner::this_command().as_str(),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
     )
     .expect("the push is held while the gate decides");
     assert!(

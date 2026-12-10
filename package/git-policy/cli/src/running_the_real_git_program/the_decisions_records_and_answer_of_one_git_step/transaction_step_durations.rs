@@ -147,7 +147,7 @@ pub fn note_step_asked(
     took: Duration,
 ) {
     let named: Option<String> = if took >= NAMED_STEP {
-        let words: String = crate::transaction::git_step_arguments::named_arguments(arguments);
+        let words: String = crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_arguments::named_arguments(arguments);
         // A step whose every word is left out carries no arguments member rather than an empty one.
         if words.is_empty() { None } else { Some(words) }
     } else {

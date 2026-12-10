@@ -137,7 +137,7 @@ fn real_git_supplies_blobs() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     let alpha: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let loaded: HashMap<String, Vec<u8>> = load_blob_batch(
         &context,
@@ -160,15 +160,15 @@ fn real_git_supplies_blobs() {
         format!("{}\n", repo.join(".git").join("objects").display()),
     )
     .expect("alternates");
-    let mut write: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+    let mut write: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
             repo.as_path(),
             &["hash-object", "-w", "--stdin"],
         );
     write.object_directory = Some(private.clone());
     write.input = Some(b"private\n".to_vec());
     let private_oid: String = String::from_utf8(
-        crate::transaction::transaction_git::run_git_checked(&context, &write)
+        crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked(&context, &write)
             .expect("private object")
             .stdout,
     )
@@ -200,8 +200,8 @@ fn real_git_supplies_blobs() {
         load_blob_batch(&context, repo.as_path(), std::slice::from_ref(&tree), None),
         Err(format!("Git blob batch returned tree for {tree}."))
     );
-    let unstartable: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let unstartable: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: root.join("no-git"),
             // The in-process answers are off: this control is about a Git that cannot start.
             overlay: crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off().to_vec(),

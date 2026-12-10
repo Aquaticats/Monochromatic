@@ -25,8 +25,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::Ready;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
@@ -189,7 +189,7 @@ fn capture_of(
     //  is what that base holds, and the change captured against it is the whole root tree the person staged.
     let unborn: bool = matches!(
         ready.inputs.capture.base,
-        crate::transaction::transaction_journal::Base::Unborn
+        crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Base::Unborn
     );
     let base: String = if unborn {
         ready.inputs.capture.layout.empty_tree_oid.clone()

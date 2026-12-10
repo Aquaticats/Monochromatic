@@ -39,7 +39,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
@@ -851,13 +851,13 @@ fn a_private_refresh_the_ceiling_ends_leaves_the_private_index_as_the_copy_made_
     let stale: Stale = stale_fixture(root.as_path());
     let context: GitContext = shim_git_that_answers_the_refresh(root.as_path(), "sleep 30");
     let ceiling: std::time::Duration = std::time::Duration::from_millis(500);
-    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(ceiling));
     });
     let began: std::time::Instant = std::time::Instant::now();
     prepare_stale_with(&context, &stale);
     let spent: std::time::Duration = began.elapsed();
-    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     assert!(

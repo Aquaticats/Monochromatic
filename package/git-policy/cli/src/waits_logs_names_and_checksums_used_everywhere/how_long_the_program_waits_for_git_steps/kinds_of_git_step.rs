@@ -38,7 +38,7 @@
 /// Positive-seconds parsing shared with the lock wait limits.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::positive_seconds;
 /// The name of the subcommand a request runs.
-use crate::transaction::transaction_git_step_words::subcommand_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
 /// Operating-system text of the arguments and of the environment value.
 use std::ffi::{
     OsStr,

@@ -16,7 +16,7 @@ use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support::git_text;
-use crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,

@@ -49,8 +49,8 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::git_text;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::transaction::transaction_journal::TransactionMode;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -496,7 +496,7 @@ fn the_carry_of_named_additions_starts_no_update_index() {
     .expect("the private copy the reset follows from");
     // The private index is reset to the base first, as `stage_into_the_private_index` resets it: every addition is then a
     // path only the real index holds, which is the state the carry writes into.
-    crate::transaction::transaction_git::run_git_checked(
+    crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked(
         &context,
         &crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request(
             &context,

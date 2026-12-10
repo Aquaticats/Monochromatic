@@ -49,6 +49,10 @@
 //! - `scratch_entry_removal.rs`:
 //!   how one scratch entry is removed within its ceiling,
 //!   and which commit scratch trees a later command takes for abandoned.
+//! - `why_a_file_step_failed.rs`:
+//!   the fail-closed failure of reading or recovering durable transaction state.
+//! - `file_steps_that_report_why_they_failed.rs`:
+//!   no-follow file operations recovery and landing share.
 //! - `a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`:
 //!   what any scratch folder of this wrapper must be,
 //!   how old an entry must be before a preparation removes it,
@@ -141,3 +145,9 @@ pub mod name_held_while_one_thread_publishes_it;
 /// Small questions about a path or a byte that the add plans ask.
 #[cfg(unix)]
 pub mod questions_about_a_path_or_a_byte;
+
+/// The fail-closed failure of reading or recovering durable transaction state.
+pub mod why_a_file_step_failed;
+
+/// No-follow file operations recovery and landing share.
+pub mod file_steps_that_report_why_they_failed;

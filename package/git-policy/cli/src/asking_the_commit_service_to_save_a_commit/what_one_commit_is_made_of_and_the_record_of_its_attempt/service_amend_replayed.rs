@@ -41,9 +41,9 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_pruned::reach_service_phase;
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::transaction::transaction_phase::Phase;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 
 /// What:
 ///  The request for a commit that Git built in the shadow,
@@ -89,7 +89,7 @@ pub(crate) fn request_for_git_built(
         captured: ready.captured_at,
         // The command that will run this commit's post-commit gate, named so the push record the service holds for the commit
         //  can be settled by a later command when this one is gone (`transaction_owner.rs`).
-        holder: crate::transaction::transaction_owner::this_command(),
+        holder: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command(),
         programs: None,
         // The private index the shadow's `git commit` staged this commit through, which the landing carries its stat data from
         //  (`index_reset_worktree_stat_carried.rs`).

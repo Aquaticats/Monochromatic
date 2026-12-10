@@ -39,7 +39,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::io::{
     BufRead,
     BufReader,
@@ -884,7 +884,7 @@ fn a_conclusion_commit_or_a_shadow_no_draw_makes_is_never_handed_a_tree() {
         "a commit that concludes something is not"
     );
     let reftable: ShadowTemplate = ShadowTemplate {
-        ref_format: crate::transaction::transaction_journal::RefFormat::Reftable,
+        ref_format: crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat::Reftable,
         ..template_of(repo.as_path())
     };
     assert!(

@@ -542,10 +542,10 @@ pub fn proven_gone(holder: &str) -> bool {
 
 /// Owner record and liveness controls stay out of the release executable.
 #[cfg(test)]
-#[path = "transaction_owner_tests.rs"]
+#[path = "owner_record_of_a_folder_tests.rs"]
 mod tests;
 
 /// The held record's controls, which moved beside the record they read.
 #[cfg(test)]
-#[path = "../waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/held_push_holder_and_verdict_tests.rs"]
+#[path = "held_push_holder_and_verdict_tests.rs"]
 mod held_record_tests;

@@ -7,7 +7,7 @@
 //!  `reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_index_builds.rs` (how each build of the private index was made),
 //!  `the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_prepare_part_durations.rs` and `reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_build_part_durations.rs`
 //!  (the stretches of a preparation and of a build),
-//!  and `transaction/transaction_step_durations.rs` (the Git steps a stretch takes out of itself).
+//!  and `running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_step_durations.rs` (the Git steps a stretch takes out of itself).
 //!  Every commit notes into them and every timing record empties them,
 //!  and `cargo test` runs a crate's tests as threads of one process.
 //!  So a control that asserts the figures its own commit noted reads the figures of every other test
@@ -189,7 +189,7 @@ const THE_STEPS: Requirement = Requirement {
             "one control states the step a declined in-process read ran",
         ),
         (
-            "transaction/transaction_step_durations_tests.rs",
+            "running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_step_durations_tests.rs",
             "five controls ask how the list orders, bounds, names and writes its steps",
         ),
     ],

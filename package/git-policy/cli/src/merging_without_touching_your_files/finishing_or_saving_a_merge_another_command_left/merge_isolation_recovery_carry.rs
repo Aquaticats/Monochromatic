@@ -33,7 +33,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     partly_installed,
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::merge_changes_awaiting;
-use crate::transaction::recovery_error::RecoveryError;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 use std::io::Write;
 use std::path::Path;
 

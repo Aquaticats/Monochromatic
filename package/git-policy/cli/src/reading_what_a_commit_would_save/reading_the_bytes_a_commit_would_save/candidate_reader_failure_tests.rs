@@ -37,7 +37,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use crate::transaction::transaction_git::reader_subject;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::reader_subject;
 use std::path::{
     Path,
     PathBuf,

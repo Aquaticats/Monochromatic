@@ -74,7 +74,7 @@ use crate::service::service_timing_log_entry::log;
 /// How a Git step is run:
 /// the real Git,
 /// its environment and the record of a landing's step.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;

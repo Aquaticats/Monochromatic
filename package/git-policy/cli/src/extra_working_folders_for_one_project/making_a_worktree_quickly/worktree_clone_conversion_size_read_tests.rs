@@ -1989,14 +1989,14 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             started.abandon();
             assert_eq!(
                 cell.load(std::sync::atomic::Ordering::SeqCst),
-                crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
                 "the abandon wrote its marker while the runner was held"
             );
             drop(hold);
             std::thread::sleep(Duration::from_millis(200));
             assert_eq!(
                 cell.load(std::sync::atomic::Ordering::SeqCst),
-                crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
                 "the runner's clear left the abandon marker alone"
             );
             remove(root.as_path());

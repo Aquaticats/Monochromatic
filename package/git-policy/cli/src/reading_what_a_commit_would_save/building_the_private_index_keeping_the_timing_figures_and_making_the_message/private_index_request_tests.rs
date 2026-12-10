@@ -1,7 +1,7 @@
 //! Controls for the request that selects a private index.
 
 use super::*;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 
 /// The request carries the private index and object store,
 /// and drops the invocation's prefix.
