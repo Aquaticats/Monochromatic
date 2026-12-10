@@ -358,6 +358,9 @@ the same path the direct control read.
   which says that the command reports `126` rather than an exit status of pnpm's own,
   and that nothing of pnpm ran
   (see "The three parts of a refused start").
+  The loop guard's cap ends a run with the same status,
+  and prints the same `pnpm-shadow: exit status: ...` part after its own line
+  (see "Launchers and the loop guard").
 - `2`:
   this shadow was started by a shadow,
   under its own name,
@@ -889,7 +892,9 @@ and on `--version` it started children until the process limit.
   its own resolved program and the resolved path of the candidate it picks,
   and the instance that candidate starts skips every recorded path,
   so each hop shrinks the candidate list and the chain ends at the real pnpm.
-  A hard limit of eight hops stops anything else with a message.
+  A hard limit of eight hops stops anything else with a message,
+  and that message ends with the same `pnpm-shadow: exit status: ...` part a refused start prints,
+  because the cap ends the run with status `126`.
 - The value is bound to a process:
   after `exec` the process id is unchanged,
   so an exec guard counts only for the process with that id;
