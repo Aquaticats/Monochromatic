@@ -49,19 +49,19 @@ use std::rc::Rc;
 /// type InstallChange = { path: Uint8Array; mode: CandidateMode; original: Uint8Array; replacement: Uint8Array };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct InstallChange {
+pub(crate) struct InstallChange {
     /// The pathname,
     ///  relative to the repository's top level,
     ///  as Git's raw bytes.
-    pub path: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// The file's mode;
     ///  executable files stay executable.
-    pub mode: CandidateMode,
+    pub(crate) mode: CandidateMode,
     /// The bytes the fix read;
     ///  the worktree file must still hold them.
-    pub original: Rc<[u8]>,
+    pub(crate) original: Rc<[u8]>,
     /// The corrected bytes.
-    pub replacement: Rc<[u8]>,
+    pub(crate) replacement: Rc<[u8]>,
 }
 
 /// What:
@@ -78,7 +78,7 @@ pub struct InstallChange {
 /// type InstallOutcome = { notices: string[] };
 /// ```
 #[derive(Debug, Default, Eq, PartialEq)]
-pub struct InstallOutcome {
+pub(crate) struct InstallOutcome {
     /// One sentence per journal that stays.
-    pub notices: Vec<String>,
+    pub(crate) notices: Vec<String>,
 }

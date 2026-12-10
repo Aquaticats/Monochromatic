@@ -114,7 +114,7 @@ use std::rc::Rc;
 /// type LifecycleContent = { kind: 'none' } | { kind: 'requested'; request: CandidateRequest };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum LifecycleContent {
+pub(crate) enum LifecycleContent {
     /// The lifecycle has no candidate content,
     ///  as for a forwarded command other than `git add`.
     None,
@@ -177,14 +177,14 @@ pub struct Correction {
     /// The pathname,
     ///  relative to the repository's top level,
     ///  as Git's raw bytes.
-    pub path: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// The file's mode,
     ///  which the correction keeps.
-    pub mode: CandidateMode,
+    pub(crate) mode: CandidateMode,
     /// The bytes the file held when the policy read it.
-    pub before: Rc<[u8]>,
+    pub(crate) before: Rc<[u8]>,
     /// The bytes the file should hold.
-    pub after: Rc<[u8]>,
+    pub(crate) after: Rc<[u8]>,
 }
 
 /// What:
@@ -272,7 +272,7 @@ fn overlaid_bytes(
 /// ```ts
 /// const candidateFailure = (error: CandidateError): PolicyOutcome => ({ kind: 'failed', code: candidateFailureCode(error.failure), message: error.message });
 /// ```
-pub fn candidate_failure(error: &CandidateError) -> PolicyOutcome {
+pub(crate) fn candidate_failure(error: &CandidateError) -> PolicyOutcome {
     // What: A read the wrapper ended is its own answer, because its hint is its own: fetching history answers a
     //       missing object and nothing about a Git that stopped answering.
     // Why:  The person must be told that nothing changed and to run the command again, not to fetch.
@@ -312,7 +312,7 @@ pub fn candidate_failure(error: &CandidateError) -> PolicyOutcome {
 /// ```ts
 /// const readFailure = (candidate, error) => error.failure === 'object-too-large' ? { kind: 'skipped', path: candidate.path, message: error.message } : candidateFailure(error);
 /// ```
-pub fn candidate_read_failure(
+pub(crate) fn candidate_read_failure(
     candidate: &Candidate,
     error: &CandidateError,
 ) -> PolicyOutcome {
@@ -352,7 +352,7 @@ impl ContentState {
     /// ```ts
     /// constructor() {}
     /// ```
-    pub fn new() -> ContentState {
+    pub(crate) fn new() -> ContentState {
         // `None` is the "absent" variant: nothing has been asked; nothing is corrected yet.
         return ContentState {
             prepared: None,
@@ -379,7 +379,7 @@ impl ContentState {
     /// ```ts
     /// async prepare(lifecycle: LifecycleContent, facts: RepositoryFacts): Promise<CandidateVersion | undefined>; // throws CandidateError
     /// ```
-    pub fn prepare<F: RepositoryFacts>(
+    pub(crate) fn prepare<F: RepositoryFacts>(
         &mut self,
         lifecycle: &LifecycleContent,
         facts: &mut F,
@@ -424,7 +424,7 @@ impl ContentState {
     /// ```ts
     /// async version(lifecycle: LifecycleContent, facts: RepositoryFacts): Promise<CandidateVersion | undefined>; // throws PolicyOutcome
     /// ```
-    pub fn version<F: RepositoryFacts>(
+    pub(crate) fn version<F: RepositoryFacts>(
         &mut self,
         lifecycle: &LifecycleContent,
         facts: &mut F,
@@ -447,7 +447,7 @@ impl ContentState {
     /// ```ts
     /// async bytes(candidate: Candidate): Promise<Uint8Array>;
     /// ```
-    pub fn bytes(
+    pub(crate) fn bytes(
         &mut self,
         candidate: &Candidate,
     ) -> Result<Rc<[u8]>, PolicyOutcome> {
@@ -508,7 +508,7 @@ impl ContentState {
     /// ```ts
     /// async textUnset(paths: Uint8Array[]): Promise<Set<string>>; // throws PolicyOutcome
     /// ```
-    pub fn text_unset(
+    pub(crate) fn text_unset(
         &self,
         paths: &[&[u8]],
     ) -> Result<HashSet<Vec<u8>>, PolicyOutcome> {
@@ -532,7 +532,7 @@ impl ContentState {
     /// ```ts
     /// get realIndexPath(): string | undefined;
     /// ```
-    pub fn real_index(&self) -> Option<&Path> {
+    pub(crate) fn real_index(&self) -> Option<&Path> {
         // `match &self.prepared` borrows the remembered attempt read-only.
         match &self.prepared {
             Some(Ok(prepared)) => return Some(prepared.real_index.as_path()),
@@ -568,7 +568,7 @@ impl ContentState {
     /// ```ts
     /// async scan(scanner: CandidateScanner, rulesPath?: Buffer): Promise<CandidateScan[]>;
     /// ```
-    pub fn scan(
+    pub(crate) fn scan(
         &mut self,
         scanner: &CandidateScanner,
         rules_paths: &[Vec<u8>],
@@ -588,7 +588,7 @@ impl ContentState {
     /// ```ts
     /// async scanSkipping(scanner: CandidateScanner, rulesPath: Buffer | undefined, known: KnownContent): Promise<CandidateScan[]>;
     /// ```
-    pub fn scan_skipping(
+    pub(crate) fn scan_skipping(
         &mut self,
         scanner: &CandidateScanner,
         rules_paths: &[Vec<u8>],
@@ -626,7 +626,7 @@ impl ContentState {
     /// ```ts
     /// async knownContent(request: CandidateRequest, rulesPath?: Buffer): Promise<KnownContent>; // throws CandidateError
     /// ```
-    pub fn known_content(
+    pub(crate) fn known_content(
         &mut self,
         request: &CandidateRequest,
         rules_paths: &[Vec<u8>],
@@ -679,7 +679,7 @@ impl ContentState {
     /// ```ts
     /// storeWithCorrections(): [CandidateStore, Map<string, InstallChange>] | undefined;
     /// ```
-    pub fn store_with_corrections(
+    pub(crate) fn store_with_corrections(
         &mut self
     ) -> Option<(&mut CandidateStore, &BTreeMap<Vec<u8>, InstallChange>)> {
         match &mut self.prepared {

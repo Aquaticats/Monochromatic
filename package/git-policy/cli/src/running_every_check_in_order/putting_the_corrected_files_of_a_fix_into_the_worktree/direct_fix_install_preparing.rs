@@ -84,7 +84,7 @@ fn writer_token() -> Option<String> {
 /// ```ts
 /// async function prepareReplacements(root, gitDir, changes): Promise<Prepared[]>;
 /// ```
-pub fn prepare_replacements(
+pub(crate) fn prepare_replacements(
     root: &Path,
     git_dir: &Path,
     changes: &[InstallChange],

@@ -97,7 +97,7 @@ pub enum StoredIdentity {
 impl StoredIdentity {
     /// The record's own key,
     /// which is the name it is filed under.
-    pub fn key(&self) -> &str {
+    pub(crate) fn key(&self) -> &str {
         return match self {
             StoredIdentity::Parent(_identity) => PARENT_KEY,
             StoredIdentity::Slot {
@@ -109,7 +109,7 @@ impl StoredIdentity {
 
     /// The record as its one line,
     /// without the newline.
-    pub fn encode(&self) -> String {
+    pub(crate) fn encode(&self) -> String {
         return match self {
             StoredIdentity::Parent(identity) => format!(
                 "{PARENT_KIND}{FIELD_SEPARATOR}{PARENT_KEY}{FIELD_SEPARATOR}{}",

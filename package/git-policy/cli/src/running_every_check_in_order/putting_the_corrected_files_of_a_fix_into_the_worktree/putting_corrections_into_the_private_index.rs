@@ -178,7 +178,7 @@ fn before_rollback_swap(destination: &Path) {
 /// ```ts
 /// async function readIndex(path: string): Promise<Uint8Array | typeof INDEX_ABSENT>;
 /// ```
-pub fn read_index(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+pub(crate) fn read_index(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(bytes) => return Ok(Some(bytes)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -297,7 +297,7 @@ fn roll_back_site(
 /// ```ts
 /// async function installPrepared(prepared, realIndexPath, indexBefore, notices): Promise<void>;
 /// ```
-pub fn install_prepared(
+pub(crate) fn install_prepared(
     prepared: &[Prepared],
     real_index: &Path,
     index_before: &Option<Vec<u8>>,
@@ -395,7 +395,7 @@ pub fn install_prepared(
 /// ```ts
 /// async function installCorrections(root, realIndexPath, changes): Promise<InstallOutcome>;
 /// ```
-pub fn install_corrections(
+pub(crate) fn install_corrections(
     root: &Path,
     git_dir: &Path,
     real_index: &Path,
