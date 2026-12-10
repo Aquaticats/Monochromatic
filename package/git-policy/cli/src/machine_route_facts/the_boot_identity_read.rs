@@ -4,7 +4,7 @@
 //! Why:
 //!  A readiness record and a receipt name the boot they were published in,
 //!  and a record from an earlier boot admits nothing and answers no request
-//!  (`crate::worktree_clone_mount_protocol::clone_mount_readiness`;
+//!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness`;
 //!  plan step 18,
 //!  "the latest readiness and unresolved requests").
 //!  The kernel's answer is the only source,

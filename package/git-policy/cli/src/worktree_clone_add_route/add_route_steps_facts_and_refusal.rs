@@ -18,6 +18,7 @@
 //! ```
 
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
@@ -28,7 +29,6 @@ use crate::worktree_clone_add_route::add_route_plan::{
 use crate::worktree_clone_add_route::add_zfs::OpenedDevice;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::record_publication::write_binding;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
 use std::path::Path;
 

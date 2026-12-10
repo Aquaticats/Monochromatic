@@ -86,11 +86,11 @@ fn the_reserved_names_are_the_designs() {
     assert!(FORCE_PROPERTY.starts_with("org.monochromatic:git-worktree-clone-removal-"));
     // The version word and the separator are the mount protocol's own, so one grammar spells them once.
     assert_eq!(
-        crate::worktree_clone_mount_protocol::clone_mount_property_names::VALUE_VERSION,
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::VALUE_VERSION,
         "v1"
     );
     assert_eq!(
-        crate::worktree_clone_mount_protocol::clone_mount_property_names::FIELD_SEPARATOR,
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::FIELD_SEPARATOR,
         ':'
     );
 }

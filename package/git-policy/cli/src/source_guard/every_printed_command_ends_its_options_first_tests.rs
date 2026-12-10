@@ -525,7 +525,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_mount_protocol/local_user_property.rs",
+        "making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/local_user_property.rs",
         1,
         "a-name-in-another-grammar",
     ),

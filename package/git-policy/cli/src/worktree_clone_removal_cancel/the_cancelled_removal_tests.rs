@@ -24,8 +24,8 @@ use super::{
     the_removal_cancels_itself,
 };
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_removal_cancel::cancel_stand_ins::{
     RecordingMountRequest,
     ScriptedStaged,

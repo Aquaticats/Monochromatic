@@ -25,7 +25,7 @@
 //! const claim = stagingClaimName(guid);        // `<guid>.staged`
 //! ```
 
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
 /// The component every staging folder begins with.
 ///
@@ -33,9 +33,9 @@ use crate::worktree_clone_mount_protocol::DatasetGuid;
 ///  The slot state asks whether a clone sits on such a folder and this route
 ///  writes the folders,
 ///  so the one copy of the name lives where both already read it
-///  (`worktree_clone_mount_protocol::staging_folder_component`).
+///  (`making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component`).
 pub const STAGING_FOLDER_PREFIX: &str =
-    crate::worktree_clone_mount_protocol::staging_folder_component::STAGING_FOLDER_PREFIX;
+    crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component::STAGING_FOLDER_PREFIX;
 
 /// The suffix of the record file beside a folder.
 pub const RECORD_SUFFIX: &str = ".json";

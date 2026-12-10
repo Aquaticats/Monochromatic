@@ -77,7 +77,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     WhyTheTaskWasNotRead,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::collections::BTreeMap;
 use std::os::unix::net::UnixDatagram;
 use std::path::{

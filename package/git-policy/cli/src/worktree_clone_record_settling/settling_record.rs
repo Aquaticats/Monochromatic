@@ -24,6 +24,7 @@
 //! confirmTheRecord(recorded, request);
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
@@ -32,7 +33,6 @@ use crate::worktree_clone_binding_record::registration_home::{
     binding_name,
     home_folder,
 };
-use crate::worktree_clone_mount_protocol::RequestNonce;
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
 use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
 use crate::worktree_clone_record_settling::settling_words::the_last_four_digits;

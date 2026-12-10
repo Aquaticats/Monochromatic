@@ -6,7 +6,7 @@
 //!  and the force word carries the nonce alone.
 
 use crate::worktree_clone_forced_removal::caller_property::*;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 
 /// One identity a control writes and reads.
 fn an_identity() -> CallerIdentity {

@@ -38,7 +38,7 @@ use super::registration_finder::{
     candidate_names,
     owned_by_another_slot,
 };
-use crate::worktree_clone_mount_protocol::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use std::path::Path;
 
 /// What:

@@ -33,7 +33,7 @@ use crate::worktree_clone_binding_record::binding_inventory::{
     InventoryKind,
     InventoryRecord,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 impl OpenedDevice {

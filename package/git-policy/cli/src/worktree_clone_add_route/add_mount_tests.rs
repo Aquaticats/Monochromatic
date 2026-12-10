@@ -25,7 +25,7 @@ fn a_plain_folder_shows_no_clone_mount() {
 
 #[test]
 fn the_bound_is_the_protocol_s_provisional_deadline() {
-    assert_eq!(MOUNT_WAIT, crate::worktree_clone_mount_protocol::mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE);
+    assert_eq!(MOUNT_WAIT, crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE);
     assert!(
         MOUNT_WAIT.as_millis() > 0,
         "a wait of no time would never see the handler's mount"

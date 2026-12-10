@@ -22,7 +22,7 @@
 //! writer.requestTheMount(intent); // reads `one.binding`, then LiveTheMountRequest.open(...)
 //! ```
 
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;
 use crate::worktree_clone_removal_cancel::the_reversing_request::{
     LiveTheMountRequest,

@@ -26,6 +26,7 @@ use super::{
     pool_state,
     prepare,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState;
 use crate::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -61,7 +62,6 @@ use crate::worktree_clone_mount_handler::sweep_probe_record::{
     read_probe_standing,
 };
 use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
-use crate::worktree_clone_mount_protocol::ReadyState;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::path::{
     Path,

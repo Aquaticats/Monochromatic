@@ -22,12 +22,12 @@
 use super::zfs_step_21_guest_fixture::Fixture;
 use super::zfs_step_21_guest_layout::WRAPPER;
 use super::zfs_sweep_guest::zfs_ignored;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
     SweepState,
 };
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
 use std::time::Duration;

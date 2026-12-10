@@ -37,8 +37,8 @@ use crate::worktree_clone_mount_handler::holder_scan_mode::{
     PROC_ROOT,
     SELF_TASK,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::Path;
 

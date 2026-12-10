@@ -94,9 +94,9 @@ use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTAL
 /// which the document a control writes carries.
 use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
 /// The handler's reader of the readiness record.
-use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
 /// The folder the handler files its receipts in.
-use crate::worktree_clone_mount_protocol::ReceiptsFolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 /// The owner and mode bits a fixture's own files carry.
 use std::os::unix::fs::PermissionsExt;
 /// A borrowed path,

@@ -43,7 +43,7 @@ pub const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// The bound on one add's wait,
 /// the protocol's provisional mount-request deadline until step 22 sizes it.
 pub const MOUNT_WAIT: Duration =
-    crate::worktree_clone_mount_protocol::mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE;
+    crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE;
 
 /// What:
 ///  The slot's own mount,

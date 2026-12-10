@@ -40,13 +40,13 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_mount::clone_slot_git_pointer::read_the_slot_git_pointer;
 use crate::worktree_clone_mount::slot_name_refusal;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     IntentReading,
     MountIntent,
     MountOperation,
     read_intent,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_cancel::cancel_refusal::{
     CancelRefusal,
     of_pointer,

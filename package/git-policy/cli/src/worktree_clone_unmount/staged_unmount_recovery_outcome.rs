@@ -18,7 +18,7 @@
 //! type RecoveryOutcome = { kind: 'finished'; mountId } | { kind: 'bind-removed' } | { kind: 'not-staged' } | { kind: 'refused'; step; said };
 //! ```
 
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use std::path::Path;

@@ -68,16 +68,16 @@ use crate::worktree::worktree_snapshot_source_refusal::Refusal as SourceRefusal;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::worktree_clone_add_route::add_zfs_pool_answers::ObjectIdentity;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessExpectation,
     ReadinessRecord,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_admission::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission::{
     AdmissionRefusal,
     admit_attach,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;

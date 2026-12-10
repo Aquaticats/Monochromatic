@@ -36,7 +36,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_ga
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     IntentReading,
     read_intent,
 };

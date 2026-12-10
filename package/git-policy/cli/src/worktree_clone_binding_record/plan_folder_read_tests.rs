@@ -9,6 +9,7 @@
 //!  The name check those controls rest on is controlled here,
 //!  because the removal's plan reader calls this one rather than repeating it.
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::testing::a_planted_plans_snapshot_line::a_line_of;
 use crate::testing::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
@@ -23,7 +24,6 @@ use crate::worktree_clone_binding_record::plan_folder_read::{
     the_plan_naming_the_clone,
 };
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::PlanAttempt;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,

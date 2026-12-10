@@ -46,7 +46,7 @@ use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_managed_lock::Classification;
 /// The pool's own GUID for one dataset.
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The holders one all-namespace scan found,
 /// as the removal folder that owns the scan reports them.
 use crate::worktree_clone_removal_proof_and_plan::holder_report::TheHoldersOfOneClone;

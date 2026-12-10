@@ -37,7 +37,7 @@ use super::{
 /// so the mode comes from the fixture rather than from the shell's mask.
 use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 /// The permission bits of a file's own record,
 /// which `mode` reads and `Permissions::permissions` hands back.

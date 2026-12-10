@@ -33,7 +33,7 @@
 //!  which `boot-reconcile` publishes and which
 //!  names the boot,
 //!  the pool and the checkout it found ready
-//!  (`crate::worktree_clone_mount_protocol::clone_mount_readiness`);
+//!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness`);
 //!  the root-owned configuration the boot unit's own `ExecStart` read;
 //! this process's mount table,
 //!  whose rows name the dataset each mount shows;

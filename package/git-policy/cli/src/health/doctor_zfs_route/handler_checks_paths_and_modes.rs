@@ -79,7 +79,7 @@ pub const READINESS_DIRECTORY_MODE: u32 = 0o755;
 
 /// The mode the results directory must have,
 /// from the receipts folder's own constant.
-pub const RESULTS_DIRECTORY_MODE: u32 = crate::worktree_clone_mount_protocol::DIRECTORY_MODE;
+pub const RESULTS_DIRECTORY_MODE: u32 = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DIRECTORY_MODE;
 
 /// The executable bit a handler build and its zedlet must have.
 pub const EXECUTABLE_BIT: u32 = 0o111;

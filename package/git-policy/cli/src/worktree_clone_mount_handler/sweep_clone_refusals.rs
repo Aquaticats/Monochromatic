@@ -37,7 +37,7 @@ use super::sweep_dataset_facts::{
     MOUNTPOINT_PROPERTY,
     SETUID_PROPERTY,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuidRefusal;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuidRefusal;
 
 /// What:
 ///  Why one child of the pinned parent is not a clone this sweep attaches.

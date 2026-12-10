@@ -10,7 +10,7 @@
 //!  The pass unmounts only what this boot's own record proves,
 //!  so each arm here is a machine whose mounts stay standing and a line a
 //!  person reads
-//!  (`crate::worktree_clone_mount_protocol::clone_mount_readiness_admission`;
+//!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").
 //!  The record is a file of the test's fixture and the configuration a value,
@@ -32,14 +32,14 @@ use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
     SweepState,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file_withdraw::RecordStood;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file_withdraw::RecordStood;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_places::ShutdownUnmountPlaces;
 use std::path::{
     Path,

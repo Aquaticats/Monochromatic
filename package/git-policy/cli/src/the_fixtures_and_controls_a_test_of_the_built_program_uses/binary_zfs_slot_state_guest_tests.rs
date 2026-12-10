@@ -85,8 +85,8 @@ use git_policy_cli::worktree_clone_binding_record::registration_home::{
     origin_inventory_name,
     plans_folder,
 };
-use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_property_names::DESIRED_STATE_PROPERTY;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::managed_move_refusal::{
     ManagedMoveRefusal,
     ManagedMoveRefusalCause,

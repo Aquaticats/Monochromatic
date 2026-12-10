@@ -55,12 +55,12 @@ use git_policy_cli::worktree_clone_mount_event_filter::{
     ParentScope,
     decide_about_the_event,
 };
-use git_policy_cli::worktree_clone_mount_protocol::CloneMountReceipt;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
-use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::CloneMountReceipt;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use git_policy_cli::worktree_clone_mount_sweep_merge::SweepsFolder;
 use git_policy_cli::worktree_clone_mount_sweep_merge::merge_pass::run_a_merge_pass;
 use std::io::Write;

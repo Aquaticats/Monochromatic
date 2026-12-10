@@ -24,6 +24,7 @@
 //! ```
 
 use crate::lock::single_owner_claim::OwnerClaim;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::lock_words::{
     LockStanding,
     lock_file_bytes,
@@ -45,7 +46,6 @@ use crate::worktree_clone_binding_record::registration_removals::{
     RecipeRefusal,
     ToClear,
 };
-use crate::worktree_clone_mount_protocol::RequestNonce;
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
 use crate::worktree_clone_record_settling::settling_steps::SettlingStep;
 use std::ffi::{
@@ -87,7 +87,7 @@ pub struct RemovalsToMake<'a> {
     pub nonce: &'a RequestNonce,
     /// The clone's GUID,
     /// whose name the plan is filed under.
-    pub clone_guid: crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid,
+    pub clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
 }
 
 /// What:

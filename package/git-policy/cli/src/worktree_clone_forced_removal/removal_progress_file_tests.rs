@@ -75,8 +75,8 @@ use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
 //       other, which is what this folder's order of files rests on
 //       (`AGENTS.md` rules `LYF` and `LYD`).
 use crate::worktree_clone_forced_removal::the_progress_file_reads::ProgressReading;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 // What: the four descriptors a control's own pipes are held in, which close themselves, beside the plain
 //       descriptor numbers the held publish reads.
 // Why:  the control makes the pipes and must keep both ends of each alive while a publish reads them, and the

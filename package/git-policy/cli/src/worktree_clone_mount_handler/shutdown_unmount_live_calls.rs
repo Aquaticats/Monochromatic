@@ -24,9 +24,9 @@
 //! new DeviceOpenedWhenAsked().liveGuid('tank/…/clones/one');
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_shutdown_unmount_pass::{
     LiveDatasetGuids,
     LiveWorktreesFolder,

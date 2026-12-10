@@ -30,7 +30,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     MountFacts,
     parse_mount_table,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_unmount::staging_claim::{
     CLAIM_FOLDER,
     staging_claim_path,

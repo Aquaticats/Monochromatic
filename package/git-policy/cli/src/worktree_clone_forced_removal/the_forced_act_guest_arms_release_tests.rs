@@ -427,7 +427,7 @@ pub(crate) fn a_release_measurement(
         clone_guid: {
             let (_answered, guid_word) =
                 fixture.ask("zfs", &["list", "-H", "-o", "guid", clone.as_str()]);
-            crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid::parse(
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid::parse(
                 guid_word.as_str(),
             )
             .expect("the arm's own clone GUID")

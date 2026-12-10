@@ -15,7 +15,7 @@
 //!  a record that says otherwise proves nothing,
 //!  and a record that disagrees with the configuration is a state a person
 //!  repairs rather than one a pass guesses at
-//!  (`crate::worktree_clone_mount_protocol::clone_mount_readiness_admission`:
+//!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`:
 //!  a record from another boot,
 //!  pool or checkout admits nothing).
 //!  The withdrawal comes first and the judging second,
@@ -31,11 +31,11 @@
 use super::shutdown_unmount_places::ShutdownUnmountPlaces;
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 use crate::worktree_clone_mount_handler::sweep_preconditions::pool_name_of;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file_withdraw::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file_withdraw::{
     RecordStood,
     WithdrawRefusal,
     Withdrawal,
@@ -157,7 +157,7 @@ fn owner_of(places: &ShutdownUnmountPlaces) -> u32 {
 ///  and a record whose names disagree with the configuration is a refusal
 ///  rather than an absence,
 ///  because the two say which place a person looks at
-/// (`crate::worktree_clone_mount_protocol::clone_mount_readiness_admission`).
+/// (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -50,9 +50,9 @@ use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTAL
 /// The ZED history event file ZED starts the sweep by.
 use crate::worktree_clone_mount_handler::handler_install_paths::ZEDLET_INSTALL_PATH;
 /// The `/run` folder one boot's readiness record is published in.
-use crate::worktree_clone_mount_protocol::READINESS_DIRECTORY;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::READINESS_DIRECTORY;
 /// The `/run` folder the handler files its receipts in.
-use crate::worktree_clone_mount_protocol::RESULTS_DIRECTORY;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RESULTS_DIRECTORY;
 /// Where the kernel reports this boot's identifier,
 /// from the module that reads it for a staging call.
 use crate::worktree_clone_unmount::staging_calls_the_handles::BOOT_ID_PATH;

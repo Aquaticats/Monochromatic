@@ -21,8 +21,8 @@
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::*;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::time::Duration;

@@ -57,8 +57,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::mount_namespace_scan::mount_namespace_tasks::RootIdentity;
 use crate::mount_namespace_scan::namespace_target;
 use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HolderScanInvocation;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::path::Path;
 
 /// The `/proc` root a live scan reads.

@@ -33,7 +33,7 @@ use crate::worktree_clone_binding_record::record_publication::{
     read_inventory,
 };
 use crate::worktree_clone_binding_record::registration_home::home_folder;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::{
     Path,

@@ -40,6 +40,7 @@ use super::sweep_dataset_facts::{
     PropertyValue,
     SETUID_PROPERTY,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::start_probe::probe_source_name::check_dataset_name;
 use crate::worktree_clone_mount::{
     SLOT_NAME_MAXIMUM_BYTES,
@@ -50,7 +51,6 @@ use crate::worktree_clone_mount_handler::sweep_clone_property_values::ENCRYPTION
 use crate::worktree_clone_mount_handler::sweep_clone_property_values::LEGACY_MOUNTPOINT;
 use crate::worktree_clone_mount_handler::sweep_clone_property_values::SNAPSHOT_SEPARATOR;
 use crate::worktree_clone_mount_handler::sweep_clone_refusals::CloneRefusal;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 
 /// What:
 ///  One verified clone:

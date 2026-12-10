@@ -599,7 +599,7 @@ pub const NONCE: &str = "00112233445566778899aabbccddeeff";
 /// The property one clone's durable intent is written in,
 /// which is the release's own name for it.
 pub const DESIRED_STATE_PROPERTY: &str =
-    crate::worktree_clone_mount_protocol::clone_mount_property_names::DESIRED_STATE_PROPERTY;
+    crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 
 #[test]
 fn the_plan_the_setup_writes_orders_a_real_boot_in_a_guest() {

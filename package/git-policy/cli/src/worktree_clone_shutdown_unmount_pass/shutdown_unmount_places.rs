@@ -25,10 +25,10 @@
 //! places.readiness.directory; // '/run/git-worktree-clone-mount-readiness'
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
 use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
-use crate::worktree_clone_mount_protocol::ReadinessFile;
 use crate::worktree_clone_unmount::staging_calls_the_handles::BOOT_ID_PATH;
 use std::path::{
     Path,
@@ -115,7 +115,7 @@ impl ShutdownUnmountPlaces {
     ///   The readiness record names the boot it belongs to,
     /// so the pass has to know which boot it is before it can tell this boot's
     ///  record from an earlier one's
-    /// (`crate::worktree_clone_mount_protocol::clone_mount_readiness_admission`).
+    /// (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

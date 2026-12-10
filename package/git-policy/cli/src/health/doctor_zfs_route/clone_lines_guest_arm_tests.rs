@@ -102,8 +102,8 @@ use crate::worktree_clone_managed_lock::{
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::value_of;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_mount_protocol::{
     DESIRED_STATE_PROPERTY,
     MountOperation,

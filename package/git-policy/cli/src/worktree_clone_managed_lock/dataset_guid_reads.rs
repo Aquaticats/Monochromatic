@@ -17,7 +17,7 @@
 //! interface DatasetGuidReads { guidOf(dataset: string): DatasetGuid } // throws the pool's own reason
 //! ```
 
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
 /// What:
 ///  One dataset's GUID,

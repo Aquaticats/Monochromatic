@@ -27,7 +27,7 @@ use super::staged_record_reading::{
 };
 use super::staging_folder_name::staging_record_name;
 use super::user_cache_pin::check_live_pin;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_unmount::staged_unmount_held::HeldOutcome;
 use crate::worktree_clone_unmount::staged_unmount_held::HeldUnmount;
 use crate::worktree_clone_unmount::staged_unmount_held::unmount_the_staged_mount;

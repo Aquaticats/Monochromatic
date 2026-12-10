@@ -25,13 +25,13 @@ use super::origin_mark::{
 };
 use super::origin_verdict::Verdict;
 use super::planned_origin::PlannedOrigin;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
     ReadFailure,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     DmuObjsetStats,

@@ -172,20 +172,6 @@ pub mod worktree_copying;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount;
 
-/// The protocol between the account's wrapper and the root-run clone-mount
-/// handler:
-///  the durable mount intent,
-///  the clone-local sweep nudge,
-///  the receipts under `/run`,
-///  the readiness record,
-///  and the wrapper's wait for a matching receipt.
-/// The wrapper and the root modes it carries both read it,
-///  so the two read one grammar,
-///  and it is Linux only,
-///  like the directory-relative calls its receipts use.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_mount_protocol;
-
 /// The clone-mount route's event filter,
 /// which plan step 19 builds ahead of the dispatch that calls it:
 ///  the pool and dataset one ZED delivery carries,

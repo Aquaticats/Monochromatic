@@ -10282,7 +10282,7 @@ the receipts and their modes,
 the readiness record and its refusal,
 the per-slot claim,
 and the wrapper's side that writes a request and waits for its answer.
-The code is `package/git-policy/cli/src/worktree_clone_mount_protocol/`
+The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/, src/the_parts_that_run_as_root_and_the_scans_they_make/writing_the_requests_a_clone_mount_handler_reads/`
 for both sides and `per_slot_root_claim.rs` in
 `src/worktree_clone_mount_handler/` for the root claim.
 The sweep that reads the intent and publishes a result is step 8's,
@@ -11199,7 +11199,7 @@ after configuration and before the child Git starts,
 at the same point the shadow sweep runs,
 which is where `run_wrapped_command` (`src/invocation/wrapped_command.rs`)
 calls `check_before_a_command`
-(`src/worktree_clone_mount_protocol/unanswered_requests_before_a_command.rs`).
+(`src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/unanswered_requests_before_a_command.rs`).
 With no folder standing,
 the check is one `stat`.
 A folder whose entry a receipt answers is read,

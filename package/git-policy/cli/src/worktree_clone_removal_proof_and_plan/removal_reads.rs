@@ -32,7 +32,7 @@ use crate::the_zfs_kernel_gate::{
     verdict_line,
 };
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{
     LiveInventory,
     LiveObject,

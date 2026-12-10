@@ -118,9 +118,9 @@ use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
     TheHoldersAReadWeighs,
     the_tasks_the_act_weighs,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
@@ -3779,7 +3779,7 @@ struct TheUnmountWhoseWaitRunsOnTheRuntime {
     clone_guid: DatasetGuid,
     /// The receipts folder the wait reads,
     /// which is a control's own.
-    folder: crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder,
+    folder: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder,
     /// The bound the wait runs under,
     /// which a control states.
     deadline: std::time::Duration,
@@ -3794,8 +3794,8 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
         _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
-        let request: crate::worktree_clone_mount_protocol::mount_request_wait::MountRequest =
-            crate::worktree_clone_mount_protocol::mount_request_wait::MountRequest {
+        let request: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::MountRequest =
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::MountRequest {
                 dataset: the_pools_answer,
                 operation: intent.operation,
                 nonce: intent.nonce.clone(),
@@ -3811,7 +3811,7 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
         // const noReceipt = runOnRuntime(waitForAnswer(folder, request, deadline));
         // ```
         let _no_receipt = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-            crate::worktree_clone_mount_protocol::mount_request_wait::wait_for_answer(
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::wait_for_answer(
                 &self.folder,
                 &request,
                 self.deadline,
@@ -4059,8 +4059,8 @@ fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOn
             clone_guid: guid(CLONE_GUID),
         },
     );
-    let folder: crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder =
-        crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder::at(
+    let folder: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder =
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder::at(
             here.join("no-handler-files-here"),
             // SAFETY: `getuid` takes no argument and reads one number of this process.
             unsafe { libc::getuid() },

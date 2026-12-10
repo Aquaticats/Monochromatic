@@ -33,6 +33,7 @@ use super::sweep_checkout_mount::{
 use super::sweep_configuration::SweepConfiguration;
 use super::sweep_covered_entry::the_sweep_checks_the_covered_entry;
 use super::sweep_dataset_reader::DatasetReader;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
@@ -43,7 +44,6 @@ use crate::worktree_clone_mount_handler::sweep_probe_record::ProbeStanding;
 use crate::worktree_clone_mount_handler::sweep_probe_record::boot_identifier;
 use crate::worktree_clone_mount_handler::sweep_probe_record::read_probe_standing;
 use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
-use crate::worktree_clone_mount_protocol::ReadyState;
 use std::path::{
     Path,
     PathBuf,

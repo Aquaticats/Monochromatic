@@ -25,7 +25,7 @@ use super::slot_walk_calls::{
 use super::staged_folder_identity::StagedFolderIdentity;
 use super::unmount_checks::ExpectedMount;
 use super::unmount_turn_preflight::ThePreflightBeforeTheBind;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use std::path::Path;

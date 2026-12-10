@@ -33,8 +33,8 @@ use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file_withdraw::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file_withdraw::{
     RecordStood,
     Withdrawal,
 };

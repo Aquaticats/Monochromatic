@@ -47,8 +47,8 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree_clone_binding_record::binding_encoding::bytes_as_hexadecimal;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use sha2::Digest as _;
 use std::ffi::OsStr;
 use std::io::Read as _;

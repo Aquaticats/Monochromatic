@@ -36,8 +36,8 @@ use crate::worktree_clone_mount::{
     SlotIdentityStore,
     look_again_at_the_slot,
 };
-use crate::worktree_clone_mount_protocol::MountIntent;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::MountIntent;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_unmount::slot_walk_calls::LiveSlotWalk;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount;

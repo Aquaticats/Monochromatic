@@ -27,7 +27,7 @@ use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     PropertyValue,
     SETUID_PROPERTY,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::MAXIMUM_WORD_BYTES;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::MAXIMUM_WORD_BYTES;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 /// The pinned clone parent.

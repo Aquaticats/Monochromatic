@@ -23,7 +23,7 @@
 //! ```
 
 use super::binding_words::INVENTORY_HEADER;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
 ///The inventory grammar's keys,
 ///in the order it writes them.

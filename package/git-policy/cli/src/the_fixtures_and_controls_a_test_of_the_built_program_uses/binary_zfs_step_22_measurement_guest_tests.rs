@@ -63,12 +63,12 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
     SweepState,
 };
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
     NvList,

@@ -29,7 +29,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_chain_beneath;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_unmount::staging_call_words::{
     StagingCall,
     StagingCallRefusal,

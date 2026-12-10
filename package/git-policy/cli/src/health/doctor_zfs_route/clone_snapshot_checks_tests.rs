@@ -27,7 +27,7 @@ use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
 use crate::health::doctor_zfs_route::removal_plan_checks::RecordedSnapshot;
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{
     LiveInventory,

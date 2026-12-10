@@ -26,7 +26,7 @@ use super::staging_folder_name::{
     staging_record_name,
     staging_temporary_name,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_error::StagedFolderRefusal;
 use crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_RECORD_BYTES;
 use crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;

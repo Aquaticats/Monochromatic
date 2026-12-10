@@ -44,12 +44,12 @@ use crate::worktree_clone_binding_record::record_publication::{
     read_inventory,
 };
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
-use crate::worktree_clone_mount_protocol::unanswered_request_entry::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::{
     RequestEntry,
     RequestOutcome,
 };
-use crate::worktree_clone_mount_protocol::unanswered_requests_folder::UnansweredRequests;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::UnansweredRequests;
 
 /// What:
 ///  Make the clone when it is not there,
@@ -256,7 +256,7 @@ pub fn step_mount(
     }
     let requests: UnansweredRequests =
         UnansweredRequests::in_the_common_dir(steps.route.common_dir.as_path());
-    let guid: crate::worktree_clone_mount_protocol::DatasetGuid =
+    let guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid =
         record.clone_guid.ok_or_else(|| {
             return StepRefusal::refused(String::from(
                 "the record names no clone GUID, so the request cannot be filed in the folder of unanswered requests; the claim, the slot and the Git registration stand, and running the add again resumes them",

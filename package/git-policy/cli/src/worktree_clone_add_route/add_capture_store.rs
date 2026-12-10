@@ -32,7 +32,7 @@ use super::add_capture_record::{
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::worktree_clone_add_route::add_capture_record_bound::capture_bound;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Read as _;
 use std::os::unix::fs::{

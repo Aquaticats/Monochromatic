@@ -19,8 +19,8 @@
 //! type HolderScanRefusal = { kind: 'too-large' | 'key' | 'count' | 'value' | 'version' | 'kind' | ...; ... };
 //! ```
 
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuidRefusal;
-use crate::worktree_clone_mount_protocol::request_nonce::NonceRefusal;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuidRefusal;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::NonceRefusal;
 
 /// What:
 ///  Why one text is not a holder scan's result.

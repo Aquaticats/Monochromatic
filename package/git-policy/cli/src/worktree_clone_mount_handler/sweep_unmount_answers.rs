@@ -47,12 +47,12 @@ impl DatasetGuids for HandlerDatasetGuids<'_> {
     fn live_guid(
         &self,
         dataset: &str,
-    ) -> Result<crate::worktree_clone_mount_protocol::DatasetGuid, String> {
+    ) -> Result<crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid, String>{
         let identity = self
             .reader
             .identity(dataset)
             .map_err(|refusal| return refusal.message())?;
-        return crate::worktree_clone_mount_protocol::DatasetGuid::parse(
+        return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(
             identity.stats.dds_guid.to_string().as_str(),
         )
         .map_err(|refusal| return refusal.message());

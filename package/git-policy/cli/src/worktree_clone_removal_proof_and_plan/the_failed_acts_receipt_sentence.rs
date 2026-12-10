@@ -33,7 +33,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::CloneMountReceipt;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 
 /// What:
 ///  The slot a person types and the receipt the act's child filed,

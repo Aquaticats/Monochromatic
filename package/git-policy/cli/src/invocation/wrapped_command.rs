@@ -529,7 +529,7 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     //       whose request was answered holds no folder, and the one `stat` that finds none is all this costs. Everything
     //       the check does with a folder that stands is silent and changes no status, and the nudge inside it stays behind
     //       its compiled switch, so a release without that switch only reads and removes an answered entry.
-    crate::worktree_clone_mount_protocol::unanswered_requests_before_a_command::check_before_a_command(
+    crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_before_a_command::check_before_a_command(
         checks.facts.known_common_dir().as_deref(),
     );
     // A held commit that no reference of the repository can hold stops the command before Git removes the only

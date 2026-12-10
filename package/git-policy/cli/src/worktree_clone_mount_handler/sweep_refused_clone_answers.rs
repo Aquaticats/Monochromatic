@@ -114,7 +114,7 @@ fn the_key_refusals_receipt(
     step: &str,
 ) -> Option<CloneMountReceipt> {
     let dataset =
-        crate::worktree_clone_mount_protocol::DatasetGuid::parse(facts.guid.to_string().as_str())
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(facts.guid.to_string().as_str())
             .ok()?;
     let IntentReading::Request(request) = read_intent(Some(&facts.properties), name) else {
         return None;

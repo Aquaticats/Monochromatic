@@ -31,8 +31,8 @@ use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     PropertyValue,
     facts_of as facts_from_the_reply,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::local_user_property::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::local_user_property::{
     PropertyReading,
     read_local_property,
 };

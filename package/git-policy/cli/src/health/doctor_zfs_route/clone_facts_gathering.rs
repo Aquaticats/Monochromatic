@@ -84,7 +84,7 @@ use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// and what step 12 read of it.
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 /// The pool's own GUID for one dataset.
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The snapshots and bookmarks one clone holds.
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
 /// The intent the clone's own property carries,

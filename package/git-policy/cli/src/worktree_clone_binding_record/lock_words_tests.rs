@@ -3,8 +3,8 @@
 //!  a cut-short write that covers the nonce,
 //!  and the two prefixes that attribute nothing.
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::lock_words::*;
-use crate::worktree_clone_mount_protocol::RequestNonce;
 
 /// The fixture's nonce.
 fn nonce() -> RequestNonce {

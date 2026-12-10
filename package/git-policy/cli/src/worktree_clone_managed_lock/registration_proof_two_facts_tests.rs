@@ -236,7 +236,7 @@ fn a_mount_of_the_records_clone_proves_the_registration() {
     fixture.write_record(&spec);
     let facts = read_the_recorded_facts(fixture.common_dir.as_path(), fixture.slot.as_str())
         .expect("the record reads");
-    let recorded: crate::worktree_clone_mount_protocol::DatasetGuid = facts
+    let recorded: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid = facts
         .clone
         .guid
         .expect("the fixture's record names the clone's GUID");
@@ -323,12 +323,12 @@ fn a_dataset_made_again_under_the_recorded_name_is_refused() {
     fixture.write_record(&spec);
     let facts = read_the_recorded_facts(fixture.common_dir.as_path(), fixture.slot.as_str())
         .expect("the record reads");
-    let recorded: crate::worktree_clone_mount_protocol::DatasetGuid = facts
+    let recorded: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid = facts
         .clone
         .guid
         .expect("the fixture's record names the clone's GUID");
-    let replacement: crate::worktree_clone_mount_protocol::DatasetGuid =
-        crate::worktree_clone_mount_protocol::DatasetGuid::parse(
+    let replacement: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid =
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(
             (recorded.value() / 2).to_string().as_str(),
         )
         .expect("the replacement's GUID reads");

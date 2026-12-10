@@ -254,7 +254,7 @@ fn adopt(
 /// keeping Git's status.
 fn run_the_git_add(
     steps: &Steps<'_>,
-    nonce: &crate::worktree_clone_mount_protocol::RequestNonce,
+    nonce: &crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce,
 ) -> Result<(), StepRefusal> {
     let words: Vec<OsString> = the_locked_add_words(steps.arguments, steps.plan.insert_at, nonce)
         .map_err(StepRefusal::refused)?;

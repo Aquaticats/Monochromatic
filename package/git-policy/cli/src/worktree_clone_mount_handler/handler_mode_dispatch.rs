@@ -51,7 +51,7 @@ use crate::the_zfs_kernel_gate::{
 };
 use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HandlerMode;
 use crate::worktree_clone_mount_handler::handler_mode_words::MODE_WORDS;
-use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use rustix::process::geteuid;
 use std::ffi::OsString;

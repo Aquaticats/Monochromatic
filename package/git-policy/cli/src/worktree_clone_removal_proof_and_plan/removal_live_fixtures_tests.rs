@@ -44,7 +44,7 @@ use crate::worktree_clone_binding_record::registration_home::{
     home_folder,
     origin_inventory_name,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::{
     LiveRemovalReads,

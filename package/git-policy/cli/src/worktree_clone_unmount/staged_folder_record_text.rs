@@ -26,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
     parse_object,
     string_field,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use serde_json::{
     Map,
     Value,

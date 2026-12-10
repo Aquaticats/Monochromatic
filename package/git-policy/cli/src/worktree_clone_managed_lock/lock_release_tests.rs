@@ -220,7 +220,7 @@ fn a_persons_lock_survives_the_release() {
 
 /// The sentence the add writes for the fixture's nonce.
 fn settling_sentence() -> Vec<u8> {
-    let nonce = crate::worktree_clone_mount_protocol::RequestNonce::parse(NONCE)
+    let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
         .expect("the fixture nonce reads");
     return crate::worktree_clone_binding_record::lock_words::lock_file_bytes(&nonce);
 }

@@ -27,16 +27,16 @@ use super::{
     PassOutcome,
     ReachedMount,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
     SweepState,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file_withdraw::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file_withdraw::{
     RecordStood,
     Withdrawal,
 };
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::path::PathBuf;
 
 /// The boot every control answers in.

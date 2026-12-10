@@ -24,7 +24,7 @@ use super::staging_claim::{
 };
 use super::staging_claim_text::claim_from_text;
 use super::staging_folder_name::staging_claim_name;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::ffi::OsString;
 use std::io::Write;
 

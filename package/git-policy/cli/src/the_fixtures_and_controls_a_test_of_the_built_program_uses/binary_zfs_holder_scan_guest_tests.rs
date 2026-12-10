@@ -59,8 +59,8 @@ use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     publish_parent_identity_under_root_control,
 };
-use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

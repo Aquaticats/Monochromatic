@@ -9,7 +9,7 @@
 //!  identifier,
 //!  so an identifier this code guessed would judge another boot's record as
 //!  this one's
-//!  (`crate::worktree_clone_mount_protocol::clone_mount_readiness_admission`).
+//!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`).
 //!  No control here opens a device or a mount:
 //!  the identifier is one file of the test's fixture.
 //!
@@ -26,8 +26,8 @@ use crate::worktree_clone_mount_handler::per_slot_root_claim::{
     SLOT_CLAIM_DIRECTORY,
     SlotClaimDirectory,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness::READINESS_DIRECTORY;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::READINESS_DIRECTORY;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use crate::worktree_clone_unmount::staging_calls_the_handles::BOOT_ID_PATH;
 use std::path::PathBuf;
 

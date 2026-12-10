@@ -34,8 +34,8 @@
 //! const found = thePlanNamingTheClone(commonDir, cloneGuid, cloneDataset);
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_binding_record::add_state_commands::PlanHeadWord;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::path::{
     Path,
     PathBuf,

@@ -52,13 +52,13 @@ use super::zfs_sweep_guest::{
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use git_policy_cli::worktree_clone_binding_record::binding_words::Phase;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_intent::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
     intent_text,
 };
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_property_names::DESIRED_STATE_PROPERTY;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;

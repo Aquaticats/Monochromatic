@@ -25,8 +25,8 @@
 //! const answer = writeTheLostLock(registration, slot, nonce); // { kind: 'wrote', line } | { kind: 'a-lock-stands' } | { kind: 'refused' }
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::lock_words::lock_file_bytes;
-use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::io::Write as _;
 use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{

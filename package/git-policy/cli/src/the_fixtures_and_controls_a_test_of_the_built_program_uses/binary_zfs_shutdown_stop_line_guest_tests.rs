@@ -91,7 +91,7 @@ use git_policy_cli::worktree_clone_mount::{
 /// ```ts
 ///  const DESIRED_STATE = 'org.monochromatic:git-worktree-clone-mount-desired-state';
 /// ```
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_property_names::DESIRED_STATE_PROPERTY;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 /// What:
 ///  `ReadinessRecord`,
 ///  `ReadyState` and `SweepState` are one record of a boot.
@@ -102,7 +102,7 @@ use git_policy_cli::worktree_clone_mount_protocol::clone_mount_property_names::D
 /// ```ts
 ///  const record: ReadinessRecord = { boot, poolName, poolState: 'ready', ... };
 /// ```
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
     SweepState,
@@ -117,7 +117,7 @@ use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
 /// ```ts
 ///  ReadinessFile.live().publish(record);
 /// ```
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 /// What:
 ///  `Path` is a borrowed filesystem path,
 ///  and `PathBuf` is an owned one.

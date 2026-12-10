@@ -79,7 +79,7 @@ use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     TheCommandOwnLine,
     the_command_own_line,
 };
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt as _;
 use std::path::{

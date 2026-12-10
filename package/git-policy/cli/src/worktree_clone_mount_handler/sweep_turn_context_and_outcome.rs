@@ -28,8 +28,8 @@ use super::per_slot_root_claim::SlotClaimDirectory;
 use super::sweep_dataset_reader::DatasetReader;
 use super::sweep_first_attach::FirstAttachRecorder;
 use super::sweep_standing_mounts::StandingMounts;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 use crate::worktree_clone_mount_handler::sweep_attach_step_calls::CloneAttachStep;
-use crate::worktree_clone_mount_protocol::ReceiptsFolder;
 use std::path::{
     Path,
     PathBuf,

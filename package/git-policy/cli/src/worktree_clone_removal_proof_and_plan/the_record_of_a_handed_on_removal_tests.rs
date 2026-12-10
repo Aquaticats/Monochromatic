@@ -32,7 +32,7 @@ use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::record_publication::write_binding;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::a_fixture;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
 use std::path::PathBuf;

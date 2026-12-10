@@ -138,7 +138,7 @@ impl ArgumentRefusal {
                 reason,
             } => format!(
                 "{prefix}the nonce is not one this route carries: {reason}. Nothing was done. Ways forward: give `{NONCE_OPTION}` exactly {} lowercase hexadecimal digits, as the wrapper's own request carries them, or leave the option out and the scan makes its own.",
-                crate::worktree_clone_mount_protocol::clone_mount_property_names::NONCE_HEX_DIGITS
+                crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::NONCE_HEX_DIGITS
             ),
             ArgumentRefusal::DatasetName {
                 mode,

@@ -33,12 +33,12 @@ use crate::worktree_clone_forced_removal::forced_removal_words::{
     PROGRESS_FILE_SUFFIX,
     Stage,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::{
     DIRECTORY_MODE,
     RESULTS_DIRECTORY,
 };
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,

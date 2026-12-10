@@ -22,7 +22,7 @@
 //! ```
 
 use crate::worktree_clone_binding_record::lock_words::lock_words;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 

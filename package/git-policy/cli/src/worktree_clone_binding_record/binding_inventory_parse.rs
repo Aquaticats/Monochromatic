@@ -24,7 +24,7 @@ use super::binding_inventory::{
 };
 use super::binding_words::INVENTORY_HEADER;
 use super::record_refusal::RecordRefusal;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
 /// What:
 ///  Read one inventory's bytes as the file its name says it is.

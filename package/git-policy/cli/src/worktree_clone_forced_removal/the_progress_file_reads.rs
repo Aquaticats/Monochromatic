@@ -31,7 +31,7 @@ use super::the_progress_file_lines::{
 use crate::worktree_clone_forced_removal::descriptor_calls::open_file_below;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::GIVE_UP_HEARTBEATS;
 use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_refusals::RECEIPT_MODE;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::RECEIPT_MODE;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;
 use std::time::Duration;

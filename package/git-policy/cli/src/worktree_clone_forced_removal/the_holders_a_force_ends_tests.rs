@@ -62,7 +62,7 @@ use crate::worktree_clone_forced_removal::the_requesters_unit::{
     THE_LINE_LIMIT,
     the_path_the_line_prints,
 };
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt as _;
@@ -95,8 +95,8 @@ const A_GUID: u64 = 18446744073709551615;
 /// ```ts
 /// const guid = DatasetGuid.parse(String(A_GUID));
 /// ```
-fn a_dataset_guid() -> crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid {
-    return crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid::parse(
+fn a_dataset_guid() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid{
+    return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid::parse(
         A_GUID.to_string().as_str(),
     )
     .expect("a canonical GUID");

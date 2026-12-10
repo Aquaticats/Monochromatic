@@ -14,7 +14,7 @@
 //! interface RemovalClock { run(); owner(); started(); }
 //! ```
 
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::owner_text;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;

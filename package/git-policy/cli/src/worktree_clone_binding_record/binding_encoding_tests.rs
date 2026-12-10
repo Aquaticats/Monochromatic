@@ -4,8 +4,8 @@
 //!  a request as a form and an argument,
 //!  and the pointer's bytes.
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_binding_record::binding_encoding::*;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::path::PathBuf;
 
 /// A path round-trips through the hexadecimal encoding,

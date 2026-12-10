@@ -28,9 +28,9 @@ use crate::worktree_clone_forced_removal::forced_removal_words::{
     FORCE_PROPERTY,
 };
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
-use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
     check_the_folder,
     read_an_existing_plan,
@@ -225,9 +225,9 @@ impl ScriptedUnmount {
 impl RemovalUnmount for ScriptedUnmount {
     fn request_the_unmount(
         &self,
-        intent: &crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent,
+        intent: &crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent,
         values: &NvList,
-        the_pools_answer: crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid,
+        the_pools_answer: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         self.asked.borrow_mut().push(intent.operation);
         self.carried.borrow_mut().push(values.clone());

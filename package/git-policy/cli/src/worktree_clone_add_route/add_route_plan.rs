@@ -32,7 +32,7 @@ use super::add_route_gate::RouteFacts;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree_clone_binding_record::binding_encoding::Request;
 use crate::worktree_clone_binding_record::binding_words::RequestForm;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::{
     OsStr,
     OsString,

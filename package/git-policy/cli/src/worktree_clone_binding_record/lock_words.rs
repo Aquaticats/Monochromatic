@@ -24,7 +24,7 @@
 //! const standing = locked.equals(Buffer.from(words + '\n')) ? 'verified' : prefixOf(words + '\n', locked) && locked.length >= fixed ? 'cut-short' : 'foreign';
 //! ```
 
-use crate::worktree_clone_mount_protocol::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 
 /// The sentence's fixed part before the nonce.
 pub const LOCK_WORDS_PREFIX: &str =

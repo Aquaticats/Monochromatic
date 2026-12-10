@@ -20,12 +20,12 @@ use super::{
     find_the_slot_registration,
     the_slots_the_home_names,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::registration_resume::EntryDecision;
 use crate::worktree_clone_managed_lock::test_fixtures::{
     Fixture,
     RecordSpec,
 };
-use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::path::PathBuf;
 
 /// The fixture's nonce.

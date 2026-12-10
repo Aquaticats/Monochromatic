@@ -3833,7 +3833,7 @@ operation and dataset and the attempt's outcome on its one line.
 The check every forwarded command makes in that folder,
 one `stat` when no folder stands,
 is built in
-`src/worktree_clone_mount_protocol/unanswered_requests_before_a_command.rs`
+`src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/unanswered_requests_before_a_command.rs`
 and called from the forwarded command's lifecycle in
 `src/invocation/wrapped_command.rs`,
 after configuration and the shadow sweep,

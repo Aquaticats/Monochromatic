@@ -97,8 +97,8 @@ use git_policy_cli::worktree_clone_binding_record::registration_home::{
     open_or_create_home,
     plans_folder,
 };
-use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_property_names::DESIRED_STATE_PROPERTY;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

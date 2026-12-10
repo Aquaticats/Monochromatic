@@ -26,6 +26,7 @@
 //! ```
 
 use super::registration_entry_reading::read_one_entry;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::registration_finder::candidate_names;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_binding_record::registration_resume::{
@@ -36,7 +37,6 @@ use crate::worktree_clone_binding_record::{
     RecordKind,
     record_name_of,
 };
-use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::path::{
     Path,
     PathBuf,

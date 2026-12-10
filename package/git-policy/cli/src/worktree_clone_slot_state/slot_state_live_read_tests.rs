@@ -11,8 +11,8 @@ use crate::testing::mounted_dataset_table::{
 };
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_mount_protocol::RequestNonce;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     IntentReading,
     MountIntent,
     MountOperation,

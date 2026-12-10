@@ -112,3 +112,35 @@ The commit `refactor(cli): the source folder 'the_zfs_kernel_gate' moves into th
 //!  numbers decide,
 //!  and the release string is identity and reporting only.
 ````
+
+### `worktree_clone_mount_protocol/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_mount_protocol' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The protocol between the account's wrapper and the root-run clone-mount
+//!  handler:
+//!  the durable mount intent and the clone-local sweep nudge,
+//!  the receipts the handler publishes under `/run`,
+//!  the readiness record for one boot,
+//!  and the wrapper's side that writes a request,
+//!  reads a receipt or a readiness record and waits for a receipt.
+//! Why:
+//!  The design keeps the request channel to user properties and the answers to
+//!  files under `/run`,
+//!  so that a result never creates a second ZFS event
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Requests,
+//! results and ordering",
+//!  "Decided defaults";
+//!  the build order is `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 7).
+//!  Both the wrapper and the root modes read the same codecs,
+//!  so a value the handler writes is read by exactly the grammar the wrapper
+//!  wrote it as.
+//!  Nothing here mounts,
+//!  unmounts or records on an intent's behalf:
+//!  a reading returns a request or a refusal,
+//!  and the steps that act on a request are later ones.
+````

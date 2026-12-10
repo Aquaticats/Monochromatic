@@ -20,7 +20,7 @@
 //! const attempts = parseAttempts(region, count, cloneDataset);
 //! ```
 
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::canonical_decimal::parse_canonical_u64;
 use crate::worktree_clone_removal_proof_and_plan::plan_bounds::NUMBER_MAXIMUM_DIGITS;
 use crate::worktree_clone_removal_proof_and_plan::plan_lines::take_line;

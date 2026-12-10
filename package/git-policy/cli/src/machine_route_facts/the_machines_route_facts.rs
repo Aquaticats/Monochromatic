@@ -129,6 +129,10 @@ use crate::health::doctor_zfs_route::staging_folder_checks::StagingBind;
 /// The staging binds the caller's rows hold,
 /// read from the cache's own name.
 use crate::health::doctor_zfs_route::staging_folder_checks::staging_binds;
+/// The handler's own reader of the readiness record.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
+/// The folder the handler files its receipts in.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 /// The kernel's read of the checkout's covered entry and of its parent,
 /// which the release makes and a control states.
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
@@ -149,10 +153,6 @@ use crate::worktree_clone_mount::{
 use crate::worktree_clone_mount_handler::sweep_covered_entry::the_required_owner;
 /// Why the account the folder above the checkout is on could not be read.
 use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
-/// The handler's own reader of the readiness record.
-use crate::worktree_clone_mount_protocol::ReadinessFile;
-/// The folder the handler files its receipts in.
-use crate::worktree_clone_mount_protocol::ReceiptsFolder;
 /// Where the rows of the mount table come from,
 /// which this machine answers with its own table,
 /// and the reader this machine's own table is.

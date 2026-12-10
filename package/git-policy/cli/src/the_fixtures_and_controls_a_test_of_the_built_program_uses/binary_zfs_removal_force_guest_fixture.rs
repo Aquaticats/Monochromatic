@@ -57,7 +57,7 @@ use git_policy_cli::worktree_clone_add_route::add_exchange_preparation::{
 };
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use git_policy_cli::worktree_clone_binding_record::binding_words::Phase;
-use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::path::{
     Path,
     PathBuf,

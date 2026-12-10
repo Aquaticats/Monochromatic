@@ -29,8 +29,8 @@
 //! const path = plant(plan); // <common>/monochromatic-git-policy-cli/clone-destruction-plans/<guid>
 //! ```
 
-use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::{
     DestructionPlan,

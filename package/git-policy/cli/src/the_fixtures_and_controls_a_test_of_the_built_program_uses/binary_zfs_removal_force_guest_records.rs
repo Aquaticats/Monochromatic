@@ -39,7 +39,7 @@ use git_policy_cli::worktree_clone_binding_record::registration_home::{
     open_or_create_home,
     plans_folder,
 };
-use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::path::{
     Path,
     PathBuf,

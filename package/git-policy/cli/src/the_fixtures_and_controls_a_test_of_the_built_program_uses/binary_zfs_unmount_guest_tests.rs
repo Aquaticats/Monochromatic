@@ -44,7 +44,7 @@ use super::zfs_sweep_guest::{
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use git_policy_cli::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use git_policy_cli::worktree_clone_unmount::staged_folder_record::write_record;
 use git_policy_cli::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;

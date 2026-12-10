@@ -37,7 +37,7 @@ use crate::worktree::worktree_command_facts::{
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::IntentReading;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,

@@ -82,7 +82,7 @@ use crate::worktree_clone_binding_record::binding_words::Phase;
 /// The record's own name for a slot,
 ///  which every sentence that names one reads.
 use crate::worktree_clone_binding_record::registration_home::slot_of;
-use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::IntentReading;
 /// The move's refusal,
 /// which a control builds for the slot it means.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::refuse_move_of_a_bound_slot;

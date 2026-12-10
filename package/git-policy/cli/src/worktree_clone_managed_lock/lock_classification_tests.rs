@@ -111,7 +111,7 @@ fn the_verified_lock_is_the_wrappers_managed_class() {
     assert_eq!(
         state_of(&fixture),
         ManagedLockState::Managed {
-            nonce: crate::worktree_clone_mount_protocol::RequestNonce::parse(NONCE)
+            nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
                 .expect("the nonce reads"),
             registration
         }
@@ -131,7 +131,7 @@ fn the_cut_short_lock_is_still_the_wrappers() {
     assert_eq!(
         state_of(&fixture),
         ManagedLockState::CutShort {
-            nonce: crate::worktree_clone_mount_protocol::RequestNonce::parse(NONCE)
+            nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
                 .expect("the nonce reads"),
             registration,
             at: covering as u64,
@@ -231,7 +231,7 @@ fn a_standing_registration_with_no_lock_is_the_unlocked_state() {
     assert_eq!(
         state_of(&fixture),
         ManagedLockState::NoLock {
-            nonce: crate::worktree_clone_mount_protocol::RequestNonce::parse(NONCE)
+            nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
                 .expect("the nonce reads"),
             registration
         }
@@ -293,7 +293,7 @@ fn a_registration_the_record_names_and_nothing_holds_is_gone() {
     assert_eq!(
         state_of(&fixture),
         ManagedLockState::NoRegistration {
-            nonce: crate::worktree_clone_mount_protocol::RequestNonce::parse(NONCE)
+            nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
                 .expect("the nonce reads"),
             recorded: Some(gone)
         }
@@ -345,7 +345,7 @@ fn a_half_made_registration_is_its_own_state() {
     assert_eq!(
         state_of(&fixture),
         ManagedLockState::HalfMade {
-            nonce: crate::worktree_clone_mount_protocol::RequestNonce::parse(NONCE)
+            nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
                 .expect("the nonce reads"),
             name: String::from("locked-slot"),
             row: EntryRow::Bare

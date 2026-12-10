@@ -35,7 +35,7 @@ use crate::checkout_propagation::propagation_words::{
     PROPAGATION_MODE,
     PROPAGATION_NAME,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_calls::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_calls::{
     c_string_of,
     create_at,
     open_receipt_at,
@@ -43,7 +43,7 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_calls::{
     sync_directory,
     unlink_at,
 };
-use crate::worktree_clone_mount_protocol::root_owned_directory::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_owned_directory::{
     RootDirectoryRefusal,
     make_and_prove,
 };

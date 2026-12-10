@@ -69,16 +69,16 @@ use crate::worktree::worktree_identity::WorktreeIdentity;
 /// The check a forwarded command makes in the repository's folder of unanswered requests,
 /// the count a control reads to prove it made one,
 /// and the writer a control plants an entry with.
-use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::worktree_clone_mount_protocol::unanswered_request_entry::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::{
     RequestEntry,
     RequestOutcome,
 };
-use crate::worktree_clone_mount_protocol::unanswered_request_names::EntryName;
-use crate::worktree_clone_mount_protocol::unanswered_requests_before_a_command::checks_this_thread_made;
-use crate::worktree_clone_mount_protocol::unanswered_requests_folder::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_names::EntryName;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_before_a_command::checks_this_thread_made;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::{
     REQUESTS_FOLDER_NAME,
     UnansweredRequests,
     this_account,

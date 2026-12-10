@@ -161,7 +161,7 @@ pub enum CloneMount {
 ///  The staging folder is the one place a clone mounted away from its slot came
 ///  from a removal,
 ///  so the reader that tells the two apart is the folder's own name
-///  (`worktree_clone_mount_protocol::staging_folder_component`).
+///  (`making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,7 +197,7 @@ pub fn clone_mount_of(
     let elsewhere: Option<&MountedDatasetInstance> =
         found.iter().find(|row| return row.dataset == clone_dataset);
     if let Some(row) = elsewhere {
-        if crate::worktree_clone_mount_protocol::staging_folder_component::is_a_staging_folder_mount(
+        if crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component::is_a_staging_folder_mount(
             row.mount_point.as_path(),
         ) {
             return CloneMount::AtTheStagingFolder {

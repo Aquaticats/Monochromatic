@@ -65,7 +65,7 @@ use crate::health::doctor_zfs_route::route_test_facts_paths::{
     path_facts,
     root_file,
 };
-use crate::worktree_clone_mount_protocol::ReadyState;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState;
 
 /// A file owned by another account.
 fn owned_by(

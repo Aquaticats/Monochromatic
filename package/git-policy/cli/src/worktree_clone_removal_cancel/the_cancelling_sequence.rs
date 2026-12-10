@@ -23,7 +23,7 @@
 //! const done = reverseTheRemoval({ commonDir, recorded, slotPath, plan, outcomes, mountRequest, staged });
 //! ```
 
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;
 use crate::worktree_clone_removal_cancel::the_plan_it_leaves::{
     ThePlansFate,

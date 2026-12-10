@@ -61,7 +61,7 @@ pub struct FillInput<'a> {
     pub pointer: &'a [u8],
     /// This add's nonce,
     /// which the marker and the record home are keyed by.
-    pub nonce: &'a crate::worktree_clone_mount_protocol::RequestNonce,
+    pub nonce: &'a crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce,
     /// The wrapper's record home.
     pub home: &'a Path,
     /// The registration's directory,

@@ -41,7 +41,7 @@ use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
 };
 use crate::worktree_clone_forced_removal::the_journal_entry_of_one_ending::the_line_and_its_entry;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 
 /// What:
 ///  One ending the removal made before its plan,

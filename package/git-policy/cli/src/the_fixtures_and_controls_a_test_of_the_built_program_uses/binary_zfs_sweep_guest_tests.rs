@@ -103,22 +103,22 @@ use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ZfsDatasetReader,
 };
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_intent::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
     MountOperation,
 };
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_intent_write::CloneIntentWriter;
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_receipt::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use git_policy_cli::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
-use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-use git_policy_cli::worktree_clone_mount_protocol::mount_request_wait::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
     MountRequest,
     wait_for_answer,
 };
-use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use git_policy_cli::worktree_clone_removal_cancel::the_reversing_request::{
     ExpectedMount,
     MountAnswer,

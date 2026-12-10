@@ -4,3 +4,4 @@ pub mod the_paths_and_module_identity_a_compatibility_check_reads;
 pub mod the_root_modes_that_attach_and_unmount_zfs_clones;
 pub mod the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam;
 pub mod the_zfs_kernel_gate;
+pub mod writing_the_requests_a_clone_mount_handler_reads;

@@ -365,7 +365,7 @@ fn every_step_has_its_own_word() {
         );
         assert!(
             step.word().len()
-                <= crate::worktree_clone_mount_protocol::clone_mount_receipt::MAXIMUM_WORD_BYTES,
+                <= crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::MAXIMUM_WORD_BYTES,
             "{} fits a receipt's word",
             step.word()
         );

@@ -43,7 +43,7 @@ use crate::worktree_clone_mount_handler::handler_mode_words::{
     usage,
 };
 use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
-use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;

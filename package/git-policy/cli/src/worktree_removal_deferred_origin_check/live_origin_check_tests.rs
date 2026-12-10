@@ -369,8 +369,8 @@ impl Fixture {
 }
 
 /// One live GUID as a planned tuple holds it.
-fn guid_of(value: u64) -> crate::worktree_clone_mount_protocol::DatasetGuid {
-    return crate::worktree_clone_mount_protocol::DatasetGuid::parse(value.to_string().as_str())
+fn guid_of(value: u64) -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid{
+    return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(value.to_string().as_str())
         .expect("the kernel reports a canonical GUID");
 }
 

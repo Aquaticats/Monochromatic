@@ -305,7 +305,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     std::fs::create_dir_all(slot.as_path()).expect("the slot is made");
     let cache_path: std::path::PathBuf = root.join("cache");
     let name: String = crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(
-        crate::worktree_clone_mount_protocol::DatasetGuid::parse("71").expect("the GUID parses"),
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse("71").expect("the GUID parses"),
     );
     let staging: std::path::PathBuf = cache_path.join(name.as_str());
     std::fs::create_dir_all(staging.as_path()).expect("the staging folder is made");

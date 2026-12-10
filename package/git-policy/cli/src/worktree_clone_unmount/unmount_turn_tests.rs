@@ -12,7 +12,7 @@
 //! expect(outcome.step).toBe('mount-id'); expect(calls.ran('bind')).toBe(false);
 //! ```
 
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_unmount::slot_walk_calls::{
     DatasetGuids,
     SlotWalk,
@@ -752,7 +752,7 @@ impl crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTh
 /// ```
 fn run_with_a_preflight(
     fixture: &Fixture,
-    force: Option<&crate::worktree_clone_mount_protocol::RequestNonce>,
+    force: Option<&crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce>,
     preflight: &dyn crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTheBind,
 ) -> (UnmountOutcome, RecordingCalls) {
     let expected: ExpectedMount = fixture.expected.clone();
@@ -793,8 +793,8 @@ fn run_with_a_preflight(
 
 /// The force word every forced arm of these controls carries,
 /// which is the nonce the request answers under.
-fn the_force_word() -> crate::worktree_clone_mount_protocol::RequestNonce {
-    return crate::worktree_clone_mount_protocol::RequestNonce::parse(
+fn the_force_word() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce{
+    return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(
         "0123456789abcdef0123456789abcdef",
     )
     .expect("the fixture nonce parses");
@@ -861,7 +861,7 @@ fn a_removal_without_this_requests_force_word_asks_no_preflight() {
         "the turn went on to its own checks, and answered {outcome:?}"
     );
     assert!(!calls.ran(StagingCall::Bind));
-    let another = crate::worktree_clone_mount_protocol::RequestNonce::parse(
+    let another = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(
         "ffeeddccbbaa99887766554433221100",
     )
     .expect("the other fixture nonce parses");

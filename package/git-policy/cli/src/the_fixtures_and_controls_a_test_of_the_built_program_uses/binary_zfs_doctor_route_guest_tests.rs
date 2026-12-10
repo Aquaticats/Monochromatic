@@ -1073,7 +1073,7 @@ fn handler_facts() -> (
     let readiness: ReadinessFacts =
         match std::fs::read_to_string(format!("{READINESS_DIRECTORY}/result")) {
             Ok(text) => {
-                match git_policy_cli::worktree_clone_mount_protocol::parse_readiness(text.as_str())
+                match git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::parse_readiness(text.as_str())
                 {
                     Ok(record) => ReadinessFacts::Read {
                         boot: record.boot,
@@ -1420,8 +1420,8 @@ impl git_policy_cli::worktree_clone_managed_lock::DatasetGuidReads for ThisGuest
     fn guid_of(
         &self,
         dataset: &str,
-    ) -> Result<git_policy_cli::worktree_clone_mount_protocol::DatasetGuid, String> {
-        return git_policy_cli::worktree_clone_mount_protocol::DatasetGuid::parse(
+    ) -> Result<git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid, String>{
+        return git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse(
             identity(dataset).stats.dds_guid.to_string().as_str(),
         )
         .map_err(|refusal| return format!("{refusal:?}"));
@@ -1454,7 +1454,7 @@ fn clone_facts(
     };
     use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::value_of;
     use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
-    use git_policy_cli::worktree_clone_mount_protocol::RequestNonce;
+    use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
     use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
     use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
     use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_reads::{

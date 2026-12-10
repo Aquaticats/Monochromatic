@@ -26,7 +26,7 @@ use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount::FreshSlotLookup;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_unmount::staging_call_words::{
     StagingCall,
     StagingCallRefusal,
@@ -155,7 +155,7 @@ pub(crate) fn scan_finding_one_holder() -> HolderScan {
     return HolderScan {
         dataset: clone_guid(),
         source: String::from(CLONE),
-        nonce: crate::worktree_clone_mount_protocol::request_nonce::RequestNonce::parse(
+        nonce: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::parse(
             "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f",
         )
         .expect("the fixture nonce reads"),

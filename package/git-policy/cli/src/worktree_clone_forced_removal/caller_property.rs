@@ -43,7 +43,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::{
     FIELD_SEPARATOR,
     NONCE_HEX_DIGITS,
     VALUE_VERSION,
@@ -56,11 +56,11 @@ use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
 // ```ts
 // import { readLocalProperty } from './localUserProperty.js';
 // ```
-use crate::worktree_clone_mount_protocol::local_user_property::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::local_user_property::{
     PropertyReading,
     read_local_property,
 };
-use crate::worktree_clone_mount_protocol::request_nonce::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::{
     NonceRefusal,
     RequestNonce,
 };

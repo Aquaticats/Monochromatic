@@ -28,10 +28,10 @@
 use crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
 /// The handler's own reader of the record,
 /// and its refusal.
-use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
 /// The record the reader parsed,
 /// and the word its sweep state is written as.
-use crate::worktree_clone_mount_protocol::ReadinessRecord;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessRecord;
 
 /// What:
 ///  The latest readiness record's fields,

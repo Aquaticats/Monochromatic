@@ -39,7 +39,7 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
 use crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
 use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
 use crate::health::doctor_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;
-use crate::worktree_clone_mount_protocol::ReadyState;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState;
 
 /// The handler's two installed halves at the build's own paths.
 pub(crate) fn healthy_installation() -> HandlerInstallationFacts {
@@ -67,11 +67,11 @@ pub(crate) fn healthy_configuration() -> HandlerConfigurationFacts {
 pub(crate) fn healthy_folders() -> FolderFacts {
     return FolderFacts {
         readiness: root_directory(
-            crate::worktree_clone_mount_protocol::READINESS_DIRECTORY,
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::READINESS_DIRECTORY,
             READINESS_DIRECTORY_MODE,
         ),
         results: root_directory(
-            crate::worktree_clone_mount_protocol::RESULTS_DIRECTORY,
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RESULTS_DIRECTORY,
             RESULTS_DIRECTORY_MODE,
         ),
     };

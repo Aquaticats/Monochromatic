@@ -53,7 +53,7 @@ use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::sweep_probe_record::probe_record_path;
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
 use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::SweepContext;
-use crate::worktree_clone_mount_protocol::ReceiptsFolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::PathBuf;
 

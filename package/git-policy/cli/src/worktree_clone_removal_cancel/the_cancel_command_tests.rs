@@ -32,7 +32,7 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     ListedChild,
     ReadFailure,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_intent::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
     MountOperation,
 };

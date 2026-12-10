@@ -32,7 +32,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::worktree_clone_binding_record::registration_removals::RecipeRefusal;
 use crate::worktree_clone_binding_record::registration_removals::ToClear;
-use crate::worktree_clone_mount_protocol::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Write as _;
 use std::path::Path;

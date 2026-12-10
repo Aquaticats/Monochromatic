@@ -19,6 +19,7 @@ use super::{
     line_of_an_absent_pointer,
     the_lines,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::worktree_clone_binding_record::EntryRow;
 use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::worktree_clone_managed_lock::test_fixtures::SLOT;
@@ -29,7 +30,6 @@ use crate::worktree_clone_managed_lock::{
     Reading,
     TheWordsCause,
 };
-use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::path::PathBuf;
 
 /// The nonce every sentence below names.
