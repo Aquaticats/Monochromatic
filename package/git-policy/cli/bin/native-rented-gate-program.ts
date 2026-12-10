@@ -67,14 +67,26 @@ import {
   rentedGateStepDeadlineMilliseconds,
   stepOf,
 } from './native-rented-gate-step.ts';
+import { RENTED_MACHINE_ROOT, } from './native-rented-machine-prepare.ts';
 import {
   runCommand,
 } from './native-verification-process.ts';
 
 /**
- The scratch folder this run works in, under the tree it was pushed into, so nothing it writes sits in a tracked file.
+ The folder this program's scratch folders are made in, under the machine root and never inside the tree it runs against.
+
+ This program runs as root while the package's three TypeScript checks run as the machine's account beside it, so a
+ scratch folder the program makes inside the tree is a folder the account's own programs cannot write. Measured on a
+ rented gate machine on 2026-12-10: a scratch root at a folder named `.monochromatic` inside the account's node_modules,
+ made here by `root`, left `package/git-policy/cli/node_modules/.monochromatic` standing `root:root 0755`, and each
+ concurrent check's logger file sink answered `EACCES: permission denied` for that project directory for the whole gate
+ (issue 6898,
+ `doc/troubleshooting/a-root-run-gate-program-creates-a-folder-the-accounts-checks-cannot-write.md`).
+
+ The machine root is the folder this machine keeps the gate's own logs and status in, which the account's checks never
+ read, so a folder of root's work there costs the account nothing.
  */
-const SCRATCH_ROOT = 'node_modules/.monochromatic/git-policy-rented-gate';
+export const GATE_SCRATCH_ROOT: string = `${RENTED_MACHINE_ROOT}/gate-scratch`;
 
 /**
  The crate's own folder, found from this file so the run never depends on the directory it was started in.
@@ -83,6 +95,36 @@ const CRATE_DIRECTORY: string = join(
   import.meta.dirname,
   '..',
 );
+
+/**
+ A scratch folder of this run alone, made under a base folder this program's own default names.
+
+ `mkdtemp` makes the folder, so two runs of this program on one machine never share one, and a run that ended without
+ clearing its own folder leaves nothing a later run reads.
+
+ @param base - the folder the run's own folder is made in, which a control names its own so nothing is written outside it
+
+ @returns the whole path of the folder this run alone writes in
+
+ @throws Error when the base folder cannot be made or the run's own folder cannot be made inside it
+
+ @example
+ ```ts
+ const scratch = await scratchFolderOf({});
+ ```
+ */
+export async function scratchFolderOf({ base = GATE_SCRATCH_ROOT, }: {
+  readonly base?: string;
+} = {},): Promise<string> {
+  await mkdir(
+    base,
+    { recursive: true, },
+  );
+  return await mkdtemp(join(
+    base,
+    'run-',
+  ),);
+}
 
 /**
  One container's report, whose status is the status that container's program exited with.
@@ -211,16 +253,9 @@ async function theFourPidNamespaceControlsStatus(): Promise<number> {
  */
 async function main(): Promise<number> {
   /**
-   The scratch folder of this run, under the tree the call pushed.
+   The scratch folder of this run, which stands under the machine root and never inside the tree.
    */
-  const scratch = join(
-    CRATE_DIRECTORY,
-    SCRATCH_ROOT,
-  );
-  await mkdir(
-    scratch,
-    { recursive: true, },
-  );
+  const scratch = await scratchFolderOf({},);
   /**
    The four controls the suite's container cannot run, run on this machine first.
 
