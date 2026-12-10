@@ -1021,7 +1021,7 @@ fn identity_text(path: &Path) -> String {
 
 /// A path in the hexadecimal form a record keeps it.
 fn hex_of(path: &Path) -> String {
-    return git_policy_cli::foundation::path_bytes_in_records::hex_of_path(path);
+    return git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(path);
 }
 
 /// What:

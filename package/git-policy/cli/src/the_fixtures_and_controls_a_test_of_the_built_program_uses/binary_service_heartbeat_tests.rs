@@ -23,11 +23,11 @@
 //! ```
 
 use git_policy_cli::commit::commit_timing_submit::SubmitTrace;
-use git_policy_cli::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
-use git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     position_notice,
     silent_notice,
@@ -155,7 +155,7 @@ fn request() -> CommitRequest {
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: PathBuf::from("/nowhere/.git"),
-        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: vec![Change {
             path: PathBuf::from("a.txt"),
@@ -399,8 +399,8 @@ fn a_commit_whose_notice_stream_stopped_taking_lines_still_lands() {
         kept: Arc::clone(&kept),
     };
     // The stream the command says its lines to, which is written by a thread of its own: this is the fix the control holds.
-    let mut stream: git_policy_cli::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter =
-        git_policy_cli::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(
+    let mut stream: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter =
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(
             Box::new(stalled),
             git_policy_cli::service::wait_ceilings::WARNING_WRITE_CEILING,
         );
@@ -1119,7 +1119,7 @@ fn a_waiting_command_keeps_its_scratch_directory_from_being_swept() {
         root.as_path(),
         std::time::SystemTime::now(),
         SCRATCH_STALE_AFTER,
-        git_policy_cli::foundation::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
         SERVICE_SCRATCH_PREFIX,
     );
     let commit: String = "f".repeat(40);

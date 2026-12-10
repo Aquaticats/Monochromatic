@@ -14,8 +14,8 @@
 //! ```
 
 use super::*;
-use crate::foundation::private_storage::staging_beside;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::testing::test_support::fixture;

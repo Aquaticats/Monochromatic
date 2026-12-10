@@ -37,7 +37,7 @@
 //! const fence = fenceTheCloneWithTheReadBesideTheCheck(source, context, started); // takes it, or reads here
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
 #[cfg(test)]

@@ -21,7 +21,7 @@
 
 use super::TheReadBeforeTheUnmount;
 use super::the_refusals_of_one_read;
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;

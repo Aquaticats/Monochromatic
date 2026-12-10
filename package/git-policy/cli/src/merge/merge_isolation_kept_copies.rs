@@ -26,14 +26,14 @@
 //! keepTheCopy(gitDir, location, aside); const copies = keptCopies(gitDir); forgetTheCopy(gitDir, aside);
 //! ```
 
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 /// Exclusive,
 /// synced,
 /// private files and directories.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 /// The line a command writes when a record cannot be written or removed.
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::private_storage::write_exclusive_synced;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced;
 /// A short,
 /// stable key for one text.
 use crate::merge::merge_isolation_take_aside_names::name_key;

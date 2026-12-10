@@ -422,7 +422,7 @@ fn named_pipe_at(path: &Path) {
 ///  A source name that holds a named pipe is refused at once,
 ///  never waited on.
 /// Why:
-///  The program's own copy opens its source through `foundation/plain_file.rs`,
+///  The program's own copy opens its source through `waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs`,
 ///  which takes the open without following a link and without waiting (`O_NOFOLLOW | O_NONBLOCK`)
 ///  and refuses a name that is no regular file,
 ///  and the tree placing asks the copy its caller handed it,

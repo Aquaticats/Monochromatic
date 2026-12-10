@@ -30,7 +30,7 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The refusal a job of the blocking pool answers with.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;

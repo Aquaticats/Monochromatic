@@ -300,7 +300,7 @@ pub fn skip_after_gate_refusal(
     place
         .prepare()
         .map_err(|refusal: RecordFileRefusal| return refusal.message())?;
-    let time: String = crate::foundation::iso_time::now_iso();
+    let time: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
     let report: ProbeReport = ProbeReport::new();
     let verdict: ProbeVerdict = ProbeVerdict::Skipped {
         gate_step,

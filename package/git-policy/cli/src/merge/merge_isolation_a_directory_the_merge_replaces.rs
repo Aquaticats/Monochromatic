@@ -212,14 +212,14 @@ fn the_directory_holds_only_the_branchs_own_bytes(
     )) {
         Ok(Ok(found)) => found,
         Ok(Err(refusal)) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theDirectoryHoldsOnlyTheBranchsOwnBytes",
                 format!("the difference could not be read, so the directory counts as changed: {refusal}").as_str(),
             );
             return false;
         }
         Err(refusal) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theDirectoryHoldsOnlyTheBranchsOwnBytes",
                 format!(
                     "the runtime refused the read, so the directory counts as changed: {refusal}"

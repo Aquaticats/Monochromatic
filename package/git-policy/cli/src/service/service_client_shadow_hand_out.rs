@@ -26,7 +26,7 @@
 //! ```
 
 /// What a connection to a socket that takes no connection costs.
-use crate::foundation::unix_socket_connect_within_a_deadline::connect_within;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::unix_socket_connect_within_a_deadline::connect_within;
 /// A reader of the answers,
 /// and the failure of a socket that closed.
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
@@ -134,7 +134,7 @@ pub fn ask_for_a_drawn_shadow(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     ) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowDrawn",
             format!(
                 "refused the answer {}: it is not a drawn shadow of this worktree",

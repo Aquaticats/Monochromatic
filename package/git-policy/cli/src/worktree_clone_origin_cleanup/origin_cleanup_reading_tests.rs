@@ -14,7 +14,7 @@
 //! expect(isARecordName('git-worktree-clone-origin-00')).toBe(false);
 //! ```
 
-use crate::foundation::private_storage::is_a_staging_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
     OWN,

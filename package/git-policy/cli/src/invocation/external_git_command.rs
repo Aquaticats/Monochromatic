@@ -33,7 +33,7 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The environment overlay reader the wrapper uses for every variable it consults.
 use crate::invocation::child_environment::environment_value;
 /// The directories a caller's `-C` options move Git through.

@@ -233,9 +233,9 @@ pub fn mount_id_of(fd: RawFd) -> Result<u64, CallError> {
 /// The table could not be read or is longer than the bound.
 pub fn read_own_mount_table()
 -> Result<Vec<crate::subvolume::fs_mount_options::MountFacts>, CallError> {
-    let text: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let text: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
-        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
     )
     .map_err(|_| {
         return CallError {

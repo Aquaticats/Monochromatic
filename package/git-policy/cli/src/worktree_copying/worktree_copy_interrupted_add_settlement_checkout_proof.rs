@@ -71,7 +71,7 @@ const INDEX_COUNT_AT: usize = 8;
 /// ```
 fn index_entry_count(index: &Path) -> Option<usize> {
     let mut header = [0_u8; INDEX_HEADER_BYTES];
-    let mut file = crate::foundation::plain_file::open_plain_file(index).ok()?;
+    let mut file = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(index).ok()?;
     std::io::Read::read_exact(&mut file, &mut header).ok()?;
     if header[..INDEX_MAGIC.len()] != INDEX_MAGIC {
         return None;

@@ -431,7 +431,7 @@ fn records_in(
 fn after_the_clock_moves(moment: &str) {
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(30);
-    while crate::foundation::iso_time::now_iso() == moment {
+    while crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso() == moment {
         assert!(
             std::time::Instant::now() < deadline,
             "the clock did not move past {moment}"

@@ -21,7 +21,7 @@
 
 // Whether `byte` is a newline.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use crate::repo_read::repo_read_diff::{
     diff_sorted,

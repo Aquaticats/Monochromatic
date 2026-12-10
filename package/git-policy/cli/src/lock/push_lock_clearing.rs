@@ -28,7 +28,7 @@
 //! The bounded run itself stays in `bounded_push.rs`,
 //! so this file is the one a caller names for a push and the only one that names the run.
 
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::lock::stale_ref_lock_judge::Judge;
 use crate::lock::stale_ref_locks::clear_stale_ref_locks;
 use crate::push::bounded_push::run_bounded_push_once_naming;

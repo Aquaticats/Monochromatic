@@ -39,7 +39,7 @@
 //! ```
 
 /// The debug line a decision is recorded on.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The read-only Git questions,
 /// and the answers their callers read.
 use crate::lfs::lfs_upload_settings::{

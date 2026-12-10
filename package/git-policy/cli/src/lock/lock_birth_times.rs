@@ -150,7 +150,7 @@ pub(crate) fn times_in_force() -> BirthTimes {
         return armed;
     }
     // The setting a control armed, which a release build never reads.
-    let Some(setting) = crate::foundation::test_only_switches::text(BIRTH_TIME_VARIABLE) else {
+    let Some(setting) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(BIRTH_TIME_VARIABLE) else {
         return BirthTimes::Recorded;
     };
     return birth_times_of(setting.as_str()).unwrap_or(BirthTimes::Recorded);

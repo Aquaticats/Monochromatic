@@ -16,7 +16,7 @@
 //! // worktree-copy/repository-path.ts: the byte-level path rules of the copy.
 //! ```
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::{
     os_from_path_bytes,
     path_message_text,

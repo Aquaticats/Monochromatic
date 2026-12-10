@@ -37,7 +37,7 @@
 //  (`doc/decision/rust-closure-lint-dylint.md`).
 //
 // The answer is the shared one: `is_slash`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// Import the conversion of Git's pathname bytes to a path.
 use crate::repo_read::git_metadata::path_from_git_bytes;

@@ -95,7 +95,7 @@ pub struct PostCommitRequest<'request> {
     /// The directory the command was started in,
     ///  read once by the executable's entry;
     ///  the policies of this gate read a relative path there.
-    pub start_directory: crate::foundation::start_directory::StartDirectory,
+    pub start_directory: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 }
 
 /// What:

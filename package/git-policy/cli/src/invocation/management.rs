@@ -13,9 +13,9 @@
 //! // const action = planManagement(managementArgs, gitGlobalArgs, controls, environment, inputs);
 //! ```
 
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The process's one runtime,
 /// which the doctor's report is built on.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
@@ -295,7 +295,7 @@ fn plan_service_with(
 /// ```
 fn plan_migrate(
     parsed: Result<MigrateArguments, String>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     let arguments: MigrateArguments = match parsed {
         Ok(found) => found,
@@ -347,7 +347,7 @@ fn plan_convert(
     global_arguments: &[OsString],
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     let arguments: ConvertArguments = match parsed {
         Ok(found) => ConvertArguments {
@@ -534,7 +534,7 @@ fn plan_doctor(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     sections: TheDoctorsSections<'_>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     let resolved: ResolvedGit = match resolve_real_git(inputs) {
         Ok(found) => found,
@@ -673,7 +673,7 @@ pub fn plan_management(
     controls: &Controls,
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     // What:     the two host sections a caller that supplies none prints, which are both empty.
     // Why:      This face stands for a caller that wants the report of hooks and notes and no host facts.
@@ -714,7 +714,7 @@ pub fn plan_management_with_section(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     // What:     the filesystem section this caller supplied, and no route section, which that caller prints none of.
     // Why:      One body decides every command, so this face hands the report the section it was given and an empty route.
@@ -753,7 +753,7 @@ pub(crate) fn plan_management_with_sections(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     sections: TheDoctorsSections<'_>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     // What: `match` on the parse `Result`: keep the action or return the refusal.
     // Why:  Nothing else may run for an invocation the grammar rejects.

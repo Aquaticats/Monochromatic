@@ -189,7 +189,7 @@ impl ForcedActTraces {
         // ```ts
         // const text = readOrUndefined(path);
         // ```
-        let text: String = match crate::foundation::plain_file::read_plain_text_at(
+        let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
             path.as_path(),
             RECEIPT_LIMIT,
         ) {
@@ -231,7 +231,7 @@ impl ForcedActTraces {
     ) -> Result<Option<Vec<String>>, String> {
         let path: PathBuf = self.lines_path(dataset);
         let text: String =
-            match crate::foundation::plain_file::read_plain_text_at(path.as_path(), LINES_LIMIT) {
+            match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(path.as_path(), LINES_LIMIT) {
                 Ok(text) => text,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
                 Err(error) => {

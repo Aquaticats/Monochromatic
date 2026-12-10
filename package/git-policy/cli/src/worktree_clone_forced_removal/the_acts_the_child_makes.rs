@@ -28,8 +28,8 @@
 //! const child = detach(handed, rereadThePlan, (request) => makeTheAct(request));
 //! ```
 
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
     TheClaimTheChildTakesOver,
     TheForcedActsTrace,
 };

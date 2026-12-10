@@ -26,7 +26,7 @@
 //   `split` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// Import the layer's failure type and its causes.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{

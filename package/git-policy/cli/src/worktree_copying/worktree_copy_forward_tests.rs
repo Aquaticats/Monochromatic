@@ -3,7 +3,7 @@
 //! and how a settled run ends.
 
 use super::*;
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a shell that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;

@@ -587,7 +587,7 @@ pub async fn worktree_git_dir_awaiting(
 /// Why:
 ///   The commit and the commands that hand a push over after they moved a branch reach the service the same way,
 ///  and a build made for tests reaches it only where a control handed a runtime directory in
-///  (`foundation/session_runtime_directory_and_bus_address.rs`,
+///  (`what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`,
 ///  issue 6586).
 ///
 /// In TS you'd write (pseudocode):
@@ -599,7 +599,7 @@ pub fn route_from_environment(
     git_dir: &Path,
 ) -> Option<Route> {
     // What:     the runtime directory and the bus address, read in the one place this crate reads them
-    //           (`foundation/session_runtime_directory_and_bus_address.rs`).
+    //           (`what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`).
     // Why:      a build the release ships reads this session's own two facts, and a build made for tests reads
     //           only what the control that started its body handed in,
     //           so a test process reaches this account's manager only when a control said it may (issue 6586).
@@ -612,7 +612,7 @@ pub fn route_from_environment(
     // const runtime = session.runtimeDirectory(); const bus = session.busAddress();
     // ```
     let named: Option<PathBuf> =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::runtime_directory();
     let config_home: Option<PathBuf> = non_empty_path_variable("XDG_CONFIG_HOME");
     let state_home: Option<PathBuf> = non_empty_path_variable("XDG_STATE_HOME");
     let home: Option<PathBuf> = non_empty_path_variable("HOME");
@@ -624,7 +624,7 @@ pub fn route_from_environment(
         home.as_deref(),
     );
     let bus_address: Option<String> =
-        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::bus_address();
     return choose_route(&RouteInputs {
         runtime_dir: runtime.as_deref(),
         named_runtime_dir: named.as_deref(),

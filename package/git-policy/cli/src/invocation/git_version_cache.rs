@@ -29,7 +29,7 @@
 
 /// Debug lines for cache problems,
 ///  which never fail a command.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The environment lookup shared by the wrapper.
 use crate::invocation::child_environment::environment_value;
 /// OS strings and paths.
@@ -285,7 +285,7 @@ pub fn read_cached_text(
         return None;
     }
     let bytes: Vec<u8> =
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
             path.as_path(),
             4096,
         )
@@ -339,7 +339,7 @@ pub fn store_cached_text(
         );
         return;
     }
-    if let Err(error) = crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(directory)
+    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(directory)
         && error.kind() != std::io::ErrorKind::AlreadyExists
     {
         debug(
@@ -348,7 +348,7 @@ pub fn store_cached_text(
         );
         return;
     }
-    let unique: String = match crate::foundation::random_id::random_uuid() {
+    let unique: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
         Ok(id) => id,
         Err(error) => {
             debug(
@@ -365,7 +365,7 @@ pub fn store_cached_text(
     bytes.extend_from_slice(identity.text.as_bytes());
     bytes.push(b'\n');
     bytes.extend_from_slice(text);
-    if let Err(error) = crate::foundation::private_storage::write_exclusive_scratch(
+    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_scratch(
         temporary.as_path(),
         bytes.as_slice(),
     ) {

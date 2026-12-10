@@ -145,7 +145,7 @@ pub fn positive_bytes(
     return match parsed {
         Some(count) if count > 0 => Some(count),
         Some(_) | None => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
                 format!("{name} is not a positive whole number of bytes; ignoring it").as_str(),
             );

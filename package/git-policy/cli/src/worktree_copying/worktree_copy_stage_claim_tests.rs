@@ -1,12 +1,12 @@
 //! Tests of the stage claim and the cleanup of stages an interrupted copy left behind.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a shell that never answers fails this control instead of holding the run.
@@ -375,7 +375,7 @@ fn a_claim_that_names_other_bytes_inside_a_path_removes_nothing_it_names() {
         hex_of_path(target.as_path()),
         dead_copy_owner().token()
     );
-    crate::foundation::private_storage::write_private_file(claim.as_path(), text.as_bytes())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(claim.as_path(), text.as_bytes())
         .expect("claim");
     assert_eq!(
         read_claim(claim.as_path()).expect("read"),
@@ -418,7 +418,7 @@ fn a_claim_whose_text_and_bytes_name_different_paths_names_no_folder() {
         hex_of_path(target.as_path()),
         dead_copy_owner().token()
     );
-    crate::foundation::private_storage::write_private_file(claim.as_path(), text.as_bytes())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(claim.as_path(), text.as_bytes())
         .expect("claim");
     assert_eq!(
         read_claim(claim.as_path()).expect("read"),
@@ -622,7 +622,7 @@ fn a_container_that_cannot_be_examined_keeps_its_claim() {
     std::fs::write(blocker.as_path(), b"a file").expect("blocker");
     let claim: PathBuf = journals.join(format!("blocked{CLAIM_SUFFIX}"));
     let container: PathBuf = blocker.join(format!("{STAGE_PREFIX}blocked"));
-    crate::foundation::private_storage::write_private_file(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         claim.as_path(),
         container.to_string_lossy().as_bytes(),
     )
@@ -1278,7 +1278,7 @@ fn a_claim_that_vanished_is_skipped_and_a_malformed_one_names_no_folder() {
         None
     );
     let malformed: PathBuf = journals.join("malformed.stage");
-    crate::foundation::private_storage::write_private_file(malformed.as_path(), b"relative/path\n")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(malformed.as_path(), b"relative/path\n")
         .expect("claim");
     assert_eq!(
         read_claim(malformed.as_path()).expect("read"),
@@ -1287,7 +1287,7 @@ fn a_claim_that_vanished_is_skipped_and_a_malformed_one_names_no_folder() {
     );
     let owned: PathBuf = journals.join("owned.stage");
     let container: String = format!("/parent/{STAGE_PREFIX}owned");
-    crate::foundation::private_storage::write_private_file(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         owned.as_path(),
         format!("{container}\nowner=7~linux:1~\n").as_bytes(),
     )
@@ -2536,7 +2536,7 @@ fn made_record_by_hand(
         .expect("after the epoch");
     let text: String = format!(
         "stage={}\nobject={}\nwritten={}.{}\n",
-        crate::foundation::path_bytes_in_records::hex_of_path(container),
+        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container),
         object.encode(),
         since.as_secs(),
         since.subsec_nanos()
@@ -2859,7 +2859,7 @@ fn a_stage_another_object_took_the_name_of_is_left_alone() {
     let elsewhere: PathBuf = container.parent().expect("parent").join("moved-away");
     std::fs::rename(container.as_path(), elsewhere.as_path())
         .expect("the wrapper's object moved away");
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("another directory at the name");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
@@ -2913,7 +2913,7 @@ fn a_stage_holding_a_persons_file_below_the_document_folder_is_kept() {
         killed_add_with_its_object_recorded("claim-add-person-below-claude");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let notes: PathBuf = container.join(".claude/notes");
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(notes.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(notes.as_path())
         .expect("a person's directory beside the trash");
     std::fs::write(notes.join("mine.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
@@ -2940,7 +2940,7 @@ fn a_stage_the_wrapper_wrote_later_is_still_accounted_for() {
         killed_add_with_its_object_recorded("claim-add-wrappers-own");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let trash: PathBuf = container.join(".claude/cli-git-trash").join("0".repeat(40));
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(trash.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(trash.as_path())
         .expect("the trash the leave-out makes");
     std::fs::write(trash.join("set-aside"), b"a directory the leave-out moved")
         .expect("a set-aside entry");
@@ -3844,7 +3844,7 @@ fn a_record_with_a_repeated_or_unknown_line_proves_nothing() {
     let record: PathBuf = made_record_beside_claim(claim.path.as_path());
     let stage_line: String = format!(
         "stage={}\n",
-        crate::foundation::path_bytes_in_records::hex_of_path(container.as_path())
+        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container.as_path())
     );
     for text in [
         format!("{stage_line}{stage_line}written=1.0\n"),
@@ -4062,7 +4062,7 @@ fn recorded_instant_of(
 ) -> String {
     // What: the hex of the container's path, which is how the record spells the container it names.
     // Why:  the record is one file per stage among the journal's others, and this is what identifies it.
-    let spelled: String = crate::foundation::path_bytes_in_records::hex_of_path(container);
+    let spelled: String = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container);
     // The journal folder this repository keeps its stage records in.
     let journal: PathBuf = crate::worktree_copying::worktree_copy_journal::journal_root(common_dir);
     let listing: std::fs::ReadDir = match std::fs::read_dir(journal.as_path()) {
@@ -4099,7 +4099,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     // Another party's own directory at the name the record holds.
     crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(container.as_path())
         .expect("the snapshot goes");
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");

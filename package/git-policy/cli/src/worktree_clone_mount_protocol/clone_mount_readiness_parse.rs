@@ -18,8 +18,8 @@
 //! const record = parseReadiness(text); // throws ReadinessParseRefusal
 //! ```
 
-use crate::foundation::iso_time::instant_of_iso;
-use crate::foundation::random_id::is_canonical_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
     MAXIMUM_CHECKOUT_PATH_BYTES,
     MAXIMUM_POOL_NAME_BYTES,

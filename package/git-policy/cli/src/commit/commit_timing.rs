@@ -41,10 +41,10 @@ use crate::commit::commit_timing_submit::SubmitTrace;
 /// by name,
 /// as its sites note it.
 use crate::commit::prepare_work_spans::PrepareSpan;
-use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// What the command paid outside its phases.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
-use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 use crate::service::service_timing_records::PreparePart;
 /// What the notice of the scratch `git commit` saw while the step ran,
 /// one entry per build.

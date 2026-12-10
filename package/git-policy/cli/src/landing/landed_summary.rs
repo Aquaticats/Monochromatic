@@ -37,7 +37,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 #[cfg(unix)]
 use crate::repo_read::object_abbreviation::{
     Setting,
@@ -116,7 +116,7 @@ pub fn subject_of(message: &str) -> String {
 /// `[${branch}${root ? ' (root-commit)' : ''} ${name}] ${subject}`
 /// ```
 pub fn summary_line(
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     first_parent: &str,
     name: &str,
     subject: &str,

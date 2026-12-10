@@ -170,7 +170,7 @@ pub fn sync_directory_to_disk(directory: &Path) -> std::io::Result<()> {
 /// That rest is the process number and the clock reading,
 /// which `write_beside_then_rename` fills before its rename.
 /// This is the second shape of a staging name this crate makes,
-/// where `foundation::private_storage::staging_beside` makes the first:
+/// where `waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside` makes the first:
 /// a leading dot and the record's name,
 /// then a random text,
 /// then `.partial`.

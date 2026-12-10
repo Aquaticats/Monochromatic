@@ -17,7 +17,7 @@
 
 /// Record field readers,
 ///  the fatal decoder and the ordered writer.
-use crate::foundation::json_record::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
     ObjectWriter,
     decode_fatal,
     number_equals,

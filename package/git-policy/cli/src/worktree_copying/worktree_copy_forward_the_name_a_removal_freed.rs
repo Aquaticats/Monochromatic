@@ -35,7 +35,7 @@ use crate::worktree::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
-// What:     `use crate::foundation::a_finished_command::ForwardedRun;` imports the endings one
+// What:     `use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;` imports the endings one
 //           forwarded run reports, and the status a removal this program performed answers with.
 // Why:      The ending says whether a removal happened at all, which is the first of the two facts
 //           the line below rests on.
@@ -44,7 +44,7 @@ use crate::worktree::worktree_command_facts::{
 // ```ts
 // import { type ForwardedRun } from './a_finished_command';
 // ```
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 // What:     `use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;`
 //           imports the status a bound slot's removal answers with once the slot is gone.
 // Why:      That status is how such a removal reports a worktree gone without `Ran`, so the answer's

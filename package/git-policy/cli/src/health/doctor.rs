@@ -46,9 +46,9 @@
 /// Configured external hooks and the retired `hooks` key.
 use crate::conflict::discarded_report::doctor_section;
 /// What a command that only finishes hands back.
-use crate::foundation::a_finished_command::Finished;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
 /// The status of a wrapper failure that is not a finding.
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The process's one runtime,
 /// which the doctor's report is built on.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;

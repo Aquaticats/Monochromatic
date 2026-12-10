@@ -26,7 +26,7 @@
 //! const zedletPath = '/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets';
 //! ```
 
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::worktree_clone_mount_handler::root_mode_names::ROOT_GROUP_WORD;
 
 /// What:

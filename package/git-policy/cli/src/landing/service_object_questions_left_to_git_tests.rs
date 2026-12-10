@@ -633,7 +633,7 @@ fn a_question_whose_input_write_is_cut_short_is_not_an_answer_and_leaves_nothing
     );
     let scratch: PathBuf = repo
         .join(".git")
-        .join(crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH.current);
+        .join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::REPOSITORY_SCRATCH.current);
     let left: Vec<String> = match std::fs::read_dir(scratch.as_path()) {
         Ok(listing) => listing
             .flatten()

@@ -25,7 +25,7 @@ use super::{
     MANAGEMENT_COMMAND,
     plan_invocation,
 };
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::invocation::action::{
     Action,
     with_leading_notice,

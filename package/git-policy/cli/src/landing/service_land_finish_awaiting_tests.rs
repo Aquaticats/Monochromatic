@@ -48,7 +48,7 @@ fn an_intent(
         seq: 1,
         repository: repository.to_path_buf(),
         common_dir: common.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text(reference),
+        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
         old: old.to_string(),
         new: new.to_string(),
         ids: Vec::new(),

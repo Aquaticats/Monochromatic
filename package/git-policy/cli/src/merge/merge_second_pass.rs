@@ -41,7 +41,7 @@
 //! ```ts
 //! const verdicts = await secondPass(runner, conflicts); // [{ merged: { path, mode, bytes, parts } } | { left: { path, why } }]
 //! ```
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::merge::merge_second_pass_conflicts::Conflict;
 use crate::merge::merge_second_pass_conflicts::split_once;
 use crate::merge::merge_second_pass_git_lines::merge_with_git_lines;

@@ -120,7 +120,7 @@ pub(super) fn open_directory(path: &Path) -> Result<std::fs::File, WorktreeCopyE
         Err(error) => Err(failure_with_cause(
             format!(
                 "monochromatic-git-policy-cli: the directory {} holding an ignored-state entry could not be opened.",
-                crate::foundation::json_record::quote(path.to_string_lossy().as_ref())
+                crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(path.to_string_lossy().as_ref())
             )
             .as_str(),
             Some(&error),
@@ -146,7 +146,7 @@ pub(super) fn last_name(path: &Path) -> Result<&OsStr, WorktreeCopyError> {
         None => Err(failure_with_cause(
             format!(
                 "monochromatic-git-policy-cli: {} names no entry to install.",
-                crate::foundation::json_record::quote(path.to_string_lossy().as_ref())
+                crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(path.to_string_lossy().as_ref())
             )
             .as_str(),
             None,

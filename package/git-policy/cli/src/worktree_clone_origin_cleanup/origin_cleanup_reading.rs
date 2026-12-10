@@ -22,7 +22,7 @@
 //! const record = readTheCleanupRecord(commonDir, name);
 //! ```
 
-use crate::foundation::private_storage::is_a_staging_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
 use crate::worktree_clone_binding_record::registration_home::wrapper_folder;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_bounds::ORIGIN_CLEANUP_MAXIMUM_BYTES;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_parse::parse_the_record;
@@ -71,7 +71,7 @@ pub fn is_a_record_name(name: &str) -> bool {
 ///  and a foreign entry is reported and never read,
 ///  which is the rule the three records share.
 ///  The question "is this name a staging name" is the one the maker's own test answers,
-/// `foundation::private_storage::is_a_staging_name`,
+/// `waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name`,
 ///  because this folder's only writer publishes through `staging_beside`.
 /// A second test here would be a second answer to one question,
 ///  and a looser one would take a name of a person's for a staging file.

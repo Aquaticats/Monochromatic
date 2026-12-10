@@ -20,7 +20,7 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::invocation::real_git::{
     ResolutionInputs,
     process_resolution_inputs,
@@ -52,19 +52,19 @@ use std::path::{
 pub(crate) fn the_pool_of(target: &Path) -> Option<(PathBuf, PathBuf)> {
     // A `.git` pointer that is a named pipe is read at once or refused, and never waited on (`SPEC.md`: a `.git` that is not a
     // plain file ends the run with a reason).
-    let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let pointer: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         target.join(".git").as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
     //  then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
-    let admin: PathBuf = crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+    let admin: PathBuf = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by(
         target,
         pointer.as_slice(),
     )?;
     let common: PathBuf =
-        crate::foundation::common_directory_of_a_git_directory::common_directory_of(
+        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(
             admin.as_path(),
         );
     return Some((common, admin));
@@ -141,8 +141,8 @@ pub(crate) fn the_service_git(
     }
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // The service is a process of its own: the directory it was started in is read here, once, as this work's entry.
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
     let inputs: ResolutionInputs =
         process_resolution_inputs(environment.as_slice(), &start).map_err(no_process_facts)?;
     let resolved: ResolvedGit = resolve_real_git(&inputs).map_err(no_git_for_a_removal)?;

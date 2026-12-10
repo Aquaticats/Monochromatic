@@ -17,9 +17,9 @@
 //! ```
 
 /// Tree removal.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The fail-closed recovery failure.
 use crate::transaction::recovery_error::{
     RecoveryError,

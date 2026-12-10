@@ -7,7 +7,7 @@ use super::*;
 ///  The reading of the Git directory Git gives a `!` alias's shell,
 ///  which lives beside this module.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::invocation::external_git_command_the_git_dir_the_shell_reads::the_git_dir_the_alias_shell_reads;
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,

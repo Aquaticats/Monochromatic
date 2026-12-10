@@ -171,7 +171,7 @@ pub(crate) async fn settle_kept_copy_awaiting<W: Write + ?Sized>(
         Ok(answers) => answers,
         // A look the pool never made cannot say the copy is gone, so it is kept and named instead of forgotten.
         Err(refused) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "settleKeptCopy",
                 format!(
                     "{} could not be looked at, so it stays where it is: {refused}",

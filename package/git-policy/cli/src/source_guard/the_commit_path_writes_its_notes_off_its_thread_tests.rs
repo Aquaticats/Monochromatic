@@ -15,7 +15,7 @@
 //!  This guard holds those two and every site whose control somebody later removes:
 //!  a note file that asks for the shared handle again fails here.
 //!  `std::io::stderr()` is also one lock for the whole process
-//!  (`foundation/standard_error_descriptor.rs`),
+//!  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_descriptor.rs`),
 //!  so a note written through it would hold every later line of the process behind the reader.
 //!
 //! A note file is found rather than remembered:
@@ -406,7 +406,7 @@ fn the_check_fails_on_a_note_file_that_takes_the_shared_standard_error() {
     let excused_file: Vec<(String, String)> = vec![(
         String::from("landing/service_commit_input_notes_and_embedded_commit.rs"),
         String::from(
-            "use crate::foundation::standard_error_off_the_calling_thread::MeasuredStandardError;\nfn say() { let _ = writeln!(std::io::stderr(), \"one\"); }\nfn also() { let _ = writeln!(std::io::stderr(), \"two\"); }\n",
+            "use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::MeasuredStandardError;\nfn say() { let _ = writeln!(std::io::stderr(), \"one\"); }\nfn also() { let _ = writeln!(std::io::stderr(), \"two\"); }\n",
         ),
     )];
     let excused: Vec<String> = lines_no_entry_excuses(
@@ -480,7 +480,7 @@ fn the_lane_is_what_the_hand_over_makes_it() {
         "the commit command hands no note over: {notes:?}"
     );
     assert!(
-        !notes.contains(&"foundation/earlier_names_folded_into_current.rs"),
+        !notes.contains(&"names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names/earlier_names_folded_into_current.rs"),
         "a file that writes the shared handle itself is no note file: {notes:?}"
     );
 }

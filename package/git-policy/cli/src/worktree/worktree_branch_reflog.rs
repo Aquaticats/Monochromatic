@@ -31,9 +31,9 @@
 
 // Whether the byte separates two fields of a reflog line.
 // The answer is the shared one: `is_space_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use std::path::{
     Path,
     PathBuf,

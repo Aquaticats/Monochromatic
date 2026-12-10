@@ -11,7 +11,7 @@
 //!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`):
 //!  the Cargo feature decides what is compiled,
 //!  never a check after the read,
-//!  and `foundation/test_only_switches.rs` answers nothing in a build without it.
+//!  and `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs` answers nothing in a build without it.
 //!  A reader meets a module doc before the code,
 //!  so a sentence saying the executable holds the armed wait describes a program the release does not ship.
 //!  The round on issue 6814 corrected one such module doc and held the README to the walk's own verdict
@@ -385,7 +385,7 @@ fn no_document_says_a_marker_is_compiled_into_the_release_executable() {
         found.is_empty(),
         "these lines say a test-only marker is compiled into the release executable, and the build does no such \
          thing: the call stands in the release executable and the read of the variable does not \
-         (`foundation/test_only_switches.rs` answers nothing without the `test-only-switches` feature):\n{}",
+         (`waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs` answers nothing without the `test-only-switches` feature):\n{}",
         found.join("\n")
     );
 }

@@ -20,7 +20,7 @@
 //! const result = await pushOnceOnTheRuntime({ gitPath, cwd }, branchRef, sentUpTo, blocked, undecided);
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
 use crate::push::auto_push::{

@@ -129,7 +129,7 @@ pub fn read_claim(
         });
     }
     let text: &str =
-        crate::foundation::json_record::decode_fatal(bytes.as_slice()).ok_or_else(|| {
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()).ok_or_else(|| {
             return ClaimRefusal::Malformed {
                 said: String::from("the file is not UTF-8 text"),
             };

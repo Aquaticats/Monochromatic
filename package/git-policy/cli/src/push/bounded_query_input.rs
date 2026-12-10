@@ -282,7 +282,7 @@ fn write_within_the_window(
     let flags: libc::c_int = unsafe { libc::fcntl(descriptor, libc::F_GETFL) };
     if flags < 0 || unsafe { libc::fcntl(descriptor, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
     {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "monochromatic-git-policy-cli",
             "the input of a second-pass command could not be written without blocking",
         );
@@ -315,7 +315,7 @@ fn write_within_the_window(
                         bytes.len().saturating_sub(written),
                         bytes.len()
                     );
-                    crate::foundation::diagnostic_log::debug(
+                    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                         "monochromatic-git-policy-cli",
                         format!("a second-pass command {reason}").as_str(),
                     );
@@ -333,7 +333,7 @@ fn write_within_the_window(
                     bytes.len(),
                     bytes.len().saturating_sub(written)
                 );
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );
@@ -342,7 +342,7 @@ fn write_within_the_window(
             }
             Err(error) => {
                 let reason: String = format!("its input could not be written: {error}");
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );

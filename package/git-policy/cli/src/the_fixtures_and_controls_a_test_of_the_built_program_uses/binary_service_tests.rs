@@ -374,7 +374,7 @@ fn request(
         repository: repo.to_path_buf(),
         common_dir: repo.join(".git"),
         git_dir: repo.join(".git"),
-        reference: git_policy_cli::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         base: query(fixture, repo, &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: PathBuf::from(path),

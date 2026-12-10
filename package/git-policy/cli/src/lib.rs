@@ -552,7 +552,7 @@ pub mod clone_holder_scan;
 /// A person's command reaches that caller:
 ///  the executable builds the arm and threads it down every frame of the removal's own command path,
 ///  and the seam it is threaded through lives in `foundation`
-///  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
+///  (`the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`),
 ///  because the removal's folder may not use this one,
 ///  which already uses the removal's folder for its plan's shapes.
 /// Two forces are the count that reaches the arm and one force or none never does,
@@ -657,14 +657,38 @@ pub mod lock;
 ///  signals and quiet-time ledgers.
 pub mod process;
 
-/// Small shared building blocks:
-///  private files,
-///  scratch locations,
-///  JSON,
-///  time,
-///  random ids,
-///  paths and bounded parallelism.
-pub mod foundation;
+/// Moves files kept under the old program name to the new name,
+/// checks whether the old commit helper still runs by reading one process's command line and retires the units and
+/// socket it left, and holds the one provider that asks real Git for a repository fact.
+pub mod names_kept_from_the_earlier_release;
+/// This wrapper only pretends to be git; this finds the real one, starts it,
+/// and answers some questions without starting it: which Git a typed line names,
+/// the words of one step and the settings read once,
+/// the questions asked of a repository and the layout built from an answer Git gave,
+/// whether a worktree is clean enough to copy, a marker's absence decided from the ref files, a merge's values,
+/// a push run and stopped when it stalls, what a finished command hands back, and the plans a worktree command carries.
+pub mod running_the_real_git_program;
+/// The parts of the program that run as the machine's administrator (root) for the clone route,
+/// the start probe and the kernel gate they begin with,
+/// the requests a mount handler reads and the live state of one clone slot, the origin mark a removal checks,
+/// and the scans of this machine's mounts and other mount namespaces they make.
+pub mod the_parts_that_run_as_root_and_the_scans_they_make;
+/// How long the program waits for a Git step and where that time went, the log lines and journal entries it writes,
+/// the names of this release and of what it keeps on disk, the times,
+/// the text and the byte questions other programs read, checksums, a path kept as exact or hexadecimal bytes,
+/// saving a file so a crash leaves no half of it, the arguments that switch hooks off,
+/// the marker that proves who holds a lock, the words of one Git step,
+/// the hidden Git folder a request runs in and the Git folder a worktree shares, one read of a test-only switch,
+/// the values both ends of the commit protocol check, what a start carries so the wrapper cannot start itself,
+/// and the other small things every other entry may use.
+pub mod waits_logs_names_and_checksums_used_everywhere;
+/// The messages, log lines and saved still-to-do notes that pass between a command and the background commit helper:
+/// the protocol lines and the sentence of each failure, the note of a held commit and the scratch an open batch keeps,
+/// the socket paths and unit names of one instance, how a command reaches, starts and ends a helper,
+/// how a control ends or holds it, and how a commit's records reach the disk.
+pub mod what_the_wrapper_and_the_commit_helper_say_to_each_other;
+/// Reads the settings file where checks are turned on and off, and the hooks a repository sets.
+pub mod your_settings_for_this_wrapper;
 
 //endregion
 

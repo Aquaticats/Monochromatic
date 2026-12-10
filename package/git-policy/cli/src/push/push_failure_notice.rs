@@ -69,11 +69,11 @@ use super::push_failure_notice_worktrees::{
 };
 /// Import the private storage a record is written through,
 /// which makes the directory and replaces the file in one rename.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the one test of the staging name every writer of this folder fills beside its record.
-use crate::foundation::private_storage::is_a_staging_name;
-use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 #[cfg(test)]
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// Import the name a command holds a record under while it shows it,
@@ -367,7 +367,7 @@ fn read_records_from(
             continue;
         }
         // A notice that is a named pipe answers as unreadable at once instead of holding the command that shows notices.
-        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);
@@ -406,7 +406,7 @@ fn word_records_at(
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
 ) -> Vec<Notice> {
-    let Ok(text) = crate::foundation::plain_file::read_plain_text(path) else {
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) else {
         return Vec::new();
     };
     let parsed: Option<ParsedRecord<'_>> = parse_record(text.as_str(), REPORT_MAGIC);

@@ -16,8 +16,8 @@
 //! await enqueueAll(workDir, items); // 'added' | 'known' for each, in the order given
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,

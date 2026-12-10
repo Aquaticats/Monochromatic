@@ -23,7 +23,7 @@ use crate::testing::the_statements_of_the_run::the_run_states_this_control_ran_e
 const THE_WRITER_CONTROL: &str =
     crate::testing::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[2];
 
-use crate::foundation::wrapper_names_old_and_new::PROGRAM;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
 
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;

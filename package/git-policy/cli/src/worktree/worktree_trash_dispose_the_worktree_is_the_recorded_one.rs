@@ -127,7 +127,7 @@ pub(crate) fn verify_association(
     // Git's own rule for the pointer, so the directory this compares is the one Git names: the eight bytes `gitdir: `,
     //  then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
     let Some(pointed): Option<PathBuf> =
-        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by(
             repository,
             pointer_bytes.as_slice(),
         )

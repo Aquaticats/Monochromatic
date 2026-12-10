@@ -47,7 +47,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
     rules_source,
 };
 /// Import the warning diagnostics on standard error.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// Import the engine-failure codes.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// Import the lifecycle's candidates.

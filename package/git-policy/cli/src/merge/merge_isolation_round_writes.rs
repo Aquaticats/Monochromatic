@@ -24,7 +24,7 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The merge another command left open in this checkout,
 /// beside which this merge's result is saved instead of applied.
 use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;

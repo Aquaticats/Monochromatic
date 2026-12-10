@@ -1059,7 +1059,7 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
 /// Why:
 ///  A pipe is what a person or another program can leave where a file belongs,
 /// and a reader that opened it without flags would wait for a writer that may never come.
-/// The round's readers open without blocking (`crate::foundation::plain_file`),
+/// The round's readers open without blocking (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
 /// so a control that reads through this pipe answers at once,
 /// and one that waited would be ended by its own deadline.
 ///
@@ -1107,7 +1107,7 @@ const THE_STEPS_CEILING: Duration = Duration::from_millis(200);
 /// and the after-commit queue made no further progress.
 /// The read is a job of the blocking pool,
 /// and it opens the file without blocking
-///  (`crate::foundation::plain_file`,
+///  (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
 /// `common_directory_of_a_git_directory.rs`),
 /// so a pipe left where that file belongs cannot hold a reader at all:
 /// the question answers at once as a Git directory with no common directory.

@@ -162,7 +162,7 @@ pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(held).toContain('foundation/the_queue_and_its_thread.rs');
+    // expect(held).toContain('waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs');
     // ```
     // What: only the files that still stand in this crate, which a lift has taken the others out of.
     // Why:  a row stays in the placement data as the record of the move it names once a lift has run, so a
@@ -176,7 +176,7 @@ pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
     held.retain(|file| return source.join(file).exists());
     assert!(
         held.iter()
-            .any(|file| return file == "foundation/the_queue_and_its_thread.rs"),
+            .any(|file| return file == "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs"),
         "the placement data names no file of the five libraries, so this ban is over nothing: {} files read",
         held.len()
     );
@@ -409,11 +409,11 @@ fn findings_in(file: &str) -> Vec<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['foundation/wrapper_names_old_and_new.rs', 'foundation/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
+/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new.rs', 'waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
 /// ```
 const THE_NINE_PROGRAM_FILE_PATHS: &[&str] = &[
-    "foundation/wrapper_names_old_and_new.rs",
-    "foundation/test_only_switches.rs",
+    "waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new.rs",
+    "waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs",
     "service/wait_ceilings.rs",
     "push/push_deadline_and_patience_settings.rs",
 ];

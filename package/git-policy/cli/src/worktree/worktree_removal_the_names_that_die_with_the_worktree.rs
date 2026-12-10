@@ -270,7 +270,7 @@ pub(super) fn names_that_die_with_the_worktree(
         }
         let holder: String = log_holder(admin, path.as_path());
         let text: Vec<u8> =
-            crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
                 path.as_path(),
                 NAME_RECORD_LIMIT,
             )

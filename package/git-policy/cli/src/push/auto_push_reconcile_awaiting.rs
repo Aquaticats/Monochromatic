@@ -23,7 +23,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The awaited push of one merge.
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
 use crate::push::auto_push_destination::read_destination_awaiting;

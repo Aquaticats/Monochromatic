@@ -30,19 +30,19 @@ fn what_the_branch_shows_is_read_from_the_branch() {
     let at_the_commit: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         made.as_str(),
     );
     let no_such_commit: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         "0000000000000000000000000000000000000000",
     );
     let no_such_branch: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/absent"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/absent"),
         other.as_str(),
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
@@ -114,19 +114,19 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
     let on_top: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         earlier.as_str(),
     );
     let the_tip: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         later.as_str(),
     );
     let elsewhere: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         off_the_branch.as_str(),
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
@@ -214,7 +214,7 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
     > = the_silent_service_after_a_prepare(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         Some(made.as_str()),
     );
     let elsewhere: Option<
@@ -222,7 +222,7 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
     > = the_silent_service_after_a_prepare(
         &context,
         root.as_path(),
-        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         Some("0000000000000000000000000000000000000000"),
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());

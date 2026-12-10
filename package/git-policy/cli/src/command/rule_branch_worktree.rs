@@ -25,11 +25,11 @@
 // Named predicate for splitting output into lines;
 //  `&u8` borrows one byte.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // Named predicate for finding the end of a remote's name.
 // The answer is the shared one: `is_slash`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// What:
 ///  `use` brings names from sibling files into this file;

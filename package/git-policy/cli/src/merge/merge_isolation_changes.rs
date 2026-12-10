@@ -27,7 +27,7 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The one file look of each read handed to the blocking pool,
 /// so a disk that makes it wait holds no worker of the runtime
@@ -486,7 +486,7 @@ pub fn the_repository_records_file_modes(
         Ok(found) => found,
         // A read the runtime refused proves nothing, so the strict answer is kept.
         Err(refusal) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "theRepositoryRecordsFileModes",
                 format!("core.filemode could not be read, so it counts as recorded: {refusal}")
                     .as_str(),

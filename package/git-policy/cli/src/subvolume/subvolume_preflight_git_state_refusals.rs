@@ -13,7 +13,7 @@
 //! const refusals = gitStateRefusals(layout, journal);
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::lock::single_owner_claim::live_owner_of;
 use crate::subvolume::subvolume_journal::Journal;
 use crate::subvolume::subvolume_lock::{

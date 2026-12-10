@@ -2876,7 +2876,7 @@ fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writ
     assert!(!at.is_empty(), "the line carries a time: {line}");
     let expected: String = format!(
         "{},\"takes\":\"build/\"}}",
-        crate::foundation::json_record::quote(worktree.to_string_lossy().as_ref())
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(worktree.to_string_lossy().as_ref())
     );
     assert_eq!(
         rest, expected,

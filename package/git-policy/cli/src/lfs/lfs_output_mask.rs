@@ -66,11 +66,11 @@
 //! ```
 // Whether a byte separates two parts of a path.
 // The answer is the shared one: `is_slash`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 // Whether a byte ends a line.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK;
 /// Where a URL's authority and its rest end,

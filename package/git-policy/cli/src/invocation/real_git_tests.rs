@@ -381,8 +381,8 @@ fn host_platform_is_unix_on_linux() {
 fn process_inputs_combine_environment_and_process_identity() {
     let directory: PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("process-inputs-directory");
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::at(directory.as_path());
+    let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(directory.as_path());
     let from_environment: ResolutionInputs = process_resolution_inputs(
         environment(&[("PATH", "/first:/second"), ("PATHEXT", ".X")]).as_slice(),
         &start,

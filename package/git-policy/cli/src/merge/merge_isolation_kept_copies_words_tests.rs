@@ -14,7 +14,7 @@
 //! ```
 
 use super::*;
-use crate::foundation::plain_file::open_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders_until;
 use crate::merge::merge_isolation_kept_copies::KeptCopy;

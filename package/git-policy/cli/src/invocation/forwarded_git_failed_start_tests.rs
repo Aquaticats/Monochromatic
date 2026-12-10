@@ -31,9 +31,9 @@
 //! expect(runInChild('coordinated', 'gone').status).toBe(2);
 //! ```
 
-use crate::foundation::a_finished_command::CoordinatedForward;
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::foundation::start_directory::StartDirectory;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 use crate::invocation::entry::drive;
 use crate::invocation::entry::{
     Ending,

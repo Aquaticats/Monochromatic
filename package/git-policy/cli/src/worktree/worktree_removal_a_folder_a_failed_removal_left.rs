@@ -40,7 +40,7 @@
 //! const said: string[] = theFoldersAFailedRemovalLeft(commonDir); // one line per record this command took
 //! ```
 
-// What:     `use crate::foundation::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;`
+// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;`
 //           imports the one call that writes a line a command printed once into the journal.
 // Why:      The record is taken once the sentence is out, and a person whose command's standard error
 //           was a program's capture has no other place to read it: the journal keeps the line itself,
@@ -50,8 +50,8 @@
 // ```ts
 // import { keepTheLineInTheJournal } from '../foundation/a_line_a_command_printed_once_kept_in_the_journal';
 // ```
-use crate::foundation::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
-use crate::foundation::plain_file::read_plain_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::{
     WorkItem,

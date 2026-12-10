@@ -9,7 +9,7 @@
 //! and every home and global file is a fixture.
 
 use super::*;
-use crate::foundation::a_finished_command::Finished;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
 use crate::health::doctor::doctor_action;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{

@@ -36,7 +36,7 @@
 /// as the guard calls it.
 use super::index_reset_file_reset::reset_file_guarded;
 /// The line this update leaves for a person reading the wrapper's diagnostics.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_land_copy::PrivateCopy;
 use crate::landing::service_land_follow::index_reset::IndexPaths;

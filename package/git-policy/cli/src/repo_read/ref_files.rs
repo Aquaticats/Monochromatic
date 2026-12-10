@@ -20,7 +20,7 @@
 //! ```
 
 /// Bounded no-follow reading of a regular file.
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The ref storage backend and the symbolic `HEAD` answer.
 use crate::transaction::transaction_journal::{
     RefFormat,
@@ -243,7 +243,7 @@ pub fn read_symbolic_head(layout: &RefFilesLayout<'_>) -> Option<SymbolicHead> {
     if let Some(name) = line.strip_prefix("ref: ") {
         if is_plain_branch_name(name) && loose_branch_is_plain(layout, name, length) {
             return Some(SymbolicHead::Branch(
-                crate::foundation::ref_name::RefName::from_text(name),
+                crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(name),
             ));
         }
         return None;

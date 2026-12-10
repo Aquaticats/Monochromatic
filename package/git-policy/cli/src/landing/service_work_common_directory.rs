@@ -21,10 +21,10 @@
 //! ```
 
 /// The one reader of a Git directory's `commondir` file.
-use crate::foundation::common_directory_of_a_git_directory::common_directory_named_by;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_named_by;
 /// The reader that cannot wait on a named pipe,
 /// and the bound it reads a configuration file to.
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
@@ -106,7 +106,7 @@ pub(crate) fn is_bare_common_directory(common: &Path) -> bool {
 /// commonDirectoryOf(gitDir) ?? undefined
 /// ```
 pub(crate) fn common_directory_of(git_dir: &Path) -> Option<PathBuf> {
-    // The one reader of `commondir` (`foundation/common_directory_of_a_git_directory.rs`) names the directory through the
+    // The one reader of `commondir` (`waits_logs_names_and_checksums_used_everywhere/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it/common_directory_of_a_git_directory.rs`) names the directory through the
     //  file's own text, and opens it as a plain file so a named pipe there answers as no linked worktree at once.
     return common_directory_named_by(git_dir);
 }

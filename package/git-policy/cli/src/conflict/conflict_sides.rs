@@ -28,14 +28,14 @@ use crate::conflict::discarded_prune_problems::Problem;
 /// below the common Git directory.
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The private directories a save is made of.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory,
     create_private_directory_all,
 };
 /// The debug log that says what a save refused.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The ISO form a save's directory name is taken from.
-use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

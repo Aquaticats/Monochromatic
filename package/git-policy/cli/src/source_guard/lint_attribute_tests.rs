@@ -50,7 +50,7 @@ const LINT_LEVEL_ATTRIBUTES: &[&str] = &[
 /// so an attribute split over two lines is one anchor and a reason's prose is not part of it.
 const LINT_LEVELS: &[(&str, &str)] = &[
     (
-        "foundation/current_step_record.rs",
+        "waits_logs_names_and_checksums_used_everywhere/recording_the_write_the_program_is_stuck_in/current_step_record.rs",
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (

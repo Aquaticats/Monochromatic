@@ -37,7 +37,7 @@
 //! const copy = await PrivateCopy.make(lock, seq) // mkdir beside the index, owner only; copy the index into it
 //! ```
 
-use crate::foundation::random_id::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::{
     is_canonical_uuid,
     random_uuid,
 };

@@ -3319,7 +3319,7 @@ what a person can do about the holder,
 the answer's file and the file the lines of what the child ended and destroyed go to,
 and the status it ends with,
 which is `1`.
-The seam it travels by is `src/foundation/the_holders_a_forced_removal_hands_over.rs`,
+The seam it travels by is `src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
@@ -11503,7 +11503,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `src/index/`,
   `src/lock/`,
   `src/process/`,
-  `src/foundation/`:
+  `src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/what_a_finished_command_hands_back_and_what_a_forward_carries/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_git_directory_a_pointer_file_names/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/waits_logs_names_and_checksums_used_everywhere/adding_the_lines_of_an_earlier_log_to_the_current_log/, src/waits_logs_names_and_checksums_used_everywhere/answering_the_byte_questions_a_scan_of_git_output_asks/, src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/, src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/, src/waits_logs_names_and_checksums_used_everywhere/keeping_a_line_the_wrapper_printed_in_the_journal/, src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/, src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/, src/waits_logs_names_and_checksums_used_everywhere/recording_the_write_the_program_is_stuck_in/, src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/, src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/, src/waits_logs_names_and_checksums_used_everywhere/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes/, src/waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/, src/waits_logs_names_and_checksums_used_everywhere/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it/, src/waits_logs_names_and_checksums_used_everywhere/which_release_is_newer_and_whether_a_writer_holds_a_file_open/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`:
   reads without a Git process,
   the index file,
   locks and claims,

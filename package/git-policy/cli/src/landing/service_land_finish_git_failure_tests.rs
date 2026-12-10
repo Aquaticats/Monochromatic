@@ -134,7 +134,7 @@ fn a_reference_that_is_missing_still_drops_the_intent() {
     let landed: CommitRequest = request(&world, "gone", "gone.txt", "gone\n");
     land_with_failed_index(&world, 1, &[landed]);
     let mut intent: Intent = open_intent(&world, 1);
-    intent.reference = crate::foundation::ref_name::RefName::from_text("refs/heads/no-such-branch");
+    intent.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/no-such-branch");
     write_intent(world.context.journal.as_path(), &intent).expect("rewritten intent");
     assert_eq!(
         decisions(&recover(&world.context)),

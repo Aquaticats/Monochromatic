@@ -26,12 +26,12 @@ use super::clone_destruction_proof::CloneDestructionProof;
 use super::lock_installation::LOCK_FILE_NAME;
 use super::reading_a_bounded_file::ARefusedReading;
 use super::recorded_lock_facts::RecordedLockFacts;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
-use crate::foundation::entries_of_one_open_folder::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     open_entry_for_reading,
     read_entry_bytes,
 };
-use crate::foundation::publishing_entries_in_one_open_folder::sync_folder;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::sync_folder;
 use crate::worktree_clone_binding_record::lock_words::{
     LOCK_WORDS_MAXIMUM_BYTES,
     LockStanding,

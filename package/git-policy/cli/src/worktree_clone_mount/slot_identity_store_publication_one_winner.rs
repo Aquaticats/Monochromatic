@@ -35,13 +35,13 @@ use super::slot_identity_store_refusals::{
     StoreRefusal,
     write_refusal,
 };
-use crate::foundation::publishing_entries_in_one_open_folder::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     link_entry,
     link_refused_because_the_folder_makes_none,
     rename_entry_never_replacing,
     sync_folder,
 };
-use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 use std::ffi::OsStr;
 
 // What:     the three hooks the controls use on this file's calls, declared

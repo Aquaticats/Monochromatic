@@ -30,7 +30,7 @@
 //! await putInPlace({ stage, destination, mode });
 //! ```
 
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,

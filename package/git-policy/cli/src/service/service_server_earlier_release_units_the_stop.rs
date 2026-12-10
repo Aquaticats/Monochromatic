@@ -29,7 +29,7 @@
 /// ```ts
 /// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
 /// ```
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 /// What:
 ///  Starting a child through the retry a shortage of processes rides out.
 /// Why:

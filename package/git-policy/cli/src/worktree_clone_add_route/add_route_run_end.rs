@@ -122,8 +122,8 @@ pub(super) fn finish_the_add(
             destination: steps.route.destination.as_path(),
             switch,
             environment: &environment,
-            exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
-            encoded_name_of_a_path: crate::foundation::path_bytes_in_records::hex_of_path,
+            exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+            encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
         };
         let mut findings = std::io::stderr();
         // The repair measures its own steps, so each duration is noted here as the repair's own calls noted it before

@@ -20,8 +20,8 @@
 use crate::conflict::conflict_side_state::conflicted_paths;
 /// What a coordinated forward carries,
 /// which the watch reads.
-use crate::foundation::a_finished_command::CoordinatedForward;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::invocation::child_environment::environment_value;
 use crate::merge::merge_second_pass_conflicts::{
     Conflict,

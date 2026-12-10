@@ -19,7 +19,7 @@
 //! async function finish(held: Held, registration: Registration, request: RemoveRequest): Promise<RemoveOutcome>;
 //! ```
 
-// What:     `use crate::foundation::diagnostic_log::{debug, warn};` imports the two log sinks
+// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{debug, warn};` imports the two log sinks
 //           this step writes to.
 // Why:      A registration that could not be cleared is reported to the person as a
 //           warning, and a destroy that finished is a debug line.
@@ -28,7 +28,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };

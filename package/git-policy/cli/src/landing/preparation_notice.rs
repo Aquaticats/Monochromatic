@@ -23,10 +23,10 @@
 //! ```
 
 /// Debug logging of a line that could not be said.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The process's standard error descriptor,
 /// written without the standard library's shared lock.
-use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
 /// The line,
 /// given to the descriptor on a thread of its own.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;

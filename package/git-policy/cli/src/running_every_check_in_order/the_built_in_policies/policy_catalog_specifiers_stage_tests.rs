@@ -71,7 +71,7 @@ fn checks_over(repo: &Path) -> ShippedChecks<ScriptedFacts> {
         os(&["add", "package.json"]),
         LifecycleContent::Requested(CandidateRequest::Add(os(&["package.json"]))),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 

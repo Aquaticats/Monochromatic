@@ -18,7 +18,7 @@
 //! function settleTrashRemoval(held: HeldTrash): void; // throws the reason something stays
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_beneath_entries::remove_at;
 use crate::subvolume::fs_beneath_names::handle_path;
 use crate::worktree::idle_io_priority::with_idle_io_priority;

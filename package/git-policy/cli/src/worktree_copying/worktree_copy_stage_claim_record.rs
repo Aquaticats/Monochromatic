@@ -18,8 +18,8 @@
 //! const claim = claimFileReading(claimPath); // a claim this release reads, or the reason it is not one
 //! ```
 
-use crate::foundation::json_record::quote;
-use crate::foundation::path_bytes_in_records::path_of_the_two_fields;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::path_of_the_two_fields;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,

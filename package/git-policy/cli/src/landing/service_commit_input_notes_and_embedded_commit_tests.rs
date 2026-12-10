@@ -64,29 +64,29 @@ fn the_words_of_the_command_start_after_the_subcommand() {
 #[test]
 fn a_switched_branch_is_named_as_the_person_knows_it() {
     assert_eq!(
-        switched_branch_name(&crate::foundation::ref_name::RefName::from_text("HEAD")),
+        switched_branch_name(&crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD")),
         "a detached head"
     );
     assert_eq!(
-        switched_branch_name(&crate::foundation::ref_name::RefName::from_text(
+        switched_branch_name(&crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/heads/main"
         )),
         "main"
     );
     assert_eq!(
-        switched_branch_name(&crate::foundation::ref_name::RefName::from_text(
+        switched_branch_name(&crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/heads/topic/deep"
         )),
         "topic/deep"
     );
     assert_eq!(
-        switched_branch_name(&crate::foundation::ref_name::RefName::from_text(
+        switched_branch_name(&crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/tags/v1"
         )),
         "refs/tags/v1"
     );
     assert_ne!(
-        switched_branch_name(&crate::foundation::ref_name::RefName::from_text("HEADS")),
+        switched_branch_name(&crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEADS")),
         "a detached head",
         "only the word HEAD is a detached head"
     );

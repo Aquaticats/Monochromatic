@@ -30,7 +30,7 @@
 // ```ts
 // import type { RemoveRequest } from './worktree_remove_request_and_last_look';
 // ```
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::worktree::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,

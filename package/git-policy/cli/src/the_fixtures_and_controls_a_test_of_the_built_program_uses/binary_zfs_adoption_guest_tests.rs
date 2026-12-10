@@ -38,8 +38,8 @@
 //! expect(storeParent()).toEqual(liveIdentity());
 //! ```
 
-use git_policy_cli::foundation::entries_of_one_open_folder::open_folder;
-use git_policy_cli::foundation::publishing_entries_in_one_open_folder::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
 };

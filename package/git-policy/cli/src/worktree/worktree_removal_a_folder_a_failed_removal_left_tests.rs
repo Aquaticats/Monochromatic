@@ -9,7 +9,7 @@
 //! is left exactly as it is.
 
 use super::*;
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 // What:     `use crate::testing::test_support::fixture;` imports the program's own way of making a
 //           fixture directory for one control.
 // Why:      The test folders library that used to hold this function is a package of its own since

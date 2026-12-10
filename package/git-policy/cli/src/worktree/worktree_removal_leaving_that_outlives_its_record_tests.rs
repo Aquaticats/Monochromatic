@@ -4,8 +4,8 @@
 //! and the queueing of a delete that no round owes any more.
 
 use super::*;
-use crate::foundation::private_storage::staging_beside;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::work_item_claim_taking::claim_next_of;

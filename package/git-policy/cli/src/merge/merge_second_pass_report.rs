@@ -14,7 +14,7 @@
 //! // reportLines(prefix, merged) / journalEntry(operation, merged) / journalMerged(identifier, operation, merged)
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,

@@ -32,7 +32,7 @@
 //! ```
 
 /// The command a step hands the top level to run next.
-use crate::foundation::a_command_to_run_next::NextCommand;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The environment variable prefix a command of the finish sets its own child's variables under.
 use crate::invocation::child_environment::CHILD_SET_PREFIX;
 /// What a stopped operation is,

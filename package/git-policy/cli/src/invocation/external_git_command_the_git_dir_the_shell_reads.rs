@@ -19,7 +19,7 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The reader that drops the newline an answer ends with.
 use crate::invocation::external_git_command::without_record_terminator;
 /// The printed-path reader and the record break the search beside this file holds.

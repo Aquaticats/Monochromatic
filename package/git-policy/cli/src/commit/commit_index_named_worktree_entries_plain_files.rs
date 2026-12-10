@@ -20,7 +20,7 @@
 //! ```
 
 /// The one read of a plain file that is bounded and never of a named pipe.
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// The whole index file's entry,
 /// which is what one named file is written as.
 use crate::index::index_full::FullEntry;
@@ -43,7 +43,7 @@ use std::path::Path;
 /// ```ts
 /// const FILE_LIMIT_BYTES = SMALL_FILE_LIMIT;
 /// ```
-const FILE_LIMIT_BYTES: u64 = crate::foundation::plain_file::SMALL_FILE_LIMIT;
+const FILE_LIMIT_BYTES: u64 = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
 
 /// The mode of a plain, non-executable file, which is the only one this stages.
 ///

@@ -22,7 +22,7 @@
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// What:
 ///  The reader that opens a record as a plain file,
@@ -32,7 +32,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 ///  and this folder's first read runs on the start of every wrapped command,
 ///  so a pipe at a record's name would hold every command with nothing said (`SPEC.md`,
 ///  "Every file this wrapper reads from its own record folders is opened as a plain file").
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };

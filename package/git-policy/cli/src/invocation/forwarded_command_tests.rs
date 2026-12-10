@@ -8,7 +8,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::invocation::alias_value::lookup_alias;
 use crate::invocation::alias_value::split_alias_command;
 use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;

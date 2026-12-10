@@ -413,13 +413,13 @@ pub(crate) fn lines_for_the_nested_repository(
     entry: &str,
     refs: &NestedRefs,
 ) -> Vec<String> {
-    let spelled: String = crate::foundation::json_record::quote(entry);
+    let spelled: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(entry);
     return match refs {
         NestedRefs::Refs(held) => held
             .iter()
             .map(|(name, object): &(String, String)| {
-                let quoted_ref: String = crate::foundation::json_record::quote(name.as_str());
-                let quoted_object: String = crate::foundation::json_record::quote(object.as_str());
+                let quoted_ref: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(name.as_str());
+                let quoted_object: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(object.as_str());
                 // What:     the five fields of a reference's line, filled in one template, with the
                 //           newline this record ends every line with.
                 // Why:      `at`, `worktree` and `takes` are the record's own opening fields, and a
@@ -435,7 +435,7 @@ pub(crate) fn lines_for_the_nested_repository(
             })
             .collect(),
         NestedRefs::Unreadable(why) => {
-            let quoted_why: String = crate::foundation::json_record::quote(why.as_str());
+            let quoted_why: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(why.as_str());
             // What:     the one line that says the references could not be read, with Git's reason in
             //           its own field.
             // Why:      a reader must be able to tell this state from a repository that holds no

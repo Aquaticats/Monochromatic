@@ -17,7 +17,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Removes userinfo from text that may name a remote.
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The probe's Git runner,

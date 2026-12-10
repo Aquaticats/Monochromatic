@@ -20,7 +20,7 @@
 //! const copied = await synchronizeCreatedWorktreeNoting({ commonDir, sourceRoot, destinationRoot, binding, recorded, selection, notice });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;

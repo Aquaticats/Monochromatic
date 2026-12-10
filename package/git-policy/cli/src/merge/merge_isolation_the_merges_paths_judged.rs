@@ -248,7 +248,7 @@ pub async fn judge_changes_awaiting(
             // A walk the pool never made proves nothing about these directories, so each stays foreign and the command refuses it
             //  rather than replace a path nothing judged.
             Err(refused) => {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "judgeChanges",
                     format!("the directories standing where the merge adds a path could not be judged: {refused}").as_str(),
                 );

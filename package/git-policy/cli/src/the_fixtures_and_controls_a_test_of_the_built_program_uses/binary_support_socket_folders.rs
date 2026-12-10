@@ -56,7 +56,7 @@ const FOLDER_TOKEN_ATTEMPTS: usize = 8;
 /// and the folder is made exclusively,
 /// so a token drawn twice still names two folders.
 fn fresh_folder_token() -> String {
-    let uuid: String = git_policy_cli::foundation::random_id::random_uuid()
+    let uuid: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
         .expect("the operating system's random source");
     return uuid
         .get(..FOLDER_TOKEN_DIGITS)

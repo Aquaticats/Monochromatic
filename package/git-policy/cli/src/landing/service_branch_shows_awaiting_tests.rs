@@ -28,7 +28,7 @@ use std::path::PathBuf;
 fn both_answers(
     context: &GitContext,
     repo: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     prepared: &str,
 ) -> (WhatTheBranchShows, WhatTheBranchShows) {
     let synchronous: WhatTheBranchShows = what_the_branch_shows(context, repo, reference, prepared);
@@ -91,8 +91,8 @@ fn the_awaited_branch_read_answers_what_the_synchronous_one_answers() {
             WhatTheBranchShows::Unread,
         ),
     ];
-    let main: crate::foundation::ref_name::RefName =
-        crate::foundation::ref_name::RefName::from_text("refs/heads/main");
+    let main: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName =
+        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main");
     for (label, prepared, expected) in cases {
         let (synchronous, awaited) = both_answers(&context, repo.as_path(), &main, prepared);
         assert_eq!(
@@ -157,8 +157,8 @@ fn the_awaited_silence_reports_what_the_synchronous_one_reports() {
             }),
         ),
     ];
-    let main: crate::foundation::ref_name::RefName =
-        crate::foundation::ref_name::RefName::from_text("refs/heads/main");
+    let main: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName =
+        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main");
     for (label, prepared, expected) in cases {
         let synchronous: Option<ClientFailure> =
             the_silent_service_after_a_prepare(&context, repo.as_path(), &main, prepared);

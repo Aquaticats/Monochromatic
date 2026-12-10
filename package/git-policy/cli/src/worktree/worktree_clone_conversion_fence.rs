@@ -35,7 +35,7 @@
 //! `worktree_clone_conversion_fence_write.rs`.
 //!
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_change_a_rung_cannot_serve::ChangeNotServed;
 use crate::worktree::worktree_change_a_rung_cannot_serve::WhyNotServed;

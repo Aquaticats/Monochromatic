@@ -582,7 +582,7 @@ fn converge_fixture(fixture: &Fixture) -> CommitConvergence {
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Staged(vec![OsString::from("a.txt")])),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,

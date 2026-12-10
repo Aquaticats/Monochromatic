@@ -17,7 +17,7 @@
 //! A command that needs neither replaces the process with Git.
 //!  The two records it hands around,
 //!  what a coordinated forward carries and how it ended,
-//!  stand in `foundation/a_finished_command.rs`,
+//!  stand in `running_the_real_git_program/what_a_finished_command_hands_back_and_what_a_forward_carries/a_finished_command.rs`,
 //!  which this file and the files that read what a command left all use.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,7 +30,7 @@ use crate::conflict::abort_recheck::recheck_before_the_command;
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The resolved forwarded command.
 use crate::invocation::forwarded_command::ResolvedCommand;
 /// The once-per-process Git version check.
@@ -54,7 +54,7 @@ use crate::lock::index_holder_wait::wait_for_index_release_here;
 use crate::lock::index_writer_commands::is_index_writer;
 /// What a coordinated forward carries,
 /// and how it ended.
-use crate::foundation::a_finished_command::{
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::{
     CoordinatedForward,
     CoordinatedRun,
 };
@@ -83,7 +83,7 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// settling the linked-worktree copy around it when one applies.
 /// The repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
@@ -172,7 +172,7 @@ pub(crate) enum BeforeTheSecondPass {
 /// ```
 pub(crate) fn run_coordinated_forward(
     typed: &CoordinatedForward,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> BeforeTheSecondPass {
     // The context runs the location query with the same overlay as the command.
     let context: GitContext = GitContext {
@@ -416,7 +416,7 @@ fn failed_with(
 ) -> CoordinatedRun {
     return CoordinatedRun::Failed {
         stderr: render_engine_failure(0, code, message),
-        code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
     };
 }
 

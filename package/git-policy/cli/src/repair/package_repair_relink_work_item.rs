@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the moment a record is stamped with.
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 /// Import the queue's item and the kind of work a relink is.
 use crate::landing::work_item_record::WorkItem;
@@ -72,7 +72,7 @@ pub fn object_name_of(
     text.push(b'\n');
     text.extend_from_slice(queued_at.as_bytes());
     let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(text.as_slice());
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..20]);
 }
 
 /// What:

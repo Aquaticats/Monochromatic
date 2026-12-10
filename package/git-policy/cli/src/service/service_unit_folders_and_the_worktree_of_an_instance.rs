@@ -19,12 +19,12 @@
 //! const gone = worktreeIsGone(gitDir);
 //! ```
 
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     GITDIR_HEX_PREFIX,
     path_of_hex,
 };
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::landing::service_claim_watch::WATCH_DIRECTORY;
 use crate::landing::service_claim_watch_watched_repositories::named_repositories;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
@@ -168,7 +168,7 @@ fn from_journal(
         .join(instance);
     for record in journal_records(journal.as_path()) {
         // A journal record that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
-        let Ok(text) = crate::foundation::plain_file::read_plain_text(&record) else {
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&record) else {
             continue;
         };
         // A line of this release names the bytes of the directory, which is the only spelling that keeps a path that is not
@@ -220,7 +220,7 @@ pub fn worktree_of(
     // The note is this program's own record of whose units these are, so a note that is a named pipe names nobody and answers
     // at once instead of holding the command that asks.
     if let Ok(text) =
-        crate::foundation::plain_file::read_plain_text(&note_path(folders.runtime_dir, instance))
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&note_path(folders.runtime_dir, instance))
         && let Some(found) = named_for(instance, text.as_str())
     {
         return UnitWorktree::Known(found);

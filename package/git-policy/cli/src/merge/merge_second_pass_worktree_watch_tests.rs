@@ -32,7 +32,7 @@
 
 use super::the_named_index_holds_conflicts;
 use crate::conflict::conflict_side_state::conflicted_paths;
-use crate::foundation::a_finished_command::CoordinatedForward;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,

@@ -21,7 +21,7 @@
 
 /// How one forwarded run ended,
 /// and the two directories a repository's removals read.
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// The facts a forwarded invocation carries,
 /// whose remove plan says that this command is a `git worktree remove` the wrapper serves.
 use crate::worktree::worktree_command_facts::{

@@ -41,12 +41,12 @@
 
 // Whether one byte of a record is the newline that ends one of its short lines.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::private_storage::is_a_staging_name;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::requeue_after_giving_up;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_record::work_directory;
@@ -437,7 +437,7 @@ pub fn queue_the_delete_again(
         ..leaving.item.clone()
     };
     let mut queued_here: bool = false;
-    match crate::foundation::private_storage::write_private_file_unsynced(
+    match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced(
         pending.join(id.as_str()).as_path(),
         again.encode().as_bytes(),
     ) {

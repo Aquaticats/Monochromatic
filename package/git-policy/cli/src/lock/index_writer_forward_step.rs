@@ -32,9 +32,9 @@
 //! ```
 
 /// The command a step hands the top level to run next.
-use crate::foundation::a_command_to_run_next::NextCommand;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// What the run carries from one step to the next.
-use crate::foundation::a_finished_command::CoordinatedForward;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// Changed rules text is compiled after a command that moves the worktree.
 use crate::invocation::entry_rules_text_change_warm::{
     RulesTextMark,
@@ -210,7 +210,7 @@ pub(crate) fn coordinated_step(
     state: Box<CoordinatedForwardStep>,
     answered: Option<i32>,
     finishes: &mut FinishingDepth,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
     ending: ThePersonsEnding,
 ) -> CoordinatedStep {
     let CoordinatedForwardStep {

@@ -22,7 +22,7 @@
 //! const receipt = parseReceipt(text); // throws ReceiptRefusal
 //! ```
 
-use crate::foundation::iso_time::instant_of_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     ABSENT_WORD,
@@ -104,7 +104,7 @@ pub fn parse_receipt(text: &str) -> Result<CloneMountReceipt, ReceiptRefusal> {
     let errno: Option<String> = read_word(&lines, 12, RECEIPT_KEYS[12])?;
     check_outcome_words(outcome, &failed_step, &errno)?;
     let boot: &str = value_of(&lines, 13, RECEIPT_KEYS[13])?;
-    if !crate::foundation::random_id::is_canonical_uuid(boot) {
+    if !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid(boot) {
         return Err(ReceiptRefusal::Value {
             key: RECEIPT_KEYS[13],
             shown: String::from(boot),

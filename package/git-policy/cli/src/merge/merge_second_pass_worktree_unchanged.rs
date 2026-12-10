@@ -73,7 +73,7 @@ pub(super) type Held = Option<Vec<u8>>;
 /// (`open_plain_file`),
 /// which cannot be swapped for a different file between a check and the open.
 pub(super) fn worktree_state(path: &Path) -> Held {
-    let file: std::fs::File = crate::foundation::plain_file::open_plain_file(path).ok()?;
+    let file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path).ok()?;
     let mut bytes: Vec<u8> = Vec::new();
     let kept: std::io::Result<usize> = file
         .take(LARGEST_RECORDED_BYTES + 1)

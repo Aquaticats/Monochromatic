@@ -41,9 +41,9 @@
 //! ```
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::random_id::random_uuid;
-use crate::foundation::scratch_location::prepare_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch;
 /// The jobs of the blocking pool that make this step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
@@ -51,7 +51,7 @@ use crate::foundation::scratch_location::prepare_repository_scratch;
 /// fsync and the runtime's own shutdown").
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::merge::merge_second_pass::second_pass;
 use crate::merge::merge_second_pass_conflicts::Conflict;
 use crate::merge::merge_second_pass_git_runner::GitRunner;
@@ -264,7 +264,7 @@ pub fn resolve_tree_on_the_runtime(
     )) {
         Ok(found) => found,
         Err(refusal) => {
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!("the second pass could not be run, so the conflicts stay: {refusal}")
                     .as_str(),

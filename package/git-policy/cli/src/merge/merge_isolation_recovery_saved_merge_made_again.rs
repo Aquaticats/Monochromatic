@@ -24,7 +24,7 @@
 //! const action: MergeRecoveryAction | undefined = await theSavedMergeMadeAgain({ place, root, record, intent, head, out });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The paths the merge changes and how the worktree stands at each.
 use crate::merge::merge_isolation_changes::Change;
 /// The steps the install is built from:

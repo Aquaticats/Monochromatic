@@ -441,9 +441,9 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         worktree.as_path(),
         source.as_path(),
         None,
-        crate::foundation::path_bytes_in_records::hex_of_path,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
         &steps,
-        crate::foundation::private_storage::write_exclusive_synced,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();

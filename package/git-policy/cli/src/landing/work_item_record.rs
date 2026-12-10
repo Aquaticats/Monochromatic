@@ -19,8 +19,8 @@
 //! const line = item.encode(); const back = WorkItem.decode(line); const id = back.id();
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
-use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use serde_json::{
     Map,

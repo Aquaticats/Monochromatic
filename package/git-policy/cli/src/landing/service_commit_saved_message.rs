@@ -22,7 +22,7 @@
 const SAVED_MESSAGE_PREFIX: &str = "monochromatic-git-policy-cli-saved-message-";
 
 /// Warning lines for a message that could not be written.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// A path.
 use std::path::{
     Path,

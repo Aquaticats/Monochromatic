@@ -27,7 +27,7 @@ use crate::config::config_snapshot::{
     Lookup,
 };
 /// Debug logging of a stream that refused the warning.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The line given to the stream on a thread of its own,
 /// awaited no longer than that ceiling.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;

@@ -329,7 +329,7 @@ impl TheRecordsPresent<'_> {
                     .join(name.as_str());
                 // A record this command cannot read proves nothing either way, so the loop goes on: the
                 //  words say what a record names, never a guess at one.
-                let Ok(text) = crate::foundation::plain_file::read_plain_text(record.as_path())
+                let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(record.as_path())
                 else {
                     continue;
                 };
@@ -673,7 +673,7 @@ pub(crate) fn the_ending_of_a_finished_removal(
         held.name.as_os_str(),
         &records,
     ) {
-        crate::foundation::diagnostic_log::warn(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             crate::worktree::worktree_remove_request_and_last_look::TAG,
             report.as_str(),
         );

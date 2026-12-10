@@ -16,4 +16,5 @@
 //! // understanding_the_git_command_you_typed/index.ts: one `export * from './child'` per child folder below.
 //! ```
 
+pub mod the_control_words_policy_names_and_process_start_directory;
 pub mod the_words_meant_for_this_wrapper;

@@ -81,7 +81,7 @@ use super::sweep_one_clone_answers::{
 use super::sweep_refused_clone_answers::refused_by_the_checks;
 use super::sweep_slot_first_observation::ensure_the_slot_record;
 use super::sweep_unmount_under_the_claim::answer_unmount;
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };

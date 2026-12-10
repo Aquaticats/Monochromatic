@@ -35,9 +35,9 @@ use crate::config::config_snapshot::{
 };
 /// Invocation start time,
 /// ISO-8601 with milliseconds.
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A reference name as the bytes Git printed it.
-use crate::foundation::ref_name::RefName;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The Git start a repository layout is read with the real Git of the invocation named.
 use crate::repo_read::git_system_config::with_real_git;
 /// Where one worktree's ref files live.

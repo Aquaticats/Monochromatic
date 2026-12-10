@@ -101,7 +101,7 @@ pub fn publish_copy_of_file_with(
             return Err(failure_with_cause(
                 format!(
                     "monochromatic-git-policy-cli: {} names no directory to install into.",
-                    crate::foundation::json_record::quote(
+                    crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(
                         destination_path.to_string_lossy().as_ref()
                     )
                 )

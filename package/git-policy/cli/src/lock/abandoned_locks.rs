@@ -42,7 +42,7 @@
 //! ```
 
 /// The common Git directory that holds the records of the processes started here.
-use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// The proof and the removal of one lock.
 use crate::lock::abandoned_lock_proving as proving;
 /// The words for what a clearance proved and what a standing lock is.
@@ -438,7 +438,7 @@ pub fn roots_of_git_directory(git_dir: &Path) -> Vec<PathBuf> {
 /// ```
 pub fn meet_the_locks_of_the_working_directory(
     environment: &[(std::ffi::OsString, std::ffi::OsString)],
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) {
     let working: PathBuf = start.path().map_or_else(PathBuf::new, Path::to_path_buf);
     let mut named: Option<PathBuf> = None;

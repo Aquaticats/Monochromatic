@@ -25,10 +25,10 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// Diagnostics for the log.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::service_index_watch::POLL_PAUSE;
 /// The watch on the Git directory and how long a wait without one sleeps between looks.
 use crate::landing::service_index_watch::Watch;
@@ -346,7 +346,7 @@ pub(crate) fn the_paths_the_open_merge_holds_refusal(
 /// ```
 fn the_ceiling() -> Duration {
     #[cfg(feature = "test-only-switches")]
-    if let Some(text) = crate::foundation::test_only_switches::text(OPEN_MERGE_CEILING_VARIABLE)
+    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(OPEN_MERGE_CEILING_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()
         && milliseconds > 0
     {

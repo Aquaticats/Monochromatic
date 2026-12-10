@@ -386,8 +386,8 @@ pub(crate) fn the_repair_of_with(
         destination: scene.destination.as_path(),
         switch,
         environment: &scene.environment,
-        exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
-        encoded_name_of_a_path: crate::foundation::path_bytes_in_records::hex_of_path,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
     };
     return repair_copied_folder(&request, sink, the_program);
 }

@@ -123,7 +123,7 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
     // ```
     let line: String = super::the_line_of_a_removal_that_did_not_finish(
         tree.display().to_string().as_str(),
-        crate::foundation::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
     );
     assert!(
         line.contains(tree.display().to_string().as_str()),

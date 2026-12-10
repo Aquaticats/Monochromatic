@@ -19,7 +19,7 @@
 //   A named predicate keeps the search free of closures.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use crate::transaction::transaction_git::run_git;
 /// Running real Git.
@@ -71,7 +71,7 @@ pub fn parse_batch_header(header: &str) -> Result<(String, usize), String> {
         None
     };
     if let Some(found) = parsed
-        && found <= crate::foundation::json_record::MAX_SAFE_INTEGER
+        && found <= crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER
         && let Ok(size) = usize::try_from(found)
     {
         return Ok((String::from(oid), size));

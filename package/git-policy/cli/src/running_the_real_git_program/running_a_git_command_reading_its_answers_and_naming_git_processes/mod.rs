@@ -1,0 +1,16 @@
+//! Hands the person's command to real Git with its own arguments, streams and environment, ends the wrapper as that Git ended with its signals and exit codes, reads the answers of one `git rev-parse` report, holds the command a step hands the top level to run next, and says whether the name of a running process is Git's or one of its helpers.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `a_command_to_run_next.rs`:
+//!   the command a step hands the top level to run next:
+//!   its arguments and the environment it runs with.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // running_a_git_command_reading_its_answers_and_naming_git_processes/index.ts: one `export * from './file'` per module below.
+//! ```
+/// The command a step hands the top level to run next:
+/// its arguments and the environment it runs with.
+pub mod a_command_to_run_next;

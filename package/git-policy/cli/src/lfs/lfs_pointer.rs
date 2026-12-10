@@ -33,14 +33,14 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // Whether one byte is the space that separates a key of a pointer from its value.
 // `&u8` borrows the byte,
 // as
 //  `position` hands it over.
 // The answer is the shared one: `is_space_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 /// The blob size from which a blob is never read as a pointer.
 pub const BLOB_SIZE_CUTOFF: usize = 1024;

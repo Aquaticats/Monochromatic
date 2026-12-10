@@ -215,7 +215,7 @@ fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
             linked.as_path(),
             own_git_dir.as_path(),
             common.as_path(),
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/linked-branch")
+            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/linked-branch")
         ),
         Ok(true)
     );
@@ -225,7 +225,7 @@ fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
             linked.as_path(),
             own_git_dir.as_path(),
             common.as_path(),
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main")
         ),
         Ok(false)
     );

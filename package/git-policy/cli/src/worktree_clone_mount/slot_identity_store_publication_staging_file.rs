@@ -35,9 +35,9 @@ use super::slot_identity_store_refusals::{
     StoreRefusal,
     write_refusal,
 };
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::foundation::publishing_entries_in_one_open_folder::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
     remove_entry,

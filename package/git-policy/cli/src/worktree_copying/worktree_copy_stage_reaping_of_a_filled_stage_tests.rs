@@ -7,7 +7,7 @@
 //! and what a release of a claim leaves behind.
 
 use super::*;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;

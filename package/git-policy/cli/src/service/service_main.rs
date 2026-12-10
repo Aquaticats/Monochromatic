@@ -49,8 +49,8 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_finish::recover_instance;
 use crate::service::service_journal_records_read_from_the_journal::{
@@ -258,8 +258,8 @@ fn option(
 fn git_is_wrapper(git: &std::path::Path) -> bool {
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // This service is a process of its own: the directory it was started in is read here, once, as its entry.
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
     return match crate::invocation::real_git::process_resolution_inputs(
         environment.as_slice(),
         &start,

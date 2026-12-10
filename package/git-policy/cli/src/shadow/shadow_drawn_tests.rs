@@ -15,7 +15,7 @@ use crate::commit::capture_invocation::{
 use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
@@ -437,7 +437,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     // asks every sweep for a moment a whole renewal span past the bound.
     let stepped: SystemTime = SystemTime::now()
         + nothing_holds_after()
-        + crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+        + crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
     let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), stepped);
     assert!(
         swept.is_empty(),
@@ -445,7 +445,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     );
     // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
     let a_century: Duration =
-        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER * (365 * 100);
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER * (365 * 100);
     let swept_again: Vec<PathBuf> =
         sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
     assert!(

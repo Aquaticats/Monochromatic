@@ -26,7 +26,7 @@
 //! const answer = settleTheRegistration({ commonDir, slot, slotPath, plan, proof });
 //! ```
 
-use crate::foundation::entries_of_one_open_folder::entry_names;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use crate::subvolume::fs_beneath_entries::remove_at;
 use crate::subvolume::fs_beneath_identity::{
     ObjectId,

@@ -174,8 +174,8 @@ fn a_full_standards_log_moves_aside_to_a_generation() {
     let log: PathBuf = absent_log(root.as_path());
     std::fs::create_dir_all(log.parent().expect("parent")).expect("the live log's folder");
     let mut filler: Vec<u8> =
-        vec![b'x'; crate::foundation::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize];
-    filler[crate::foundation::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize - 1] =
+        vec![b'x'; crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize];
+    filler[crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::ROTATE_AT_BYTES as usize - 1] =
         b'\n';
     std::fs::write(log.as_path(), filler.as_slice()).expect("a full live log");
     assert_eq!(

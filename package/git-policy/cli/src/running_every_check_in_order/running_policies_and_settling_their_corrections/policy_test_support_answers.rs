@@ -35,7 +35,7 @@ use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesO
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The record these answers read.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::ScriptedFacts;
 /// The facts interface and the shapes it answers with.

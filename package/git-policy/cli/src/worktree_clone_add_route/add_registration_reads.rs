@@ -25,7 +25,7 @@
 //! const gitdir = readTheGitdir(registration); // resolved against the folder
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
 use crate::worktree_clone_binding_record::registration_home::record_name_of;
@@ -133,7 +133,7 @@ pub(super) fn read_optional(
     return match read_regular_file(path, limit) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(
-            crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
         ) => Ok(None),
         Err(refusal) => Err(format!(
             "the record {} cannot be read ({refusal:?})",

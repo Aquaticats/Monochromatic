@@ -22,7 +22,7 @@ use super::{
 use crate::command::command_test_support::git_status;
 use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a `mkfifo` that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;

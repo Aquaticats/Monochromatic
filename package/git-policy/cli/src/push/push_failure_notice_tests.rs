@@ -40,7 +40,7 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
 /// The line every failed-push notice ends with.
 use crate::push::auto_push::PUSH_FAILED_NOTE;
 /// Import the maker of the staging file this folder's writers fill beside a record.
-use crate::foundation::private_storage::staging_beside;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.
 use std::io::Write as _;
 use crate::testing::test_support::fixture;
@@ -1401,7 +1401,7 @@ fn the_record_keeps_what_the_push_came_to() {
 /// and the change this control guards replaced a record by removing it first.
 #[test]
 fn a_failure_record_whose_replacement_is_refused_keeps_the_record_it_replaces() {
-    use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
     const FIRST: &str = "the first refusal, which nobody has read";
     const SECOND: &str = "the second refusal, which could not be written";
     let root: PathBuf = fixture("notice-replacement-refused");
@@ -1446,7 +1446,7 @@ fn a_failure_record_whose_replacement_is_refused_keeps_the_record_it_replaces() 
 /// and nothing tries the skip again.
 #[test]
 fn a_skip_record_whose_replacement_is_refused_keeps_the_record_it_replaces() {
-    use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
     const FIRST: &str = "why nothing was pushed, which nobody has read";
     const SECOND: &str = "why nothing was pushed, which could not be written";
     let root: PathBuf = fixture("notice-skip-replacement-refused");
@@ -1513,7 +1513,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
 ///   The record is removed only once its line is known written,
 ///  and the write itself answers before the line is written:
 ///  the thread's answer is what tells the two apart
-///  (`foundation/standard_error_off_the_calling_thread.rs`).
+///  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`).
 ///  A closed terminal is not a reason to lose the statement,
 ///  which is what a reader that had gone cost before the answer was read.
 #[test]

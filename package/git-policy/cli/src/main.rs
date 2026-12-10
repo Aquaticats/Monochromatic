@@ -10,7 +10,7 @@
 //! ```
 
 /// The wait at the end of this process for the diagnostic lines it handed to their own thread.
-use git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
 /// The wait at the end of this process for the log lines it handed to their own thread.
 use git_policy_cli::service::service_log_lines_off_the_calling_thread::{
     WAIT_BEFORE_AN_EXIT,
@@ -59,9 +59,9 @@ fn main() {
     // ```ts
     // stateTheWords({ messagePrefix: MESSAGE_PREFIX.current, longestWait: WAIT_BEFORE_AN_EXIT });
     // ```
-    git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
-        git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
-            message_prefix: git_policy_cli::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX
                 .current,
             longest_wait: WAIT_BEFORE_AN_EXIT,
         },
@@ -75,7 +75,7 @@ fn main() {
     // ```ts
     // installTheOutputLayer();
     // ```
-    git_policy_cli::foundation::diagnostic_log::install_the_output_layer();
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();
     // What: the function that says one line as an entry of the service's log, which the output layer calls for a line
     //       that asks for that route.
     // Why:  the layer stands in `foundation/`, which may use no file of `service/`, and a process that states none says
@@ -85,7 +85,7 @@ fn main() {
     // ```ts
     // stateTheServiceLogEntry(sayItAsTheServiceLogSaysIt);
     // ```
-    git_policy_cli::foundation::diagnostic_log::state_the_service_log_entry(
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::state_the_service_log_entry(
         git_policy_cli::service::service_timing_log_entry::say_it_as_the_service_log_says_it,
     );
     // What: the pause a control armed for the runtime's build, read here because the switch is this program's.
@@ -148,8 +148,8 @@ fn main() {
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // The one read of the directory this command was started in: every reader of it is handed this value instead of
     //  asking the process again, so no second read can answer with a directory another thread of this process moved.
-    let start_directory: git_policy_cli::foundation::start_directory::StartDirectory =
-        git_policy_cli::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start_directory: git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
     // `i32` is the signed 32-bit type of process exit codes.
     // What: the one arm a removal carrying two forces hands its holders to, built here.
     // Why:  No folder on the removal's own command path may name the folder that holds the arm, and the

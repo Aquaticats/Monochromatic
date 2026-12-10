@@ -24,8 +24,8 @@
 //! await settleInterruptedMerges({ identity }); // throws the stop
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::random_id::is_canonical_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::invocation::child_environment::environment_home;
 use crate::merge::merge_isolation_kept_copies::any_kept_copy;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;

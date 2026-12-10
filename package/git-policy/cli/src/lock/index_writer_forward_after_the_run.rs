@@ -35,7 +35,7 @@ use crate::push::auto_push_trigger_watched_branch::{
 
 /// What became of the command itself,
 /// and the forward the run was given.
-use crate::foundation::a_finished_command::{
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::{
     CoordinatedForward,
     CoordinatedRun,
 };
@@ -272,7 +272,7 @@ pub(crate) fn the_end_of_the_run(
     forward: &CoordinatedForward,
     watch: Option<&TipWatch>,
     rules_mark: Option<&RulesTextMark>,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
     ending: ThePersonsEnding,
 ) -> i32 {
     let code: i32 = match run {

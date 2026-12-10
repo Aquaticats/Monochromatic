@@ -136,7 +136,7 @@ fn copies_for_lock(
 ) -> PathBuf {
     return copies_directory(
         git_dir,
-        crate::foundation::path_bytes_in_records::hex_of_path(lock).as_str(),
+        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(lock).as_str(),
     );
 }
 
@@ -500,7 +500,7 @@ fn a_lock_displaced_with_no_place_to_keep_it_is_left_as_it_was_found() {
 ///  and the one the checked-out bytes are staged in.
 /// Why:
 ///   The program decides how a private file is written
-///  (`foundation/private_storage.rs`, whose publisher keeps the owner's fallback for a disk with neither a rename that
+///  (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs`, whose publisher keeps the owner's fallback for a disk with neither a rename that
 ///  refuses to replace nor hard links),
 ///  and the library names no file of the program,
 ///  so every copy the lock repair makes must go through the write the program handed in.

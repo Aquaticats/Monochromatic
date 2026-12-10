@@ -66,7 +66,7 @@ pub(crate) async fn answer_the_shadow_question(
 ) {
     match shared.drawn.hand_out() {
         Some(tree) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!(
                     "handed {} to the commit that asked from {}",

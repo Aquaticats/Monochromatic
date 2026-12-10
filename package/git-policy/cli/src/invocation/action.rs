@@ -11,9 +11,9 @@
 //! ```
 
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
-use crate::foundation::a_finished_command::CoordinatedForward;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// What a command that only finishes hands back.
-use crate::foundation::a_finished_command::Finished;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
 /// The branches a destination reported,
 /// which the upload plan of the same push reads.
 use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
@@ -375,7 +375,7 @@ pub(crate) fn failure_after(
     message: &str,
 ) -> Action {
     return Action::Exit {
-        code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         // `String::new()` is empty owned text: nothing goes to standard output.
         stdout: String::new(),
         // `format!` builds the owned, line-terminated text.

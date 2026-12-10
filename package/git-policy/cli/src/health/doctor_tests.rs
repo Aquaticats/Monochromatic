@@ -745,17 +745,17 @@ fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     // A save and a log line an earlier release wrote under the earlier spelling, and a log line of the current spelling
     //  beside it, which settling would have folded into the earlier one.
     let save: PathBuf = common
-        .join(crate::foundation::wrapper_names_old_and_new::DATA_FOLDER.earlier)
+        .join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER.earlier)
         .join("discarded")
         .join("2026-11-01T00-00-00");
     std::fs::create_dir_all(save.as_path()).expect("the earlier save directory");
     std::fs::write(save.join("f.txt"), b"a saved copy\n").expect("the copy");
     let earlier_log: PathBuf =
-        common.join(crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
+        common.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
     std::fs::write(earlier_log.as_path(), b"a line an earlier release wrote\n")
         .expect("the earlier log");
     let current_log: PathBuf =
-        common.join(crate::foundation::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
+        common.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
     std::fs::write(current_log.as_path(), b"a line this release wrote\n").expect("the current log");
     // The window the whole gate met once, met every time (issue 6351):
     // a maintenance run holds this file while it works and removes it as it ends.

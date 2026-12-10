@@ -291,7 +291,7 @@ pub fn why_a_plain_add(destination: Option<&Path>) -> String {
     {
         return format!(
             "because the folder it goes in, {}, does not exist yet",
-            crate::foundation::json_record::quote(parent.to_string_lossy().as_ref())
+            crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(parent.to_string_lossy().as_ref())
         );
     }
     return String::from("because the command's form is not one the wrapper reads");

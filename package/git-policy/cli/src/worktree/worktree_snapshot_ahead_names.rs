@@ -28,8 +28,8 @@
 //! const mine = candidates(pool, key(root)); // newest first
 //! ```
 
-use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 use crate::subvolume::fs_beneath_names::handle_path;
 use crate::subvolume::fs_beneath_open::open_root;

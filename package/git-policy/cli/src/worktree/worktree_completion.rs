@@ -18,12 +18,12 @@
 //! ```
 
 /// Diagnostics.
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
 /// Unique temporary names.
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Exact path bytes as file names,
 /// and as text for messages.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::{
@@ -87,7 +87,7 @@ fn write_prepared(
     let mut file: std::fs::File = options.open(prepared)?;
     file.write_all(bytes)?;
     drop(file);
-    return crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(prepared, mode);
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(prepared, mode);
 }
 
 /// What:

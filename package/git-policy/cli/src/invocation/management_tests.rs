@@ -104,7 +104,7 @@ fn plan_with(
         controls,
         &[],
         inputs,
-        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
 }
 
@@ -860,7 +860,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
         &[],
         &inputs,
         &supplier,
-        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
     let (code, stdout, stderr) = exit_parts(doctor);
     assert_eq!(
@@ -879,7 +879,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
         &[],
         &inputs,
         &supplier,
-        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
     assert!(matches!(
         help,
@@ -921,7 +921,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
             &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
                 return String::new();
             },
-            &crate::foundation::start_directory::StartDirectory::at(
+            &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(
                 inputs.current_directory.as_path(),
             ),
         ));
@@ -943,7 +943,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: "a".repeat(40),
         new: "b".repeat(40),
         ids: vec![String::from("id")],
@@ -1261,11 +1261,12 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
         OsString::from("GIT_CEILING_DIRECTORIES"),
         root.as_os_str().to_os_string(),
     );
-    let status_in =
-        |global: &[OsString], extra: &[(OsString, OsString)]| -> (i32, String, String) {
-            let mut seen: Vec<(OsString, OsString)> = environment.clone();
-            seen.extend(extra.iter().cloned());
-            let planned: Action = plan_management_with_section(
+    let status_in = |global: &[OsString],
+                     extra: &[(OsString, OsString)]|
+     -> (i32, String, String) {
+        let mut seen: Vec<(OsString, OsString)> = environment.clone();
+        seen.extend(extra.iter().cloned());
+        let planned: Action = plan_management_with_section(
                 &[OsString::from("service"), OsString::from("status")],
                 global,
                 &no_controls(),
@@ -1274,20 +1275,20 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
                 &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
                     return String::new();
                 },
-                &crate::foundation::start_directory::StartDirectory::at(
+                &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(
                     inputs.current_directory.as_path(),
                 ),
             );
-            let Action::Exit {
-                code,
-                stdout,
-                stderr,
-            } = planned
-            else {
-                panic!("the status exits");
-            };
-            return (code, stdout, stderr);
+        let Action::Exit {
+            code,
+            stdout,
+            stderr,
+        } = planned
+        else {
+            panic!("the status exits");
         };
+        return (code, stdout, stderr);
+    };
     let status = |global: &[OsString]| -> (i32, String, String) {
         return status_in(global, &[]);
     };
@@ -1360,7 +1361,7 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
         &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
             return String::new();
         },
-        &crate::foundation::start_directory::StartDirectory::at(
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(
             nameless.current_directory.as_path(),
         ),
     );
@@ -1503,7 +1504,7 @@ fn the_doctors_link_line_reads_the_home_the_invocation_names() {
         environment.as_slice(),
         &inputs,
         &host_filesystem_section,
-        &crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(inputs.current_directory.as_path()),
     );
     let (code, _stdout, stderr) = exit_parts(action);
     assert_eq!(code, 0, "{stderr}");

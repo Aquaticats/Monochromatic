@@ -224,7 +224,7 @@ its commit is not kept; {} Run the commit again once the journal at {} can be wr
 pub(crate) fn say_it_waits(
     seq: u64,
     repository: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     old: &str,
     within_bound: bool,
 ) {
@@ -259,7 +259,7 @@ pub struct GivenUp<'a> {
     pub scratch: &'a str,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: &'a crate::foundation::ref_name::RefName,
+    pub reference: &'a crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// What Git said when it refused the write.
     pub stderr: &'a [u8],
     /// The clients of the batch.

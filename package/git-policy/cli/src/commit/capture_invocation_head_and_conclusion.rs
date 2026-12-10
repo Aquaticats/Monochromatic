@@ -136,6 +136,6 @@ pub fn resolve_symbolic_head(
     // The name is the bytes Git printed: a branch name is a byte string, and a reading that replaced a byte
     //  would name another ref (`ref_name.rs`).
     return Ok(SymbolicHead::Branch(
-        crate::foundation::ref_name::RefName::from_git_output(output.stdout.as_slice()),
+        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_git_output(output.stdout.as_slice()),
     ));
 }

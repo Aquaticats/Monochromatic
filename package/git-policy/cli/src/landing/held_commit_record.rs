@@ -33,7 +33,7 @@
 //! for (const held of await listHeld(gitDir)) { ... }
 //! ```
 
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     HEX_SUFFIX,
     bytes_of_hex,
     hex_of_bytes,
@@ -82,7 +82,7 @@ pub struct Held {
     pub git_dir: PathBuf,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: crate::foundation::ref_name::RefName,
+    pub reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// The branch before the batch.
     pub old: String,
     /// The branch after the batch.
@@ -128,7 +128,7 @@ pub struct Holding<'a> {
     pub index: &'a Path,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: &'a crate::foundation::ref_name::RefName,
+    pub reference: &'a crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// The batch number.
     pub seq: u64,
     /// The batch's intent,
@@ -172,7 +172,7 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         index: holding.index.to_path_buf(),
         reflog: holding.reflog.to_vec(),
         locks: holding.locks,
-        created: crate::foundation::iso_time::now_iso(),
+        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
     };
     write(holding.git_dir, &held)?;
     return Ok(held);
@@ -257,7 +257,7 @@ fn text(held: &Held) -> String {
 /// ```
 fn field_of_ref(
     key: &str,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
 ) -> String {
     return match reference.is_text() {
         true => format!("{key}={}\n{key}{HEX_SUFFIX}={}", reference, reference.hex()),
@@ -344,11 +344,11 @@ fn parse(text: &str) -> Option<Held> {
 /// ```ts
 /// const readRef = (text) => text.refHex !== undefined ? refNameOfHex(text.refHex) ?? damaged() : refNameOf(text.ref)
 /// ```
-fn read_ref(text: &str) -> Option<crate::foundation::ref_name::RefName> {
+fn read_ref(text: &str) -> Option<crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>{
     if let Some(hexadecimal) = value_of(text, "refHex") {
-        return crate::foundation::ref_name::RefName::from_hex(hexadecimal);
+        return crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_hex(hexadecimal);
     }
-    return Some(crate::foundation::ref_name::RefName::from_text(value_of(
+    return Some(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(value_of(
         text, "ref",
     )?));
 }
@@ -378,16 +378,16 @@ pub fn write(
     held: &Held,
 ) -> std::io::Result<()> {
     let folder: PathBuf = directory_of(git_dir);
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())?;
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())?;
     let staged: PathBuf = folder.join(format!("{}.{TEMPORARY_EXTENSION}", held.seq));
     let _stale = std::fs::remove_file(staged.as_path());
-    crate::foundation::private_storage::write_private_file(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         staged.as_path(),
         text(held).as_bytes(),
     )?;
     let record: PathBuf = path_of(git_dir, held.seq);
     std::fs::rename(staged.as_path(), record.as_path())?;
-    return crate::foundation::a_record_made_durable_with_a_sync::sync_directory(folder.as_path());
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory(folder.as_path());
 }
 
 /// What:
@@ -419,7 +419,7 @@ pub fn list(git_dir: &Path) -> (Vec<Held>, Vec<PathBuf>) {
         // Read as a plain file: a name in a worktree's own Git directory may hold a named pipe, and an open that waited
         // for a writer there would hold the command that reads the records for ever (`plain_file.rs`).
         let record: Option<Held> =
-            match crate::foundation::plain_file::read_plain_file(path.as_path(), RECORD_LIMIT) {
+            match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), RECORD_LIMIT) {
                 Ok(bytes) => std::str::from_utf8(bytes.as_slice()).ok().and_then(parse),
                 Err(_unreadable) => None,
             };

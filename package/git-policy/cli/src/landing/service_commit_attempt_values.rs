@@ -29,7 +29,7 @@ use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
 use crate::landing::service_commit_args_editor_opening::opens_editor;
 use crate::landing::service_commit_input_notes_and_embedded_commit::{
@@ -113,7 +113,7 @@ pub(crate) struct TheAttempt {
     pub(crate) retry: Option<Captured>,
     /// The branch (or `HEAD`) the first preparation found,
     /// which every later preparation must find again.
-    pub(crate) first_reference: Option<crate::foundation::ref_name::RefName>,
+    pub(crate) first_reference: Option<crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>,
     /// The commits Git built that the branch moving made useless:
     /// Git printed a summary for each,
     /// so the wrapper names them once the commit that did land is known.

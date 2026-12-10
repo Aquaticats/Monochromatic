@@ -27,10 +27,10 @@ use crate::commit::conclusion_cleanup::{
 /// Private file writes and directory creation.
 ///  A conclusion copy is written without a flush:
 /// nothing recovers it from this directory.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 /// JSON object writer for the store-held record.
-use crate::foundation::json_record::ObjectWriter;
-use crate::foundation::private_storage::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::ObjectWriter;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     write_private_file,
     write_private_file_unsynced,
 };

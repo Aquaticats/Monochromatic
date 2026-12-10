@@ -29,7 +29,7 @@ use crate::repair::package_repair_relink_work_item::{
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// Import the maker of the staging file the notice's writer fills beside it.
-use crate::foundation::private_storage::staging_beside;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.
 use std::io::Write as _;
 use crate::testing::test_support::fixture;

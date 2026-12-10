@@ -51,14 +51,14 @@ pub(super) fn set_to_head_with(
     }
     let kept: PathBuf = index.with_extension("before-head");
     if let Err(error) = std::fs::copy(index, kept.as_path()) {
-        crate::foundation::diagnostic_log::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
         return Err(FailureCode::Unavailable);
     }
     let restored: Result<(), FailureCode> = set_to_head_unchecked(git, repository, index, paths);
     if restored.is_err()
         && let Err(error) = std::fs::copy(kept.as_path(), index)
     {
-        crate::foundation::diagnostic_log::warn(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "servicePrepare",
             format!("the commit's own index could not be put back after a refused step ({error})")
                 .as_str(),

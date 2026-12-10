@@ -145,8 +145,8 @@ fn create_exclusive(path: &Path) -> std::io::Result<std::fs::File> {
 fn unlink_file(path: &Path) -> std::io::Result<()> {
     return std::fs::remove_file(path);
 }
-use crate::foundation::private_storage::rename_noreplace;
-use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 
 /// Whether a failed hard link means the filesystem makes none (link(2):
 /// `EPERM`),

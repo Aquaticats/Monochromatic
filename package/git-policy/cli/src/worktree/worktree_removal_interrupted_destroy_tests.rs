@@ -29,7 +29,7 @@ use crate::subvolume::fs_btrfs_ioctl::{
 use crate::subvolume::fs_btrfs_test_support::removal_allowed;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// Import the published-file writer the broken-record control fills a record through.
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the maker and the writer whose sibling this control holds and whose publication it then makes.
 use crate::subvolume::subvolume_file_write_steps::{
     staging_sibling_beside,

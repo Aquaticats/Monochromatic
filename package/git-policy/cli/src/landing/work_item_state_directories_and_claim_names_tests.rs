@@ -3,7 +3,7 @@
 //! and never the staging file a writer fills for one.
 
 use super::*;
-use crate::foundation::private_storage::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     staging_beside,
     write_private_file_unsynced,
 };

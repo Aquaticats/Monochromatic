@@ -13,7 +13,7 @@
 //!  Crash suites need a deterministic point to kill the wrapper.
 //!  The marker's call stands in the release executable
 //!  and the read of the variable does not:
-//!  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+//!  `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
 //!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
 //!  and a malformed value fails the invocation at every phase it reaches instead of being ignored.
 //!  So a release build holds no read of the variable at all,
@@ -25,7 +25,7 @@
 //! ```
 
 /// Diagnostic output to standard error when a marker fires.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// Strict JSON string quoting for the refusal message,
 /// as `JSON.stringify` writes it.
 use serde_json::to_string as json_string;
@@ -46,7 +46,7 @@ const RELEASE_POLL: Duration = Duration::from_millis(20);
 /// The longest a test marker's wait for its release file lasts:
 ///  the call that waits stands in the release executable
 ///  and the read of the variable does not
-///  (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
+///  (`waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
 ///  so no release build ever waits here.
 /// Five minutes is the longest any test may run (`.config/nextest.toml`:
 /// a test is stopped after
@@ -605,7 +605,7 @@ pub fn reach_transaction_phase(
 ) -> Result<(), PhaseMarkerError> {
     // The marker a control armed, which a release build never reads.
     let value: Option<String> =
-        crate::foundation::test_only_switches::value(PHASE_SIGNAL_VARIABLE).map(lossy_text);
+        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(PHASE_SIGNAL_VARIABLE).map(lossy_text);
     return reach_with_value(value.as_deref(), phase, occurrence);
 }
 

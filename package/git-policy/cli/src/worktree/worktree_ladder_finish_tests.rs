@@ -6,7 +6,7 @@
 //! and no step runs a hook.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -318,7 +318,7 @@ fn btrfs_a_served_snapshot_hands_its_record_over_without_a_flush() {
     // The recorder's own control: a write this test flushes is seen, so the empty answers above are the add's and not the
     // recorder's.
     let control: PathBuf = root.join("recorder-control");
-    crate::foundation::private_storage::write_private_file(control.as_path(), b"x")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"x")
         .expect("a flushed control");
     let seen: Vec<PathBuf> = take_file_syncs();
     assert!(

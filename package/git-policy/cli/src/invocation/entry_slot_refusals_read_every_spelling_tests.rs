@@ -41,7 +41,7 @@ use crate::command::rule_require_root::{
 use crate::config::config_file::CONFIG_FILE_NAME;
 /// The private mode the wrapper gives every file it creates alone and the routine that sets a mode outright,
 ///  which is the mode the crate's own rule states for a binding record.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{PRIVATE_FILE_MODE, protect_path};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{PRIVATE_FILE_MODE, protect_path};
 use crate::invocation::action::Action;
 use crate::invocation::child_environment::invocation_overlay;
 use crate::invocation::forwarded_command::{
@@ -93,7 +93,7 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
 /// The way forward the unreadable record's sentence prints,
 ///  which the control below asserts rather than spelling its words again.
 use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward::{TheRunsOwnSteps, run_forwarded_git, run_forwarded_git_with_its_own_steps};
 use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     RemovalReads,

@@ -1,0 +1,16 @@
+//! How long the program waits for a Git step and where that time went, the log lines and journal entries it writes, the names of this release and of what it keeps on disk, the times, the text and the byte questions other programs read, checksums, a path kept as exact or hexadecimal bytes, saving a file so a crash leaves no half of it, the arguments that switch hooks off, the marker that proves who holds a lock, the words of one Git step, the hidden Git folder a request runs in and the Git folder a worktree shares, one read of a test-only switch, the values both ends of the commit protocol check, what a start carries so the wrapper cannot start itself, and the other small things every other entry may use.
+
+pub mod adding_the_lines_of_an_earlier_log_to_the_current_log;
+pub mod answering_the_byte_questions_a_scan_of_git_output_asks;
+pub mod every_name_this_program_answers_to_and_keeps_on_disk;
+pub mod how_long_the_program_waits_for_git_steps;
+pub mod keeping_a_line_the_wrapper_printed_in_the_journal;
+pub mod lines_printed_for_the_person;
+pub mod opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path;
+pub mod recording_the_write_the_program_is_stuck_in;
+pub mod saving_files_so_a_crash_leaves_no_half_file;
+pub mod text_time_and_records_written_like_javascript;
+pub mod the_fields_of_a_record_with_a_path_as_hexadecimal_bytes;
+pub mod the_one_read_every_test_only_switch_of_the_program_goes_through;
+pub mod what_a_commondir_file_says_and_a_ref_name_as_git_printed_it;
+pub mod which_release_is_newer_and_whether_a_writer_holds_a_file_open;

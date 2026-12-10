@@ -14,7 +14,7 @@
 //! await proveRestored({ context, target, workTree, carried }); // throws the first thing that is not as Git's checkout leaves it
 //! ```
 
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_dirty_restore_stage_git_questions::{
     ask,

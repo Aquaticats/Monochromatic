@@ -24,8 +24,8 @@
 //! const { Trash, makeTrash, reopenTrash } = setAside;
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::subvolume::fs_beneath_entries::{
     make_directory_at,
     rename_at,

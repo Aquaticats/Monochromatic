@@ -24,9 +24,6 @@
 
 /// The decision and its error type.
 use crate::config::config_snapshot::ConfigSnapshot;
-/// Diagnostics on standard error,
-/// switched like the incumbent's console sink.
-use crate::foundation::diagnostic_log;
 use crate::landing::maintenance_decision::{
     MAINTENANCE_CONFIG_PATTERN,
     MaintenanceDecision,
@@ -43,6 +40,9 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
+/// Diagnostics on standard error,
+/// switched like the incumbent's console sink.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error as diagnostic_log;
 /// Where Git's words go now that the run carries no `--quiet`.
 use crate::worktree::inner_git_words::record_words;
 /// Ordered map of the maintenance keys to their canonical text.

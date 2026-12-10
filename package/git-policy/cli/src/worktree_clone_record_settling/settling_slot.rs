@@ -197,7 +197,7 @@ fn entry_names(folder: &Path) -> Result<Vec<String>, String> {
 ///  Git takes only those two bytes off the end (`read_gitfile_raw`,
 ///  `setup.c`),
 ///  so a registration whose name ends in a space is that registration.
-///  The rule is written once in `foundation/git_directory_of_a_pointer_file.rs`,
+///  The rule is written once in `the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_git_directory_a_pointer_file_names/git_directory_of_a_pointer_file.rs`,
 ///  and this folder cannot use it while the layout's allow list holds the loop that reaches it.
 ///
 /// In TS you'd write (pseudocode):

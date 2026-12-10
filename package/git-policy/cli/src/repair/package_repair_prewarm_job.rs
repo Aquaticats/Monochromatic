@@ -49,7 +49,7 @@
 //! the record's drain and the environment a repair is handed.
 
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import what one work item came to.
 use crate::landing::work_item_kinds_and_their_names::Verdict;
 /// Import the one item a record of the service holds.
@@ -180,7 +180,7 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 ///  and the two the repair owns come from its own request file,
 ///  so each number keeps one owner.
 ///  The directory arrives as the two outcomes `PathBuf` and `String` carry
-///  rather than as `foundation/start_directory.rs`'s own type,
+///  rather than as `understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/start_directory.rs`'s own type,
 ///  because a library may name no file of the program.
 ///
 /// In TS you'd write (pseudocode):
@@ -205,8 +205,8 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
     // What: the directory this process was started in, or the operating system's own words for why there is none.
     // Why:  a relative entry of the person's search path names a directory of it, and the value is read once per
     //       environment built, as `from_process` read it once per call on main.
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
     return RepairEnvironment {
         search_path: std::env::var_os(PATH_VARIABLE),
         quiet_window: TOOL_QUIET_WINDOW,
@@ -264,9 +264,9 @@ pub(crate) async fn prewarm_awaiting_with(
         kept_in: Some(item.git_dir.clone()),
         // The service's own copy of the worktree's lock is written by the program's own exclusive write, which keeps the
         //  owner's fallback for a disk that has neither a rename that refuses to replace nor hard links.
-        write: crate::foundation::private_storage::write_exclusive_synced,
+        write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
         // The program's own encoder names each entry's copies directory, so the library builds no hexadecimal text of a path.
-        encode: crate::foundation::path_bytes_in_records::hex_of_path,
+        encode: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
         // The program's own exclusive copy of one file, which the clone of a source build directory makes for every file
         //  it places: it creates the destination exclusively and shares the disk's data where the file system allows a
         //  clone, and it refuses a source that is no regular file without waiting for a writer.

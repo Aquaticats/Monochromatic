@@ -238,9 +238,9 @@ pub struct Finish {
 fn todo_needs_editor(git_dir: &Path) -> bool {
     // The todo list is read as a plain file and to a bound, so a named pipe at its name answers as a list that asks for no
     //  editor rather than holding the finish (`merge_second_pass_finish_tests`).
-    let Ok(todo) = crate::foundation::plain_file::read_plain_text_at(
+    let Ok(todo) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
         git_dir.join("rebase-merge/git-rebase-todo").as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return false;
     };

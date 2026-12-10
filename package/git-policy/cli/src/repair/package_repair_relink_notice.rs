@@ -21,12 +21,12 @@
 //! await recordGivenUp(gitDir, worktree, tools); for (const line of takeNotices(gitDir)) stderr.write(line + '\n');
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::plain_file::GIT_FILE_LIMIT;
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::GIT_FILE_LIMIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// Import the one test of the staging name the notice's writer fills beside it.
-use crate::foundation::private_storage::is_a_staging_name;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     decode,
@@ -80,7 +80,7 @@ pub fn git_dir_of_a_worktree(worktree: &Path) -> Option<PathBuf> {
     let bytes: Vec<u8> = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT).ok()?;
     // Git's own rule for the pointer (`git_directory_of_a_pointer_file`): the eight bytes `gitdir: `, then everything
     //  before the last carriage return or line feed, so a directory whose name ends in a space is that directory.
-    return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+    return crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by(
         worktree,
         bytes.as_slice(),
     );
@@ -119,7 +119,7 @@ pub fn notice_target_of_a_worktree(
     // The registration proves the directory is a worktree of this repository, at this path, with the back-links a
     //  working Git directory of it holds.
     let common: PathBuf =
-        crate::foundation::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
+        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
     let proved: PathBuf =
         crate::worktree::worktree_registration_proof::registration_of(common.as_path(), worktree)
             .ok()?;
@@ -133,7 +133,7 @@ pub fn notice_target_of_a_worktree(
         .ok()?
         .modified()
         .ok()?;
-    let queued: std::time::SystemTime = crate::foundation::iso_time::instant_of_iso(queued_at)?;
+    let queued: std::time::SystemTime = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso(queued_at)?;
     if milliseconds_of(registered) > milliseconds_of(queued) {
         return None;
     }
@@ -251,7 +251,7 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
         }
         let path: PathBuf = name.path();
         // A notice that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
-        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         // The read is what the person is owed; a notice that cannot be removed is shown again rather than lost.

@@ -76,7 +76,7 @@ use crate::merge::merge_isolation_carry_place_write::SYMBOLIC_LINK_MODE;
 ///  and opening a named pipe for reading waits for a writer that may never come,
 /// so everything but a plain file is refused from its type,
 ///  and the bytes of a plain file are read from a handle that can only be a plain file
-/// (`crate::foundation::plain_file`,
+/// (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
 ///  owner's rule "nothing should ever wait forever or indefinitely").
 ///  A link carries no permission bits of a person's,
 /// so its own are not read.

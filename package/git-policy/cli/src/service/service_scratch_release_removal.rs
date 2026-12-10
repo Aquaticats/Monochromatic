@@ -40,7 +40,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// which runs the removal beside the landing loop.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The bounded removal and what it came to.
-use crate::foundation::scratch_entry_removal::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,

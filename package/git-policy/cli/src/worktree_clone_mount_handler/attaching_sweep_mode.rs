@@ -48,7 +48,7 @@ use super::sweep_run::{
     SweepRun,
     sweep,
 };
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::sweep_probe_record::probe_record_path;
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
@@ -179,7 +179,9 @@ fn run_at_with_the_step(
     );
     let receipts: ReceiptsFolder = ReceiptsFolder::live();
     let claims: SlotClaimDirectory = SlotClaimDirectory::live();
-    let clock = || return crate::foundation::iso_time::now_iso();
+    let clock = || {
+        return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
+    };
     let standing: LiveStandingMounts = LiveStandingMounts::read();
     // The step asks this same reader when the walk stops at a slot that already stands on this clone's own mount, so one
     // copy of the kernel's table answers both the answer before the walk and the answer at it.

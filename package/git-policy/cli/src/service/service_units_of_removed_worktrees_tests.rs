@@ -121,7 +121,7 @@ fn the_state_directory_is_read_from_the_journal_the_unit_passes() {
     let state: PathBuf = PathBuf::from("/state");
     let instance: &str = "3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a";
     let journal: PathBuf = state
-        .join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current)
+        .join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current)
         .join("service")
         .join(instance);
     assert_eq!(
@@ -357,7 +357,7 @@ fn an_instance_is_mapped_by_the_bytes_in_its_journal_records() {
         .join("monochromatic-git-policy-cli/service")
         .join(instance.as_str());
     std::fs::create_dir_all(&journal).expect("journal");
-    let bytes: String = crate::foundation::path_bytes_in_records::hex_of_path(removed.as_path());
+    let bytes: String = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(removed.as_path());
     std::fs::write(
         journal.join("1.done"),
         format!("seq=1\ngitdirHex={bytes}\n"),

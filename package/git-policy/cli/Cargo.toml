@@ -99,7 +99,7 @@ start-probe-raised-deadline = []
 zfs-lost-event-nudge = []
 # Every `CLI_GIT_TEST_ONLY_*` variable the release code reads is compiled out of the release, because a variable that arms
 # a fault can kill or stall the commit service and a unit's `Environment=` line can set one. Every read goes through
-# `foundation/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
+# `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
 # the gate that runs them, build with it, so the release and the controls are told apart by the manifest and never by a
 # variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
 test-only-switches = []
@@ -187,7 +187,7 @@ similar = { workspace = true, default-features = false }
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "fs", "io-util", "sync", "macros"] }
 
 # The one output a lifted library's lines reach: a library names no file of this program, so it says its lines through
-# `tracing`, and this program installs the output that builds and masks them (`foundation/diagnostic_log.rs`; the owner's
+# `tracing`, and this program installs the output that builds and masks them (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs`; the owner's
 # answer of 2026-11-07 on how a library writes log lines).
 tracing = { workspace = true }
 
@@ -196,7 +196,7 @@ tracing = { workspace = true }
 sha1 = { workspace = true }
 sha2 = { workspace = true }
 
-# Time stamps (`foundation/iso_time.rs`, the saved-copy names of `conflict/discarded_prune_stamps.rs`) from the published
+# Time stamps (`waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs`, the saved-copy names of `conflict/discarded_prune_stamps.rs`) from the published
 # calendar crate in place of the hand-written one (owner, 2026-11-07: "Time stamps: jiff"). The removal's `started` field is
 # an ISO 8601 second with this machine's own UTC offset (`SPEC.md`, "The origin cleanup record"), so `tz-system` is named
 # here: without it this crate's own clock answers `TimeZone::unknown()`, which behaves like UTC. Measured 2026-11-29 with

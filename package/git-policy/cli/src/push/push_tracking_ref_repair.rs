@@ -38,7 +38,7 @@
 //! const repaired = bringUpToDate(git, 'refs/remotes/origin/main', delivered); // true when the reference names the commit
 //! ```
 
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::push::auto_push::{
     PUSH_LOCK_PAUSE,
     PUSH_LOCK_RETRIES,

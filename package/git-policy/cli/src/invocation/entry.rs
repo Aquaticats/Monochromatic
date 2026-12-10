@@ -23,15 +23,15 @@ use crate::command::rule_require_root::{
 /// owed immediately before Git starts.
 use crate::conflict::abort_recheck::recheck_before_the_command;
 /// The command a step hands the top level to run next.
-use crate::foundation::a_command_to_run_next::NextCommand;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The status a usage,
 /// configuration or wrapper failure ends with.
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// What a test-only probe of the runtime asks for.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::runtime_probe;
 /// The seam a removal carrying two forces hands its holders over through,
 /// which the crate root builds the arm for and this file carries down.
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 /// The two host sections the doctor's report ends with,
 /// read from this machine,
 /// which the plan below hands to the report.
@@ -159,17 +159,17 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
     // const milliseconds = name ? Number(name) : 0;
     // ```
     let milliseconds: Option<u64> =
-        crate::foundation::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE)
+        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE)
             .and_then(|text| return text.trim().parse::<u64>().ok());
     return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
 }
 /// The variable that names the forbidden-strings rules list.
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 /// The end of a settled or plain run of the forwarded command.
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the command it runs starts.
-use crate::foundation::start_directory::StartDirectory;
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 /// The refusal of a command this wrapper is itself running as Git.
 use crate::invocation::started_as_git::refusal_when_started_as_git;
 use crate::invocation::wrapped_command::{
@@ -300,8 +300,8 @@ pub fn plan_invocation(
 ) -> Action {
     // The directory this command was started in, already read once by the executable's entry and carried by the
     //  resolution inputs, so the planning hands it on rather than asking the process again.
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::at(inputs.current_directory.as_path());
+    let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
+        crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(inputs.current_directory.as_path());
     // `if let Some(target) = ... && cond` runs only when a forwarding wrapper left its
     // marker and that marker names this executable.
     if let Some(target) = environment_value(environment, FORWARD_TARGET_VARIABLE)
@@ -408,7 +408,7 @@ fn plan_with_real_git(
     real_git: PathBuf,
     global_clean: Vec<OsString>,
     layout: &GlobalLayout,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
     // What: Every Git and git-lfs child of this invocation gets the overlay, which tells it never to ask a person for a
     //  credential, so a missing login fails at once instead of opening a desktop dialog nobody can answer.
@@ -533,7 +533,7 @@ fn plan_with_real_git(
 pub fn run_process(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
     forced_arm: &dyn TheHoldersAForceEnds,
 ) -> i32 {
     return drive(
@@ -1023,7 +1023,7 @@ pub(crate) fn run_an_invocation(
         // The switch is read here, in the program, and the probe is asked for by the value it holds
         //  (`foundation/runtime_probe.rs` names no variable of this program's).
         let probe_asked: Option<OsString> =
-            crate::foundation::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE);
+            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE);
         if runtime_probe::is_requested(probe_asked) {
             return Ending::Done(runtime_probe::run());
         }

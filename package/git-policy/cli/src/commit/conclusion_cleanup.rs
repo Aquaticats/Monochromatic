@@ -17,9 +17,9 @@
 //! ```
 
 /// Tree removal and private files.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Shadow commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
@@ -133,7 +133,7 @@ pub fn resolve_pseudoref(
         return None;
     }
     let text: &str = std::str::from_utf8(output.stdout.as_slice()).ok()?;
-    return Some(String::from(crate::foundation::js_text::trim_javascript(
+    return Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript(
         text,
     )));
 }
@@ -259,7 +259,7 @@ fn read_store_record(
         }
         Err(error) => return Err(io_failure("reading", path.as_path(), &error)),
     };
-    let Some(text) = crate::foundation::json_record::decode_fatal(bytes.as_slice()) else {
+    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes.as_slice()) else {
         return Err(RecoveryError(format!("{} is not UTF-8.", path.display())));
     };
     match serde_json::from_str::<serde_json::Value>(text) {

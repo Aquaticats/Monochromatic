@@ -13,7 +13,7 @@
 //! // management_action_notes.ts: the notes appended to a doctor action.
 //! ```
 
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The exit shapes a note is appended to.
 use crate::invocation::action::Action;
 /// Which repository a Git start runs in.

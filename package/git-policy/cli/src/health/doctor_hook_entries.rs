@@ -293,7 +293,7 @@ pub fn render_hooks(hooks: &[PathBuf]) -> Vec<u8> {
 /// Why:
 ///   A pathname is a byte string,
 /// and both the report and the paths written into records are read from these bytes
-///  (`foundation/path_bytes_in_records.rs`).
+///  (`waits_logs_names_and_checksums_used_everywhere/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes/path_bytes_in_records.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

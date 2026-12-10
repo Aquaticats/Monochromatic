@@ -489,7 +489,7 @@ impl ClaimRenewal {
             //  told to stop and ends on its own, and a rename it finishes later finds the claim moved on and changes nothing. That
             //  caller is a job of the blocking pool today (`landing/service_round.rs`, `DrainEachDirectory::run`), and the round
             //  that awaits this stop is the landing round's own piece, so the line is the log's and not the journal's.
-            Err(refusal) => crate::foundation::diagnostic_log::debug(
+            Err(refusal) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "claimRenewal",
                 format!("the renewal of claims was not waited for: {refusal}").as_str(),
             ),

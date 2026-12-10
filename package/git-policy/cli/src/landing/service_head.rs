@@ -37,15 +37,15 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     run_a_job_awaited_no_longer_than,
 };
 /// The one reader of a Git directory's `commondir` file.
-use crate::foundation::common_directory_of_a_git_directory::common_directory_named_by;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_named_by;
 /// The reader that cannot wait on a named pipe,
 /// and the bound a `HEAD` file is read to.
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
 /// A reference name as the bytes Git printed it.
-use crate::foundation::ref_name::RefName;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::service::wait_ceilings::LANDING_STATE_CEILING;
 use crate::transaction::transaction_git::run_git;
@@ -135,7 +135,7 @@ fn trim_ascii_end(bytes: &[u8]) -> &[u8] {
 /// or a linked worktree's,
 /// whose `commondir` file points back to it.
 ///  The `commondir` file is read by the one reader of it
-/// (`foundation/common_directory_of_a_git_directory.rs`),
+/// (`waits_logs_names_and_checksums_used_everywhere/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it/common_directory_of_a_git_directory.rs`),
 ///  which opens it as a plain file:
 /// a named pipe there answers as a directory that is no worktree of this repository at once,
 ///  and the caller asks Git rather than waiting for ever.

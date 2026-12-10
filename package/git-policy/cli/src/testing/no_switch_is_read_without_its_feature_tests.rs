@@ -33,7 +33,7 @@ use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zf
     from_environment as the_companion_switch_from_environment,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::runtime_probe::is_requested;
-use crate::foundation::session_runtime_directory_and_bus_address::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
     bus_address,
@@ -222,7 +222,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     let probe_environment: Vec<(OsString, OsString)> =
         vec![(OsString::from(RUNTIME_PROBE_VARIABLE), OsString::from("1"))];
     assert!(
-        !is_requested(crate::foundation::test_only_switches::value_in(
+        !is_requested(crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(
             probe_environment.as_slice(),
             RUNTIME_PROBE_VARIABLE
         )),

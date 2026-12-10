@@ -5,7 +5,7 @@
 //! Why:
 //!  A write to a pipe whose reader has stopped draining waits in the kernel until it resumes,
 //!  so this stream is what shows whether a note of a command is written on the command's own thread
-//!  (`foundation/standard_error_off_the_calling_thread.rs`;
+//!  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`;
 //!  issue 6421).
 //!  The shared reading of a command's output drains its pipes,
 //!  so a control that needs this stream hands the command one of its own and waits for it here.

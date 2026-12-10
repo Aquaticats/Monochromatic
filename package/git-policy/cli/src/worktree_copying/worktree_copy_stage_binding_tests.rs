@@ -2,7 +2,7 @@
 //! and of the check every installation makes against it.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
@@ -50,7 +50,7 @@ fn registered_worktree(
 /// made private as the staging step makes it.
 fn container(root: &Path) -> PathBuf {
     let made: PathBuf = root.join(".cli-git-worktree-copy-stage");
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(made.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(made.as_path())
         .expect("container");
     return made;
 }
@@ -92,7 +92,7 @@ fn the_stage_binding_flushes_nothing() {
         "the binding is published whole"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control")
         .expect("control");
     assert!(
         !take_file_syncs().is_empty(),

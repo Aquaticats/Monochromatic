@@ -17,7 +17,7 @@
 //! const served = refusal ?? removeBySubvolume(realGit, overlay, facts); // ServedAnswer | undefined
 //! ```
 
-// What:     `use crate::foundation::current_step_record::CurrentStepRecord;` imports the record of the step a
+// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;` imports the record of the step a
 //           landing is inside, which a Git runner is handed so a step it runs can be named in it.
 // Why:      Both functions start Git for a step the removal itself makes, and each hands that runner a
 //           record that names no step, because nothing of the landing is being recorded here.
@@ -26,7 +26,7 @@
 // ```ts
 // import { CurrentStepRecord } from './current_step_record';
 // ```
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 // What:     `use crate::worktree::worktree_command_facts::CopyFacts;` imports the facts one forwarded
 //           invocation is served from: the removal it planned, the force it carries and the
 //           worktree it names.
@@ -38,7 +38,7 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 // import type { CopyFacts } from './worktree_command_facts';
 // ```
 use crate::worktree::worktree_command_facts::CopyFacts;
-// What:     `use crate::foundation::a_finished_command::ForwardedRun;` imports the endings one forwarded run
+// What:     `use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;` imports the endings one forwarded run
 //           reports, and `use crate::worktree_copying::worktree_copy_forward_outcome::common_directory;` imports
 //           the directory a repository's common Git directory is.
 // Why:      A removal is answered in `ForwardedRun` (its sibling `ServedAnswer` wraps it), and the
@@ -49,7 +49,7 @@ use crate::worktree::worktree_command_facts::CopyFacts;
 // import { type ForwardedRun } from './a_finished_command';
 // import { commonDirectory } from './worktree_copy_forward_outcome';
 // ```
-use crate::foundation::a_finished_command::ForwardedRun;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward_outcome::common_directory;
 // What:     `use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer;` imports what
 //           a served invocation answered: the run itself, plus whether the answer already covered
@@ -291,7 +291,7 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             }));
         }
         RemoveOutcome::Refused(report) => {

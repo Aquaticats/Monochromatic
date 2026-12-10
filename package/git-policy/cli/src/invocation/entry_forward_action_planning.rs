@@ -18,10 +18,10 @@ use crate::config::invocation_config::{
     config_invalid_event,
     load_identity_config,
 };
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Import the sibling modules the decision combines.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::invocation::action::{
     Action,
     failure_after,
@@ -29,7 +29,7 @@ use crate::invocation::action::{
 use crate::invocation::forwarded_command::{ResolvedCommand, Route, creates_worktrees, resolve_forwarded_command, the_command_git_runs, the_directory_a_commands_operands_are_read_from};
 use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
 use crate::lock::index_writer_commands::is_index_writer;
-use crate::foundation::a_finished_command::CoordinatedForward;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;

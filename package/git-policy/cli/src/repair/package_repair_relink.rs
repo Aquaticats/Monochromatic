@@ -37,7 +37,7 @@
 //!   and the add's own directories a relative search path is read from.
 
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the client configuration every session of this wrapper reaches a service with.
 use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
 use crate::landing::service_messages::render;

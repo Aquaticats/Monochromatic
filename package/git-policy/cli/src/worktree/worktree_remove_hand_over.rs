@@ -50,7 +50,7 @@
 //!  (`worktree_remove_hand_over_subvolume_delete.rs`).
 //!  What stays here is the hand-over itself and the names every caller already reads by this module.
 
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };

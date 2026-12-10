@@ -244,7 +244,11 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         2,
         "a-name-in-another-grammar",
     ),
-    ("foundation/what_a_fold_says_to_a_person.rs", 2, "unit-name"),
+    (
+        "names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names/what_a_fold_says_to_a_person.rs",
+        2,
+        "unit-name",
+    ),
     (
         "health/doctor_zfs_route/blocked_removal_checks.rs",
         1,

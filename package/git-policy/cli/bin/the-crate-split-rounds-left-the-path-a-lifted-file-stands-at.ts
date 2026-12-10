@@ -199,7 +199,7 @@ export function libraryTargetPathOf({
 
  @example
  ```ts
- const name = fileNameOfKey({ key: 'native/foundation/private_storage.rs', level: 'native', stands });
+ const name = fileNameOfKey({ key: 'native/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs', level: 'native', stands });
  ```
  */
 function fileNameOfKey({

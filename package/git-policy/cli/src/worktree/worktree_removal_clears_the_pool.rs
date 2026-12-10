@@ -46,8 +46,8 @@
 //! clearThePoolOfARemovedWorktree({ commonDir, gitDir }); // never throws
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
@@ -276,7 +276,7 @@ pub(crate) fn take_the_pool_out_of_its_name(
     }
     let taken: PathBuf = folder.join(format!(
         "{prefix}{}",
-        crate::foundation::random_id::random_uuid().unwrap_or_default()
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().unwrap_or_default()
     ));
     return match std::fs::rename(pool, taken.as_path()) {
         Ok(()) => Ok(Some(taken)),

@@ -233,7 +233,7 @@ impl Sink {
     pub fn from_environment() -> Self {
         let variable: Option<String> = std::env::var(STREAM_VARIABLE).ok();
         // A test-only setting that is not set (or not text) leaves the journal's own socket; no release build reads it.
-        let socket: Target = match crate::foundation::test_only_switches::text(TEST_SOCKET_VARIABLE)
+        let socket: Target = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SOCKET_VARIABLE)
         {
             Some(text) => Target::parse(text.as_str()),
             None => Target::journal(),

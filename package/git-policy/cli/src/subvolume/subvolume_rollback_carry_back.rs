@@ -18,7 +18,7 @@
 //! carryBackLeftOut(run); carryLateWrites(run); dropTheLooseRefsTheCheckoutPacked(root, oldTree);
 //! ```
 
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };

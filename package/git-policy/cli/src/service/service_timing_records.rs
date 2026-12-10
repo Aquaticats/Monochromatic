@@ -17,7 +17,7 @@
 //! type LandTiming = { lockWait: number; objects: number; journal: number; refUpdate: number; indexUpdate: number; attempts: number; readsSplit: ReadSplit };
 //! ```
 /// Escaping of a name inside a JSON string.
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::landing::service_durable_syncs::SyncFigure;
 use crate::landing::service_index_found::WaitNotes;
 use crate::transaction::transaction_step_durations::StepFigure;

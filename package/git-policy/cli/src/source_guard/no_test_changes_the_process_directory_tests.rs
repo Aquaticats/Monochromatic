@@ -42,7 +42,7 @@ use crate::source_guard::the_plan_the_placement_data_gives_each_file_tests::{
 
 /// The call whose presence is a finding.
 /// A control that wants the code under test to start in a fixture passes the fixture's path
-/// (`crate::foundation::start_directory::StartDirectory::at`),
+/// (`crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at`),
 /// which changes nobody's directory.
 const CHANGING_THE_PROCESS_DIRECTORY: &str = "set_current_dir(";
 
@@ -123,7 +123,7 @@ fn no_source_changes_the_process_directory() {
     assert!(
         found.is_empty(),
         "the directory belongs to the whole process, and a crate's tests run as threads of it, so a control passes its \
-         fixture as an input (`crate::foundation::start_directory::StartDirectory::at`) and never moves the process:\n{}",
+         fixture as an input (`crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at`) and never moves the process:\n{}",
         found.join("\n")
     );
 }
@@ -208,10 +208,10 @@ const THE_LIBRARY_THIS_ROUND_LIFTS: &str = "fix-packages-after-copying-a-folder"
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_PROGRAMS_OWN: readonly string[] = ['crate::foundation::start_directory', 'crate::service::wait_ceilings'];
+/// const THE_PROGRAMS_OWN: readonly string[] = ['crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory', 'crate::service::wait_ceilings'];
 /// ```
 const THE_PROGRAMS_OWN: &[&str] = &[
-    "crate::foundation::start_directory",
+    "crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory",
     "crate::service::wait_ceilings",
 ];
 
@@ -384,8 +384,7 @@ fn the_reading_finds_a_planted_use_in_a_library_file() {
     let planted: &str = "use crate::service::wait_ceilings::REPAIR_TOOL_CEILING;\n";
     // What: the fourth file's own text, which is one comment line naming a path and no code at all.
     // Why:  the scan skips a line that starts with `//`, so a file of comments alone is a file of no finding.
-    let a_comment_only: &str =
-        "// a comment naming crate::foundation::start_directory is no use of it\n";
+    let a_comment_only: &str = "// a comment naming crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory is no use of it\n";
     let sources: Vec<(String, String)> = files
         .iter()
         .map(|relative| {

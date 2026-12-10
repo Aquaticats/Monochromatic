@@ -9,7 +9,7 @@
 //!  (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`).
 
 use super::*;
-use crate::foundation::plain_file::take_reads;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::take_reads;
 use crate::landing::held_push_release_wakes_the_service::WakeTheService;
 use crate::landing::work_item_record::work_directory;
 use crate::testing::test_support::fixture;

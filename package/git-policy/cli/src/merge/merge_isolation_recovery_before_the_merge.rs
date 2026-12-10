@@ -15,7 +15,7 @@
 
 /// The failure rendering for state that cannot be read.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// Where recovery runs,
 /// and the recovery of the records a dead process left.
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;

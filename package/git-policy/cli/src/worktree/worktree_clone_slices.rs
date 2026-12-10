@@ -20,7 +20,7 @@
 //! const { stats, beside } = cloneInSlices({ source, entries, destination, created, workers, beside });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     PARALLEL_BREAK_EVEN_ENTRIES,

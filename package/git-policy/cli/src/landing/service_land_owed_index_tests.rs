@@ -747,7 +747,7 @@ fn a_record_of_a_detached_head_does_not_apply_after_attaching_to_a_branch() {
         &["checkout", "--quiet", "--detach", base.as_str()],
     );
     let mut landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    landed.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
+    landed.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     land_with_failed_index(&world, 1, &[landed]);
     assert_eq!(
         record_of(&world).reference,
@@ -869,7 +869,7 @@ fn an_alternate_indexes_obligation_survives_attaching_a_detached_head() {
         &["checkout", "--quiet", "--detach", base.as_str()],
     );
     let mut landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    landed.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
+    landed.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     landed.index = world.root.join("alternate.index");
     std::fs::copy(real_index_of(&world), landed.index.as_path())
         .expect("the alternate index starts as the worktree's");

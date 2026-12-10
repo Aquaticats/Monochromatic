@@ -18,7 +18,7 @@
 //! and goes back to the record's name when they could not be written.
 //! "Could not be written" is the stream's own answer:
 //! the line is handed to the thread that writes standard error
-//! (`foundation/standard_error_off_the_calling_thread.rs`),
+//! (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`),
 //! whose write answers before the line is written,
 //! and only that thread knows whether it reached the person.
 //! The reading

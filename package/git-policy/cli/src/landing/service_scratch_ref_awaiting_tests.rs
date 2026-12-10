@@ -116,7 +116,7 @@ fn a_request_for(repo: &Path) -> CommitRequest {
         repository: repo.to_path_buf(),
         common_dir: common.clone(),
         git_dir: common.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         base: "0".repeat(40),
         changes: Vec::new(),
         message: String::from("a control\n"),

@@ -38,12 +38,12 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// What a collection does,
 /// and the rules it applies.
-use crate::foundation::scratch_location::sweep_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::sweep_repository_scratch;
 /// One thread for this collection,
 /// and the sentence a machine writes when it refuses one.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// A path,
 /// and what keeps one collection at a time for each directory.
 use std::path::{
@@ -199,7 +199,7 @@ pub fn start(common_dir: &Path) {
             collection_point(owned.as_path()).as_str(),
         );
         let removed: usize = sweep_repository_scratch(owned.as_path(), SCRATCH_PLACES);
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "repositoryScratchSweep",
             format!(
                 "collected {} stale entries of the repository scratch directory of {named}",

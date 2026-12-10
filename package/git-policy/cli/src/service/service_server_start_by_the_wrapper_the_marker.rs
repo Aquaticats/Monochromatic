@@ -29,7 +29,7 @@
 
 /// `read_plain_text` reads a file that is already there as text,
 /// and a marker it cannot read names nobody.
-use crate::foundation::plain_file::read_plain_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// `current_birth_identity` is this process's birth,
 /// and `process_birth_identity` says whether a process number still names the process that wrote a marker.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{

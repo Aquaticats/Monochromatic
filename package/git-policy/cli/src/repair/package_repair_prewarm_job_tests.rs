@@ -186,14 +186,14 @@ const NO_CARGO: &str = "/nonexistent/monochromatic-prewarm-control/cargo";
 /// so a control's clean writes the lock's copies the way a run of the service does.
 fn the_programs_write() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite
 {
-    return crate::foundation::private_storage::write_exclusive_synced;
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced;
 }
 
 /// This program's own encoder of a path into the name a directory is made from,
 /// which every fill here is handed as the program hands it,
 /// so a control's clean names the lock's copies directory the way a run of the service does.
 fn the_programs_encoder() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::EncodedNameOfAPath{
-    return crate::foundation::path_bytes_in_records::hex_of_path;
+    return crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path;
 }
 
 /// The copy of one file the program hands a filling,
@@ -1977,7 +1977,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let marker: PathBuf =
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
             std::fs::write(planted.as_path(), ANOTHER_COMMANDS_FILE)?;
             return Ok(());
@@ -2001,7 +2001,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         copy: the_programs_copy(),
     };
     let filled: Result<Filled, String> = fill_one_in_a_control(&fill, &entry);
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
     assert_eq!(

@@ -374,7 +374,7 @@ pub fn the_stop_wait() -> Result<Duration, RefusedClock> {
 ///  The removal's order asks the pool's destroy,
 ///  and that folder may not name this one,
 ///  so the arm the crate root builds answers these two numbers for it
-///  (`foundation::the_holders_a_forced_removal_hands_over`).
+///  (`the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over`).
 ///  A build that unsets the bound still refuses rather than asking once and giving up silently.
 ///
 /// In TS you'd write (pseudocode):

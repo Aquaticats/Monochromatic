@@ -4,11 +4,11 @@
 //! unfinished trailing appends and corruption.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::foundation::private_storage::write_private_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -118,7 +118,7 @@ fn the_install_log_flushes_nothing() {
         "the batch is published whole: {text}"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control")
         .expect("control");
     assert!(
         !take_file_syncs().is_empty(),

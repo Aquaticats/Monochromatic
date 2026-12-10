@@ -62,11 +62,11 @@
 //   `position` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::foundation::log_lines_appended_without_a_lock::append_entry;
-use crate::foundation::the_lines_of_a_log_compared_and_appended::numbered_copies;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_entry;
+use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::numbered_copies;
 use crate::standards_review::standards_review_entry::receipt_line;
 use std::path::Path;
 

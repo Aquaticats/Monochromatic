@@ -15,7 +15,7 @@
 //! const reply = decodeResponse(await readLine(socket));
 //! ```
 
-use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::service::service_protocol_decode_the_words_of_a_refused_line::error_text;
 use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
