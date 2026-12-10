@@ -95,7 +95,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "system",
     ),
-    ("candidate/candidate_private_index.rs", 1, "own-record"),
+    (
+        "reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/private_copy_of_the_index.rs",
+        1,
+        "own-record",
+    ),
     ("commit/conclusion_cleanup.rs", 2, "own-record"),
     (
         "running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs",

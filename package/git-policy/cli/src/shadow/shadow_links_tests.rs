@@ -3,7 +3,7 @@
 //! and every other entry of a common Git directory stays absent.
 
 use super::*;
-use crate::candidate::candidate_private_index::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::private_copy_of_the_index::{
     PRIVATE_INDEX_PREFIX,
     STAGING_SUFFIX,
 };

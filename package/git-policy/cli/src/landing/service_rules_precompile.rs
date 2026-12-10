@@ -25,10 +25,10 @@
 
 /// The client's own load of the rules,
 /// so what is published is exactly what the client would look for.
-use crate::candidate::scanner_adapter::CandidateScanner;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::CandidateScanner;
 /// The choice of the rules files,
 /// as the client makes it.
-use crate::candidate::scanner_selection::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::{
     rules_candidate_paths,
     rules_source,
 };

@@ -77,12 +77,6 @@ pub mod dependent_version;
 ///  its one HTTPS call and the result it appends.
 pub mod standards_review;
 
-/// Candidate content:
-///  what a commit or push would add,
-///  read from the index or objects,
-///  and the scanner run over it.
-pub mod candidate;
-
 //endregion
 
 //region The commit path and the resident commit service

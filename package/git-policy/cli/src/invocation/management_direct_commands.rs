@@ -14,9 +14,9 @@
 //! ```
 
 /// A direct command asks for the worktree files its scope selects.
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 /// The variable that names the forbidden-strings rules file.
-use crate::candidate::scanner_selection::RULES_VARIABLE;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 use crate::config::config_error::ConfigError;
 use crate::config::config_file::LoadedConfig;
 use crate::config::invocation_config::{

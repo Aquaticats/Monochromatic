@@ -18,7 +18,7 @@
 
 /// The mode a candidate carries,
 ///  which the installed wrapper's fix records beside each correction.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// `Rc<T>` is a shared,
 ///  read-only handle.
 use std::rc::Rc;

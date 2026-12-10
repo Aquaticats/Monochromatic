@@ -164,7 +164,7 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
     return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
 }
 /// The variable that names the forbidden-strings rules list.
-use crate::candidate::scanner_selection::RULES_VARIABLE;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 /// The end of a settled or plain run of the forwarded command.
 use crate::foundation::a_finished_command::ForwardedRun;
 /// Where the command it runs starts.

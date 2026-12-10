@@ -23,9 +23,9 @@
 //! ```
 
 /// The modes and object names a correction keeps and compares.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The candidate and version types.
-use crate::candidate::candidate_version::CandidateVersion;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 /// The planner's modes,
 ///  failures and messages.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{

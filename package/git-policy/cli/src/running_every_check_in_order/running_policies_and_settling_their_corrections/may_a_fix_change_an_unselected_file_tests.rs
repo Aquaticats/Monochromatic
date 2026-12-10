@@ -28,7 +28,7 @@ use super::{
     worktree_refusal,
 };
 /// The modes and object names entries carry.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     CandidateMode,
     ObjectId,
     parse_object_id,

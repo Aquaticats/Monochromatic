@@ -8,7 +8,7 @@
 //! final-newline and forbidden-strings policies at fixed severities.
 
 use super::*;
-use crate::candidate::scanner_test_support::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanner_test_support::{
     needle,
     run_isolated,
 };

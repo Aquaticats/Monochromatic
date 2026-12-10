@@ -4,7 +4,7 @@
 //!  and a correction the index cannot take stops the path as a patch conflict.
 
 use super::*;
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::command::command_test_support::os_arguments;
 use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
@@ -75,7 +75,7 @@ fn scene(
     };
     let entry: Correction = Correction {
         path: b"a.txt".to_vec(),
-        mode: crate::candidate::candidate_object::CandidateMode::Regular,
+        mode: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode::Regular,
         before: std::rc::Rc::from(b"base\n".as_slice()),
         after: std::rc::Rc::from(staged),
     };
@@ -347,7 +347,7 @@ fn stored_states_compare_equal_exactly_when_the_corrected_bytes_match() {
     assert!(passes.apply(1), "the final-newline correction is written");
     let reversal: Correction = Correction {
         path: b"a.txt".to_vec(),
-        mode: crate::candidate::candidate_object::CandidateMode::Regular,
+        mode: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode::Regular,
         before: std::rc::Rc::from(b"changed\n".as_slice()),
         after: std::rc::Rc::from(b"changed".as_slice()),
     };
@@ -384,7 +384,7 @@ fn a_correction_of_a_name_that_is_not_utf8_is_written_by_its_bytes() {
     };
     let entry: Correction = Correction {
         path: b"caf\xe9.txt".to_vec(),
-        mode: crate::candidate::candidate_object::CandidateMode::Regular,
+        mode: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode::Regular,
         before: std::rc::Rc::from(b"".as_slice()),
         after: std::rc::Rc::from(b"odd\n".as_slice()),
     };

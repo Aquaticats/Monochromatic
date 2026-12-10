@@ -26,20 +26,20 @@ use super::{
     candidate_failure,
     candidate_read_failure,
 };
-use crate::candidate::candidate_error::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate::candidate_object::CandidateMode;
-use crate::candidate::candidate_prediction::CandidateRequest;
-use crate::candidate::candidate_version::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };
-use crate::candidate::scanner_adapter::CandidateScanner;
-use crate::candidate::scanner_run::ScanRunError;
-use crate::candidate::scanner_selection::rules_source;
-use crate::candidate::scanner_test_support::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::CandidateScanner;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanning_one_version::ScanRunError;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::rules_source;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::scanner_test_support::{
     needle,
     rules_file,
     run_isolated,
@@ -182,13 +182,13 @@ fn candidates_are_prepared_once_and_shared() {
 #[test]
 fn a_candidate_too_large_to_read_is_a_skipped_check_that_names_the_file() {
     let candidate: Candidate = Candidate {
-        identity: crate::candidate::candidate_version::CandidateIdentity {
+        identity: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateIdentity {
             generation: 0,
             index: 0,
         },
         path: b"big.bin".to_vec(),
-        mode: crate::candidate::candidate_object::CandidateMode::Regular,
-        change: crate::candidate::candidate_record::CandidateChange::Added,
+        mode: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode::Regular,
+        change: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange::Added,
         object: None,
     };
     let too_large: CandidateError =
@@ -268,13 +268,13 @@ fn a_failed_preparation_is_remembered() {
     assert_eq!(facts.asked, vec![String::from("candidates")]);
     // Reading bytes after a failed preparation is a defect of the caller, not clean content.
     let version_less: Candidate = Candidate {
-        identity: crate::candidate::candidate_version::CandidateIdentity {
+        identity: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateIdentity {
             generation: 0,
             index: 0,
         },
         path: b"a.txt".to_vec(),
-        mode: crate::candidate::candidate_object::CandidateMode::Regular,
-        change: crate::candidate::candidate_record::CandidateChange::Added,
+        mode: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode::Regular,
+        change: crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange::Added,
         object: None,
     };
     assert_eq!(content.bytes(&version_less), Err(not_prepared()));

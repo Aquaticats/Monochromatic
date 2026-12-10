@@ -11452,7 +11452,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `src/dependent_version/`,
   `src/standards_review/`:
   three policies large enough for a folder each.
-- `src/candidate/`:
+- `src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/, src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/`:
   what a commit or push would add,
   read from the index or objects,
   and the scanner run over it.

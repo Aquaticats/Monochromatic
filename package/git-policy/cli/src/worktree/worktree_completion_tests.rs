@@ -8,7 +8,7 @@ use crate::worktree::worktree_completion_file_inspection::inspect_worktree_file;
 use crate::worktree::worktree_completion_file_inspection::is_conflict_error;
 /// The mode a correction carries,
 ///  which decides whether its copy is recorded at all.
-use crate::candidate::candidate_object::CandidateMode;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The reading that makes the completion records of a pass.
 use crate::commit::commit_worktree_records::selected_worktree_records;
 /// The correction a fix hands its install.

@@ -18,7 +18,7 @@
 //! ```
 
 /// `git add` asks for what it would stage.
-use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
 use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::conflict::discard_audit::record_audit_with_facts;

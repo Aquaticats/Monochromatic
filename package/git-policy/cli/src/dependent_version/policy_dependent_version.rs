@@ -39,7 +39,7 @@
 //! ```
 
 /// The candidate and version types.
-use crate::candidate::candidate_version::CandidateVersion;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 /// The planner's messages.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::plan_error_message;
 /// The planner's view of the candidate state.

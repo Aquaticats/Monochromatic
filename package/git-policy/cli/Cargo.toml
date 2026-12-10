@@ -78,7 +78,7 @@ path = "src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_te
 # A consumer of the candidate and scanner layers that can reach only the library's public interface.
 [[test]]
 name = "native_candidates"
-path = "src/candidate/candidate_consumer_tests.rs"
+path = "src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/candidate_consumer_tests.rs"
 
 # Off by default and never enabled by a shipped build: the clone conversion fence's measurement-only routes (options C
 # and D of doc/planning/cli-git-clone-rung-conversion-fence.md) are compiled only for a report that times the options, so
@@ -138,7 +138,7 @@ monochromatic-dependent-version-bump-check = { path = "../../dependent-version-b
 # The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
 # The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
-# The repository's own scanner, linked in-process instead of spawned: `src/candidate/scanner_adapter.rs`
+# The repository's own scanner, linked in-process instead of spawned: `src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/the_forbidden_strings_scanner.rs`
 # loads its rules once per invocation and scans candidate bytes through `Scanner::scan`.
 # Its catch boundaries need this crate's effective profile to unwind; `scanner_adapter.rs` refuses to build otherwise.
 forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.6.2" }

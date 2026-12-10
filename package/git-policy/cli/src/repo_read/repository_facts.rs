@@ -19,9 +19,9 @@
 //! // const facts = createGitFacts({ gitPath, globalPrefix }); await facts.location();
 //! ```
 
-use crate::candidate::candidate_error::CandidateError;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateError;
 /// Candidate preparation on a private index.
-use crate::candidate::candidate_prediction::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
     CandidateRequest,
     PreparedCandidates,
     prepare_candidates,

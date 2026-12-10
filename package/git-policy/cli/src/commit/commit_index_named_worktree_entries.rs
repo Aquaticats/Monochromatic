@@ -46,7 +46,7 @@
 //! ```
 
 /// A validated object name, for the bytes this process hashed.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     ObjectId,
     parse_object_id,
 };

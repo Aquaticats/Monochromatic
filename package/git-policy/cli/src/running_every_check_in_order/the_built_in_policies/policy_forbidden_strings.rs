@@ -25,22 +25,22 @@
 //! ```
 
 /// Import the candidates whose content a parent commit's tree already holds.
-use crate::candidate::candidate_known_content::KnownContent;
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::content_the_parent_commit_already_has::KnownContent;
 /// Import the immutable version type.
-use crate::candidate::candidate_version::CandidateVersion;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 /// Import the scanner adapter and its failure.
-use crate::candidate::scanner_adapter::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::{
     CandidateScanner,
     RulesSource,
     ScannerFailure,
 };
 /// Import the code of each scan failure.
-use crate::candidate::scanner_failure_code::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::{
     scan_run_failure_code,
     scanner_failure_code,
 };
 /// Import the rules-file precedence and which candidates are scanned.
-use crate::candidate::scanner_selection::{
+use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::{
     RULES_VARIABLE,
     is_scannable,
     rules_candidate_paths,

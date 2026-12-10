@@ -50,7 +50,7 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byt
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 /// The modes and object names the precondition compares.
-use crate::candidate::candidate_object::{
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
     CandidateMode,
     ObjectId,
     mode_from_git,
