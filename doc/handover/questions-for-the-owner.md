@@ -68,6 +68,22 @@ Say so here to change or undo any of them.
   while still refusing any non-zero exit,
   unexpected standard error,
   or non-empty unparsed output.
+- Added 2026-12-10T08:52:00-05:00 after landing Round 7 (`3284e2bb3e`) and lift #5 (`107565c7da`):
+  - Round 7 (`3284e2bb3e`) verified every Linux target on a rented OVH VM and did not run a non-Linux build;
+    31 `#[cfg(target_os = "linux")]` attributes dropped from `src/lib.rs` during the move are noted as a post-split
+    follow-up touching 47 indexes and 5 cross-platform files.
+  - Lift #5 (`package/fix-packages-after-copying-a-folder/core-rust`,
+    `107565c7da`) keeps 24 sidecars behind subject `#[cfg(test)]` (standalone runs 25 tests).
+  - For Round 9's final loop and `src`-root findings:
+    move `service_warm_request_control_window.rs` and its test sidecar from `the_background_commit_helper` into
+    `names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left`
+    (with its placement row in `layout-placement/decided/native__service.json`),
+    which breaks the crate's sole remaining 6-folder loop and 16-group loop;
+    and add `pub(crate) fn warn` and `pub(crate) fn error` beside `pub fn log` in `service_timing_log_entry.rs`
+    (keeping the three `#[macro_export]` macros intact for external surface compatibility) so internal callers stop
+    naming `crate::service_log!`,
+    `crate::service_warn!`,
+    and `crate::service_error!` at the `src/` crate root.
 
 ## On the split's own path, not asked: whether twelve oversized files may be split before the move (recorded 2026-12-08T10:54:03-05:00)
 

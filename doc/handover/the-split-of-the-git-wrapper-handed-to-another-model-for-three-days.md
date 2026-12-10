@@ -469,32 +469,41 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T05:48:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T08:52:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`107565c7da`)
+### `split:left` at checkpoint (`3284e2bb3e`)
 
-`thirteen rounds: 10 read done, 3 not done` (exit status 1).
+`thirteen rounds: 11 read done, 2 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
 
 - Round 2:
-  14 files to 13 files over the code-line budget (all three post-move briefs wait on `split-group-into-folders`).
+  14 files to 13 files over the code-line budget
+  (all 13 now stand in leaf target folders with no `group-file` blocker;
+  two parallel rounds split all 13).
 - Round 5:
   **done** (41 program paths and 4 unplaced to 0 program,
   0 below,
   0 unplaced).
 - Round 7:
-  248 target folders in `the-group-of-each-target-folder.json` (up from 130);
-  `split:loops` exits **0** with **0** file loops,
-  **0** target-folder loops (down from 1 holding 83),
-  **0** group loops (down from 1 holding 30),
-  and **0** mutual target-folder pairs (down from 38).
+  **done** (2523 release files stand at their whole target paths,
+  1729 sidecars stand beside their subjects,
+  0 old emptied index files remain,
+  and 248 target folders have shelves in `the-group-of-each-target-folder.json`).
 - Round 9:
-  `folder-rule.txt` fell from 940 to 896 tolerated findings;
-  all five lifted packages hold 0 tolerated findings.
+  `folder-rule.txt` holds 3150 entries rewritten by the sweep;
+  an empty-allow-list probe of `rust/folder-uses-links` measures only 1 folder loop (6 folders) and 1 group loop
+  (16 groups),
+  both caused by `service_warm_request_control_window.rs` standing in `the_background_commit_helper` while
+  `talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left` re-exports and calls it,
+  plus 30 `src`-root findings from `crate::service_log!`,
+  `crate::service_warn!`,
+  and `crate::service_error!`,
+  and 2312 pure `uses/` symlink additions or removals.
+  All five lifted packages hold 0 tolerated findings.
 - Round 11:
   **done** (every one of the 5 libraries lifted with 0 standing files in `package/git-policy/cli/src`:
   `disposable-test-folders`,
@@ -661,6 +670,25 @@ Changes since `c45ea5d3d7`:
   (run 1,
   log `80035`;
   standardizes allow-list headers across the lifted packages and widens the repository configuration unit test to cover all five lifted packages).
+- `3284e2bb3e`:
+  `refactor/git-policy-cli-split-group-into-folders`
+  (Round 7 real 71-folder sweep,
+  run 2,
+  tip `a9885f1f8e`,
+  log `80036`;
+  whole read in `keep/read-80036-round-7.md`;
+  moves all 71 source folders with 4257 files placed and 0 refused,
+  verified green on rented OVH VM across `check`,
+  `clippy`,
+  `12095/12095` library tests,
+  `309/309` source guard tests,
+  `1571/1571` binary tests,
+  `format`,
+  `lint:types`,
+  mover unit tests,
+  and `scan:branch`;
+  Round 7 now reads `done`,
+  bringing `split:left` to `11 read done, 2 not done`).
 
 ### Rounds sent back and currently running or queued
 
@@ -718,20 +746,40 @@ Changes since `c45ea5d3d7`:
 - `refactor/git-policy-cli-split-group-into-folders`
   (Round 7 real folder sweep,
   run 2,
-  order 41,
-  note `note-round-7-run-2.md`,
-  **queued/starting**):
-  run 1 (`a385bdd91a`) completed the full 71-folder sweep (4257 files placed,
-  0 refused),
-  made `split:left` Round 7 read `done` (`11 read done, 2 not done`),
-  and passed `check`,
-  `clippy`,
-  `format`,
-  mover unit tests,
-  and whole executable (`1571/1571`);
-  run 2 fixes the remaining 27 red library tests (21 `checking_the_source_tree_against_the_rules` guards plus 6 others)
-  and the 41 folder index top docs (`rust/file-order-in-folder`),
-  then re-runs all six rented targets on the final tip so Round 7 can land green and unlock the four held post-move briefs for Rounds 2 and 9.
+  order 41):
+  completed and merged as `3284e2bb3e` (superseded worktree and nested `lint-baseline-main` worktree removed).
+- Four disjoint parallel rounds queued now for the final two open rounds (Rounds 2 and 9):
+  - `refactor/git-policy-cli-split-the-six-command-reading-files`
+    (Round 2A,
+    order 821):
+    splits the 6 oversized files in `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`.
+  - `refactor/git-policy-cli-split-the-seven-other-oversized-files`
+    (Round 2B,
+    order 822):
+    splits the remaining 7 oversized files across their 7 separate leaf folders (`doctor.rs`,
+    `doctor_filesystem.rs`,
+    `started_as_git.rs`,
+    `management_arguments.rs`,
+    `real_git.rs`,
+    `global_arguments.rs`,
+    `service_journal_intent_text_and_parse.rs`).
+  - `refactor/git-policy-cli-move-warm-request-control-window-to-break-the-last-loop`
+    (Round 9A,
+    order 823):
+    moves `service_warm_request_control_window.rs` and its test sidecar into
+    `names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/`
+    and replaces its `crate::service_warn!` call,
+    eliminating the crate's sole remaining 6-folder loop and 16-group loop.
+  - `refactor/git-policy-cli-replace-crate-root-service-log-macros-with-module-calls`
+    (Round 9B,
+    order 824):
+    adds `pub(crate) fn warn` and `pub(crate) fn error` beside `pub fn log` in `service_timing_log_entry.rs`
+    (keeping the three `#[macro_export]` macros intact) and updates the 95 other internal calling files so zero folders
+    depend on `src/` root.
+  - Round 9C follows once 9A and 9B land:
+    writes the missing folder and group `uses/` symlinks,
+    deletes stale and self links,
+    and empties `layout-allow-list/folder-rule.txt`.
 
 ### Decisions taken and departures from this page
 
@@ -748,3 +796,9 @@ Changes since `c45ea5d3d7`:
   `monochromatic-lint.config.jsonc` block and `[lints.clippy]` table (matching the first lift `6c3bcdfad4`).
 - `two-remaining-controls` (`7288db7126`) was merged via plain `git merge --no-ff --no-commit` and `git commit` after
   resolving its single additive `src/source_guard/mod.rs` hunk under `ONE KIND OF CONFLICT YOU RESOLVE YOURSELF`.
+- `systemd-tmpfiles-clean.timer` swept older unmodified helper scripts under `~/temp/agent/merge-owner-digest-2026-11-29/`
+  and `~/temp/agent/briefs-script-of-2026-11-29/` on 2026-12-10;
+  Round 7 (`3284e2bb3e`) merged directly through plain `git merge --no-ff` after `mise run //package/mvm/cli:scan:branch`
+  (which also verified 0 standing OVH VMs) and `git merge-tree --write-tree`,
+  and new rounds queue directly into `start-held-batches-at-the-writers-pace.service` (which runs in-repo
+  `package/pi-shared/subagent-driver`).
