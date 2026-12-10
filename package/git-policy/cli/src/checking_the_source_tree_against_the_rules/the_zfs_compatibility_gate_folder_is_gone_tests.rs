@@ -27,8 +27,14 @@
 //!  or of any other list of the package.
 //!  A symbolic link that points at a folder is read as a link and not as a folder,
 //!  which is what `std::fs::DirEntry::file_type` answers.
-//!  The one test that reads the real tree starts by failing when the rename it looks for is not there,
-//!  so a reading that reached no folder at all passes nothing.
+//!  Each test that reads the real tree starts by failing when it found nothing of what it looks for,
+//!  so a reading that reached no folder,
+//!  and a reading that reached some other file,
+//!  pass nothing:
+//!  the folder test looks for the folder step 7 renamed the gate to,
+//!  and the list test looks for the header line naming the rule its lines tolerate,
+//!  which the list holds whether it tolerates findings or Round 9 has emptied it
+//!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 //!
 //! Excuses:
 //!  None.
@@ -52,6 +58,11 @@ const THE_OLD_FOLDER: &str = "zfs_compatibility_gate";
 /// which the reading of the real tree looks for,
 /// so a reading that reached no folder fails rather than passing over an empty list.
 const THE_NEW_FOLDER: &str = "the_zfs_kernel_gate";
+
+/// The layout rule whose findings the allow list tolerates,
+/// which the list's own header names,
+/// so a reading of any other file fails rather than passing over a list of no findings.
+const THE_RULE_OF_THE_LIST: &str = "rust/folder-uses-links";
 
 /// What:
 ///  The names of the folders that sit directly inside one folder,
@@ -109,6 +120,21 @@ fn folders_named(
         named.push(folder.clone());
     }
     return named;
+}
+
+/// What:
+///  Whether an allow list's lines name the layout rule they are the allow list of,
+///  which its header states.
+/// Why:
+///  The list's data lines may all be gone and it is still this rule's allow list,
+///  so the header is the one fact that tells the real list from a file of any other lines.
+fn names_the_rule_of_the_list(lines: &[&str]) -> bool {
+    for line in lines {
+        if line.contains(THE_RULE_OF_THE_LIST) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -204,10 +230,8 @@ fn no_line_of_the_layout_allow_list_names_zfs_compatibility_gate() {
     });
     let lines: Vec<&str> = text.lines().collect();
     assert!(
-        lines.iter().any(|line| {
-            return line.starts_with("uses ") || line.starts_with("missing-link ");
-        }),
-        "{} holds no line of the shapes the folder rule reads, so it is not the list this control judges",
+        names_the_rule_of_the_list(lines.as_slice()),
+        "{} holds no line naming `{THE_RULE_OF_THE_LIST}`, the rule its header says it is the allow list of, so it is not the list this control judges",
         list.display()
     );
     let naming: Vec<(usize, String)> = lines_naming_the_folder(lines.as_slice(), THE_OLD_FOLDER);
@@ -243,6 +267,26 @@ fn a_planted_allow_list_line_naming_zfs_compatibility_gate_is_found() {
         lines_naming_the_folder(planted, THE_OLD_FOLDER),
         vec![(1, String::from(planted[0]))]
     );
+}
+
+/// A planted list whose header names the rule is read as that rule's allow list,
+/// and one whose header names nothing,
+/// or another rule,
+/// is read as some other file.
+#[test]
+fn a_planted_list_is_read_by_the_rule_its_header_names() {
+    let planted: &[&str] = &[
+        "# What: the uses of a loop that the allow list of rust/folder-uses-links tolerates.",
+        "uses src/a -> src/b",
+    ];
+    assert!(names_the_rule_of_the_list(planted));
+    let other: &[&str] = &[
+        "# What: the uses of a loop that the allow list of rust/file-uses-links tolerates.",
+        "uses src/a -> src/b",
+    ];
+    assert!(!names_the_rule_of_the_list(other));
+    let empty: &[&str] = &[];
+    assert!(!names_the_rule_of_the_list(empty));
 }
 
 /// A line naming the folder step 7 renamed it to,

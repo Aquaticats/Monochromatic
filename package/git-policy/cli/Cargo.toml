@@ -6,36 +6,65 @@ description = "Repository-owned Git policy wrapper: forwards Git commands and ch
 license = "LGPL-3.0-or-later"
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-# `include` patterns are gitignore-style, so an unanchored `README.md` would also package `e2e/README.md`.
-include = [
-  "src/**/*.rs",
-  # A `uses/` link is a folder-tree aid; cargo follows symlinks, so without this negation the package
-  # would hold a second copy of every source below the folders the links name (the links in
-  # `worktree_clone_mount/uses` alone double that folder's sources, which `cargo package --list` shows).
-  "!src/**/uses/**",
-  # The child-start ledger the source guard reads: `include_str!` embeds it, so a `cargo test` of the
-  # packaged crate needs it in the archive as much as the sidecar that reads it.
-  "src/source_guard/test_children_not_yet_owned.txt",
-  # The published-surface list the same guard reads, for the same reason: the packaged crate's own tests need it.
-  "src/source_guard/items_nameable_from_outside_release.txt",
-  # The ledger of the states the folder the layout plan's step 7 replaces still holds, read the same way by the
-  # control that guards it.
-  "src/source_guard/the_policy_folder_stands_no_more.txt",
-  # The table the name policy's agreement control reads: `include_str!` embeds it, so a `cargo test` of the packaged
-  # crate needs it in the archive as much as the control that reads it, and the oxlint package's own unit test reads
-  # the same file to hold the lint rule's classifier to the same verdicts.
-  "src/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv",
-  "src/dependent_version/dependent_version_fixtures/*.json",
-  "src/lock/index_lock_restart_manager.ps1",
-  "/Cargo.toml",
-  "/Cargo.lock",
-  "/README.md",
-  # Two controls read these from the crate root at run time, so a `cargo test` of the packaged crate needs them here:
-  # `checking_the_source_tree_against_the_rules/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests` and
-  # `making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_tests` read `SPEC.md`.
-  "/clippy.toml",
-  "/SPEC.md",
-  "LICENSES/*.txt",
+# The package holds the crate's own sources and the files its tests read, and nothing else of this
+# folder. It says what stays out, not what stays in, because an `include` list cannot keep the walk out
+# of a `uses/` link: cargo answers "keep" for every directory before it asks the include matcher, so it
+# descends each link (`src/sources/path.rs`, `_list_files`, `if is_dir { return true; }` of cargo
+# 1.102.0-nightly), and this tree's 305 source folders and 2,473 links leave the folder
+# `worktree_clone_prune_pointer` reachable by 280,164,951 chains of links. Under `exclude` the directory
+# is asked first and the walk never enters the link (measured with the same cargo: an `include` list
+# holding `!src/**/uses/**` gave no answer within 240 seconds, and this list answers in about two
+# seconds). `exclude` is read only while `include` is empty, which is why this manifest holds no
+# `include` list (`doc/planning/cli-git-source-layout-target-tree.md`, section "Cargo packaging facts
+# that bear on the tree").
+exclude = [
+  # A `uses/` link is a folder-tree aid (`AGENTS.md` rule `LYD`): the folder it names already stands in
+  # the package under its own path, so a published link would publish that folder once for each chain of
+  # links above it.
+  "**/uses",
+  # What is left of this folder is development-only: the TypeScript tooling and its fixtures, the
+  # package's own documents, the two layout lists the linter and the split rounds read, and the
+  # container recipe. Their 1,360 tracked paths carry 55.8 MiB beside the 61.2 MiB the package keeps.
+  "/.config",
+  "/DESIGN.md",
+  "/bin",
+  "/doc",
+  "/e2e",
+  "/layout-allow-list",
+  "/layout-placement",
+  "/mise.toml",
+  "/native-test-base",
+  "/native-test-base.Containerfile",
+  "/package.json",
+  "/perf",
+  "/tsconfig.json",
+  # A fixture a control of this crate writes beside its subject is no source either: Git's own
+  # three-way merge leaves these six kinds, and the three paths after them are read by controls of this
+  # crate rather than published.
+  "src/**/*.base",
+  "src/**/*.ours",
+  "src/**/*.theirs",
+  "src/**/*.status",
+  "src/**/*.out",
+  "src/**/*.resolved",
+  "src/repository_link_check/repository_link_shared_table.json",
+  "src/source_guard/no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits.txt",
+  "src/source_guard/test_waits_not_yet_bounded/README.md",
+  # No pattern above may swallow these, which the packaged crate's own tests read: `include_str!` embeds
+  # the child-start ledger `src/source_guard/test_children_not_yet_owned.txt`, the published-surface list
+  # `src/source_guard/items_nameable_from_outside_release.txt`, the layout ledger
+  # `src/source_guard/the_policy_folder_stands_no_more.txt` and the name policy's table
+  # `src/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv`,
+  # so a packaged crate needs each in the archive; the sidecar that reads the child-start ledger needs it too.
+  # Two controls read `clippy.toml` and `SPEC.md` from the crate root at run time
+  # (`checking_the_source_tree_against_the_rules/typed_ban_configuration_tests.rs`, and
+  # `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests`
+  # with `making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_tests`),
+  # and the fixtures of `src/dependent_version/dependent_version_fixtures/*.json` and
+  # `src/lock/index_lock_restart_manager.ps1` are read beside their controls.
+  # `checking_the_source_tree_against_the_rules/packaged_uses_links_tests.rs` reads this package's list and
+  # refuses a path outside `src/` and the crate root, so a folder added here is a red control, not a
+  # silently published one.
 ]
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-policy/cli"
 
