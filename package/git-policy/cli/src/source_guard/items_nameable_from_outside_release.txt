@@ -156,26 +156,6 @@ invocation::panic_notice fn install_payload_free_panic_hook
 landing::service_route field Route::host
 landing::service_route field RouteInputs::state_home
 lock::index_lock_evidence fn parse_pid_file_text
-repair::package_repair_prewarm_entry field PrewarmEntry::from
-repair::package_repair_prewarm_entry field PrewarmEntry::members
-repair::package_repair_prewarm_entry field PrewarmEntry::root
-repair::package_repair_prewarm_entry field PrewarmEntry::staged_in
-repair::package_repair_prewarm_entry field PrewarmEntry::to
-repair::package_repair_prewarm_entry fn decode
-repair::package_repair_prewarm_entry struct PrewarmEntry
-repair::package_repair_prewarm_entry fn encode
-repair::package_repair_prewarm_job_names const BUILD_DIRECTORY_VARIABLE
-repair::package_repair_prewarm_job_names const STAGING_SUFFIX
-repair::package_repair_prewarm_job_names const TARGET_DIRECTORY_VARIABLE
-repair::package_repair_prewarm_job_names fn staging_of
-repair::package_repair_relink_here enum RelinkTool
-repair::package_repair_relink_here fn RelinkTool::from_name
-repair::package_repair_relink_here fn RelinkTool::name
-repair::package_repair_relink_words const NOTICE_DIRECTORY
-repair::package_repair_relink_words fn words_for
-repair::package_repair_the_programs_own_part enum WhatTheCommitServiceAnswered
-repair::package_repair_the_programs_own_part trait TakingBackTheRecord
-repair::package_repair_the_programs_own_part trait TheProgramsOwnPartOfARepair
 safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes fn os_from_path_bytes
 running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies enum LifecycleContent
 running_every_check_in_order::the_built_in_policies::policy_final_newline fn normalized_final_newline
@@ -400,8 +380,6 @@ worktree_copying::worktree_removal_of_a_bound_clone field TheSlotRemoval::forced
 #   `transaction::the_git_facts_a_package_repair_is_given`, because a folder that runs Git may not be named from the
 #   repair's own folder
 #
-repair::package_repair_request fn CommonDirectoryAskedAtMostOnce::of
-repair::package_repair_request struct CommonDirectoryAskedAtMostOnce
 # The rest of the surface 0.6.1-alpha.47 already had.
 # What: every entry below was nameable at 68af165851 (0.6.1-alpha.47) with the same kind and name: an item declared
 #       `pub` in a module the chain reached, or a `pub` field or method of a type published then. The release that
@@ -6069,65 +6047,6 @@ push::stop_of_a_push_and_sweep_of_its_locks fn reap_abandoned_children
 push::stop_of_a_push_and_sweep_of_its_locks fn settle_locks
 push::stop_of_a_push_and_sweep_of_its_locks fn stop_push
 push::stop_of_a_push_and_sweep_of_its_locks fn sweep_after_exit
-repair::package_repair fn repair_copied_folder
-repair::package_repair_cargo fn repair_cargo
-repair::package_repair_cargo fn repair_cargo_awaiting
-repair::package_repair_cargo_build_state_plan enum BuildStatePlan
-repair::package_repair_cargo_build_state_plan field StateFacts::destination_build_exists
-repair::package_repair_cargo_build_state_plan field StateFacts::destination_build_is_inside
-repair::package_repair_cargo_build_state_plan field StateFacts::destination_target_is_inside
-repair::package_repair_cargo_build_state_plan field StateFacts::source_build
-repair::package_repair_cargo_build_state_plan field StateFacts::source_build_exists
-repair::package_repair_cargo_build_state_plan field StateFacts::source_has_the_workspace
-repair::package_repair_cargo_build_state_plan fn plan_build_state
-repair::package_repair_cargo_build_state_plan struct StateFacts
-repair::package_repair_cargo_clean_arguments fn clean_arguments
-repair::package_repair_cargo_clean_arguments fn locked_clean_arguments
-repair::package_repair_cargo_clean_arguments fn manual_command
-repair::package_repair_cargo_concurrent fn map_concurrent_awaiting
-repair::package_repair_cargo_concurrent trait ConcurrentAwaitingWork
-repair::package_repair_cargo_concurrent trait ItemLabel
-repair::package_repair_cargo_lock fn read_lock
-repair::package_repair_cargo_lock fn restore_lock
-repair::package_repair_cargo_lock fn restore_only_the_cleans_own
-repair::package_repair_cargo_lock_names const DISPLACED_DIRECTORY
-repair::package_repair_cargo_lock_names const LOCK_FILE
-repair::package_repair_cargo_lock_names type EncodedNameOfAPath
-repair::package_repair_cargo_lock_keeping_the_bytes type ExclusiveWrite
-repair::package_repair_cargo_workspaces const MANIFEST
-repair::package_repair_cargo_workspaces field Workspace::build_directory
-repair::package_repair_cargo_workspaces field Workspace::members
-repair::package_repair_cargo_workspaces field Workspace::root
-repair::package_repair_cargo_workspaces field Workspace::target_directory
-repair::package_repair_cargo_workspaces fn distinct_workspaces
-repair::package_repair_cargo_workspaces fn parse_metadata
-repair::package_repair_cargo_workspaces fn read_workspace
-repair::package_repair_cargo_workspaces fn read_workspace_awaiting
-repair::package_repair_cargo_workspaces struct Workspace
-repair::package_repair_command fn run_refused
-repair::package_repair_command fn run_tool
-repair::package_repair_command fn run_tool_awaiting
-repair::package_repair_command fn run_tool_reaping
-repair::package_repair_command_answers enum ToolEnd
-repair::package_repair_command_answers field ToolCommand::arguments
-repair::package_repair_command_answers field ToolCommand::directory
-repair::package_repair_command_answers field ToolCommand::set
-repair::package_repair_command_answers field ToolLimits::ceiling
-repair::package_repair_command_answers field ToolLimits::notice_after
-repair::package_repair_command_answers field ToolLimits::notice_write_ceiling
-repair::package_repair_command_answers field ToolLimits::start
-repair::package_repair_command_answers field ToolLimits::window
-repair::package_repair_command_answers field ToolRun::end
-repair::package_repair_command_answers field ToolRun::millis
-repair::package_repair_command_answers field ToolRun::notes
-repair::package_repair_command_answers field ToolRun::stdout
-repair::package_repair_command_answers struct ToolCommand
-repair::package_repair_command_answers struct ToolLimits
-repair::package_repair_command_answers struct ToolRun
-repair::package_repair_command_finding_the_program fn find_program
-repair::package_repair_pnpm fn manual_command
-repair::package_repair_pnpm fn repair_pnpm
-repair::package_repair_pnpm fn repair_pnpm_awaiting
 repair::package_repair_prewarm const PREWARM_REFERENCE
 repair::package_repair_prewarm fn hand_over_to_the_service
 repair::package_repair_prewarm fn hand_over_with
@@ -6161,57 +6080,11 @@ repair::package_repair_relink_record fn encode
 repair::package_repair_relink_record struct RelinkEntry
 repair::package_repair_relink_work_item fn item_of
 repair::package_repair_relink_work_item fn object_name_of
-repair::package_repair_report enum Outcome
-repair::package_repair_report enum Tool
-repair::package_repair_report field Finding::outcome
-repair::package_repair_report field Finding::tool
 # The steps one repair measured travel back to the program in this value, which records each of them in the add
 #  timing record; the repair that measures them names no part of that record (the plan's "The repair reports its
 #  step times").
-repair::package_repair_report field WhatTheRepairDid::findings
-repair::package_repair_report field WhatTheRepairDid::steps
-repair::package_repair_report fn ceiling_reason
-repair::package_repair_report fn finding_from
-repair::package_repair_report fn missing_tool
-repair::package_repair_report fn render
-repair::package_repair_report struct Finding
-repair::package_repair_report struct WhatTheRepairDid
-repair::package_repair_request field RepairEnvironment::ceiling
-repair::package_repair_request field RepairEnvironment::notice_after
-repair::package_repair_request field RepairEnvironment::notice_write_ceiling
-repair::package_repair_request field RepairEnvironment::quiet_window
-repair::package_repair_request field RepairEnvironment::search_path
-repair::package_repair_request field RepairEnvironment::start_ceiling
-repair::package_repair_request field RepairEnvironment::start_directory
-repair::package_repair_request field RepairEnvironment::workers
-repair::package_repair_request field RepairRequest::common_directory
-repair::package_repair_request field RepairRequest::encoded_name_of_a_path
-repair::package_repair_request field RepairRequest::exclusive_write
-repair::package_repair_request field RepairRequest::destination
-repair::package_repair_request field RepairRequest::environment
-repair::package_repair_request field RepairRequest::git_program
-repair::package_repair_request field RepairRequest::manifest_directories
-repair::package_repair_request field RepairRequest::source
-repair::package_repair_request field RepairRequest::switch
-repair::package_repair_request field RepairSwitch::no_checkout
-repair::package_repair_request field RepairSwitch::quiet
-repair::package_repair_request fn RepairEnvironment::limits
-repair::package_repair_request fn RepairEnvironment::path
-repair::package_repair_request fn RepairSwitch::from_arguments
-repair::package_repair_request fn with_the_persons_path
-repair::package_repair_request fn workers_for
-repair::package_repair_request struct RepairEnvironment
-repair::package_repair_request struct RepairRequest
-repair::package_repair_request struct RepairSwitch
 # The one list the lanes of a repair measure their steps into; the program reads it from the report the repair
 #  answers with, so a step measured on a worker thread reaches the add's record.
-repair::package_repair_step_times struct StepTimesMeasured
-repair::package_repair_touches_only_its_own_worktree fn is_inside_the_worktree
-repair::package_repair_tree_clone fn clone_tree
-repair::package_repair_tree_clone_entries_and_places field Cloned::left_out
-repair::package_repair_tree_clone_entries_and_places field Cloned::made
-repair::package_repair_tree_clone_entries_and_places struct Cloned
-repair::the_commands_a_repair_prints const MANUAL_COMMAND
 repo_read::applying_a_git_delta fn apply_delta
 repo_read::applying_a_git_delta trait BaseByName
 repo_read::git_directory_roots fn git_directory_of
@@ -8256,9 +8129,6 @@ worktree::inner_git_words fn record_text
 worktree::inner_git_words fn record_words
 worktree::inner_git_words fn words_of
 worktree::ladder_step_ceilings fn ceiling_of
-worktree::shell_quote fn operand_after_the_end_of_options
-worktree::shell_quote fn operand_under_a_dot_slash
-worktree::shell_quote fn shell_quote
 worktree::the_names_and_the_manifest_of_the_trash const MANIFEST_FILE_NAME
 worktree::the_names_and_the_manifest_of_the_trash const TRASH_PARENT
 worktree::the_names_and_the_manifest_of_the_trash const TRASH_REFERENCE
@@ -12376,9 +12246,6 @@ conflict::discarded_store pub use other::Store
 landing::service_land_follow::index_reset enum IndexPaths
 landing::service_land_follow::index_reset fn reset_entries
 landing::service_land_follow::index_reset fn reset_entries_awaiting
-repair::package_repair_toolchain::install fn repair_toolchain
-repair::package_repair_toolchain::install fn repair_toolchain_awaiting
-repair::package_repair_toolchain::launcher_records fn stale_launch_records
 #   in worktree/worktree_ladder.rs: the module `other` is not reached by a `pub mod` chain,
 #   and the statement publishes 4 of its names at the public path.
 worktree::worktree_ladder pub use other::Ladder
@@ -12913,7 +12780,6 @@ worktree_clone_forced_removal::holder_endings const LOCKED_NO_UNITS_TASKS_OWED
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
 #       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
-repair::package_repair_request const REPAIR_TOOL_CEILING
 
 # New code of the forced act's never-end set round, published because the round's own code is, one reason per name:
 #   4bd046541a refactor(git-policy-cli): the removal's never-end set is the requester's own unit's tasks, not the ancestors
@@ -13125,8 +12991,6 @@ invocation::entry fn the_pause_a_control_states
 lock::index_lock_evidence const RESTART_MANAGER_TARGET_VARIABLE
 lock::index_lock_evidence fn the_bounded_holder_scan
 lock::index_lock_evidence fn the_holder_scan
-repair::package_repair_command_answers field ToolLimits::connected_window
-repair::package_repair_request field RepairEnvironment::connected_window
 # New code of the round `git-policy-cli-the-watchers-take-a-value-that-notes-the-child-they-start-beside-the-after-stop-value`,
 # published because the round's own code is, one reason per name:
 #   publishes the value a caller hands a watched run, so that the note of the child it started is written between the

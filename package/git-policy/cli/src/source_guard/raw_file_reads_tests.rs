@@ -78,11 +78,6 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
         "a path the person or the person's project holds (a configuration file, a file in a checkout, a program on the \
          machine), which the person's own command line or configuration names",
     ),
-    (
-        "test-stand-in",
-        "a control's stand-in process writes this file to report to its control, and no command of a person's reaches \
-         it",
-    ),
 ];
 
 /// The sites that still make one of the two calls,

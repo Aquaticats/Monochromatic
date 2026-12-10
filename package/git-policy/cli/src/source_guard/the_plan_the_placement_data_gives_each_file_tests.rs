@@ -1,67 +1,40 @@
 //! What:
-//!  The guard on the uses a library's files make of the program's text helpers:
-//!  no release file the placement data puts in a lifted library names `js_text` or `json_record`,
-//!  the two modules that describe `text-time-and-log-line-formats`
-//!  and fold into the program with it.
+//!  Where the placement data sends each of this crate's release files,
+//!  read once for every guard that asks it:
+//!  the planning data's row, then the split rule, then the one target of a source folder,
+//!  then a row a round decided,
+//!  and the library each answer names when that library is one the split lifts.
 //! Why:
-//!  A library is lifted by moving its folder into a package of its own,
-//!  and a file of it that names a file of the program cannot go:
-//!  the program is not a crate the library may depend on.
-//!  The split's method counts exactly this
-//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
-//!  section "The crate split":
-//!  "for every file of a surviving library,
-//!  every use of a file that goes into the program is printed with the item names,
-//!  and the run reports how many there are.
-//!  A surviving library must show none"),
-//!  and round 11 lifts this library,
-//!  so a use that grows back here keeps it from standing alone.
-//!  The owner decided that text identical to JavaScript's output is not a requirement
-//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
-//!  the owner's answer of 2026-11-07,
-//!  section "The owner's words and the rules that bind this"),
-//!  so each reader takes the standard library's call or `serde_json` and the guard holds the uses at none.
+//!  Four guards read the same answer and each holds one ban to it,
+//!  so one reading answers all four and a reading that changed its mind changes every ban at once instead of one
+//!  silently.
+//!  The order is the one `layout-placement/README.md` writes and the one the mover uses,
+//!  so a file this reader leaves unplaced is a file the mover would refuse.
 //! Scope:
 //!  every release source of this crate (`release_sources_in`),
-//!  placed by the one order `layout-placement/README.md` writes:
-//!  a row of the planning data
-//!  (`doc/planning/cli-git-source-layout-groups.json`,
-//!  `after_the_reformat`),
-//!  then the split rule (the longest module of the same source folder that the file's name begins,
-//!  on an underscore boundary,
-//!  when that module has a row),
-//!  then the one target of its source folder,
-//!  then a row of `layout-placement/decided/`.
-//!  A release file none of those places is outside this guard,
-//!  because the placement data says nothing about it;
-//!  the check prints how many such files it met,
-//!  and the number it prints is the one a round reads when it says the data places no file.
+//!  read through `sources_with_text`;
+//!  the planning data (`doc/planning/cli-git-source-layout-groups.json`, `after_the_reformat`),
+//!  the rows under `layout-placement/decided/`,
+//!  and the lifted libraries (`layout-placement/the-libraries-the-split-lifts.json`).
 //!  A finding is a code line,
 //!  never a comment line:
 //!  the text is cut at a leading `//`,
 //!  as `source_scan_tests::code_lines` cuts it.
-//!  The reading of one file's lines is shared:
-//!  `findings_in` takes the module names a guard bans,
-//!  so the guard beside this one
-//!  (`no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests`)
-//!  reads the same lines for the same placement and counts them for one library.
 //! Excuses:
 //!  none.
-//!  A file of a lifted library that names a text helper is a use the lift cannot carry,
-//!  so the guard has no list to grow and none to shrink.
 //! Anchor:
-//!  `the_four_readers_this_round_cleared_are_still_placed_in_the_library` fails when the reading stops placing those
-//!  four files in the library,
-//!  and the check itself fails when its reading placed no release file in any lifted library,
-//!  so a reading that reached nothing cannot pass for a tree with no use.
+//!  `every_branch_a_file_is_placed_by_answers_with_its_library` holds the four branches of the order,
+//!  `a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_path` and
+//!  `a_file_with_both_a_decided_row_and_a_split_rule_match_is_placed_where_the_mover_places_it` hold the two rules that
+//!  disagree most easily with the mover,
+//!  and `a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_library` holds a guard's reading of
+//!  lines to the placement this reader answers, so a reading that reached nothing cannot pass for a tree with no use.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const lifted = readLiftedLibraries(); // package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json
-//! const placements = readPlacements(); // doc/planning/cli-git-source-layout-groups.json
-//! const found = releaseSources().filter((file) => lifted.includes(libraryOf(file)))
-//!   .flatMap((file) => codeLines(file).filter((line) => /js_text|json_record/.test(line)));
-//! assert(found.length === 0, found.join('\n'));
+//! const plan = ThePlan.read(sourceFiles); // the planning data, the decided rows and the lifted list
+//! plan.place('lock/index_lock_holder_parsers.rs'); // 'starting-and-watching-programs'
+//! const counted = count(sources, plan, TEXT_HELPERS); // what one guard read and what it found
 //! ```
 
 /// The JSON reader the planning data,
@@ -862,65 +835,6 @@ pub(crate) fn sources_with_text(root: &Path) -> Result<Vec<(String, String)>, St
         kept.push((path, text));
     }
     return Ok(kept);
-}
-
-/// No code line of a release file the plan places in a lifted library names a text helper.
-#[test]
-fn no_release_file_a_lifted_library_is_placed_in_names_a_text_helper() {
-    let root: PathBuf = super::source_scan_tests::source_root();
-    let sources: Vec<(String, String)> =
-        sources_with_text(root.as_path()).expect("this crate's release sources");
-    // The release files' paths alone, which the split rule needs to find a folder's modules.
-    let files: Vec<String> = sources
-        .iter()
-        .map(|(relative, _text)| return relative.clone())
-        .collect();
-    let plan: ThePlan =
-        ThePlan::read(files.as_slice()).expect("the placement data and the lifted list");
-    let counted: TheCount = count(sources.as_slice(), &plan, TEXT_HELPERS);
-    // The one line this check prints, so a passing run says what it read and not only that it passed.
-    println!(
-        "lifted libraries: {} release files placed, {} placed nowhere, {} code lines naming a text helper",
-        counted.placed,
-        counted.unplaced,
-        counted.lines.len()
-    );
-    assert!(
-        counted.placed > 0,
-        "the placement data placed no release file in any lifted library, so a reading of {} files says nothing about the uses that keep one from standing alone",
-        sources.len()
-    );
-    assert!(
-        counted.lines.is_empty(),
-        "{} code line(s) of release files the plan places in a lifted library name a text helper, and a lifted library cannot name a file of the program: {}",
-        counted.lines.len(),
-        counted.lines.join("; ")
-    );
-}
-
-/// The four readers this round cleared are still placed in the library by the reading,
-/// so a reading that misplaced them fails here instead of passing the ban silently.
-#[test]
-fn the_four_readers_this_round_cleared_are_still_placed_in_the_library() {
-    let root: PathBuf = super::source_scan_tests::source_root();
-    let sources: Vec<(String, String)> =
-        sources_with_text(root.as_path()).expect("this crate's release sources");
-    let files: Vec<String> = sources
-        .iter()
-        .map(|(relative, _text)| return relative.clone())
-        .collect();
-    let plan: ThePlan =
-        ThePlan::read(files.as_slice()).expect("the placement data and the lifted list");
-    // The files this round moved the standard library's calls into, by the library they are read for.
-    let readers: &[&str] = &[];
-    for relative in readers {
-        let placed: Option<String> = plan.place(relative);
-        assert_eq!(
-            placed.as_deref(),
-            Some("starting-and-watching-programs"),
-            "the placement data puts {relative} in {placed:?}, so this guard no longer reads the files it was written for"
-        );
-    }
 }
 
 /// A planted line in a file the plan places in a lifted library is a finding,

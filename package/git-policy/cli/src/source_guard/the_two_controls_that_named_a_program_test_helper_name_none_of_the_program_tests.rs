@@ -25,7 +25,7 @@
 //!  and the program side read from the data rather than named here:
 //!  every `crate::` path a code line writes is followed to the file of the tree it reaches,
 //!  and that file is placed by the one order `layout-placement/README.md` writes,
-//!  which `source_guard::no_lifted_library_file_names_a_program_text_helper_tests` holds for every guard of this
+//!  which `source_guard::the_plan_the_placement_data_gives_each_file_tests` holds for every guard of this
 //!  folder:
 //!  a row of the planning data
 //!  (`doc/planning/cli-git-source-layout-groups.json`,
@@ -78,9 +78,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ThePlan } from './no_lifted_library_file_names_a_program_text_helper_tests';
+/// import { ThePlan } from './the_plan_the_placement_data_gives_each_file_tests';
 /// ```
-use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::ThePlan;
+use crate::source_guard::the_plan_the_placement_data_gives_each_file_tests::ThePlan;
 /// What:
 ///  `classified_sources` is every file the crate's build reaches,
 ///  release and test,

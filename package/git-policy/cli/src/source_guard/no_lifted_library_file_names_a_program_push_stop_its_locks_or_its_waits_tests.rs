@@ -90,7 +90,7 @@
 /// The placement reading and the line reader the text-helper guard of this folder holds,
 /// which this check asks of its own three module names,
 /// and the reader its file reader is.
-use super::no_lifted_library_file_names_a_program_text_helper_tests::{
+use super::the_plan_the_placement_data_gives_each_file_tests::{
     ThePlan,
     read_text,
 };

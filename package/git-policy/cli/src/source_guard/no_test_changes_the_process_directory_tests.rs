@@ -21,7 +21,7 @@ use std::path::{
     PathBuf,
 };
 
-use crate::source_guard::no_lifted_library_file_names_a_program_text_helper_tests::{
+use crate::source_guard::the_plan_the_placement_data_gives_each_file_tests::{
     ThePlan,
     sources_with_text,
 };
