@@ -305,9 +305,6 @@ pub mod reading_what_git_saved_on_disk;
 /// and the gate that asks it before a command touches the repository.
 pub mod repository_link_check;
 
-/// Package-manager and toolchain repair after a worktree is created.
-pub mod repair;
-
 /// What the doctor command prints about this machine and this checkout: the hooks, settings and file watching,
 /// the ZFS route's device, dataset and mount checks, the sanoid.conf sections that cover the home folder,
 /// and the coverage check with the corrections it writes and what the space guard can prune.

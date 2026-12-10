@@ -75,7 +75,7 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
             staged_in: Some(worktree.join("target.cli-git-staged")),
         },
     ];
-    let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of(
         repo.join(".git").as_path(),
         worktree.as_path(),
         entries.as_slice(),
@@ -104,13 +104,13 @@ fn a_filling_s_record_names_the_names_it_writes_at_the_top_of_the_worktree() {
 fn a_relink_s_record_names_no_path_and_answers_nothing() {
     let root: PathBuf = fixture("writer-names-relink");
     let repo: PathBuf = a_worktree(root.as_path());
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: root.join("wt"),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+            search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
         repo.join(".git").as_path(),
         root.join("wt").as_path(),
         &entry,

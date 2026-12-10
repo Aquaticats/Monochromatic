@@ -7,11 +7,11 @@ use super::relink_with;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
-use crate::repair::package_repair_relink_record::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
 };
-use crate::repair::package_repair_relink_work_item::item_of;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -755,17 +755,17 @@ fn a_registration_that_cannot_be_read_now_is_tried_again() {
     let scene: Scene = scene("relink-job-undecided-read");
     let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm]);
     let entry: RelinkEntry =
-        crate::repair::package_repair_relink_record::decode(item.parent.as_str())
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::decode(item.parent.as_str())
             .expect("the record's entry");
-    let held: crate::repair::package_repair_relink_job_worktree_proof::HeldWorktree =
-        crate::repair::package_repair_relink_job_worktree_proof::HeldWorktree::open(
+    let held: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::HeldWorktree =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::HeldWorktree::open(
             scene.worktree.as_path(),
         )
         .expect("the worktree is held open");
     let answered: Option<Verdict> = {
         crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
             .with(|answer| answer.set(true));
-        let refusal: Option<Verdict> = crate::repair::package_repair_relink_job_worktree_proof::refusal_of_a_replaced_or_unregistered_worktree(&item, &entry, &held);
+        let refusal: Option<Verdict> = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::refusal_of_a_replaced_or_unregistered_worktree(&item, &entry, &held);
         crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::THE_RECORD_READ_ANSWERS_UNDECIDED
             .with(|answer| answer.set(false));
         refusal
@@ -825,5 +825,5 @@ fn a_refusal_names_the_worktree_the_record_carries() {
 fn the_program() -> std::sync::Arc<
     dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 >{
-    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }

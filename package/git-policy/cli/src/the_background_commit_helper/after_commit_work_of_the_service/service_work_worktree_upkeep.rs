@@ -96,8 +96,8 @@ pub(super) fn prewarm_awaiting<'a>(
         // const environment = theEnvironmentOfThisProcess();
         // ```
         let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
-        return crate::repair::package_repair_prewarm_job::prewarm_awaiting_with(
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::prewarm_awaiting_with(
             item,
             &environment,
         )
@@ -131,8 +131,8 @@ pub(super) fn relink_awaiting<'a>(
         // const environment = theEnvironmentOfThisProcess();
         // ```
         let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
-        return crate::repair::package_repair_relink_job::relink_with(item, &environment).await;
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::relink_with(item, &environment).await;
     });
 }
 

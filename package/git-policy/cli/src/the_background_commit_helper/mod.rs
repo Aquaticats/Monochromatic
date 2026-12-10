@@ -3,6 +3,7 @@
 pub mod after_commit_work_of_the_service;
 pub mod ending_the_service_of_a_worktree_a_removal_took_away;
 pub mod landing_commits;
+pub mod repairs_the_service_runs_for_a_new_worktree;
 pub mod running_one_command_and_cleaning_up_the_worktree_it_made;
 pub mod running_the_steps_of_one_zfs_add_one_after_another;
 pub mod sending_the_commit_request_and_settling_what_landed;

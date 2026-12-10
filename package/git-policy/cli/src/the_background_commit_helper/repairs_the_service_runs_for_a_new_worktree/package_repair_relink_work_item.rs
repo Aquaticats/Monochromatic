@@ -27,7 +27,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// Import the record's entry,
 /// the tool names it carries,
 /// and the text it is stored as.
-use crate::repair::package_repair_relink_record::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
     SearchPathOfTheAdd,

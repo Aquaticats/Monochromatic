@@ -61,8 +61,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     PENDING,
     state_directory,
 };
-use crate::repair::package_repair_relink_record::RelinkEntry;
-use crate::repair::package_repair_relink_work_item::item_of;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
 use crate::service::service_client_wake::wake;

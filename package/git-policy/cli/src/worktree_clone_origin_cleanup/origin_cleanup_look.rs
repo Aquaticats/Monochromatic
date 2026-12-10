@@ -8,7 +8,7 @@
 //!  Only `git worktree add`,
 //!  `remove`,
 //!  `list`,
-//!  `prune` and `repair` destroy a leftover origin snapshot,
+//!  `prune` and `repairs_the_service_runs_for_a_new_worktree` destroy a leftover origin snapshot,
 //!  printing one line,
 //!  and `doctor` stays read-only
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,

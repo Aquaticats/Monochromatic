@@ -482,7 +482,7 @@ use crate::foundation::a_program_module::AThing;
  */
 const FIXTURE_NAMES_NO_PROGRAM = `//! A library test file that names no module the plan places in the program.
 
-use crate::repair::a_library_module::AnotherThing;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::a_library_module::AnotherThing;
 use std::path::PathBuf;
 `;
 

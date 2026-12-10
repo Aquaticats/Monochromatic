@@ -53,7 +53,7 @@ use std::path::{
 /// ```
 pub(super) fn refusal_of_a_replaced_or_unregistered_worktree(
     item: &WorkItem,
-    entry: &crate::repair::package_repair_relink_record::RelinkEntry,
+    entry: &crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry,
     held: &HeldWorktree,
 ) -> Option<Verdict> {
     if !held.still_at(entry.root.as_path()) {
@@ -151,7 +151,7 @@ impl HeldWorktree {
     /// ```ts
     /// const held = HeldWorktree.open(root);
     /// ```
-    pub(super) fn open(root: &Path) -> Result<HeldWorktree, RegistrationRefusal> {
+    pub(crate) fn open(root: &Path) -> Result<HeldWorktree, RegistrationRefusal> {
         // The record carries the path the add wrote, which a person may spell through a link or a relative segment; the
         //  proof is about one directory, so the path it is about is resolved once and named from there on.
         let named: PathBuf = match std::fs::canonicalize(root) {
@@ -202,7 +202,7 @@ impl HeldWorktree {
 
     /// The canonical directory the proof is about,
     /// which the tools run in.
-    pub(super) fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         return self.named.as_path();
     }
 
@@ -219,7 +219,7 @@ impl HeldWorktree {
     /// ```ts
     /// const pointerPath = held.inside('.git');
     /// ```
-    pub(super) fn inside(
+    pub(crate) fn inside(
         &self,
         name: &str,
     ) -> PathBuf {

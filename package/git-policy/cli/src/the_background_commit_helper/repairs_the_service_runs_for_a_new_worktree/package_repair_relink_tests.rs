@@ -29,16 +29,16 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     PENDING,
     state_directory,
 };
-use crate::repair::package_repair_relink_hand_over::handed_over;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::handed_over;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
-use crate::repair::package_repair_relink_record::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
     SearchPathOfTheAdd,
     decode,
     encode,
 };
-use crate::repair::package_repair_relink_work_item::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };

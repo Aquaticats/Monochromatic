@@ -321,7 +321,7 @@ fn the_common_directory_ask(
 /// Why:
 ///   A control that asks what the add's record keeps needs both the steps the repair
 ///   measured and the value the program is handed,
-/// so this face keeps them and `repair` below is the same call for the controls
+/// so this face keeps them and `repairs_the_service_runs_for_a_new_worktree` below is the same call for the controls
 ///   that read only the findings.
 ///
 /// In TS you'd write (pseudocode):
@@ -336,7 +336,7 @@ fn the_common_directory_ask(
 fn the_program() -> std::sync::Arc<
     dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 >{
-    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
 
 pub(crate) fn the_repair_of(

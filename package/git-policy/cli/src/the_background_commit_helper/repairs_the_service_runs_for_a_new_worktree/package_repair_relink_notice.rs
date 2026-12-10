@@ -27,7 +27,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// Import the one test of the staging name the notice's writer fills beside it.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::repair::package_repair_relink_record::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     decode,
 };
@@ -286,7 +286,7 @@ pub fn notice_for_given_up(
         Ok(decoded) => decoded,
         Err(_unreadable) => return None,
     };
-    let last_failure: Option<String> = crate::repair::package_repair_relink_failure::recall(
+    let last_failure: Option<String> = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::recall(
         item.git_dir.as_path(),
         item.id().as_str(),
     );

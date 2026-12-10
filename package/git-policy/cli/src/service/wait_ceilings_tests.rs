@@ -341,12 +341,16 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             ),
         ),
         (
-            "../repair/package_repair_relink.rs",
-            include_str!("../repair/package_repair_relink.rs"),
+            "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink.rs",
+            include_str!(
+                "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink.rs"
+            ),
         ),
         (
-            "../repair/package_repair_prewarm.rs",
-            include_str!("../repair/package_repair_prewarm.rs"),
+            "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm.rs",
+            include_str!(
+                "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm.rs"
+            ),
         ),
         (
             "../asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/held_push_release_wakes_the_service.rs",
@@ -533,7 +537,9 @@ fn the_notice_of_a_repair_tool_gives_up_its_stream_at_the_warnings_bound() {
         "the repair's notice is written within the bound its caller hands it, through a stream of the library's own that holds no lock"
     );
     // That bound is this file's, handed on where the program builds a repair's request.
-    let request: &str = include_str!("../repair/package_repair_prewarm_job.rs");
+    let request: &str = include_str!(
+        "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs"
+    );
     assert!(
         request.contains("notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING"),
         "the request the program builds carries this bound"
@@ -558,7 +564,9 @@ fn a_repair_tool_start_is_bounded_by_the_service_start_wait() {
         "the repair's run takes the start bound from the limits its caller hands it"
     );
     // That bound is this file's, handed on where the program builds a repair's request.
-    let request: &str = include_str!("../repair/package_repair_prewarm_job.rs");
+    let request: &str = include_str!(
+        "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs"
+    );
     assert!(
         request.contains("start_ceiling: REPAIR_TOOL_START_CEILING"),
         "the request the program builds carries this bound"

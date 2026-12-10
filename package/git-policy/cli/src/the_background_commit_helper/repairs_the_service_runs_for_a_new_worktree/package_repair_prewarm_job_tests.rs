@@ -1071,7 +1071,7 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         };
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), workspace.as_path(), "own-ws");
-        let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
+        let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of(
             root.as_path(),
             workspace.as_path(),
             std::slice::from_ref(&entry),
@@ -1205,7 +1205,7 @@ fn item_for(
     worktree: &Path,
     entry: &PrewarmEntry,
 ) -> WorkItem {
-    return crate::repair::package_repair_prewarm::item_of(
+    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of(
         common,
         worktree,
         std::slice::from_ref(entry),
@@ -2146,7 +2146,7 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
         bin.join("cargo").as_path(),
         b"#!/bin/sh\nexit 0\n",
     );
-    let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of(
         repository.join(".git").as_path(),
         worktree.as_path(),
         std::slice::from_ref(&entry),

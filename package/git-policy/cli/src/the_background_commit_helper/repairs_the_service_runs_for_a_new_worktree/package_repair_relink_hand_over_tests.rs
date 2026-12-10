@@ -58,7 +58,7 @@ use std::path::PathBuf;
 fn the_program() -> std::sync::Arc<
     dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
 >{
-    return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+    return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
 
 /// A worktree whose copy was never relinked would hold the source's links for the person's next command,

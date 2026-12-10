@@ -37,7 +37,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// its tools,
 /// the record a service is given,
 /// and how the record is written and woken.
-use crate::repair::package_repair_relink::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::{
     NotTaken,
     WrittenRecord,
     hand_over_in_a_job,
@@ -49,11 +49,11 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// Import the directory a notice waits in,
 /// the one its writer names it by,
 /// and the words of a notice.
-use crate::repair::package_repair_relink_notice::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::{
     git_dir_of_a_worktree,
     record_notice,
 };
-use crate::repair::package_repair_relink_record::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
 };
@@ -115,7 +115,7 @@ const TAG: &str = "packageRepair";
 /// ```ts
 /// const handedOver = (tool, millis, destination, record) => Finding
 /// ```
-pub(super) fn handed_over(
+pub(crate) fn handed_over(
     tool: RelinkTool,
     millis: u128,
     destination: &Path,
@@ -223,7 +223,7 @@ async fn hand_over_the_record(
     let common_dir: Result<PathBuf, String> = request.common_directory.named().await;
     let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
-            let state: crate::repair::package_repair_relink::TheHandOver = (
+            let state: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::TheHandOver = (
                 request.git_program.to_path_buf(),
                 common,
                 request.destination.to_path_buf(),
@@ -387,7 +387,7 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
         steps: &'a StepTimesMeasured,
     ) -> Pin<Box<dyn Future<Output = Finding> + Send + 'a>> {
         return Box::pin(async move {
-            return crate::repair::package_repair_cargo_hand_over::hand_the_filling_over(
+            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_hand_over::hand_the_filling_over(
                 request, entries, common_dir, steps,
             )
             .await;

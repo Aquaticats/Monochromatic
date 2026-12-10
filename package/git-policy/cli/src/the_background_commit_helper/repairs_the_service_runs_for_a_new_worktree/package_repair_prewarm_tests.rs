@@ -304,7 +304,7 @@ fn a_hand_over_of_nothing_writes_no_record() {
 #[test]
 fn the_common_directory_of_a_repository_whose_name_is_not_text_is_gits() {
     if !in_a_fixture_root_taking_any_name(
-        "repair::package_repair_prewarm::tests::the_common_directory_of_a_repository_whose_name_is_not_text_is_gits",
+        "the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::tests::the_common_directory_of_a_repository_whose_name_is_not_text_is_gits",
     ) {
         return;
     }

@@ -65,7 +65,7 @@ pub(super) fn finish_the_add(
         // The environment this add hands its repair: the request carries it, and no file of the repair reads the
         // process's directory or names a ceiling.
         let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.
@@ -138,7 +138,7 @@ pub(super) fn finish_the_add(
         // Why:  one repair has one program's part, and the library names no file of the program.
         let the_program: std::sync::Arc<
             dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-        > = crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+        > = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
         crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
             monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
                 &request,

@@ -6,45 +6,17 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `package_repair_prewarm.rs`:
-//!   the hand-over of a new worktree's Cargo build directories to the commit service,
-//!   so the add does not wait for the clone that fills them.
-//! - `package_repair_cargo_hand_over.rs`:
-//!   the hand-over of the filling of a new worktree's build directories to the commit service,
-//!   and the one line the add answers for it.
-//! - `package_repair_relink_record.rs`:
-//!   the record one worktree's relink is queued as,
-//!   and the tools it may ask for.
-//! - `package_repair_relink_work_item.rs`:
-//!   the work item that record becomes,
-//!   its object name,
-//!   and the add's own directories a relative search path is read from.
-//! - `package_repair_relink.rs`:
-//!   the hand-over of a new worktree's copied package state to the commit service,
-//!   so the add does not wait for pnpm's relink or the toolchain install.
-//! - `package_repair_relink_failure.rs`:
-//!   why a relink's last try failed,
-//!   kept until the record settles or the notice quotes it.
-//! - `package_repair_relink_job_worktree_proof.rs`:
-//!   what a delayed relink proves about the worktree its record names,
-//!   before that record's first tool and before every tool after it.
-//! - `package_repair_prewarm_job.rs`:
-//!   the service's drain of one filling record:
-//!   the workspaces it names,
-//!   and whether the worktree is still one this repository registers.
-//! - `package_repair_relink_notice.rs`:
-//!   where the notice a relink given up on leaves waits,
-//!   how it is written,
-//!   and the lines a later command in that worktree shows of it.
-//! - `package_repair_relink_hand_over.rs`:
-//!   the program's own part of a worktree's relink:
-//!   the record and its wake,
-//!   the line for a record the service took,
-//!   and the value the library asks it through.
-//! - `package_repair_relink_job.rs`:
-//!   the service's relinking of that state:
-//!   each tool's own frozen install in the worktree,
-//!   run after the add returned.
+//! - `package_repair_prewarm.rs`: Hand the filling of a new worktree's Cargo build directories to the commit service instead of.
+//! - `package_repair_cargo_hand_over.rs`: The hand-over of the filling of a new worktree's build directories to the commit service, and the.
+//! - `package_repair_relink_failure.rs`: Why a relink's last try failed, kept beside the work records until the record settles or the person.
+//! - `package_repair_relink_record.rs`
+//! - `package_repair_relink_job_worktree_proof.rs`: What a delayed relink proves about the worktree its record names, before it starts that record's.
+//! - `package_repair_prewarm_job.rs`: Fill the Cargo build directories a new worktree's record asks for, inside the commit service, after.
+//! - `package_repair_relink_notice.rs`: The notice a relink leaves for the person when the commit service gives the record up, and the.
+//! - `package_repair_relink_work_item.rs`
+//! - `package_repair_relink.rs`: Hand the relinking of a new worktree's copied package state to the commit service instead of.
+//! - `package_repair_relink_hand_over.rs`
+//! - `package_repair_relink_job.rs`: Relink the copied package state of a new worktree inside the commit service, after the add that.
 //!
 
 /// The hand-over of a new worktree's Cargo build directories to the commit service,

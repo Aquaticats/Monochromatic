@@ -1295,7 +1295,7 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
         kept,
         "the kept record is not the one that was left"
     );
-    let told: Vec<String> = crate::repair::package_repair_relink_notice::take_notices(
+    let told: Vec<String> = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(
         destination.join(".git").as_path(),
     );
     assert_eq!(

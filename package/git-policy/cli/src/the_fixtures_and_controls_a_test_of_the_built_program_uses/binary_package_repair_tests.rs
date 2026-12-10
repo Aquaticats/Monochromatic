@@ -16,7 +16,7 @@
 //! and the source left as it was.
 //!  Where no commit service answers,
 //! the add runs the tools itself;
-//! the lib controls of `repair` cover that arm,
+//! the lib controls of `repairs_the_service_runs_for_a_new_worktree` cover that arm,
 //! because the fixture of these controls starts a service for every worktree it holds.
 //!  Controls that need a real tool say so and stop with a loud line when it is missing,
 //! as the btrfs controls do.
@@ -705,7 +705,7 @@ fn queued_records_holding(
 ///  because a command asking then whether the work is done would be told yes with nothing written down.
 ///  The record,
 ///  the wake and the return are one path in that order
-///  (`repair::package_repair_relink::hand_over_with` writes the record and then wakes the service).
+///  (`the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::hand_over_with` writes the record and then wakes the service).
 ///  This control reads the queue at the moment the add returns,
 ///  waiting for nothing,
 ///  and it is what makes a wait on that queue
@@ -785,15 +785,15 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
     std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
     let one: PathBuf = fixture.root.join("one");
     let work: PathBuf = common.join(git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY);
-    let entry: git_policy_cli::repair::package_repair_relink_record::RelinkEntry =
-        git_policy_cli::repair::package_repair_relink_record::RelinkEntry {
+    let entry: git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry =
+        git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry {
             root: one.clone(),
             search_path:
-                git_policy_cli::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+                git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
         };
     let item: git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
-        git_policy_cli::repair::package_repair_relink_work_item::item_of(
+        git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
             common.as_path(),
             one.as_path(),
             &entry,

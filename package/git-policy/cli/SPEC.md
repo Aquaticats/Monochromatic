@@ -4908,7 +4908,7 @@ and a copy that stops there rolls nothing back,
 because the names it would remove were made in the directory that is gone.
 The Cargo prewarm's filling proves the directory its record names is still a registration of this repository before it
 makes any directory there and again before every workspace it fills
-(`src/repair/package_repair_prewarm_job.rs`),
+(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
 and it settles as skipped when that directory is no worktree of this repository any more,
 so a worktree a removal took between the queue and the drain does not get its folder put back.
 
@@ -9286,7 +9286,7 @@ The record's own count of tries bounds the retries (`MAX_TRIES`,
 `src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/work_item_recovery.rs`),
 and the round that ran the tool keeps the reason it gave in a file of its own,
 `<git dir>/monochromatic-git-policy-cli/relink-failures/<record id>`
-(`src/repair/package_repair_relink_failure.rs`),
+(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_failure.rs`),
 replaced by the next try's reason.
 A record whose tries run out is given up on by the recovery,
 which never saw the tool's answer,
@@ -26686,7 +26686,7 @@ or `restoreDirty`,
 `markCompleteDirectory`,
 `releaseClaim`),
 `copyIgnored`,
-`handOverTrash` and `repair`.
+`handOverTrash` and `repairs_the_service_runs_for_a_new_worktree`.
 `work` sums time spent on worker threads by name over all threads (`cargoRepairWorkspace`,
 `cargoCloneTree`,
 `cargoClean`,

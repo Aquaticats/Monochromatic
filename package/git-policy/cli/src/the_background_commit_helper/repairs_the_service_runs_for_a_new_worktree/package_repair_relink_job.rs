@@ -30,12 +30,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_pnpm::repair_pnpm_awaiting;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
-use crate::repair::package_repair_relink_job_worktree_proof::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::{
     HeldWorktree,
     refusal_of_a_replaced_or_unregistered_worktree,
     verdict_for_a_refusal,
 };
-use crate::repair::package_repair_relink_record::{
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
     decode,
@@ -122,7 +122,7 @@ pub(crate) async fn relink_with(
     // Why:  this service process is a program of its own, so it builds the one value the lane takes rather than reading
     //       it from anywhere else.
     let the_program: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> =
-        crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
     let mut failures: Vec<String> = Vec::new();
     let mut repaired: usize = 0;
     for tool in &entry.tools {
