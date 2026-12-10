@@ -33,24 +33,24 @@
 /// The standards-review shadow run:
 /// JavaScript text behaviors the log depends on (UTF-16 lengths,
 /// number text).
-pub mod standards_review_text;
+pub mod text_rules_of_the_review_log;
 
 /// The standards-review shadow run:
 /// a file's changed old-side ranges read from the patch.
-pub mod standards_review_patch;
+pub mod changed_line_spans_of_a_file;
 
 /// The standards-review shadow run:
 /// which commits get an entry,
 /// and the capped model input.
-pub mod standards_review_input;
+pub mod which_commits_get_a_review;
 
 /// The standards-review shadow run:
 /// the Decisions API request body and the answer reading.
-pub mod standards_review_request;
+pub mod request_body_of_a_review;
 
 /// The standards-review shadow run:
 /// log entry rendering and appending.
-pub mod standards_review_entry;
+pub mod review_log_entries;
 
 /// The standards-review shadow run:
 /// the words a failed call is named with,
@@ -60,7 +60,7 @@ pub mod standards_review_client_failure_words;
 /// The standards-review shadow run:
 /// the in-process HTTPS call to the decisions gateway,
 /// with a total deadline.
-pub mod standards_review_client;
+pub mod the_one_https_call_of_a_review;
 
 /// The standards-review shadow run:
 /// the name lookup of the call,
@@ -69,13 +69,13 @@ pub mod standards_review_client_name_lookup_on_the_blocking_pool;
 
 /// The standards-review shadow run:
 /// the two real-Git reads (patch and file texts) of a landed commit.
-pub mod standards_review_source;
+pub mod git_reads_of_a_review;
 
 /// The standards-review shadow run,
 /// end to end,
 /// and its bounded runner.
 /// Nothing calls it yet.
-pub mod standards_review_run;
+pub mod running_a_review_end_to_end;
 
 /// The standards-review shadow run:
 /// the variables a person sets,

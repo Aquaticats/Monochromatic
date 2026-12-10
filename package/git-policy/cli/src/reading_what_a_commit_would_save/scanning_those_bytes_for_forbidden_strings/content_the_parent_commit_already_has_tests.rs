@@ -32,12 +32,12 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 };
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions::CandidateStore;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
@@ -313,7 +313,7 @@ fn no_basis_means_nothing_is_known() {
         .expect("prepared")
         .expect("candidates");
     let mut subject: CandidateStore = store_in(repo.as_path());
-    let corrected: BTreeMap<Vec<u8>, crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange> =
+    let corrected: BTreeMap<Vec<u8>, crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange> =
         BTreeMap::new();
     let found: KnownContent = find_known_content(
         &mut subject,

@@ -157,7 +157,7 @@ fn the_record_states_the_list_and_escapes_a_name() {
 /// which spends the gate's milliseconds and not the preparation's.
 #[test]
 fn a_policy_span_names_the_policy_and_the_lifecycle_point() {
-    use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+    use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
     assert_eq!(
         policy_span_name("security/forbidden-strings", Trigger::PreForward),
         "policy security/forbidden-strings at pre-forward"

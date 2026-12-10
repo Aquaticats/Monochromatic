@@ -24,7 +24,7 @@ use super::{
 use crate::running_the_real_git_program::what_clean_deletes_and_which_config_file_is_read_or_written::command_clean::UNREADABLE_CLEAN_DELETION;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{fixture, git, git_output, os_arguments};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     scripted_facts,

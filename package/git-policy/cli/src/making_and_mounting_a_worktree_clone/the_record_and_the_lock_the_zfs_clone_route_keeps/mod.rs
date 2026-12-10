@@ -29,6 +29,8 @@
 //!   the eight phases,
 //!   the seven settle reasons,
 //!   the three request forms and the keys' order.
+//! - `registration_gitdir.rs`:
+//!   the path one registration's `gitdir` file names.
 //! - `binding_bound.rs`:
 //!   the byte bounds computed from the kernel limits they rest on.
 //! - `binding_encoding.rs`:
@@ -143,6 +145,8 @@
 //! ```ts
 //! import { refuseMoveOfABoundSlot } from '@monochromatic-dev/git-policy-cli/worktree-clone-move-refusal';
 //! ```
+
+pub mod registration_gitdir;
 
 pub mod add_state_commands;
 

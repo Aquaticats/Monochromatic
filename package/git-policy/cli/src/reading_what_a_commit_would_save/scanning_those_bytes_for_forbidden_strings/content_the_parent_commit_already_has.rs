@@ -42,7 +42,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::is_scannable;
 /// Import the change a converged fix installs,
 ///  which marks a candidate whose bytes are no longer its object's.
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 /// What:
 ///  `BTreeMap<K, V>` is a map kept sorted by key (sibling `HashMap` is unordered);
 ///  `HashSet<T>` is an
