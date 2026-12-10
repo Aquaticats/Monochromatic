@@ -17,10 +17,6 @@
 //!   One descriptor's own record (`/proc/<pid>/fdinfo/<n>`),
 //!   read only when the descriptor's kind is known before the record is opened,
 //!   and never past a bound.
-//! - `holder_identity_parts_machine_id_test_support.rs`:
-//!   Test-only machine ID,
-//!   a control gives its thread a machine ID in place of the host's,
-//!   so the control does not depend on the host having one.
 //! - `holder_scan_evidence.rs`:
 //!   What one scan of a lock's holders reports,
 //!   the mechanism it read,
@@ -85,6 +81,12 @@
 //!   a working directory or an open descriptor inside the directory,
 //!   or an open descriptor on the file.
 //!
+//! One file of this folder is compiled only when tests or `test-only-switches` are enabled:
+//! `holder_identity_parts_machine_id_test_support.rs`,
+//! which lets a control give its thread a machine identifier in place of the host's.
+//! It is not part of a default build,
+//! so the folder's list omits it.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // which_programs_are_running_and_since_when/index.ts: one `export * from './file'` per module below.
@@ -100,7 +102,8 @@ pub mod descriptor_record;
 /// Test-only machine ID,
 /// a control gives its thread a machine ID in place of the host's,
 /// so the control does not depend on the host having one.
-/// A machine identifier a control gives this thread, compiled only when a control asks for one.
+/// A machine identifier a control gives this thread,
+/// compiled only when a control asks for one.
 #[cfg(any(test, feature = "test-only-switches"))]
 pub mod holder_identity_parts_machine_id_test_support;
 
