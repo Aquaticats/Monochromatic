@@ -21,11 +21,11 @@
 //! if (reasonChanged(previous, next)) console.error(lineOfABlock(next, detail));
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
     CleanupBlock,
     OriginCleanupRecord,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::CleanupRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
 use std::path::Path;
 
 /// What:

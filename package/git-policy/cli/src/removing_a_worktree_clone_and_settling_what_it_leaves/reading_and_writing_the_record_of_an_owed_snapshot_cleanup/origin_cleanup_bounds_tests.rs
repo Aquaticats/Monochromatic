@@ -11,13 +11,13 @@
 //! expect(fieldMaximumBytes('slotPath')).toBe(8190);
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_bounds::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_bounds::{
     FIELD_WIDEST_BYTES,
     ORIGIN_CLEANUP_MAXIMUM_BYTES,
     field_maximum_bytes,
     header_bytes,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::ORIGIN_CLEANUP_KEYS_IN_ORDER;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::ORIGIN_CLEANUP_KEYS_IN_ORDER;
 
 #[test]
 fn every_key_of_the_grammar_has_one_width_and_nothing_else_does() {

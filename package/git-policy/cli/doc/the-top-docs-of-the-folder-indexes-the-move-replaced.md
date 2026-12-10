@@ -1153,3 +1153,40 @@ The commit `refactor(cli): the source folder 'testing' moves into the folders th
 //! Why:
 //!  Shared fixtures need one obvious home.
 ````
+
+### `worktree_clone_origin_cleanup/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_origin_cleanup' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The record that carries an origin snapshot's cleanup past the clone and the registration:
+//!  its folder,
+//!  its name grammar,
+//!  its lines and states,
+//!  its bound,
+//!  the identity proof one attempt makes,
+//!  the one single-name destroy it sends,
+//!  and the look the worktree commands make at it.
+//! Why:
+//!  The project decided the origin cleanup runs under the account's descendants-only
+//!  `mount,destroy` on the checkout,
+//!  that the record is separate and durable,
+//!  and that the registration is settled after the clone is destroyed even while the origin
+//!  cleanup is blocked
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Project decisions",
+//!  "Origin cleanup authority" and "Git registration when origin cleanup is blocked";
+//!  `doc/planning/cli-git-zfs-origin-cleanup-record-design.md`).
+//!  The record's format is the one the project accepted for the three removal-side records:
+//!  `key=value` lines
+//!  (`doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md`).
+//!  Nothing here reads Git,
+//!  takes a claim or waits for a person:
+//!  an attempt re-reads the world and a completion is an absence proof,
+//!  never an intention.
+//!  The look destroys a snapshot,
+//!  so it is reached from the removal's own step and from the worktree commands the project
+//!  named,
+//! and from nothing else.
+````

@@ -22,23 +22,23 @@
 //! const done = attemptTheOriginCleanup(input, plan);
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_attempt::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::origin_cleanup_attempt::{
     CleanupAttempt,
     CleanupOutcome,
     attempt_the_cleanup,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
     line_of_a_destruction,
     the_reason_changed,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFolder;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     an_existing_cleanup_record,
     origin_cleanups_folder,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
@@ -177,7 +177,7 @@ fn a_refused_record_after_the_destroy(
 /// The record's own words about what refused,
 /// which name the field the reader refused and the value it held there.
 fn refusal_words(
-    refusal: &crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::CleanupRefusal
+    refusal: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal
 ) -> String {
     return format!(
         "{} on `{}`: {}",

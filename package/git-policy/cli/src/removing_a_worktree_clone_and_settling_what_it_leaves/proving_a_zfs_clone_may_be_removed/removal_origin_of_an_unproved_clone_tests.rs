@@ -584,7 +584,7 @@ fn the_sentence_the_spec_quotes_is_the_one_this_code_prints() {
     let printed: String = line_of_a_snapshot_this_run_left(
         THE_NAME,
         BlockReason::Dependency,
-        crate::worktree_clone_origin_cleanup::origin_cleanup_words::the_count_that_pins_it(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::the_count_that_pins_it(
             THE_COUNT,
         )
         .as_str(),

@@ -13,17 +13,17 @@
 //! expect(parseTheRecord(record.encode())).toEqual(record);
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
     OWN,
     an_owed_record,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_parse::parse_the_record;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_parse::parse_the_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
     CleanupBlock,
     OriginCleanupRecord,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 
 #[test]
 fn an_owed_record_round_trips() {

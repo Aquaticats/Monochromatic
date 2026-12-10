@@ -12,13 +12,13 @@
 //! expect(() => parse(bytesWithARepeatedKey)).toThrow();
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
     an_owed_record,
     the_bytes,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_parse::parse_the_record;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_parse::parse_the_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause;
 
 #[test]
 fn a_repeated_key_refuses() {

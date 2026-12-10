@@ -25,12 +25,12 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_as_hexadecimal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_bounds::field_maximum_bytes;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_bounds::field_maximum_bytes;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::{
     CleanupRefusal,
     CleanupRefusalCause,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::{
     BlockReason,
     CleanupState,
     ORIGIN_CLEANUP_HEADER,

@@ -45,10 +45,10 @@
 
 /// The line one destroyed snapshot prints,
 ///  which is the same sentence the origin cleanup's own attempt writes.
-use crate::worktree_clone_origin_cleanup::origin_cleanup_lines::line_of_a_destruction;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::line_of_a_destruction;
 /// The reason a snapshot stood,
 ///  in the words the package's refusals use.
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 /// The plan,
 ///  whose facts name the snapshot this run destroys.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
@@ -133,7 +133,7 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
         return left_standing(
             snapshot.as_str(),
             BlockReason::Dependency,
-            crate::worktree_clone_origin_cleanup::origin_cleanup_words::the_count_that_pins_it(
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::the_count_that_pins_it(
                 clones,
             ),
         );

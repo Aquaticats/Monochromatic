@@ -164,21 +164,6 @@ pub mod worktree_clone_managed_lock;
 #[cfg(target_os = "linux")]
 pub(crate) mod worktree_clone_cancel_and_settle_commands;
 
-/// The record that carries an origin snapshot's cleanup past the clone and the registration:
-/// its folder,
-/// its name grammar,
-/// its lines and states,
-/// its bound,
-/// the identity proof one attempt makes,
-/// and the look the worktree commands make at it.
-/// Built ahead of the plan's order:
-/// the removal's own origin step publishes and attempts the record,
-/// and the look the five worktree commands make is reached from no command yet.
-/// It is Linux only,
-/// like the pool reads and the folder modes it checks.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_origin_cleanup;
-
 /// The finish pass that removes a destruction plan whose head is `gone`,
 ///  settles the Git registration it names,
 ///  removes the binding's files and then the plan,

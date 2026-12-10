@@ -81,7 +81,7 @@ const THE_DESTROYING_ENTRIES: &[DestroyingEntry] = &[
     },
     DestroyingEntry {
         name: "attempt_the_cleanup",
-        declaring_file: "worktree_clone_origin_cleanup/origin_cleanup_attempt.rs",
+        declaring_file: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/origin_cleanup_attempt.rs",
         declaration: "pub fn attempt_the_cleanup(",
         what: "destroys an origin snapshot",
     },

@@ -23,7 +23,7 @@
 //! const answer = theLiveSnapshot(record, reads);
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
@@ -68,7 +68,7 @@ pub(super) enum LiveAnswer {
 /// ```ts
 /// const answer = theLiveSnapshot(record, reads);
 /// ```
-pub(super) fn the_live_snapshot(
+pub(crate) fn the_live_snapshot(
     record: &OriginCleanupRecord,
     reads: &dyn RemovalPoolReads,
 ) -> LiveAnswer {

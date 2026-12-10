@@ -19,7 +19,7 @@
 //! const lines = evidenceLines(evidence).concat(removalLines(steps), [lastLine(slot)]);
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::worktree_clone_record_settling::settling_absence::TheClonesPresence;
 use crate::worktree_clone_record_settling::settling_record::TheRecord;
 use crate::worktree_clone_record_settling::settling_slot::{

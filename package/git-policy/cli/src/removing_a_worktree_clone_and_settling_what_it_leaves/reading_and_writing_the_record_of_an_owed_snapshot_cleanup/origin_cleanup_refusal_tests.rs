@@ -12,7 +12,7 @@
 //! expect(refusal.message(path)).toContain('Nothing was destroyed');
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::{
     CleanupRefusal,
     CleanupRefusalCause,
 };

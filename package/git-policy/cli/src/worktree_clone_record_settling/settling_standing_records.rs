@@ -28,11 +28,11 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     an_existing_cleanup_record,
     origin_cleanups_folder,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::worktree_clone_record_settling::settling_refusal::{
     SettlingStop,
     TheAbsenceBesideThePlan,

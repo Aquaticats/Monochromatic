@@ -27,26 +27,26 @@
 //! const lines = theOriginCleanupLook({ commonDir, reads, device, now });
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_attempt::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::origin_cleanup_attempt::{
     CleanupAttempt,
     CleanupOutcome,
     attempt_the_cleanup,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
     line_of_a_destruction,
     line_of_a_refusal,
     the_reason_changed,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFolder;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
     list_the_origin_cleanups,
     origin_cleanups_folder,
     read_the_cleanup_record,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::CleanupRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use std::path::{
@@ -144,7 +144,7 @@ pub fn the_origin_cleanup_look(look: &OriginCleanupLook<'_>) -> LookAnswer {
     for name in &listing.foreign {
         answer.refused += 1;
         let refusal: CleanupRefusal = CleanupRefusal::at(
-            crate::worktree_clone_origin_cleanup::origin_cleanup_refusal::CleanupRefusalCause::NotCanonical,
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusalCause::NotCanonical,
             "name",
             String::from(name),
         );

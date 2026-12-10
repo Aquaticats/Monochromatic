@@ -19,11 +19,11 @@
 //! const block = theCounts(record, attemptedAt, identity); // undefined when free
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
     CleanupBlock,
     OriginCleanupRecord,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     OriginMark,
     mark_of_reply,

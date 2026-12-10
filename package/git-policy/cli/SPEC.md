@@ -7212,7 +7212,7 @@ What this release does not do:
   unmounts what a namespace holds or locks a session.
 - It runs the origin cleanup look from no command but the removal itself.
   The look the five worktree commands make
-  (`worktree_clone_origin_cleanup::origin_cleanup_look`)
+  (`removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look`)
   is reached from the removal's own step of that order,
   and the other four commands' look is not yet called.
 - It resumes no removal whose destruction plan it can read only partly.
@@ -22874,7 +22874,7 @@ written once and read whole
   written only after the recorded snapshot's GUID is proved absent under a dataset whose own GUID
   and origin group prove it is the recorded one.
   The folder and the record are built and reachable from no command in this release
-  (`src/worktree_clone_origin_cleanup/`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/destroying_the_origin_snapshot_each_worktree_command_finds/, src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/, src/removing_a_worktree_clone_and_settling_what_it_leaves/reading_and_writing_the_record_of_an_owed_snapshot_cleanup/`).
 
 A record that does not read or does not match is refused with its file named,
 and nothing is moved,

@@ -20,7 +20,7 @@
 //! const MAXIMUM = 9_217; const widths = new Map([['originDataset', 255], ...]);
 //! ```
 
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::{
     ORIGIN_CLEANUP_HEADER,
     ORIGIN_CLEANUP_NAME_BYTES,
 };

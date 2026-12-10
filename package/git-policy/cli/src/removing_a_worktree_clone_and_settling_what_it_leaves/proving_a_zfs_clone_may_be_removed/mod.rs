@@ -8,6 +8,8 @@
 //!   which is the account's own record home and not the handler's `/run` folder.
 //! - `loss_names.rs`:
 //!   the list of names a removal prints as lost.
+//! - `origin_cleanup_attempt_counts.rs`:
+//!   the clone and hold counts and the mark that block before any request.
 //! - `plan_refusal.rs`:
 //!   why bytes are not a plan,
 //!   and the sentence a person reads.
@@ -48,6 +50,10 @@
 //! - `removal_reads.rs`:
 //!   the pool reads the proof makes,
 //!   as a seam with one live implementation over the binding.
+//! - `origin_cleanup_attempt.rs`:
+//!   the seven steps of one attempt.
+//! - `origin_cleanup_attempt_identity.rs`:
+//!   the identity proof of the origin dataset and the recorded snapshot.
 //! - `removal_stop.rs`:
 //!   every way the removal stops.
 //! - `bookmark_rule.rs`:
@@ -701,3 +707,11 @@ pub(crate) mod the_destruction_plan_a_control_plants_tests;
 #[cfg(test)]
 #[cfg(unix)]
 pub(crate) mod the_btrfs_fixture_root_a_run_states;
+
+pub mod origin_cleanup_attempt;
+
+pub use origin_cleanup_attempt::{
+    CleanupAttempt,
+    CleanupOutcome,
+    attempt_the_cleanup,
+};

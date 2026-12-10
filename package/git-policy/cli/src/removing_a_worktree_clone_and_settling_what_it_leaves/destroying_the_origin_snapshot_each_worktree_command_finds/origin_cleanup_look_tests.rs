@@ -16,22 +16,22 @@
 //! ```
 
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::VisiblePool;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::VisiblePool;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
     OWN,
     an_owed_record,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_look::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::{
     LookAnswer,
     OriginCleanupLook,
     the_origin_cleanup_look,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_publication::CleanupFolder;
-use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
     CleanupBlock,
     OriginCleanupRecord,
 };
-use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
@@ -145,7 +145,7 @@ fn a_blocked_record_is_kept_and_speaks_once() {
         "the same reason read again says nothing"
     );
     let kept: OriginCleanupRecord =
-        crate::worktree_clone_origin_cleanup::origin_cleanup_reading::read_the_cleanup_record(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::read_the_cleanup_record(
             common.as_path(),
             OWN,
         )

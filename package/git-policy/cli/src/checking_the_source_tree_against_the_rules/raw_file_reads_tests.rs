@@ -356,7 +356,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "worktree_clone_origin_cleanup/origin_cleanup_reading.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/reading_and_writing_the_record_of_an_owed_snapshot_cleanup/origin_cleanup_reading.rs",
         1,
         "own-record",
     ),
