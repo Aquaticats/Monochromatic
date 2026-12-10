@@ -53,6 +53,9 @@ import {
 export const COVERED_PACKAGES: readonly string[] = [
   'dependent-version-bump-check',
   'disposable-test-folders',
+  'fix-packages-after-copying-a-folder',
+  'parallel-work-within-a-budget',
+  'starting-and-watching-programs',
 ];
 
 //endregion The packages this project has covered

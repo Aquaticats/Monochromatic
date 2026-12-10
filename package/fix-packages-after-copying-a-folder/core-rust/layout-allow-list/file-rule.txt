@@ -1,7 +1,10 @@
-# The copied-folder repair library's files that use each other in a loop today, one line per use.
-# What: the uses of a loop rust/file-order-in-folder tolerates until a round untangles them.
-# Why: the package carries the same two layout rules the program does, with a list of its own that may only shrink
-#      (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has
-#      left the crate"). The files the lift moved stand in one folder and its index lists them in dependency order, so
-#      no loop stands and this list holds no line.
-# How: a line is `uses <file>.rs -> <file>.rs`, paths relative to the folder.
+# The copied folder repair package's file uses inside one folder that a loop tolerates, one line per use.
+# What: the uses of a file loop that the allow list of rust/file-order-in-folder tolerates until a round untangles them.
+# Why: the plan gives every lifted package the two layout rules with allow lists of its own, written by the round that
+#      lifts it (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a
+#      library has left the crate"). The lift moved the library's files into one folder, and no two of them use each
+#      other in a loop, so this list holds no line.
+# How: a line is `file-uses <folder> <file> -> <file>`, the folder relative to
+#      package/fix-packages-after-copying-a-folder/core-rust.
+#      A line matches only while the use is still made and its two files are still in one loop.
+#      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
