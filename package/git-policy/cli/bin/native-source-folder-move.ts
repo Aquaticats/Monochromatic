@@ -496,6 +496,11 @@ interface PathRewrite {
 export interface CarriedFolder {
   /** The folder's own name before the move, as in `lock`. */
   readonly from: string;
+  /**
+   The folder's own path under the crate's `src/` before the move, as in
+   `safe_file_saving/saving_files_so_a_crash_leaves_no_half_file`, which a `crate::` path spells it by.
+   */
+  readonly pathUnderSrc: string;
   /** Every path its files' folders stand at after the move, each from the crate's root, as in `src/locks/lock_index/`. */
   readonly to: readonly string[];
   /** Every old path the move rewrites that stands under this folder, which is how a file is read as naming it. */
@@ -4660,7 +4665,9 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
 
  A folder's own path stands in the rewrite list twice, once from the crate's root and once as a note names it, and a folder
  whose files land in several target folders is written as a list of them: both are folded into the one folder here. The
- old paths that stand under the folder are kept beside it, because a file that writes one of them names the folder.
+ old paths that stand under the folder are kept beside it, because a file that writes one of them names the folder. Its
+ path under `src/` is the rewrite from the crate's root that names it, which is the whole path a note's rewrite writes
+ only as the folder's own name.
 
  @param options - the path rewrites the move makes, longest old path first
 
@@ -4679,6 +4686,12 @@ function carriedFoldersOf({ paths, }: {
    */
   const names: string[] = [];
   /**
+   Each folder's own path under the crate's `src/`, keyed by the folder's own name: only the rewrite from the crate's root
+   spells it, and the rewrite a note's sentence needs writes the folder's own name alone. The name answers the one folder a
+   bare rewrite could name alone, which stands at the top of `src/` and is spelled by the name it has.
+   */
+  const underSrc: Map<string, string> = new Map();
+  /**
    The paths each folder's files stand under after the move, keyed by the folder's own name.
    */
   const after: Map<string, Set<string>> = new Map();
@@ -4691,6 +4704,7 @@ function carriedFoldersOf({ paths, }: {
     const name: string = lastSegment({ path: folder, },);
     if (name === '') continue;
     if (!names.includes(name,)) names.push(name,);
+    if (path.from.startsWith('src/',)) underSrc.set(name, folder.slice('src/'.length,),);
     const targets: Set<string> = after.get(name,) ?? new Set();
     for (const target of path.to.split(', ',)) {
       const under: string = target.endsWith('/',) ? target.slice(0, -1,) : target;
@@ -4707,6 +4721,7 @@ function carriedFoldersOf({ paths, }: {
   return names.map(function carriedFolder(name): CarriedFolder {
     return {
       from: name,
+      pathUnderSrc: underSrc.get(name,) ?? name,
       to: [...after.get(name,) ?? [],],
       under: oldPaths.filter(function underTheFolder(path): boolean {
         return path === name || path.startsWith(`${name}/`,) || path.includes(`/${name}/`,);
@@ -4724,14 +4739,18 @@ function carriedFoldersOf({ paths, }: {
  (`src/the_parts_of_a_root_scan/the_zfs_kernel_gate/gate_paths.rs`), `merge/word_merge_corpus/` stays when `merge/`'s files
  leave, `src/lock/index_lock.rs` is the path the rewrites list carries, and a name a longer segment carries (`config` in
  `~/.config/`) names no folder of this crate. A module segment is counted only under the
- crate's own name, so `std::process::Command` names another crate's module, and a segment that names a folder standing
- inside this one names that folder rather than this one, so `crate::invocation::typed_network_command_relay::Relay` is no
- spelling of `invocation` while this move carries no part of the child. A word is counted only where it stands as one
+ crate's own name and at the folder's own module chain, so `std::process::Command` names another crate's module, a segment
+ that names a folder standing inside this one names that folder rather than this one, so
+ `crate::invocation::typed_network_command_relay::Relay` is no spelling of `invocation` while this move carries no part of
+ the child, and a folder of the same name standing under another shelf is another folder, so
+ `crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::x` is no spelling of
+ `safe_file_saving/saving_files_so_a_crash_leaves_no_half_file`. A word is counted only where it stands as one
  element of a run of two or more quoted path segments that is a path's: a run whose segments name no part of a path is a
  command's argument array (`&["push", "--quiet", "origin", "main"]`), and a lone quoted word names no path at all.
 
  @param text - the file's own text
  @param name - the folder's own name
+ @param crateChains - the module chains a `crate::` path spells the folder by, each as a `crate::` path joins it
  @param sourceRoot - the crate's source root, which a path of the crate begins at
  @param childFolders - the names of the folders standing directly inside the carried one
 
@@ -4739,12 +4758,13 @@ function carriedFoldersOf({ paths, }: {
 
  @example
  ```ts
- spellingsOfAFolderIn({ text: "join(root, 'src', 'native', 'lock')", name: 'lock', sourceRoot: 'native', childFolders: new Set() }); // new Map([["a run's 'lock'", 1]])
+ spellingsOfAFolderIn({ text: "join(root, 'src', 'native', 'lock')", name: 'lock', crateChains: ['lock'], sourceRoot: 'native', childFolders: new Set() }); // new Map([["a run's 'lock'", 1]])
  ```
  */
-function spellingsOfAFolderIn({ text, name, sourceRoot, childFolders, }: {
+function spellingsOfAFolderIn({ text, name, crateChains, sourceRoot, childFolders, }: {
   readonly text: string;
   readonly name: string;
+  readonly crateChains: readonly string[];
   readonly sourceRoot: string;
   readonly childFolders: ReadonlySet<string>;
 },): ReadonlyMap<string, number> {
@@ -4773,11 +4793,13 @@ function spellingsOfAFolderIn({ text, name, sourceRoot, childFolders, }: {
       // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own name is read from the move, so the pattern is built at run time and only a lookbehind spells the boundary; input: one text of one file a move reads; backtracking: one literal, one character class and two fixed-width lookarounds, so no repetition can nest
       pattern: new RegExp(`(?<![A-Za-z0-9_/.-])${spelled}/(?![A-Za-z0-9_*-])`, 'gu',),
     },
-    {
-      spelling: `crate::${name}::`,
-      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the crate path's segments are read from the move, so the pattern is built at run time; input: one text of one file a move reads; backtracking: the repeated group consumes `::` and a name for each step, so each step is anchored by a literal and no two steps can match one character
-      pattern: new RegExp(`crate(?:::[A-Za-z_][A-Za-z0-9_]*)*::${spelled}::${notAFolderInside}`, 'gu',),
-    },
+    ...crateChains.map(function cratePath(chain): { readonly spelling: string; readonly pattern: RegExp; } {
+      return {
+        spelling: `crate::${chain}::`,
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own module chain is read from the move, so the pattern is built at run time; input: one text of one file a move reads; backtracking: the chain and the names of the folders inside it are escaped literals, so nothing repeats and no character can be matched by two steps
+        pattern: new RegExp(`crate::${escapeForRegExp({ text: chain, },)}::${notAFolderInside}`, 'gu',),
+      };
+    },),
   ];
   for (const { spelling, pattern, } of patterns) {
     const count: number = text.match(pattern,)?.length ?? 0;
@@ -4957,6 +4979,42 @@ function isAFileName({ segment, }: {
 }
 
 /**
+ The module chains a `crate::` path spells one folder by: the folder's own path under the source root's level, which is
+ what a move rewrites, and, while the folder stands under that level, the same path with the level in front, which the
+ crate's own module tree spells after `crate::` beside the first.
+
+ A crate path names a folder by its own chain and no other: a chain of another shelf that ends in the folder's own name
+ names that shelf's folder, and a path that ends in the folder's own name after any chain at all belongs to whichever
+ folder the chain above it holds.
+
+ @param path - the folder's own path under `src/` before the move
+ @param sourceRoot - the crate's source root
+
+ @returns each chain, as a `crate::` path joins its segments, and the empty text for a folder that is the source root itself,
+ whose own chain under the level is empty and whose pattern therefore matches no text
+
+ @example
+ ```ts
+ crateChainsOf({ path: 'safe_file_saving/saving_files_so_a_crash_leaves_no_half_file', sourceRoot: '' }); // ['safe_file_saving::saving_files_so_a_crash_leaves_no_half_file']
+ crateChainsOf({ path: 'native/lock', sourceRoot: 'native' }); // ['lock', 'native::lock']
+ ```
+ */
+function crateChainsOf({ path, sourceRoot, }: {
+  readonly path: string;
+  readonly sourceRoot: string;
+},): readonly string[] {
+  /**
+   The folder's own chain without the source root's level, which is what a `crate::` path spells.
+   */
+  const underTheRoot: string = modulePathOfFolder({ path, sourceRoot, },).split('/',).join('::',);
+  /**
+   The same path with the level in front, which is a second chain only while the folder stands under that level.
+   */
+  const carryingTheRoot: string = path.split('/',).join('::',);
+  return carryingTheRoot === underTheRoot ? [underTheRoot,] : [underTheRoot, carryingTheRoot,];
+}
+
+/**
  Every moved path one file writes two ways, in the words the refusal names them by.
 
  A move rewrites the spellings of a path it knows: the path from the crate's root, the path as the source root spells it,
@@ -4966,7 +5024,8 @@ function isAFileName({ segment, }: {
  A folder whose target folder keeps its own name is no disagreement: the name stands after the move by design, and the file
  names one place. A folder's files that land under a shelf keep the folder's own name as a path segment there, which is no
  second spelling either: a spelling that stands under a slash is part of a longer path, and a longer path is another
- folder's or a target folder's own.
+ folder's or a target folder's own. A crate path counts only at the moved folder's own module chain, so the folder of the
+ same name that a target folder's own name puts under another shelf is another folder.
 
  @param options - the file's path, its text before the rewrite and after it, the folders the move carries, the path pairs
  it rewrites, the crate's source root and the folders standing inside each folder the move carries
@@ -5010,10 +5069,14 @@ export function spellingsThatDisagree({ path, before, after, carried, rewrites, 
     },);
     if (!rewroteOne) continue;
     /**
+     The chains a `crate::` path spells the folder by.
+     */
+    const crateChains: readonly string[] = crateChainsOf({ path: folder.pathUnderSrc, sourceRoot, },);
+    /**
      How many times the file wrote each spelling before the rewrite and after it.
      */
-    const was: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: before, name: folder.from, sourceRoot, childFolders, },);
-    const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: after, name: folder.from, sourceRoot, childFolders, },);
+    const was: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: before, name: folder.from, crateChains, sourceRoot, childFolders, },);
+    const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({ text: after, name: folder.from, crateChains, sourceRoot, childFolders, },);
     if (was.size === 0 || now.size === 0) continue;
     answer.push([
       `'${path}' writes the folder '${folder.from}' two ways: this move rewrote its path`,
