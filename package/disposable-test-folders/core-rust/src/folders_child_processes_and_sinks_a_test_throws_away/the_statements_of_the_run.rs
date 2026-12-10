@@ -1,5 +1,6 @@
 //! What:
-//!  What a run states about itself, handed in by the program whose tests use this library:
+//!  What a run states about itself,
+//!  handed in by the program whose tests use this library:
 //!  where its fixtures live,
 //!  whether it keeps them,
 //!  and which of the statements its gate makes about the machine hold.
@@ -9,11 +10,13 @@
 //!  and until this file stood,
 //!  eleven files of it spelled sixteen `CLI_GIT_` variable names
 //!  and four test names of the program's own targets
-//!  (`doc/planning/cli-git-source-layout-target-tree.md`, line 1836:
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  line 1836:
 //!  "Variable names such as `CLI_GIT_KEEP_FIXTURES` become values the caller passes in").
 //!  So the program's test support reads its own environment
 //!  and hands the answers here once per process,
-//!  which is the smallest shape: one value,
+//!  which is the smallest shape:
+//!  one value,
 //!  one place,
 //!  and no name of a program in a code line of this package.
 //!  A run that hands nothing in is a run that states nothing,
@@ -26,13 +29,15 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-/// What a run states about itself, as the program whose tests use this library read its own environment.
+/// What a run states about itself,
+/// as the program whose tests use this library read its own environment.
 ///
 /// Every field is an answer and never a name:
 /// the library never sees a `CLI_GIT_` word.
 #[derive(Debug, Clone, Default)]
 pub struct TheStatementsOfTheRun {
-    /// The folder the run keeps its fixtures in, when it states one.
+    /// The folder the run keeps its fixtures in,
+    /// when it states one.
     pub fixture_root: Option<PathBuf>,
     /// Whether the run asked for every fixture to be kept after its test ends.
     pub fixtures_are_kept: bool,
@@ -42,7 +47,8 @@ pub struct TheStatementsOfTheRun {
     /// Whether the run states that this host makes no user namespace,
     /// so a control that needs one reports its absence instead of failing.
     pub no_user_namespaces_acknowledged: bool,
-    /// Where the run states its PID-namespace controls ran, when it states it.
+    /// Where the run states its PID-namespace controls ran,
+    /// when it states it.
     pub pid_namespace_controls_ran_elsewhere: Option<String>,
     /// The four tests of the program that statement covers,
     /// by the module path the program's own test binaries give them.
@@ -58,7 +64,8 @@ static THE_STATEMENTS: OnceLock<TheStatementsOfTheRun> = OnceLock::new();
 /// Why:
 ///  The program's test support reads its own environment once per process
 ///  and hands the answers here;
-///  the first call wins, because a run states one thing.
+///  the first call wins,
+///  because a run states one thing.
 ///  A library test that states nothing never calls this,
 ///  and every reader answers as a run that states nothing would.
 ///
