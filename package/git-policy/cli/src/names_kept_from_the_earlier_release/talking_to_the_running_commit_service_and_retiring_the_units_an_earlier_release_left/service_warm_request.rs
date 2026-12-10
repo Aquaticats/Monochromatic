@@ -210,8 +210,7 @@ fn a_service_of_the_instance_runs(
 
 /// The instant a control may hold the answer at,
 /// which a request without the control's variable passes at once.
-#[path = "../../the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_warm_request_control_window.rs"]
-pub mod the_controls_window;
+pub use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_warm_request_control_window as the_controls_window;
 
 /// What:
 ///  Asks the commit service of the worktree whose own Git directory is `git_dir` to compile the rules of `repository`,
