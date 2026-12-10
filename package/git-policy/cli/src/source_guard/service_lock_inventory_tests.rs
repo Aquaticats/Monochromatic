@@ -18,6 +18,8 @@
 //! A lock added to one of
 //!  these modules later must therefore be a decision recorded here and explained in the code,
 //! never a reflex.
+//! Every file is named by its module name and never by the folder it stands in,
+//! because a move carries a file into another folder and leaves its module name alone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +43,26 @@ use crate::source_guard::source_scan_tests::{
     source_text,
 };
 
+// What:
+//  `module_name_of` is a source file's module name, the last part of its `/`-separated identity without `.rs`,
+//  and `modules_the_scope_no_longer_reads` is every module name no file of a list answers to,
+//  both from the module this folder's bans keep their readings in.
+// Why:
+//  This guard named its files by the folder each stood in,
+//  so the move that scatters the folders would leave every one of its lookups reading nothing,
+//  and a lookup that reads nothing passes every ban.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { moduleNameOf, modulesTheScopeNoLongerReads } from '../source_scan_banned_lines_tests'
+// ```
+use crate::source_guard::{
+    module_name_of,
+    modules_the_scope_no_longer_reads,
+};
+
 /// The sources this guard covers,
-/// by the start of the file name:
+/// by the start of their module name:
 /// the service,
 /// the work queue,
 /// the discarded store,
@@ -69,17 +89,18 @@ const COVERED_PREFIXES: &[&str] = &[
     "commit_",
     "diagnostic_",
     // The one queue mechanism both of the line queues above are made of
-    // (`foundation/the_queue_and_its_thread.rs`), which holds the lock its callers and its thread share.
+    // (`the_queue_and_its_thread`), which holds the lock its callers and its thread share.
     "the_queue_and_its_thread",
     "slot_identity_",
     "per_slot_",
-    // The one place a push's programs are kept (`landing/push_record_waiting_for_its_programs.rs`), which holds the lock
+    // The one place a push's programs are kept (`push_record_waiting_for_its_programs`), which holds the lock
     //  its landing and the round that runs its push share, and which arrived here from the service program when those
     //  values left it for the message and the push record that waits for them.
     "push_record_",
 ];
 
-/// The source files that ship nothing:
+/// The source files that ship nothing,
+///  by their module names:
 ///  a mock server,
 ///  a fixture,
 /// and the hooks a control sets at a fault point of the service,
@@ -89,23 +110,24 @@ const COVERED_PREFIXES: &[&str] = &[
 ///  and an inventory entry would say one of them ships;
 ///  keeping the
 ///       file out of the scan instead would hide the production locks beside it.
-/// `service/service_fault_hooks_test_support.rs` holds the hold a control sets on whichever thread reaches
-///  a fault point,
-/// and `service/service_fault.rs` declares it under `#[cfg(test)]`.
+/// `service_fault_hooks_test_support` holds the hold a control sets on whichever thread reaches a fault point,
+/// and `service_fault` declares it under `#[cfg(test)]`.
 ///  It arrived with `7663284896`,
 ///  which ran a filtered unit selection that did not include this scan.
+/// A module name is what a move leaves alone,
+///  so both files are named here without the folders they stand in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TEST_ONLY_SOURCES = ['standards_review/standards_review_mock.rs', 'service/service_fault_hooks_test_support.rs'];
+/// const TEST_ONLY_SOURCES = ['standards_review_mock', 'service_fault_hooks_test_support'];
 /// ```
 const TEST_ONLY_SOURCES: &[&str] = &[
-    "standards_review/standards_review_mock.rs",
+    "standards_review_mock",
     // The hold registry of `hold_on_any_thread`,
-    //  declared `#[cfg(test)]` by `service_fault.rs`;
+    //  declared `#[cfg(test)]` by `service_fault`;
     // a control waits there on a connection's read of a Git directory's instance,
     //  so the client's beat is watched while that read waits.
-    "service/service_fault_hooks_test_support.rs",
+    "service_fault_hooks_test_support",
 ];
 
 /// Words that name a lock primitive in code.
@@ -120,61 +142,84 @@ const REASON_MARKER: &str = "Lock kept:";
 const USE_PREFIXES: &[&str] = &["use ", "pub use ", "pub(crate) use ", "pub(super) use "];
 
 /// The locks that stay,
-/// by file:
+/// by module name:
 /// what each protects is in the comment block above it,
 /// and in `SPEC.md`.
+/// A module name is what the move that scatters this crate's folders leaves alone,
+/// so no entry here names a folder.
 const INVENTORY: &[&str] = &[
-    "service/journald_native_the_sink.rs",
+    "journald_native_the_sink",
     // The directories this service is collecting:
     //  a set that a landing, a connection and a collection read and change together,
     //  so it cannot be one atomic.
-    "service/service_repository_scratch_sweep.rs",
+    "service_repository_scratch_sweep",
     // The trees the requests the service holds named, in memory only, and the collection that spares them:
     //  a connection notes one and a landing releases one while the collection asks of every entry of a scratch place
     //  whether a request still lands on it, so under the lock one entry is added, counted or removed and nothing of it
     //  touches a disk.
-    "service/service_scratch_trees_of_queued_requests.rs",
+    "service_scratch_trees_of_queued_requests",
     // The drawn shadows this service holds ready, in memory only:
     //  the draw's own thread records one and every connection's answer takes one,
     //  so two threads reach the list, and under it the list is changed and nothing else.
-    "service/service_shadow_draw.rs",
+    "service_shadow_draw",
     // The programs and transport settings each queued push record still has, in memory only:
     //  a landing records them for the record its commit became and the round that runs that record takes them, so two
     //  threads reach the list, and under it one entry is looked up, replaced or removed while nothing of it touches a disk.
-    "landing/push_record_waiting_for_its_programs.rs",
+    "push_record_waiting_for_its_programs",
     // The lines of one queue waiting for the stream they are written to, how many found no room, and which line the
     //  stream has reached: the diagnostic lines' queue and the service log's queue are this one mechanism
-    //  (`foundation/the_queue_and_its_thread.rs`), so one entry covers both. A caller hands a line and goes on while one
+    //  (`the_queue_and_its_thread`), so one entry covers both. A caller hands a line and goes on while one
     //  thread takes lines and waits on the stream, and under the lock one line is pushed or popped and one number is moved,
     //  while the write itself, which may wait for the reader as long as the reader takes, runs outside it.
-    "foundation/the_queue_and_its_thread.rs",
-    "commit/commit_build_part_durations.rs",
-    "commit/commit_index_builds.rs",
-    "commit/commit_prepare_part_durations.rs",
-    "landing/service_index_prestage_the_markers_made_ahead.rs",
+    "the_queue_and_its_thread",
+    "commit_build_part_durations",
+    "commit_index_builds",
+    "commit_prepare_part_durations",
+    "service_index_prestage_the_markers_made_ahead",
     // The right to replace one worktree's address's socket file: one process holds it at a time for the three system
     // calls a takeover makes (a probe, an unlink and a bind), it is taken without waiting, and the kernel gives it up
     // when its holder ends at any instruction. Nothing else reads it.
-    "service/service_address_takeover_claim.rs",
+    "service_address_takeover_claim",
     // The object names whose bytes a final-newline pass has already judged canonical, in memory only:
     //  the content pass before a commit lands adds to the set and the gate over the landed commit reads it, so two
     //  passes of one command reach it, and under the lock one name is inserted or looked up while nothing of it
     //  touches a disk. The names are bounded and a set past its bound is emptied, so the memory it takes cannot grow
     //  with the commits a service process serves.
-    "running_every_check_in_order/the_built_in_policies/policy_final_newline_canonical_objects.rs",
+    "policy_final_newline_canonical_objects",
     // The instant each named step of one test request was reached, in memory only:
     //  a client's own thread, a service's connection task and its landing thread all record one under their fixture's
     //  scope, and under the lock one entry is pushed or the oldest are dropped, while nothing of it touches a disk. The
     //  list exists in a test build alone, and a release build calls a function that records nothing.
-    "service/service_step_instants_kept_while_the_process_runs.rs",
+    "service_step_instants_kept_while_the_process_runs",
 ];
 
-/// Whether the file name of `path` starts with one of the covered prefixes.
+/// What:
+///  `name_starts_with(path, prefix)` answers whether the module name of the file at `path` begins with `prefix`.
+/// Why:
+///  The guard's scope is a list of name prefixes and a move changes a file's folder and never its module name,
+///  so a prefix read against the module name covers the file wherever it lands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameStartsWith = (path: string, prefix: string): boolean => moduleNameOf(path).startsWith(prefix);
+/// ```
+fn name_starts_with(
+    path: &str,
+    prefix: &str,
+) -> bool {
+    // What: `module_name_of(path)` is the file's own module name, the last `/`-separated part without `.rs`.
+    // Why:  the name is what a split and a move leave alone, so it is what a prefix is matched against.
+    let name: &str = module_name_of(path);
+    // What: `starts_with(prefix)` borrows the prefix and answers whether the name begins with those bytes.
+    // Why:  `service_` reaches the service's every module and the receivers a split cuts from one.
+    return name.starts_with(prefix);
+}
+
+/// Whether the module name of `path` starts with one of the covered prefixes.
 fn is_covered(path: &str) -> bool {
-    let name: &str = path.rsplit('/').next().unwrap_or(path);
-    return COVERED_PREFIXES.iter().any(|prefix| {
-        return name.starts_with(prefix);
-    });
+    return COVERED_PREFIXES
+        .iter()
+        .any(|prefix| return name_starts_with(path, prefix));
 }
 
 /// What:
@@ -184,7 +229,7 @@ fn is_covered(path: &str) -> bool {
 ///  The walk lists every source file once and reads nothing through a `uses` link,
 ///  and each file's text is read on its own from that listing;
 ///  a control of this guard asserts on the names and the text beside each other,
-///  and the covered files are the few whose names start with one of `COVERED_PREFIXES`.
+///  and the covered files are the few whose module names start with one of `COVERED_PREFIXES`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,45 +312,64 @@ fn reason_above(
     return false;
 }
 
-/// The folders of the commit-check route the guard covers:
-///  every policy pass,
+/// The modules of the commit-check route the guard covers,
+///  one or more for each stage:
 ///  candidate listing,
+///  the policy pass with the canonical-object set one of its policies keeps,
 ///  Markdown check,
 ///  standards review and commit preparation.
 /// Why:
 ///   These are the modules a lock is most tempting in (the checks run before every
 ///       commit),
 ///  and a lock added there must be a decision recorded here like any other.
-const CHECK_ROUTE_FOLDERS: &[&str] = &[
-    "candidate/",
-    "running_every_check_in_order/",
-    "markdown/",
-    "standards_review/",
-    "commit/",
+///  Each is named by its module name and never by a folder,
+///  because the move that scatters this crate's source folders carries every one of these files
+///  elsewhere and leaves its module name alone.
+/// Gotcha:
+///  the names are read as the module names files answer to,
+///  so a round that renames one of these modules adds the new name here.
+const CHECK_ROUTE_MODULES: &[&str] = &[
+    // The listing of candidates a commit is made from.
+    "candidate_store",
+    // The built-in pass over a final newline, and the canonical-object set that pass keeps.
+    "policy_final_newline",
+    "policy_final_newline_canonical_objects",
+    // The Markdown check.
+    "markdown_linter",
+    // The standards review.
+    "standards_review_run",
+    // The commit's own preparation.
+    "commit_command",
 ];
 
 /// What:
-///  Every folder of the commit-check route reaches a covered source.
+///  Every module of the commit-check route answers to a source this guard covers.
 /// Why:
 ///   The guard enforced the owner's "use as few locks as possible" for the service and
 ///       missed the whole route that runs before a commit,
 ///  so a lock added to a candidate or policy file shipped
 ///       without a reason and nothing reported it.
-///  A source counted here can be flagged by the inventory control.
+///  A source counted here can be flagged by the inventory control,
+///  and a module no source answers for is a scope that quietly shrank.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const folder of CHECK_ROUTE_FOLDERS) expect(coveredSources().some((s) => s.startsWith(folder))).toBe(true);
+/// expect(modulesTheScopeNoLongerReads(coveredSources(), CHECK_ROUTE_MODULES)).toEqual([]);
 /// ```
 #[test]
 fn the_check_route_is_covered() {
     let sources: Vec<(String, String)> = covered_sources();
-    for folder in CHECK_ROUTE_FOLDERS {
-        let reached: bool = sources
-            .iter()
-            .any(|(path, _)| return path.starts_with(folder));
-        assert!(reached, "no covered source in {folder}");
-    }
+    // What: the route's module names that no covered source answers, which is empty when the route is covered.
+    // Why:  a name that matches no file reaches nothing, and a scope that reached nothing would pass every ban.
+    let unread: Vec<String> =
+        modules_the_scope_no_longer_reads(sources.as_slice(), CHECK_ROUTE_MODULES);
+    // What: `join(", ")` writes the missing names as one line a reader can act on.
+    // Why:  a red names every module the scope lost, so one run mends the whole list.
+    let missing: String = unread.join(", ");
+    assert!(
+        unread.is_empty(),
+        "these modules of the commit-check route answer to no covered source: {missing}"
+    );
 }
 
 /// What:
@@ -359,10 +423,13 @@ fn is_test_only_lock(
 fn a_lock_stands_only_in_a_file_on_the_inventory() {
     let strays: Vec<String> = covered_sources()
         .into_iter()
-        .filter(|(name, source)| {
-            return !TEST_ONLY_SOURCES.contains(&name.as_str())
+        .filter(|(path, source)| {
+            // What: the file's module name, which the two lists are matched against.
+            // Why:  both lists name modules, so a file that moved into another folder is still found or still excused.
+            let module: &str = module_name_of(path.as_str());
+            return !TEST_ONLY_SOURCES.contains(&module)
                 && !shipped_lock_lines(source.as_str()).is_empty()
-                && !INVENTORY.contains(&name.as_str());
+                && !INVENTORY.contains(&module);
         })
         .map(|(name, _)| {
             return name;
@@ -380,10 +447,21 @@ fn a_lock_stands_only_in_a_file_on_the_inventory() {
 fn every_kept_lock_has_its_reason_beside_it_and_the_inventory_has_no_stale_entry() {
     let sources: Vec<(String, String)> = covered_sources();
     for kept in INVENTORY {
+        // What: how many covered sources answer this entry's module name.
+        // Why:  a search would take the first of two files that share a name and excuse the other file's lock,
+        //  so an entry that names no one file fails here.
+        let answering: usize = sources
+            .iter()
+            .filter(|(path, _)| return module_name_of(path.as_str()) == *kept)
+            .count();
+        assert_eq!(
+            answering, 1,
+            "{kept} is on the inventory and {answering} covered sources answer its module name, so the entry names no one file"
+        );
         let (_, source) = sources
             .iter()
-            .find(|(name, _)| {
-                return name == kept;
+            .find(|(path, _)| {
+                return module_name_of(path.as_str()) == *kept;
             })
             .unwrap_or_else(|| {
                 panic!("{kept} is on the inventory but is not a covered source");
@@ -406,11 +484,9 @@ fn every_kept_lock_has_its_reason_beside_it_and_the_inventory_has_no_stale_entry
 fn every_covered_prefix_reaches_a_source_in_some_folder() {
     let sources: Vec<(String, String)> = covered_sources();
     for prefix in COVERED_PREFIXES {
-        let reached: bool = sources.iter().any(|(path, _)| {
-            return path.rsplit('/').next().is_some_and(|name| {
-                return name.starts_with(prefix);
-            });
-        });
+        let reached: bool = sources
+            .iter()
+            .any(|(path, _)| return name_starts_with(path.as_str(), prefix));
         assert!(reached, "no covered source starts with {prefix}");
     }
 }
