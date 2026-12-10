@@ -7734,15 +7734,16 @@ mod tests {
       fn: async () => {
         const fixture = await makeFixture();
         /**
-         The data: the parent folder and its child folder both land in one target folder, and the child folder's own
-         module goes there too, so the child's move writes the target folder's index first.
+         The data: the parent folder and its child folder stand in one target folder, and the child folder's own module
+         goes to a second one, which is the shape `safe_file_saving` met: both indexes are split, the child folder's own
+         move writes one index for each target, and the parent's index carries nothing anywhere.
          */
         await writeFile(
           fixture.dataPath,
           `${JSON.stringify({
             after_the_reformat: {
               placements: {
-                child_module: ['cli', 'target_folder', 'child_module',],
+                child_module: ['cli', 'target_two', 'child_module',],
               },
               folder_placement: {
                 'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
@@ -7843,14 +7844,14 @@ mod tests {
           refusal = (error as Error).message;
         }
         /**
-         The target folder's index, which the child folder's move wrote and the parent folder's index adds no line to.
+         The index of each target folder the child folder's move wrote, which the parent folder's index adds no line to.
          */
         const index: string = await readFile(
           join(
             fixture.root,
             'src',
             'native',
-            'target_folder',
+            'target_two',
             'mod.rs',
           ),
           'utf8',

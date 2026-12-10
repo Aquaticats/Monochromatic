@@ -42,10 +42,19 @@ import {
 } from 'node:path';
 
 import {
+  carriedEntriesOf,
+  carriedItemsOf,
+  moduleOfFileOf,
+} from './native-one-index-per-target-folder-carrying-the-lines.ts';
+import {
   type DeclaredModulePlacement,
   oneIndexPerTargetFolder,
 } from './native-one-index-per-target-folder.ts';
-import { parseOldIndex, } from './native-one-index-per-target-folder-reading-an-old-index.ts';
+import { type OldItem, } from './native-one-index-per-target-folder-parts.ts';
+import {
+  parseOldIndex,
+  theTopDocWithoutTheList,
+} from './native-one-index-per-target-folder-reading-an-old-index.ts';
 import { pathValueIn as declaredPathValueIn, } from './native-one-index-per-target-folder-reading-the-lines.ts';
 import { codeIn, } from './the-crate-split-rounds-left-byte-test-declarations.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
@@ -283,6 +292,13 @@ export interface PlacementAnswer {
   readonly splitIndexes: readonly SplitIndexPlacement[];
   /** Every old index a split replaced, whose removal the move stages beside its writes. */
   readonly removedIndexes: readonly string[];
+  /**
+   The whole top doc of each old index a split retires without carrying a line of it into any target folder.
+
+   No new index holds such an index's paragraph, note or pseudocode fence, so the move keeps them on the page of replaced
+   top docs rather than lose a sentence of the old index.
+   */
+  readonly retiredIndexTopDocs: readonly string[];
   /**
    Every target folder a split reported without refusing the folder, in the module's own words.
 
@@ -1514,6 +1530,10 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
    Every old index a split replaced, which the move removes.
    */
   const removedIndexes: string[] = [];
+  /**
+   The whole top doc of each old index a split retires without carrying a line of it into any target folder.
+   */
+  const retiredIndexTopDocs: string[] = [];
   for (const file of files) {
     if (!isIndex({ module: file.module, },)) {
       /**
@@ -1555,6 +1575,11 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
       }
       continue;
     }
+    if ('retired' in answer) {
+      removedIndexes.push(file.path,);
+      retiredIndexTopDocs.push(theTopDocWithoutTheList({ text: file.text, },),);
+      continue;
+    }
     if ('placement' in answer) {
       placements.push(answer.placement,);
       continue;
@@ -1568,6 +1593,7 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
     refused,
     splitIndexes,
     removedIndexes,
+    retiredIndexTopDocs,
     reportedTargetFolders,
     targetFolders: targetFoldersOf({ placements, },),
   };
@@ -2152,7 +2178,18 @@ function placeIndexFile({
     readonly indexes: readonly SplitIndexPlacement[];
     readonly reported: readonly string[];
   }
+  | { readonly retired: true; }
   | { readonly refusals: readonly string[]; } {
+  /**
+   The index as a folder of its own, and nothing when it carries a line any target folder's index holds: a folder whose
+   every `mod` line declares a child folder that already stands at its own target leaves no line to carry, so its file is
+   retired and its top doc kept on the page of replaced top docs.
+   */
+  if (indexCarriesNothingButChildFolders({
+    data,
+    file,
+    placements,
+  },)) return { retired: true, };
   /**
    Where the mover places this index: one row of the folder's one target, the several targets a split writes, or the
    sentence that refuses it.
@@ -2387,6 +2424,72 @@ type IndexTargetChoice = {
  const answer = splitIndex({ file, placements, group, data });
  ```
  */
+/**
+ Whether one old index carries nothing but the declarations of child folders that already stand at their own targets.
+
+ A parent folder a sweep visits after its child folder moved holds no file of that folder any more, and its index holds
+ the one `mod` line that declares it. With the planning data's folder table saying that folder has a target of its own,
+ the line belongs to no index this move writes, and no `use` item and no list entry is left beside it: the index is
+ retired, its file removed and its top doc kept on the page of replaced top docs, rather than carried into a folder that
+ already holds the index of the folder the child became.
+
+ An index with any other line, with a `mod` line naming a file of this move, or with a `mod` line naming a name nothing
+ places is no such index: the split or the refusal reads it as it always did.
+
+ @param options - the old index's file, each placed file of its folder and the planning data
+
+ @returns whether the index is one to retire
+
+ @example
+ ```ts
+ indexCarriesNothingButChildFolders({ data, file, placements }); // true
+ ```
+ */
+function indexCarriesNothingButChildFolders({ data, file, placements, }: {
+  readonly data: PlacementData;
+  readonly file: SourceFile;
+  readonly placements: readonly FilePlacement[];
+},): boolean {
+  /**
+   The index read into the items it declares and the list it writes.
+   */
+  const parsed = parseOldIndex({ text: file.text, },);
+  /**
+   The `mod` lines it declares, which is what it can carry to a target folder besides its `use` items and entries.
+   */
+  const mods: readonly OldItem[] = parsed.items.filter(function isAMod(item): boolean {
+    return item.kind === 'mod';
+  },);
+  if (mods.length === 0) return false;
+  /**
+   The placement of every name the index looks up, which says which of its lines declare a folder of its own that already
+   left.
+   */
+  const declared: ReadonlyMap<string, DeclaredModulePlacement> = declaredModulesOf({
+    file,
+    placements,
+    data,
+  },);
+  const everyLineIsAChildFolder: boolean = mods.every(function isAChildFolder(item): boolean {
+    if (item.kind !== 'mod') return false;
+    return declared.get(item.name,)?.aFolderOfItsOwn === true;
+  },);
+  if (!everyLineIsAChildFolder) return false;
+  /**
+   The `mod` lines and `use` items the index would carry, and the entries it would list.
+   */
+  const items = carriedItemsOf({
+    parsed,
+    placements: declared,
+  },);
+  const entries = carriedEntriesOf({
+    parsed,
+    placements: declared,
+    moduleOfFile: moduleOfFileOf({ parsed, },),
+  },);
+  return items.mods.length === 0 && items.uses.length === 0 && entries.carried.length === 0;
+}
+
 export function splitIndex({ file, placements, group, data, }: {
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];
