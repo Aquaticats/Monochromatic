@@ -1620,15 +1620,19 @@ function theFilesAFolderKeeps({ answer, sourceFolder, }: {
   readonly sourceFolder: string;
 },): TheFilesLeaving | undefined {
   /**
-   The files of the folder that leave it, and whether any file of it stays where it stands.
+   The files of the folder that leave it.
    */
   const leaving: readonly FilePlacement[] = answer.placements.filter(function leaves(placement): boolean {
     return placement.source !== placement.target;
   },);
+  /**
+   Whether any file of the folder stays where it stands, which is what keeps the folder standing.
+   */
   const stays: boolean = answer.placements.some(function staysHere(placement): boolean {
     return placement.source === placement.target;
   },);
-  if (!stays || leaving.length === 0) return undefined;
+  if (!stays) return undefined;
+  if (leaving.length === 0) return undefined;
   return {
     folder: sourceFolder,
     folderName: lastSegment({ path: sourceFolder, },),
@@ -1704,6 +1708,14 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     }
     : undefined;
   if (dryRun) {
+    /**
+     The files the folder keeps, which a dry run reads the same way the move does: a folder already standing at one of its
+     own target folders keeps its own index, so the dry run reports no index removed and none a split writes.
+     */
+    const keepsStanding: TheFilesLeaving | undefined = theFilesAFolderKeeps({
+      answer,
+      sourceFolder,
+    },);
     return {
       dryRun,
       levelTake,
@@ -1723,10 +1735,14 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       itemList: undefined,
       index: [],
       reportedTargetFolders: answer.reportedTargetFolders,
-      splitIndexes: reportedIndexes({ splitIndexes: answer.splitIndexes, },),
-      removed: answer.removedIndexes.map(function underTheCrate(path): string {
-        return `src/${path}`;
-      },),
+      splitIndexes: keepsStanding === undefined
+        ? reportedIndexes({ splitIndexes: answer.splitIndexes, },)
+        : [],
+      removed: keepsStanding === undefined
+        ? answer.removedIndexes.map(function underTheCrate(path): string {
+          return `src/${path}`;
+        },)
+        : [],
       formatted: [],
       ...(await wideningOfTheMove({
         crateRoot,

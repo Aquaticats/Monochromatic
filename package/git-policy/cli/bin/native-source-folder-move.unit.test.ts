@@ -3889,6 +3889,17 @@ await describe({
         const fixture = await makeFixture();
         await aFolderThatStandsAtItsOwnTarget({ fixture, },);
         /**
+         The dry run of the same folder, which reports the index as kept and removes nothing, and the index as it stands
+         before the move.
+         */
+        const dry: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'target_two',
+          dryRun: true,
+        },),);
+        expect(dry.removed,).toEqual([],);
+        expect(dry.splitIndexes,).toEqual([],);
+        /**
          The refusal the move gave, which is the empty text when it moved, and every file the formatter was given.
          */
         let refusal = '';
@@ -3900,8 +3911,7 @@ await describe({
             sourceFolder: 'target_two',
             message: 'refactor(cli): the fixture folder that stands at its own target splits a file out',
           },),);
-          formatted = report.formatted;
-          removed = report.removed;
+          ({ formatted, removed, } = report);
         }
         catch (error) {
           refusal = (error as Error).message;
