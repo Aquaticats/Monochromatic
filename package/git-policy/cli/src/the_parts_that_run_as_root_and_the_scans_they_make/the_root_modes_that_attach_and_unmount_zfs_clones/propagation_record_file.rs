@@ -25,10 +25,10 @@
 //! const file = PropagationFile.live(); file.publish(record); const read = file.read();
 //! ```
 
-use crate::checkout_propagation::propagation_record::PropagationRecord;
-use crate::checkout_propagation::propagation_record_file_refusals::PropagationFileRefusal;
-use crate::checkout_propagation::propagation_record_parse::parse_record;
-use crate::checkout_propagation::propagation_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record::PropagationRecord;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record_file_refusals::PropagationFileRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record_parse::parse_record;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::{
     MAXIMUM_PROPAGATION_BYTES,
     PROPAGATION_DIRECTORY,
     PROPAGATION_DIRECTORY_MODE,

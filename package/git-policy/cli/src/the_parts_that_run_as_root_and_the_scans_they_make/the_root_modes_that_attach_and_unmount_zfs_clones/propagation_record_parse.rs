@@ -15,9 +15,9 @@
 //! const record = parseRecord(text); // throws PropagationParseRefusal
 //! ```
 
-use crate::checkout_propagation::mount_propagation_set::MountPropagation;
-use crate::checkout_propagation::propagation_record::PropagationRecord;
-use crate::checkout_propagation::propagation_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record::PropagationRecord;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::{
     BENEATH_PATH_KEY,
     BENEATH_UNREAD,
     MAXIMUM_BENEATH_PATH_BYTES,
@@ -36,7 +36,7 @@ use crate::checkout_propagation::propagation_words::{
     PropagationStep,
     SHARED_MOUNTS_NAMED,
 };
-use crate::checkout_propagation::shared_mounts_beneath::SharedMountsBeneath;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shared_mounts_beneath::SharedMountsBeneath;
 
 /// What:
 ///  Why a text is not a record this route wrote.

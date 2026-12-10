@@ -21,20 +21,20 @@
 //! const refusal = filed(places, record, why);
 //! ```
 
-use crate::checkout_propagation::checkout_mount_checks::MountRefusal;
-use crate::checkout_propagation::mount_descriptor_read::DescriptorMount;
-use crate::checkout_propagation::propagation_calls::CallFailure;
-use crate::checkout_propagation::propagation_record::PropagationRecord;
-use crate::checkout_propagation::propagation_step_names::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::checkout_mount_checks::MountRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_descriptor_read::DescriptorMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_calls::CallFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record::PropagationRecord;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_names::{
     PropagationDone,
     PropagationPlaces,
     PropagationRefusal,
 };
-use crate::checkout_propagation::propagation_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::{
     PropagationOutcome,
     PropagationStep,
 };
-use crate::checkout_propagation::shared_mounts_beneath::SharedMountsBeneath;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shared_mounts_beneath::SharedMountsBeneath;
 use std::path::Path;
 
 /// What:

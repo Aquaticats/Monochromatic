@@ -28,7 +28,7 @@
 //! const maxBytes = KEYS.reduce((sum, key) => sum + key.length + 1, 0) + FIELD_BOUNDS.reduce((a, b) => a + b, 0);
 //! ```
 
-use crate::checkout_propagation::mount_propagation_set::LONGEST_WORD;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::LONGEST_WORD;
 
 /// Where the record's directory is,
 /// which `/run` empties at every boot.

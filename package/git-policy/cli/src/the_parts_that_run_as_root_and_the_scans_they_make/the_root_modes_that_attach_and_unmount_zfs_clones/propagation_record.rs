@@ -23,8 +23,8 @@
 //! const parsed = parseRecord(text); // throws PropagationParseRefusal
 //! ```
 
-use crate::checkout_propagation::mount_propagation_set::MountPropagation;
-use crate::checkout_propagation::propagation_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::{
     BENEATH_PATH_KEY,
     NONE_WORD,
     PROPAGATION_KIND,
@@ -32,7 +32,7 @@ use crate::checkout_propagation::propagation_words::{
     PropagationOutcome,
     PropagationStep,
 };
-use crate::checkout_propagation::shared_mounts_beneath::SharedMountsBeneath;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shared_mounts_beneath::SharedMountsBeneath;
 
 /// What:
 ///  One run's answer about one checkout.

@@ -144,3 +144,41 @@ The commit `refactor(cli): the source folder 'worktree_clone_mount_protocol' mov
 //!  a reading returns a request or a refusal,
 //!  and the steps that act on a request are later ones.
 ````
+
+### `checkout_propagation/mod.rs`
+
+The commit `refactor(cli): the source folder 'checkout_propagation' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The ZFS route's private-propagation step:
+//!  the check that the checkout's own mount passes no mounts on,
+//!  the set that makes it private through the descriptor the step verified,
+//!  the read that proves the set,
+//!  the report of the shared mounts that stand beneath the checkout,
+//!  and the root-owned record the answer is filed in.
+//! Why:
+//!  A mount that replaces the checkout's mount comes up shared again,
+//!  and a clone mounted under a shared checkout is delivered to every other
+//!  mount namespace,
+//!  so the route repairs the setting before it attaches anything
+//!  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+//!  which accepts the design whole with its eight choices).
+//!  The step is plan step 19's piece,
+//!  and the two modes that decide about attaches call it at their head:
+//!  `boot-reconcile`,
+//!  after it reads the configuration and resolves the checkout,
+//!  and the default sweep.
+//!  A refusal from it publishes no readiness and admits no attach,
+//!  and its answer is the first line the run reports
+//!  (`package/git-policy/cli/SPEC.md`,
+//!  "The private-propagation step,
+//!  reached by both sweeps").
+//!  The guest arm beside these files calls it itself,
+//!  and no other command or root mode reaches it
+//!  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
+//!  It is Linux only,
+//!  like `statmount(2)`,
+//! `mount_setattr(2)` and `/proc/self/mountinfo` it
+//!  reads.
+````

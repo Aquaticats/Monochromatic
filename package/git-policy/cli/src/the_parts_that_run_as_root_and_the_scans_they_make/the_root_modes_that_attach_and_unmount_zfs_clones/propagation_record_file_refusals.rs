@@ -15,8 +15,8 @@
 //! refusal.message();
 //! ```
 
-use crate::checkout_propagation::propagation_record_parse::PropagationParseRefusal;
-use crate::checkout_propagation::propagation_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record_parse::PropagationParseRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::{
     MAXIMUM_PROPAGATION_BYTES,
     PROPAGATION_DIRECTORY,
     PROPAGATION_MODE,

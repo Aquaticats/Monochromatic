@@ -359,22 +359,6 @@ pub mod worktree_clone_removal_finish_pass;
 #[cfg(target_os = "linux")]
 pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 
-/// What one root run does about the checkout's mount propagation:
-///  the check that the mount passes no mounts on,
-///  the set that makes it private through the descriptor it verified,
-///  the read that proves the set,
-///  the report of the shared mounts beneath the checkout,
-///  and the root-owned record of the answer.
-/// Plan step 19's piece,
-/// reached by the two modes that decide about attaches:
-/// `boot-reconcile` and the default sweep call it at their head,
-/// after each reads the configuration and before either reads a clone's intent.
-/// It is Linux only,
-/// like the `statmount(2)`,
-/// `mount_setattr(2)` and `/proc/self/mountinfo` calls it makes.
-#[cfg(target_os = "linux")]
-pub mod checkout_propagation;
-
 /// The immutable covered entry of the checkout's underlay:
 ///  what the kernel says about the entry at the checkout path and its parent,
 ///  why a reading is refused,

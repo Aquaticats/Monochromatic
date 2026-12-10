@@ -16,7 +16,7 @@
 //!  own step in through.
 //!  The step itself,
 //!  its states,
-//!  its refusals and its record are `src/checkout_propagation/`,
+//!  its refusals and its record are `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 //!  which this file never changes.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,12 +25,12 @@
 //! const said = step.runFor(configuration); // the step's line, or the refusal's sentence
 //! ```
 
-use crate::checkout_propagation::propagation_calls::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_calls::{
     PropagationCalls,
     TheKernelsCalls,
 };
-use crate::checkout_propagation::propagation_step::run_the_step;
-use crate::checkout_propagation::propagation_step_names::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step::run_the_step;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_names::{
     CheckoutResolution,
     PropagationPlaces,
 };

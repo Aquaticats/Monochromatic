@@ -10892,7 +10892,7 @@ the owner chooses the moment of the migration and of any reboot.
 
 #### The private-propagation step, reached by both sweeps
 
-Plan step 19's step lives in `src/checkout_propagation/`,
+Plan step 19's step lives in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 and the two modes that decide about attaches run it at their head:
 `boot-reconcile`,
 after it reads the configuration and resolves the checkout,

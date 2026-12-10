@@ -34,7 +34,7 @@
 //! const facts = statmount({ mntId: unique, mask: MNT_BASIC | POINT | FS_TYPE });
 //! ```
 
-use crate::checkout_propagation::mount_propagation_set::MountPropagation;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use std::path::PathBuf;
 

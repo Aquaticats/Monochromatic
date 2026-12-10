@@ -1543,7 +1543,7 @@ step 8,
 ## The checkout-propagation step's arm and the trigger measurement
 
 `propagation-step-guest.ts` runs plan step 19's private-propagation step
-(`package/git-policy/cli/src/checkout_propagation/`,
+(`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 and `SPEC.md`'s passage of the same name)
 in a guest of the adoption driver's recipe:
 one file-backed pool,

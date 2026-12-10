@@ -25,8 +25,8 @@
 //! ```
 
 use super::*;
-use crate::checkout_propagation::mount_descriptor_read::DescriptorMount;
-use crate::checkout_propagation::mount_propagation_set::MountPropagation;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_descriptor_read::DescriptorMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use std::path::{
     Path,

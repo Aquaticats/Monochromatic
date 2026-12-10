@@ -22,14 +22,14 @@
 //! const said = mode(step.theStep()); // the step's line, or the refusal's sentence
 //! ```
 
-use crate::checkout_propagation::mount_descriptor_read::DescriptorMount;
-use crate::checkout_propagation::mount_propagation_set::MountPropagation;
-use crate::checkout_propagation::propagation_calls::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_descriptor_read::DescriptorMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_calls::{
     CallFailure,
     PropagationCalls,
 };
-use crate::checkout_propagation::propagation_record_file::PropagationFile;
-use crate::checkout_propagation::propagation_step_names::PropagationPlaces;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record_file::PropagationFile;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_names::PropagationPlaces;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::worktree_clone_mount_handler::propagation_step_before_a_sweep::ThePropagationStep;
 use std::cell::RefCell;

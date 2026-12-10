@@ -28,21 +28,21 @@
 //! const answer = runTheStep(places, resolution, calls); // ok: { outcome, line } | refusal: { step, errno, message }
 //! ```
 
-use crate::checkout_propagation::checkout_mount_checks::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::checkout_mount_checks::{
     check_the_facts,
     check_the_row,
 };
-use crate::checkout_propagation::mount_descriptor_read::DescriptorMount;
-use crate::checkout_propagation::propagation_calls::PropagationCalls;
-use crate::checkout_propagation::propagation_record::PropagationRecord;
-use crate::checkout_propagation::propagation_step_names::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_descriptor_read::DescriptorMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_calls::PropagationCalls;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record::PropagationRecord;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_names::{
     CheckoutResolution,
     PropagationDone,
     PropagationPlaces,
     PropagationRefusal,
 };
-use crate::checkout_propagation::propagation_step_records::a_refusal_with_facts;
-use crate::checkout_propagation::propagation_step_records::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_records::a_refusal_with_facts;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_step_records::{
     a_refusal,
     an_answer,
     filed,
@@ -51,11 +51,11 @@ use crate::checkout_propagation::propagation_step_records::{
     refused_check,
     refused_with_facts,
 };
-use crate::checkout_propagation::propagation_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::{
     PropagationOutcome,
     PropagationStep,
 };
-use crate::checkout_propagation::shared_mounts_beneath::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shared_mounts_beneath::{
     SharedMountsBeneath,
     shared_mounts_beneath,
 };
