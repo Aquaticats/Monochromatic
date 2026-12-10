@@ -41,16 +41,16 @@
 /// ```ts
 /// import { atomicPush } from '../rule/atomic-push.ts';
 /// ```
-use crate::command::command_options_types::OptionError;
-use crate::command::rule_argument_rewrite::ArgumentRewrite;
-use crate::command::rule_atomic_push::atomic_push;
-use crate::command::rule_clean_interactive_nested_repositories::{
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionError;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::adding_words_to_a_command_line::ArgumentRewrite;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_push_all_or_nothing::atomic_push;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::rule_clean_interactive_nested_repositories::{
     CapDecision,
     keep_nested_repositories_out_of_an_interactive_menu,
 };
-use crate::command::rule_keep_ignored_files::keep_ignored_files;
-use crate::command::rule_status_hints::status_hints_off;
-use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_keep_ignored_files::keep_ignored_files;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_status_hints::status_hints_off;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
 use crate::commit::rule_commit_only::{
     CommitOnlyDecision,
     decide_commit_only,

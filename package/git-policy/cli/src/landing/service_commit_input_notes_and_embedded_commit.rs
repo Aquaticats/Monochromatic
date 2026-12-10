@@ -114,7 +114,7 @@ pub(crate) fn standard_input_for(
     let Some(value) = invocation.region.pathspec_from_file else {
         return Ok(None);
     };
-    if crate::command::command_options_query::value_bytes(after, value) != b"-" {
+    if crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::value_bytes(after, value) != b"-" {
         return Ok(None);
     }
     let mut bytes: Vec<u8> = Vec::new();

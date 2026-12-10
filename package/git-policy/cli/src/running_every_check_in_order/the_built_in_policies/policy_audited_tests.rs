@@ -10,11 +10,11 @@
 //!       form that deletes nothing would be noise a reader has to filter.
 
 use super::record_audited;
-use crate::command::command_test_support::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
     audit_records,
     os_arguments,
 };
-use crate::command::rule_linked_worktree::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::{
     AuditedCommand,
     LinkedWorktreeDecision,
     decide_linked_worktree,

@@ -16,8 +16,8 @@
 //! ```
 
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
 /// The verdict of the operation a form ends,
 ///  and the question that reads it.
 use crate::conflict::abort_discard_guard::{

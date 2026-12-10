@@ -16,7 +16,7 @@
 
 /// The form a dirty refusal names,
 /// and whether the Git directory and the worktree are one place.
-use crate::command::rule_linked_worktree_dirty_refusal::DirtyWorktree;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::DirtyWorktree;
 use crate::repo_read::repository_location::RepositoryLocation;
 /// The two places an identity names.
 use crate::worktree::worktree_identity::{
@@ -50,7 +50,7 @@ use std::path::Path;
 /// });
 /// ```
 pub(crate) fn dirty_worktree<'a>(
-    command: crate::command::the_guarded_commands::GuardedCommand,
+    command: crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand,
     location: &'a RepositoryLocation,
 ) -> Option<DirtyWorktree<'a>> {
     let git_directory: &Path = git_directory(&location.identity)?;

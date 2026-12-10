@@ -32,8 +32,8 @@ use std::ffi::OsString;
 // ```ts
 // type OptionSpec = { short?: string; long?: string; arity: 'none' | 'required' | 'optional' };
 // ```
-use crate::command::command_options::parse_options;
-use crate::command::command_options_types::{
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionSpec,
@@ -114,7 +114,7 @@ fn table_of(command: TypedNetworkCommand) -> &'static [OptionSpec] {
         TypedNetworkCommand::Fetch => FETCH_TABLE,
         TypedNetworkCommand::Pull => PULL_TABLE,
         // The push table is the one the policy already reads, so one table serves both.
-        TypedNetworkCommand::Push => crate::command::command_push::PUSH_TABLE,
+        TypedNetworkCommand::Push => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::PUSH_TABLE,
     };
 }
 
@@ -135,7 +135,7 @@ const fn row(
     arity: Arity,
 ) -> OptionSpec {
     return OptionSpec {
-        id: crate::command::command_options_types::UNREAD,
+        id: crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::UNREAD,
         short,
         long,
         arity,

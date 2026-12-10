@@ -37,11 +37,13 @@ pub mod invocation;
 /// Reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration one invocation is judged by.
 pub mod config;
 
-/// Per-command handling:
-///  the option grammar of each Git command the wrapper understands,
-///  and the rules that rewrite,
-///  refuse or hint at a command.
-pub mod command;
+/// The rules that refuse a command, add words to it, or say where it may run,
+/// including whether the repository's own path is a usable link right now,
+/// and the shapes a layout already read from files is turned into for the wrapper's own callers.
+pub mod rules_about_what_a_command_may_do;
+/// Saves a copy of work a command would throw away, records it and removes old copies,
+/// gathers the facts one worktree removal's audit line carries, and says where a clean put a nested repository.
+pub mod saving_copies_of_what_a_command_would_throw_away;
 
 /// The engine that runs the shipped policies,
 ///  the built-in checks it runs,

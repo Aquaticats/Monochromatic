@@ -31,7 +31,7 @@
 
 /// The commit options Git's table read,
 /// as final states after every option in order.
-use crate::command::command_commit::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::{
     CommitRegion,
     FixupKind,
 };

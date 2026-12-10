@@ -31,7 +31,7 @@
 //! ```
 
 /// The table-driven read of a push's options.
-use crate::command::command_push::stackable_option_tokens;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::stackable_option_tokens;
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The diagnostic log of the wrapper.

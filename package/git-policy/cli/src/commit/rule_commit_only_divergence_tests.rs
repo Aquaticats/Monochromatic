@@ -17,8 +17,8 @@
 
 /// The decision under test,
 ///  the fact types and the shared argument builders.
-use crate::command::command_options_types::OptionErrorKind;
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_only::{
     CommitOnlyDecision,
@@ -288,7 +288,7 @@ fn spells_violation_codes() {
 #[cfg(unix)]
 #[test]
 fn keeps_non_utf8_bytes_when_rewriting() {
-    use crate::command::command_test_support::byte_argument;
+    use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::byte_argument;
     let arguments: Vec<OsString> = vec![
         OsString::from("commit"),
         byte_argument(b"-m\xff"),

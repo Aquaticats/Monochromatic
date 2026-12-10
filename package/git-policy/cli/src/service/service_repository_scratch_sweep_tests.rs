@@ -21,7 +21,7 @@ use super::{
     release as release_the_directory,
     start,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,

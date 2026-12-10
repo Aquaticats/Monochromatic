@@ -27,7 +27,7 @@
 //! conflictSideRequest('checkout', ['-f', '--', 'a.rs'])       // undefined
 //! ```
 
-use crate::command::command_checkout_table::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_checkout_table::{
     CHECKOUT_TABLE,
     DETACH,
     FORCE,
@@ -37,9 +37,9 @@ use crate::command::command_checkout_table::{
     PATCH,
     PATHSPEC_FROM_FILE,
 };
-use crate::command::command_options::parse_options;
-use crate::command::command_options_query::is_stated;
-use crate::command::command_options_types::{
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::is_stated;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::{
     Boundary,
     DEFAULT_MODE,
     ParsedOptions,

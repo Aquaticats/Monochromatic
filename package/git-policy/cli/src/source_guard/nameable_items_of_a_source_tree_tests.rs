@@ -862,7 +862,7 @@ fn carried_names(text: &str) -> Vec<CarriedOfAStatement> {
 /// Why:
 ///  The library root re-exports each of its folders with a glob,
 ///  and a facade may write a path that names a module through one of them
-///  (`crate::command::the_guarded_commands` for `command::the_guarded_commands`).
+///  (`crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands` for `rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -23,14 +23,14 @@
 /// The paths one `git checkout-index` region writes,
 ///  and the one a `git mv` region writes,
 ///  and the reading that turns their top into the bytes an absolute word is judged against.
-use crate::command::command_discard_written_paths::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths::{
     checkout_index_written_paths,
     move_written_paths,
 };
 /// The top level's own bytes that an absolute path word is compared with.
-use crate::command::command_discard_written_paths_from_the_top::worktree_top_bytes;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The two queries over a list of paths and the reading of one answer.
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     ignored_paths_queries,
     nul_separated_paths,
     replaced_answers,
@@ -38,7 +38,7 @@ use crate::command::rule_worktree_dirty::{
     with_ancestors,
 };
 /// The guarded form being judged.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repo_read::repository_facts_git_provider::GitFacts;
@@ -186,7 +186,7 @@ fn entries_at(
     for query in ignored_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
         let output: MetadataOutput = facts.query(query, "the ignored files")?;
         let answer: Vec<Vec<u8>> =
-            stripped(crate::command::rule_worktree_dirty::ignored_paths_from_answer(&output)?);
+            stripped(crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::ignored_paths_from_answer(&output)?);
         for path in replaced_answers(asked.as_slice(), paths, answer.as_slice()) {
             found.push(printed(path.as_slice()));
         }

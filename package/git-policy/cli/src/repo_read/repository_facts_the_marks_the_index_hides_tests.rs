@@ -22,7 +22,7 @@ use super::{
     MarksTheFormWritesOver,
     index_work_no_status_names,
 };
-use crate::command::command_test_support::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
     fixture,
     git,
 };

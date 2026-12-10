@@ -558,7 +558,7 @@ fn a_full_journal_stream_drops_the_line_instead_of_waiting() {
 fn a_stream_writer_on_a_file_writes_the_line() {
     use std::io::Write;
     use std::os::fd::AsRawFd;
-    let root = crate::command::command_test_support::fixture("journald-stream-file");
+    let root = crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture("journald-stream-file");
     let path = root.join("stderr.log");
     let file = std::fs::OpenOptions::new()
         .create(true)

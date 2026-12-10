@@ -15,10 +15,10 @@
 //! ```
 
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
 /// The rejection text that names every conflicted file the command would replace.
-use crate::command::rule_linked_worktree_messages::conflicted_files_message;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::conflicted_files_message;
 /// The conflicted files a `checkout` or `restore` would replace,
 ///  read before the command is refused.
 use crate::conflict::conflict_side_guard::{

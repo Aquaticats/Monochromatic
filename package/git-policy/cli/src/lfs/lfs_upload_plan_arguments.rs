@@ -24,13 +24,6 @@
 //! const plan = thePlan(destinations, uniqueRefs(refs), ...);
 //! ```
 
-/// The push's own arguments,
-/// and what they say the upload is.
-use crate::command::command_push::{
-    PushShape,
-    parse_push_region,
-    push_shape,
-};
 /// The switch and the skip variable that stop an upload.
 use crate::lfs::lfs_pre_push::{
     hook_switched_off,
@@ -50,6 +43,13 @@ use crate::lfs::lfs_upload_settings::{
     default_remote,
     setting,
     values,
+};
+/// The push's own arguments,
+/// and what they say the upload is.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::{
+    PushShape,
+    parse_push_region,
+    push_shape,
 };
 /// Owned OS text for arguments.
 use std::ffi::{

@@ -23,7 +23,7 @@ use super::{
     TIMING_SCHEMA_VERSION,
     whole_milliseconds,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 /// The reason one commit did not land,
 /// which the controls state and read back.
 use crate::commit::commit_stop_reason::CommitStopReason;

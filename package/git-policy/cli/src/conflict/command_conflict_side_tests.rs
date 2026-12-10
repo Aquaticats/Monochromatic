@@ -16,7 +16,7 @@ use super::{
     SideRequest,
     conflict_side_request,
 };
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 
 /// The request a line gives,
 /// with the paths as text.

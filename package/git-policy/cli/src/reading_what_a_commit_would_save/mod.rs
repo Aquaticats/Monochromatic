@@ -19,3 +19,4 @@
 pub mod putting_corrected_files_into_the_private_index;
 pub mod reading_the_bytes_a_commit_would_save;
 pub mod scanning_those_bytes_for_forbidden_strings;
+pub mod the_facts_a_policy_asks_and_the_work_a_command_would_throw_away;

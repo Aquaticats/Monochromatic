@@ -23,7 +23,7 @@
 /// The tree reading both facts share.
 use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
 /// The readings of one `git ls-files --others` answer over the asked paths.
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     nul_separated_paths,
     replaced_answers,
     untracked_paths_queries,

@@ -34,11 +34,11 @@
 //! which is what put it on a thread of its own.
 #![cfg(unix)]
 
-use crate::command::command_test_support::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
     fixture,
     os_arguments,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::AUDIT_RETENTION;
 use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::conflict::discard_audit_record::{

@@ -18,9 +18,9 @@
 //! ```
 
 /// The expression Git resolves for a shorthand only `switch` and `checkout` read.
-use crate::command::command_discard::previous_branch_expression;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::previous_branch_expression;
 /// The reading of one `git ls-tree` answer's NUL-separated paths.
-use crate::command::rule_worktree_dirty::nul_separated_paths;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths;
 /// The opt-out every refusal of this guard prints.
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The provider whose Git,

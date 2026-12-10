@@ -33,8 +33,8 @@
 /// import { withoutTokens } from './command_options_query.ts';
 /// import { globalLayout } from './global_arguments.ts';
 /// ```
-use crate::command::command_add::ADD_ESCAPE_HATCH;
-use crate::command::command_options_query::without_tokens;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_add::ADD_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::without_tokens;
 use crate::invocation::escape_hatch::{
     BRANCH_WORKTREE_ESCAPE_HATCH,
     WORKTREE_COPY_ESCAPE_HATCH,

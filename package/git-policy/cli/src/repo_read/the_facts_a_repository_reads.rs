@@ -26,18 +26,18 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     PreparedCandidates,
 };
 /// Import the operation an abort form ends and how it ends it.
-use crate::command::rule_abort_operation::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
 };
 /// Import what one `git add` selects.
-use crate::command::rule_add_explicit::StagedSelection;
+use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
 /// Import the scope of uncommitted state a question asks about.
-use crate::command::rule_worktree_dirty::DirtyScope;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
 /// Import which index marks one form writes over.
-use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// Import the command a rule guards before it runs.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// Import whether the index differs from `HEAD`.
 use crate::commit::rule_commit_index::IndexVsHead;
 /// Import the state of a merge,

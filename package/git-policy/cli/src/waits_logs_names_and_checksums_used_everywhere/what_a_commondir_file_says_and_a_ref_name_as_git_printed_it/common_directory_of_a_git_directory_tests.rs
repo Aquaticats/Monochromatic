@@ -18,7 +18,7 @@ use super::{
     common_directory_named_by,
     common_directory_of,
 };
-use crate::command::command_test_support::fixture;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// What:
 ///  `std::ffi::OsStr` is a borrowed piece of an operating system's own text,

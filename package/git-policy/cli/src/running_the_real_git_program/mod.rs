@@ -2,3 +2,4 @@
 
 pub mod running_a_git_command_reading_its_answers_and_naming_git_processes;
 pub mod what_a_finished_command_hands_back_and_what_a_forward_carries;
+pub mod what_clean_deletes_and_which_config_file_is_read_or_written;

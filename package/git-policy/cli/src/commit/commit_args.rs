@@ -67,8 +67,8 @@ use crate::transaction::transaction_journal::TransactionMode;
 /// import { COMMIT_TABLE } from './command_commit_table.ts';
 /// import { longOptionTakesNextToken } from './command_options_long_resolution.ts';
 /// ```
-use crate::command::command_commit_table::COMMIT_TABLE;
-use crate::command::command_options_long_resolution::long_option_takes_next_token;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit_table::COMMIT_TABLE;
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_long_resolution::long_option_takes_next_token;
 
 /// Global options that redirect native Git away from the shadow repository,
 /// so they are dropped.

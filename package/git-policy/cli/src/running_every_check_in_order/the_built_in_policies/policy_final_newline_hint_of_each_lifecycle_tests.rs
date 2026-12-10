@@ -55,7 +55,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// Import the settings a stage runs with,
 ///  the shipped checks that answer it,
 ///  and the candidates a lifecycle offers.
-use crate::command::command_commit::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::{
     CommitRegion,
     parse_commit_region,
 };

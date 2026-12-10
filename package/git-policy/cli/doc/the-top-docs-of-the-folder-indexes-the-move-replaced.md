@@ -225,3 +225,18 @@ The commit `refactor(cli): the source folder 'clone_holder_scan' moves into the 
 //!  `crate::mount_namespace_scan`'s,
 //!  which the start probe reads too.
 ````
+
+### `command/mod.rs`
+
+The commit `refactor(cli): the source folder 'command' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Per-command handling:
+//!  the option grammar of each Git command the wrapper understands,
+//!  and the rules that rewrite,
+//!  refuse or hint at a command.
+//! Why:
+//!  The wrapper judges commands one by one,
+//!  so everything that is about a single Git command lives together.
+````

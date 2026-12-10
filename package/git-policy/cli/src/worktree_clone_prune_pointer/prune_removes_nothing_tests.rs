@@ -4,7 +4,7 @@
 //! and the words this reading leaves to the guard.
 
 use super::*;
-use crate::command::command_test_support::os_arguments;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 
 /// The answer for one `git worktree prune` line,
 /// given the words after `worktree`.

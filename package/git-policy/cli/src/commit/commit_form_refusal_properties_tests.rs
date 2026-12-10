@@ -21,7 +21,6 @@
 //! for (const line of everyLine()) { expect(ruleFlags(line)).toBe(gitRefusesWithAFormMessage(line)); expect(snapshot()).toEqual(before); }
 //! ```
 
-use crate::command::command_commit::parse_commit_region;
 use crate::commit::commit_form_refusal_from_git::{
     Answer,
     ask_git,
@@ -34,6 +33,7 @@ use crate::testing::test_support::{
     git_context,
     git_text,
 };
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region;
 use std::ffi::OsString;
 use std::path::{
     Path,

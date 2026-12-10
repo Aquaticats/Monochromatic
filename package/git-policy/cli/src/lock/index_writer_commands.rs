@@ -30,7 +30,7 @@
 
 /// Git's own `reset` table,
 ///  for the mode a region ends in.
-use crate::command::command_reset::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_reset::{
     ResetMode,
     parse_reset_region,
 };

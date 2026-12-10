@@ -17,17 +17,17 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
-use crate::command::rule_linked_worktree::{DirtyQuestion, LINKED_WORKTREE_REQUIRED_CODE, LinkedWorktreeDecision, dirty_question, resolve_linked_worktree};
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree_target_tree::{TargetTree, target_tree};
-use crate::command::rule_linked_worktree_messages::{exemption_notice, repository_stash_message};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::{DirtyQuestion, LINKED_WORKTREE_REQUIRED_CODE, LinkedWorktreeDecision, dirty_question, resolve_linked_worktree};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::{TargetTree, target_tree};
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::{exemption_notice, repository_stash_message};
 /// The linked-worktree rule core.
-use crate::command::rule_linked_worktree_dirty_refusal::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
 };
 /// Whether a Git directory has no index file yet.
-use crate::command::rule_worktree_dirty::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     DirtyScope,
     index_file_is_absent,
 };

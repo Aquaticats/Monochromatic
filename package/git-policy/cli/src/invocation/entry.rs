@@ -15,7 +15,7 @@
 //! // const action = planInvocation(args, env, inputs); perform(action);
 //! ```
 
-use crate::command::rule_require_root::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
     RequireRootDecision,
     decide_require_root,
 };
