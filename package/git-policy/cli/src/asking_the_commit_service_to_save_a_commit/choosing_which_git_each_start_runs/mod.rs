@@ -14,7 +14,14 @@
 //!   and read by the wrapper where `PATH` offers no real Git.
 //!
 //! - `real_git.rs`:
-//!   find the real Git executable on PATH without ever selecting this wrapper.
+//!   the candidates the search weighs,
+//!   the verdict when none of them can act as Git,
+//!   and the words that verdict is printed with.
+//!
+//! - `real_git_the_search_of_path.rs`:
+//!   find the real Git executable on PATH without ever selecting this wrapper:
+//!   the candidates in order,
+//!   and the first one that is not this wrapper.
 //!
 //! - `real_git_resolution.rs`:
 //!   the one resolution of the real Git that every start uses:
@@ -29,8 +36,11 @@
 //! ```ts
 //! // choosing_which_git_each_start_runs/index.ts: one `export * from './file'` per module below.
 //! ```
-/// PATH resolution of the real Git executable.
+/// The candidates of the PATH search and the verdict when none of them can act as Git.
 pub mod real_git;
+
+/// PATH resolution of the real Git executable.
+pub mod real_git_the_search_of_path;
 
 /// The record of the real Git a worktree's commit service runs,
 /// beside the socket,
