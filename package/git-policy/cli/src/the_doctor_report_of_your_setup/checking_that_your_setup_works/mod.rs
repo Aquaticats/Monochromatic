@@ -8,11 +8,18 @@
 //! - `checkout_layout.rs`:
 //!   how the checkout the report describes is laid out,
 //!   and the command that converts each layout.
+//! - `doctor_filesystem_the_host_facts.rs`:
+//!   the facts the filesystem section is written from:
+//!   what the checkout sits on,
+//!   the mount that holds it,
+//!   and the kernel command line's `rootflags=` words.
+//! - `doctor_filesystem_the_lines_it_prints.rs`:
+//!   the lines the section prints case by case,
+//!   with the exact commands that change what can be changed.
 //! - `doctor_filesystem.rs`:
-//!   the filesystem section of the report:
-//!   btrfs subvolume,
-//!   overlayfs and ZFS,
-//!   the removal mount option and its commands.
+//!   the section the command appends to standard error,
+//!   read within one ceiling,
+//!   and whether the checkout stands on a ZFS dataset.
 //! - `doctor_fsmonitor.rs`:
 //!   what the report says about Git's own fsmonitor.
 //! - `doctor_hook_entries.rs`:
@@ -52,6 +59,15 @@ pub mod lfs_shims;
 /// how the directory is listed,
 /// and the bytes the report spells them as.
 pub mod doctor_hook_entries;
+
+/// The facts the filesystem section of `git monochromatic-git-policy-cli doctor` is written from.
+#[cfg(target_os = "linux")]
+pub mod doctor_filesystem_the_host_facts;
+
+/// The lines the filesystem section prints,
+/// and the commands it prints with them.
+#[cfg(target_os = "linux")]
+pub mod doctor_filesystem_the_lines_it_prints;
 
 /// The filesystem section of `git monochromatic-git-policy-cli doctor`:
 /// btrfs subvolume,

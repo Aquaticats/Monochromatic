@@ -6,6 +6,21 @@
 //! and the section's place in the doctor's output and exit status.
 
 use super::*;
+/// The facts the section is written from,
+/// and the wording that prints them,
+/// which the controls build without a file system of their own.
+use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_host_facts::{
+    FilesystemFacts,
+    MountSummary,
+    gather_facts,
+    kernel_value,
+    parse_rootflags,
+};
+use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_lines_it_prints::{
+    REMOVAL_OPTION,
+    SECTION_MARKER,
+    render_section,
+};
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     doctor_action,
