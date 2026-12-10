@@ -751,7 +751,10 @@ await describe({
               join(REPOSITORY_ROOT, CONFIGURATION_FILE,),
               'utf8',
             );
-            for (const job of THE_PACKAGES_LIFTED_AFTER_THE_TEST_FOLDERS) {
+            /**
+             One arm per package: a copy of the configuration without that package's block, and the one fault it draws.
+             */
+            const arms = await Promise.all(THE_PACKAGES_LIFTED_AFTER_THE_TEST_FOLDERS.map(async function armOf(job) {
               await using scratch = await scratchFolder({ name: `the-configuration-without-the-${job}-block-`, },);
               /**
                The configuration's blocks, with this package's block taken out and every other block kept.
@@ -771,10 +774,16 @@ await describe({
                The reading, which answers one fault, for the package whose block the copy leaves out.
                */
               const reading = await layoutBlocksReadingOf({ root: scratch.path, },);
-              expect(messagesOf({ faults: reading.faults, },),).toStrictEqual([
-                `The package ${job} is named among the packages this project has covered, and no block of `
+              return {
+                job,
+                faults: messagesOf({ faults: reading.faults, },),
+              };
+            },),);
+            for (const arm of arms) {
+              expect(arm.faults,).toStrictEqual([
+                `The package ${arm.job} is named among the packages this project has covered, and no block of `
                   + `${CONFIGURATION_FILE} of the shape "${LAYOUT_BLOCK_PREFIX}<job>" covers `
-                  + `${crateGlobOf({ job, },)} with the two allow lists beside its crate.`,
+                  + `${crateGlobOf({ job: arm.job, },)} with the two allow lists beside its crate.`,
               ],);
             }
           },
