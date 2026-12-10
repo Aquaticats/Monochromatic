@@ -15775,12 +15775,6 @@
           "files": 3
         }
       ],
-      "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps": [
-        {
-          "target": "cli/refusing_a_worktree_move_that_would_rename_a_clone",
-          "files": 3
-        }
-      ],
       "native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index": [
         {
           "target": "cli/putting_the_corrected_files_of_a_fix_into_the_worktree",
