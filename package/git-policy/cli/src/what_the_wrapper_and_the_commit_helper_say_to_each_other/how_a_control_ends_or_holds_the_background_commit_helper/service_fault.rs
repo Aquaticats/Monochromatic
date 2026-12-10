@@ -14,6 +14,8 @@
 //! if (testOnly('CLI_GIT_TEST_ONLY_SERVICE_FAULT') === point) process.kill(process.pid, 'SIGKILL');
 //! ```
 
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 /// Environment variable arming one fault point.
 pub const FAULT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FAULT";
 
@@ -107,7 +109,7 @@ pub fn reach(point: &str) {
     // if (armed === point) { ... }
     // ```
     if armed.as_deref() == Some(point) {
-        crate::service_log!("test fault at {point}");
+        log(format!("test fault at {point}").as_str());
         #[cfg(unix)]
         // SAFETY: `kill` takes no pointers; the process ends itself.
         unsafe {
@@ -210,7 +212,7 @@ pub fn stall(point: &str) {
     let Some(holding) = milliseconds else {
         return;
     };
-    // What:     `crate::service_log!` is the crate's own logging mechanism, which adds the time the line was written and
+    // What:     `log` is the crate's own logging mechanism, which adds the time the line was written and
     //           writes it to the service's standard error; `{point}` and `{holding}` are the two values above.
     // Why:      A failing run's evidence then says which step was held and for how long, as a fault's line does.
     //
@@ -218,7 +220,7 @@ pub fn stall(point: &str) {
     // ```ts
     // log(`test stall at ${point} for ${holding} ms`);
     // ```
-    crate::service_log!("test stall at {point} for {holding} ms");
+    log(format!("test stall at {point} for {holding} ms").as_str());
     // What:     `std::thread::sleep(Duration::from_millis(...))` stops this thread for the armed length, and
     //           `Duration` is Rust's length of time (its siblings are the whole-second and the whole-minute constructors).
     // Why:      The stall is the step being measured: the caller goes on only after it, so the record stays where it is.
@@ -324,9 +326,12 @@ pub fn queued(id: &str) {
     let name: String = id.chars().map(file_name_character).collect();
     let path: std::path::PathBuf = std::path::Path::new(&directory).join(format!("queued-{name}"));
     if let Err(error) = std::fs::write(&path, b"") {
-        crate::service_warn!(
-            "cannot leave the queued-request file {}: {error}",
-            path.display()
+        warn(
+            format!(
+                "cannot leave the queued-request file {}: {error}",
+                path.display()
+            )
+            .as_str(),
         );
     }
 }

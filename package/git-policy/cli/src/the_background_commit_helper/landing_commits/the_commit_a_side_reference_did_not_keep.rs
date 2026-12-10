@@ -55,6 +55,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 };
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::which_git_steps_run_again_or_end_early::NO_REFLOG_SETTING;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What became of keeping the commit a batch built on the reference a commit that did not land is kept on,
 /// and what the person is told about it.
@@ -223,10 +224,10 @@ pub(crate) fn keep_an_unlanded_commit(
     if let_go_of_a_reference_only_while_it_names(git, repository, held, tip) {
         return kept;
     }
-    crate::service_warn!(
+    warn(format!(
         "batch {seq} {}: the commit {tip} is kept, and its scratch reference {held} was left as it is: it does not name that commit any more, or it could not be removed",
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-    );
+    ).as_str());
     return kept;
 }
 

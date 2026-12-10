@@ -57,6 +57,7 @@ use std::time::{
     Instant,
     SystemTime,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "snapshotAheadJob";
@@ -267,12 +268,13 @@ pub fn snapshot_ahead(item: &WorkItem) -> Verdict {
         snapshot_create_at(root.as_path(), destination.as_path());
     return match outcome {
         Ok(()) => {
-            crate::service_log!(
+            log(format!(
                 "made a snapshot ahead of {} in {} snapshot_ms={}",
                 root.display(),
                 destination.display(),
                 began.elapsed().as_millis()
-            );
+            )
+            .as_str());
             Verdict::Done
         }
         // The kernel's own refusal of a source it cannot snapshot is worth no second try, and its words name the reason.

@@ -23,6 +23,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_attempt_b
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_values::TheAttempt;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use std::time::Instant;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What:
 ///  Takes everything the batch owes while the index lock is held,
@@ -66,16 +67,16 @@ pub(crate) fn take_what_the_batch_owes(
     match witness_of(the.first.index.as_path()) {
         Ok(witness) => {
             if let Err(error) = write_start(the.context.journal.as_path(), seq, &witness) {
-                crate::service_error!(
+                service_error_line(format!(
                     "batch {seq} {}: the index file the landing saw could not be recorded ({error}); a restart will not replay the index update",
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-                );
+                ).as_str());
             }
         }
-        Err(error) => crate::service_error!(
+        Err(error) => service_error_line(format!(
             "batch {seq} {}: the index file cannot be looked at ({error}); a restart will not replay the index update",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-        ),
+        ).as_str()),
     }
     the.timing.reads_split.witness += witness_began.elapsed();
 }

@@ -87,6 +87,7 @@ use tokio::sync::mpsc::{
     UnboundedSender,
     unbounded_channel,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The way the after-commit loop asks the lane to work on a repository.
@@ -234,9 +235,9 @@ async fn a_look_that_may_panic<W: Future<Output = Option<Duration>> + Send>(
     return match keep_a_panic_awaiting(look).await {
         Ok(left) => left,
         Err(said) => {
-            crate::service_warn!(
+            warn(format!(
                 "a look at one repository's slow work stopped unexpectedly, so the records it held keep their lease and it is looked at again after the pause: {said}"
-            );
+            ).as_str());
             Some(LOOK_AGAIN_AFTER_DEFERRING)
         }
     };

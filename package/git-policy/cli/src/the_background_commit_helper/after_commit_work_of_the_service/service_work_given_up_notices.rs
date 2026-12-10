@@ -25,6 +25,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// What:
 ///  Write one abandoned relink's words where a command reads them,
@@ -63,14 +64,14 @@ fn tell_one_abandoned_relink(
             text,
         ) {
             Ok(()) => return true,
-            Err(problem) => crate::service_error!(
+            Err(problem) => error(format!(
                 "the abandoned relink of {} {} could not be recorded in the worktree's own Git directory ({}), so it is recorded where the record was drained from instead: {problem}",
                 item.id(),
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 ),
                 worktree_git_dir.display()
-            ),
+            ).as_str()),
         }
     }
     match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::record_notice(
@@ -80,13 +81,13 @@ fn tell_one_abandoned_relink(
     ) {
         Ok(()) => return true,
         Err(problem) => {
-            crate::service_error!(
+            error(format!(
                 "the abandoned relink of {} {} could not be recorded for the person: {problem}",
                 item.id(),
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 )
-            );
+            ).as_str());
             return false;
         }
     }
@@ -142,13 +143,13 @@ pub(crate) fn tell_about_given_up(
                     continue;
                 }
                 None => {
-                    crate::service_error!(
+                    error(format!(
                         "the abandoned relink of {} {} names no tool this release knows, so no notice names a command to run",
                         item.id(),
                         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                             item.repository.as_path()
                         )
-                    );
+                    ).as_str());
                     told = false;
                 }
             }
@@ -167,13 +168,13 @@ pub(crate) fn tell_about_given_up(
             item.oid.as_str(),
             reason.as_str(),
         ) {
-            crate::service_error!(
+            error(format!(
                 "the abandoned push of {} {} could not be recorded for the person: {problem}",
                 item.oid,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 )
-            );
+            ).as_str());
             told = false;
         }
     }

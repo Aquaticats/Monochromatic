@@ -26,6 +26,8 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::PathBuf;
 use tokio::net::unix::OwnedWriteHalf;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 /// What:
 ///  The point at which this file reads `git_dir`'s instance,
 ///  for a control that holds that read (`service_fault_hooks_test_support.rs`).
@@ -86,9 +88,9 @@ pub(crate) async fn is_foreign(
     {
         Ok(foreign) => Some(foreign),
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the instance of a Git directory could not be looked at: {error}"
-            );
+            ).as_str());
             None
         }
     };
@@ -99,9 +101,12 @@ pub(crate) async fn refuse_a_message_for(
     git_dir: &std::path::Path,
     write_half: &mut OwnedWriteHalf,
 ) {
-    crate::service_warn!(
-        "refused a message for {}, which another instance serves",
-        git_dir.display()
+    warn(
+        format!(
+            "refused a message for {}, which another instance serves",
+            git_dir.display()
+        )
+        .as_str(),
     );
     send(
         write_half,

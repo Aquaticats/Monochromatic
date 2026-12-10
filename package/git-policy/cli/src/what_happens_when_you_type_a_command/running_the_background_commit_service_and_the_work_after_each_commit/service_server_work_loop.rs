@@ -33,6 +33,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use tokio::sync::mpsc::UnboundedReceiver;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// What:
 ///  Runs the after-commit work of each repository named,
@@ -62,6 +63,6 @@ pub fn work_loop(
         push_retries,
         watch,
     )) {
-        crate::service_error!("the after-commit work of this service did not run: {refusal}");
+        error(format!("the after-commit work of this service did not run: {refusal}").as_str());
     }
 }

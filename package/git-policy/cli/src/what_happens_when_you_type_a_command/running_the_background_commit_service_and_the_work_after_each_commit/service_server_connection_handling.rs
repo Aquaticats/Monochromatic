@@ -57,6 +57,7 @@ use tokio::net::unix::{
     OwnedReadHalf,
     OwnedWriteHalf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// How long a connection may take to send its request line before it is dropped.
 pub const REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(10);
@@ -152,8 +153,8 @@ pub(crate) async fn handle_connection(
     //       The line still has a bound (`REQUEST_READ_TIMEOUT`) and the same `MAX_LINE_BYTES` cap, so a client that keeps
     //       talking without a newline is cut off as before.
     if !line.ends_with('\n') {
-        crate::service_warn!(
-            "refused a request line that ended with its connection instead of its framing newline, so nothing of it was read as a message and nothing was queued"
+        warn(
+            "refused a request line that ended with its connection instead of its framing newline, so nothing of it was read as a message and nothing was queued",
         );
         return;
     }

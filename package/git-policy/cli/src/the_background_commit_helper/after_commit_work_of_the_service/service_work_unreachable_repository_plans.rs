@@ -33,6 +33,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Retrying;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  What a drain does for a Git directory the filesystem proves is gone:
@@ -82,14 +83,14 @@ pub(crate) async fn end_the_plans_of_a_gone_repository_awaiting(
     //  repository is still missing, and the change drops the branch from the list the loop reads. A repository that is
     //  back by the time the change lands keeps its file, and the change puts its plan back (`PushRetries::apply`).
     if !named.is_empty() {
-        crate::service_warn!(
+        warn(format!(
             "{} ({unreachable})",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::gone_line(
                 git_dir,
                 gone,
                 named.as_slice()
             )
-        );
+        ).as_str());
     }
     // What: Every value held against a push record of that repository is given up with its plans.
     // Why:  A repository the filesystem proves gone has no push that can run, and a value of a record nothing will run keeps a
@@ -123,9 +124,9 @@ pub(crate) async fn keep_plans_while_unreachable(
     retrying: &Retrying,
     unreachable: &GitDirUnreachable,
 ) -> Drained {
-    crate::service_warn!(
+    warn(format!(
         "{unreachable}; its work stays where it is for the next command, nothing runs, and its push plans keep their pauses"
-    );
+    ).as_str());
     let mut replanning: Replanning = Replanning {
         first: retrying.first,
         changes: Vec::new(),

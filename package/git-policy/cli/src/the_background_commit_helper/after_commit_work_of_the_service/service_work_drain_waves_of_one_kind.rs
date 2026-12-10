@@ -25,6 +25,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use std::future::Future;
 use std::pin::Pin;
 use std::time::Instant;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  Ask the relink of one item and say how long it took,
@@ -46,11 +47,12 @@ pub(super) fn ask_relink<'lent, H: WorkHandlers + Sync + ?Sized>(
         let relinking: Instant = Instant::now();
         let verdict: Verdict = handlers.relink_awaiting(item).await;
         if matches!(verdict, Verdict::Done) {
-            crate::service_log!(
+            log(format!(
                 "the package state of {} was relinked relink_ms={}",
                 item.repository.display(),
                 relinking.elapsed().as_millis()
-            );
+            )
+            .as_str());
         }
         return verdict;
     });
@@ -88,11 +90,12 @@ pub(super) fn ask_review<'lent, H: WorkHandlers + Sync + ?Sized>(
         let review_began: Instant = Instant::now();
         let verdict: Verdict = handlers.review_awaiting(item).await;
         if matches!(verdict, Verdict::Done) {
-            crate::service_log!(
+            log(format!(
                 "the review of {} is done review_ms={}",
                 item.oid,
                 review_began.elapsed().as_millis()
-            );
+            )
+            .as_str());
         }
         return verdict;
     });

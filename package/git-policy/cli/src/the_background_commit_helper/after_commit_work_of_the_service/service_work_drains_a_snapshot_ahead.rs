@@ -33,6 +33,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     FAILED,
 };
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Run the snapshots ahead a round claimed,
@@ -84,10 +85,10 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
                 ..
             } => Some(DONE),
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Failed(reason) => {
-                crate::service_warn!(
+                warn(format!(
                     "the snapshot ahead of {} could not be made: {reason}",
                     item.item.repository.display()
-                );
+                ).as_str());
                 Some(FAILED)
             }
             // Only a push answers this, and nothing of this kind's work is a push, so its words are said and the record is
@@ -96,19 +97,19 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
                 address,
                 said,
             } => {
-                crate::service_warn!(
+                warn(format!(
                     "the snapshot ahead of {} could not be made: a push of it went to `{address}`, which holds no repository: {said}",
                     item.item.repository.display()
-                );
+                ).as_str());
                 Some(FAILED)
             }
             // The copy could not be made for a reason that can pass, so nothing is settled: the claim keeps its lease,
             //  and the lease running out queues the record again with one more try.
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Retry(reason) => {
-                crate::service_warn!(
+                warn(format!(
                     "the snapshot ahead of {} could not be made yet: {reason}; this is tried again when its claim runs out",
                     item.item.repository.display()
-                );
+                ).as_str());
                 None
             }
         };

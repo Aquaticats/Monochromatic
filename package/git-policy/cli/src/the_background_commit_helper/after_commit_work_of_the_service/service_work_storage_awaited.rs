@@ -66,6 +66,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// What:
 ///  Forget this branch's push failures written before `since`,
@@ -151,9 +152,9 @@ pub(crate) async fn record_push_failure_awaiting(
         Err(refusal) => Err(refusal),
     };
     if let Err(reason) = &refusal {
-        crate::service_error!(
+        error(format!(
             "the push of {commit} did not land, and what Git said could not be recorded for the person: {reason}. What it said:\n{for_the_journal}"
-        );
+        ).as_str());
     }
     return refusal;
 }
@@ -208,9 +209,9 @@ pub(crate) async fn record_no_remote_at_the_address_awaiting(
         Err(refusal) => Err(refusal),
     };
     if let Err(reason) = &refusal {
-        crate::service_error!(
+        error(format!(
             "the push of {commit} went to an address that holds no repository, and that could not be recorded for the person: {reason}. What Git said:\n{for_the_journal}"
-        );
+        ).as_str());
     }
     return refusal;
 }
@@ -264,9 +265,9 @@ pub(crate) async fn record_push_report_awaiting(
         Err(refusal) => Err(refusal),
     };
     if let Err(reason) = &refusal {
-        crate::service_error!(
+        error(format!(
             "the push of {commit} landed, but what it said could not be recorded for the person: {reason}. What it said:\n{for_the_journal}"
-        );
+        ).as_str());
     }
     return refusal;
 }
@@ -314,9 +315,9 @@ pub(crate) async fn record_push_skip_awaiting(
         Err(refusal) => Err(refusal),
     };
     if let Err(reason) = &refusal {
-        crate::service_error!(
+        error(format!(
             "the push of {commit} was skipped, and why could not be recorded for the person: {reason}. What the service said:\n{for_the_journal}"
-        );
+        ).as_str());
     }
     return refusal;
 }

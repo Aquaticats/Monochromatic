@@ -48,6 +48,9 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Milliseconds each phase is given in the controls;
 /// all different,
@@ -671,7 +674,9 @@ fn the_userinfo_of_a_url_never_reaches_an_entry() {
     use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of;
     let secret_url: &str = "https://robot:hunter2@example.invalid/r.git";
     let entries = entries_of(|| {
-        crate::service_warn!("the review of abc failed: could not reach {secret_url} (status 401)");
+        warn(
+            format!("the review of abc failed: could not reach {secret_url} (status 401)").as_str(),
+        );
         let _delivery = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(
             crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Info,
             "x",
@@ -705,9 +710,9 @@ fn the_userinfo_of_a_url_never_reaches_an_entry() {
 fn the_macros_write_at_the_priority_their_name_says() {
     use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        crate::service_log!("a");
-        crate::service_warn!("b");
-        crate::service_error!("c");
+        log("a");
+        warn("b");
+        error("c");
     });
     assert_eq!(
         entries
@@ -729,7 +734,7 @@ fn the_macros_write_at_the_priority_their_name_says() {
 #[test]
 fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        crate::service_log!("first\nsecond");
+        log("first\nsecond");
     });
     assert!(
         entries[0].message.starts_with("first\nsecond at_ms="),
@@ -762,7 +767,7 @@ fn a_cut_just_before_the_at_sign_leaves_no_password() {
     let url_start: &str = "https://u:TOPSECRET";
     let padding: String = "p".repeat(MESSAGE_LIMIT - url_start.len());
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        crate::service_log!("{padding}{url_start}@host/ tail");
+        log(format!("{padding}{url_start}@host/ tail").as_str());
     });
     assert!(
         !entries[0].message.contains("TOPSECRET"),

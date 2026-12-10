@@ -45,6 +45,8 @@ use tokio::sync::mpsc::{
     UnboundedSender,
     unbounded_channel,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 /// One sync waiting for its turn:
 /// a handle on the file or directory,
 /// and what it is for.
@@ -88,11 +90,12 @@ pub(crate) fn sync_batch(batch: Vec<Pending>) {
         total += *took;
     }
     // One line per batch, so a landing whose records were flushed after its answer still says what that cost the device.
-    crate::service_log!(
+    log(format!(
         "the background sync of {} records of a landing took {} ms",
         figures.len(),
         total.as_millis()
-    );
+    )
+    .as_str());
 }
 
 /// What:
@@ -166,12 +169,15 @@ fn sync_one_pending((pending, background): (&Pending, bool)) -> (&'static str, D
     let began: Instant = Instant::now();
     if let Err(error) = pending.handle.sync_all() {
         if background {
-            crate::service_warn!(
-                "the background sync of the {} failed: {error}",
-                pending.what
+            warn(
+                format!(
+                    "the background sync of the {} failed: {error}",
+                    pending.what
+                )
+                .as_str(),
             );
         } else {
-            crate::service_warn!("the sync of the {} failed: {error}", pending.what);
+            warn(format!("the sync of the {} failed: {error}", pending.what).as_str());
         }
     }
     let took: Duration = began.elapsed();
@@ -186,8 +192,8 @@ fn sync_one_pending((pending, background): (&Pending, bool)) -> (&'static str, D
 /// that a sync was made on the calling thread because the system could not start a thread for it.
 fn say_once_if_inline<T>(started: &[Started<'_, T>]) {
     if started.iter().any(Started::ran_inline) {
-        crate::service_warn!(
-            "the system could not start a thread for a sync of the landing's records; it was made where it was asked for"
+        warn(
+            "the system could not start a thread for a sync of the landing's records; it was made where it was asked for",
         );
     }
 }
@@ -230,8 +236,11 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
                 .await
                 {
                     // Nobody waits for this: the records are as a power cut leaves them, which the next landing or restart handles.
-                    crate::service_warn!(
-                        "the background sync of a landing's records could not run: {error}"
+                    warn(
+                        format!(
+                            "the background sync of a landing's records could not run: {error}"
+                        )
+                        .as_str(),
                     );
                 }
             }
@@ -266,8 +275,8 @@ fn start_background() -> UnboundedSender<Job> {
     // The receiver goes into the task; when no task starts it is dropped, and every send then fails, which leaves each flush to the
     //  operating system rather than making it on the thread that asked for it.
     if spawn_on_runtime(background(jobs)).is_none() {
-        crate::service_warn!(
-            "the runtime has no worker for the task that makes the landing's syncs; each flush is left to the operating system's write-back"
+        warn(
+            "the runtime has no worker for the task that makes the landing's syncs; each flush is left to the operating system's write-back",
         );
     }
     return sender;

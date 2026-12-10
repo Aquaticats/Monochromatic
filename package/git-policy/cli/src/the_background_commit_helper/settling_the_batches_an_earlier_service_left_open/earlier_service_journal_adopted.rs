@@ -141,6 +141,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// The name of the folder below the state folder that holds the service journals.
 const SERVICE_FOLDER: &str = "service";
@@ -373,7 +374,7 @@ pub fn settle_on_request(
         return RequestedSettlement::NothingOpen;
     }
     if let Some(because) = hold_on_earlier_helper(earlier, instance, proc_root) {
-        crate::service_log!(
+        log(format!(
             "the earlier service's journals {} and {} were not settled, because {}{}; {open} open batch(es) stay where they are",
             earlier.per_instance.display(),
             earlier.shared.display(),
@@ -382,7 +383,7 @@ pub fn settle_on_request(
                 .program
                 .as_ref()
                 .map_or_else(String::new, program_note)
-        );
+        ).as_str());
         return RequestedSettlement::Held {
             open,
             because,

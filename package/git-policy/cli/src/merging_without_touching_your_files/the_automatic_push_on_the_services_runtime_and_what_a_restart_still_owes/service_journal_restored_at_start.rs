@@ -31,6 +31,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directori
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
 use std::path::PathBuf;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The point at which the start reads the plan kept in `plan_directory`,
@@ -94,11 +95,11 @@ pub fn restored_within(
     return match restored {
         Some(pair) => pair,
         None => {
-            crate::service_warn!(
+            warn(format!(
                 "the plan of the pushes waiting for a new try and the repositories an earlier service was woken for gave no answer within {ceiling:?}, so this service starts without having read them: the plan is kept in {} and the repositories in {}, this service writes the plan it makes and the repositories it looks at there, and both are read again after a pause until they answer",
                 plan_directory.display(),
                 watch_directory.display()
-            );
+            ).as_str());
             (
                 PushRetries::unread_from_environment(plan_directory.as_path()),
                 ClaimWatch::unread(watch_directory.as_path(), instance.as_deref()),

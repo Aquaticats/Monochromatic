@@ -30,6 +30,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitRequest,
 };
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The exit status `git rev-parse --verify --quiet` gives for a name that is no object:
 /// the one answer that means "not there".
@@ -412,8 +413,8 @@ pub(crate) fn left(
     repository: &Path,
     reason: &str,
 ) {
-    crate::service_warn!(
+    warn(format!(
         "batch {seq} {}: {reason}",
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-    );
+    ).as_str());
 }

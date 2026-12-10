@@ -48,6 +48,7 @@ use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::encode;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What:
 ///  Records that a batch's index update is owed,
@@ -71,14 +72,14 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
     let path: PathBuf = path_of(owed.git_dir.as_path(), owed.seq);
     let folder: PathBuf = directory_of(owed.git_dir.as_path());
     if let Err(error) = create_private_directory_all(folder.as_path()) {
-        crate::service_error!(
+        service_error_line(format!(
             "batch {} {}: the record of its owed index update cannot be made in {} ({error})",
             owed.seq,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                 owed.repository.as_path()
             ),
             folder.display()
-        );
+        ).as_str());
         return None;
     }
     // A replay writes what the first landing wrote, and a batch built again under its own number replaces the commit it names: an
@@ -96,14 +97,14 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
     return match write_private_file_unsynced(path.as_path(), text.as_bytes()) {
         Ok(()) => Some(path),
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "batch {} {}: the record of its owed index update cannot be written in {} ({error})",
                 owed.seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     owed.repository.as_path()
                 ),
                 path.display()
-            );
+            ).as_str());
             None
         }
     };

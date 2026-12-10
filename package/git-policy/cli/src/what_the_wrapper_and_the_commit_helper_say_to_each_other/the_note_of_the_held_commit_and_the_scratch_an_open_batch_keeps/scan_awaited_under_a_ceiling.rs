@@ -21,6 +21,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What:
 ///  Runs `scanner` on the blocking pool and awaits it for `ceiling`;
@@ -49,11 +50,15 @@ where
     return match tokio::time::timeout(ceiling, scan).await {
         Ok(Ok(found)) => found,
         Ok(Err(error)) => {
-            crate::service_error!("the scan could not run ({error}), so it is taken as not made");
+            service_error_line(
+                format!("the scan could not run ({error}), so it is taken as not made").as_str(),
+            );
             when_unanswered()
         }
         Err(error) => {
-            crate::service_error!("the scan gave no answer ({error}), so it is taken as not made");
+            service_error_line(
+                format!("the scan gave no answer ({error}), so it is taken as not made").as_str(),
+            );
             when_unanswered()
         }
     };
@@ -84,8 +89,9 @@ where
     )) {
         Ok(found) => found,
         Err(error) => {
-            crate::service_error!(
-                "the scan could not be started ({error}), so it is taken as not made"
+            service_error_line(
+                format!("the scan could not be started ({error}), so it is taken as not made")
+                    .as_str(),
             );
             when_unanswered()
         }

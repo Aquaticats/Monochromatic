@@ -57,6 +57,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  `clear_after_dropped_batch` with every Git step of it awaited on the runtime.
@@ -158,11 +159,11 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
                 );
                 return ScratchRefRemoval::Left;
             }
-            crate::service_log!(
+            log(format!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-            );
+            ).as_str());
         }
     }
     // The old value is the one just read: a reference another command wrote in between is never removed, because the commit it
@@ -182,11 +183,11 @@ pub(crate) async fn clear_after_dropped_batch_awaiting(
     )
     .await
     {
-        crate::service_log!(
+        log(format!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-        );
+        ).as_str());
         return ScratchRefRemoval::Removed;
     }
     left(seq, repository, format!("the scratch reference {scratch} could not be removed; its commit {tip} is kept at {kept}").as_str());

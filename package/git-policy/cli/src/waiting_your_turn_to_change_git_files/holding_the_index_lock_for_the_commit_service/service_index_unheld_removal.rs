@@ -80,6 +80,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What the removal acted on:
 /// the lock's identity as opened,
@@ -338,10 +340,10 @@ fn remove_when(
         Ok(false) => return Unheld::Changed,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} that no process holds cannot be looked at ({error}), so it is not removed",
                 lock.display()
-            );
+            ).as_str());
             return Unheld::Kept;
         }
     }
@@ -359,15 +361,15 @@ fn remove_when(
         unreadable,
     };
     // The proof is journaled before the removal, so a removal that is then cut short still has its reason on record.
-    crate::service_warn!("{}", journal_words(&proof));
+    warn(format!("{}", journal_words(&proof)).as_str());
     return match (platform.unlink)(lock.as_path()) {
         Ok(()) => Unheld::Removed(proof),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Unheld::Changed,
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} that no process holds cannot be removed ({error}); remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
                 lock.display()
-            );
+            ).as_str());
             Unheld::Kept
         }
     };

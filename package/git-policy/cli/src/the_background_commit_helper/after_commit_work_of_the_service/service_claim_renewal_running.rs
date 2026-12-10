@@ -39,6 +39,8 @@ use tokio::sync::oneshot::{
     channel as oneshot_channel,
 };
 use tokio::time::Instant;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// How long dropping a renewal waits for its task to end:
 /// the wrapper's worst case with the owner's margin
@@ -282,8 +284,9 @@ async fn renew_off_the_workers(
             Some(renewed)
         }
         Err(error) => {
-            crate::service_error!(
-                "claims could not be renewed, so they expire with their lease: {error}"
+            service_error_line(
+                format!("claims could not be renewed, so they expire with their lease: {error}")
+                    .as_str(),
             );
             None
         }
@@ -376,7 +379,7 @@ fn start_task(
         let _told = ended_sender.send(());
     });
     if started.is_none() {
-        crate::service_error!("no worker to renew claims on, so they expire with their lease");
+        service_error_line("no worker to renew claims on, so they expire with their lease");
     }
     return ClaimRenewal {
         control,
@@ -467,10 +470,10 @@ impl ClaimRenewal {
             //  expire with the lease.
             Ok(_answered) => {}
             Err(_elapsed) => {
-                crate::service_warn!(
+                warn(format!(
                     "the renewal of claims did not stop within {:?}; it is left behind and the claims expire with their lease",
                     self.stop_ceiling
-                );
+                ).as_str());
             }
         }
     }

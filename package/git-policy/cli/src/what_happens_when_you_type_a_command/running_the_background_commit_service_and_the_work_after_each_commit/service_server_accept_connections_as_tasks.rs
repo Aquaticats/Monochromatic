@@ -29,6 +29,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 use std::os::unix::net::UnixListener;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// How long the acceptor waits after an accept that failed (no descriptor left,
 /// a connection aborted) before it asks again:
@@ -62,7 +63,7 @@ pub(crate) fn start_acceptor_or_exit(
         say_how_the_runtime_was_built();
         return;
     }
-    crate::service_error!("{}", no_worker_words("the acceptor of connections"));
+    service_error_line(format!("{}", no_worker_words("the acceptor of connections")).as_str());
     std::process::exit(EXIT_NO_WORKER);
 }
 
@@ -73,15 +74,18 @@ async fn accept_connections(
     shared: ConnectionShared,
 ) {
     if let Err(error) = inherited.set_nonblocking(true) {
-        crate::service_error!(
-            "cannot make the listening socket non-blocking for the acceptor: {error}"
+        service_error_line(
+            format!("cannot make the listening socket non-blocking for the acceptor: {error}")
+                .as_str(),
         );
         std::process::exit(EXIT_NO_WORKER);
     }
     let listener: tokio::net::UnixListener = match tokio::net::UnixListener::from_std(inherited) {
         Ok(registered) => registered,
         Err(error) => {
-            crate::service_error!("cannot hand the listening socket to the runtime: {error}");
+            service_error_line(
+                format!("cannot hand the listening socket to the runtime: {error}").as_str(),
+            );
             std::process::exit(EXIT_NO_WORKER);
         }
     };
@@ -108,9 +112,9 @@ async fn accept_connections(
                 ));
             }
             Err(error) => {
-                crate::service_error!(
+                service_error_line(format!(
                     "a connection could not be accepted, so the acceptor waits a moment before it asks again: {error}"
-                );
+                ).as_str());
                 tokio::time::sleep(ACCEPT_BACKOFF).await;
             }
         }

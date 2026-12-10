@@ -68,6 +68,7 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What a landing holds while it runs:
 /// its syncs are queued,
@@ -217,8 +218,8 @@ impl Deferral {
             if hand(batch).is_some() {
                 // No task takes the queue, and the decision for a landing that published is "Force at leaving, else background":
                 //  the records reach the disk with the operating system's own write-back rather than on the commit's thread.
-                crate::service_warn!(
-                    "the runtime has no task for the syncs of a landing that published, so none waits for them here and the records reach the disk with the operating system's own write-back"
+                warn(
+                    "the runtime has no task for the syncs of a landing that published, so none waits for them here and the records reach the disk with the operating system's own write-back",
                 );
             }
         } else {
@@ -304,9 +305,9 @@ fn defer_file_with(
     {
         // No task takes the flush, so it is the operating system's: the marker names the holder and nothing else, which a power
         //  cut loses as it loses any write the page cache held, and the step before a landing removes such a marker at once.
-        crate::service_warn!(
+        warn(format!(
             "the runtime has no task for the flush of the {what}, so nothing waits for it here and the write reaches the disk with the operating system's own write-back"
-        );
+        ).as_str());
     }
     return Ok(());
 }

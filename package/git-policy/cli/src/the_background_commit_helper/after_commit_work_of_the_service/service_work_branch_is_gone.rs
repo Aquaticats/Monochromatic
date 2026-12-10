@@ -17,6 +17,7 @@
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The same words,
@@ -65,13 +66,13 @@ async fn refs_holding_awaiting(
     {
         Ok(answer) => answer,
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the refs that hold {} {} could not be read ({error}), so the notice does not say where the commit lives",
                 item.oid,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 )
-            );
+            ).as_str());
             return None;
         }
     };
@@ -95,7 +96,7 @@ fn refs_of(
     item: &WorkItem,
 ) -> Option<Vec<String>> {
     if answer.code != Some(0) {
-        crate::service_warn!(
+        warn(format!(
             "the refs that hold {} {} could not be read (git for-each-ref exited {}), so the notice does not say where the commit lives",
             item.oid,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
@@ -105,7 +106,7 @@ fn refs_of(
                 Some(code) => code.to_string(),
                 None => String::from("on a signal"),
             }
-        );
+        ).as_str());
         return None;
     }
     let mut named: Vec<String> = Vec::new();
