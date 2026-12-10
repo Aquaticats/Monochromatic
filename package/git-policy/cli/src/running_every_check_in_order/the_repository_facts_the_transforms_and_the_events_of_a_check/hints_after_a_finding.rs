@@ -63,7 +63,7 @@ pub(crate) const SELF_HINTED: &[(&str, &str)] = &[
 /// type CommitCorrection = 'corrects-what-the-index-holds-unless-the-selection-is-read-only' | 'corrects-what-nothing-has-staged-unless-the-selection-is-read-only' | 'nothing-corrects-what-the-index-holds' | 'nothing-corrects-what-a-commit-holds';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum CommitCorrection {
+pub enum CommitCorrection {
     /// A commit that takes these bytes corrects them before it records them,
     ///  unless its selection is read-only and records them as they are,
     ///  and the index already holds them,

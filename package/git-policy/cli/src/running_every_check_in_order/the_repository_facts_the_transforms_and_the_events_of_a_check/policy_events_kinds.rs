@@ -50,7 +50,7 @@ pub(crate) const WARN_UNSAFE_CODE: &str = "warn-unsafe";
 /// type FindingLocation = { byteStart: number; byteEnd: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct FindingLocation {
+pub struct FindingLocation {
     /// Offset of the first byte.
     pub(crate) byte_start: u64,
     /// Offset one past the last byte.
@@ -78,29 +78,29 @@ pub(crate) struct FindingLocation {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FindingEvent {
     /// The lifecycle point that ran the policy.
-    pub(crate) trigger: Trigger,
+    pub trigger: Trigger,
     /// The policy that reported.
-    pub(crate) policy: PolicyId,
+    pub policy: PolicyId,
     /// The effective severity,
     ///  `Warn` or `Error`.
-    pub(crate) severity: Severity,
+    pub severity: Severity,
     /// The policy-local code;
     ///  rendering prefixes the policy name.
-    pub(crate) code: &'static str,
+    pub code: &'static str,
     /// The explanation for the person who ran the command.
-    pub(crate) message: String,
+    pub message: String,
     /// The repository path the finding is about,
     ///  when it has one.
     pub path: Option<EventPath>,
     /// The byte range the finding is about,
     ///  when it has one.
-    pub(crate) location: Option<FindingLocation>,
+    pub location: Option<FindingLocation>,
     /// Whether the engine holds a correction for this finding.
-    pub(crate) fix_available: bool,
+    pub fix_available: bool,
     /// What a commit that takes the bytes this finding names does with them,
     ///  when the hint of its code has to say it;
     ///  `None` for a finding whose hint never speaks of a commit.
-    pub(crate) commit_correction: Option<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
+    pub commit_correction: Option<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
 }
 
 /// What:
