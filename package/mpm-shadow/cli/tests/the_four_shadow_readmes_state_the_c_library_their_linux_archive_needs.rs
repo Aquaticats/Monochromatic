@@ -15,6 +15,9 @@
 //! `ubuntu-24.04-arm` holds `ubuntu-24.04` inside itself,
 //! so a check for that substring passes while the `x86_64` runner has moved to `ubuntu-latest`,
 //! and the archive then links a newer glibc than the four READMEs name.
+//! An entry the reader cannot read is a finding rather than a line it steps over,
+//! so a matrix written in another shape (a one-line flow mapping,
+//! say) cannot carry a runner the check never sees.
 //! This file reads the four READMEs at run time from paths built on `CARGO_MANIFEST_DIR`,
 //! never with `include_str!`,
 //! because three of them live outside this crate and an `include_str!` of a file outside the crate would make
@@ -334,6 +337,7 @@ struct ABuildJobMatrix<'a> {
 /// a runner outside the two the floor rests on,
 /// a target built on the other target's runner,
 /// a `musl` target,
+/// an entry written in a shape the reader cannot read,
 /// or one of the two Linux archives the floor is stated for missing from the matrix.
 /// Why:
 /// One run of the control reports every state of that matrix instead of the first,
@@ -343,6 +347,10 @@ struct ABuildJobMatrix<'a> {
 /// ```ts
 /// function theMatrixFindings(matrix: ABuildJobMatrix): string[] {
 ///   const findings = []; const entries = theMatrixEntries(matrix.block)
+///   for (const line of matrix.block.split('\n')) {
+///     const word = line.trim()
+///     if (word.startsWith('- ') && !word.startsWith('- target:')) findings.push(`the ${matrix.job} matrix holds the entry ${word}`)
+///   }
 ///   for (const entry of entries) {
 ///     if (entry.target.includes('musl')) findings.push(`the ${matrix.job} matrix names the ${entry.target} target`)
 ///     const stated = THE_LINUX_ARCHIVES.find(a => a.target === entry.target)
@@ -357,6 +365,16 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
     let entries: Vec<AMatrixEntry<'_>> = the_matrix_entries(matrix.block);
     let the_runners: String = the_runners_the_floor_rests_on();
     let mut findings: Vec<String> = Vec::new();
+    for line in matrix.block.lines() {
+        let word: &str = line.trim();
+        if !word.starts_with("- ") || word.starts_with("- target:") {
+            continue;
+        }
+        findings.push(format!(
+            "the `{}` matrix holds the entry `{word}`, and this control reads an entry only as a `- target:` line and the `runner:` line under it",
+            matrix.job
+        ));
+    }
     for entry in &entries {
         if entry.target.contains("musl") {
             findings.push(format!(
@@ -790,6 +808,40 @@ fn the_floor_control_sees_a_musl_target_added_to_a_matrix() {
     assert!(
         findings[0].contains("x86_64-unknown-linux-musl") && findings[0].contains(THE_CLAUSES[1]),
         "the finding names the target that was added and the clause it makes false: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that a matrix entry written in a shape this reader cannot read is a finding.
+/// Why:
+/// One line of flow mapping can hold a `musl` target and a runner the check never sees,
+/// so an entry the reader steps over has to be as loud as a runner that moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + '        - { target: x86_64-unknown-linux-musl, runner: ubuntu-24.04 }\n'
+/// expect(theMatrixFindings({ job, block })).toHaveLength(1)
+/// ```
+#[test]
+fn the_floor_control_sees_a_matrix_entry_it_cannot_read() {
+    let matrix: String = format!(
+        "{}        - {{ target: x86_64-unknown-linux-musl, runner: {} }}\n",
+        a_matrix_with(&the_two_runners_the_floor_rests_on()),
+        THE_LINUX_ARCHIVES[0].1
+    );
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[0],
+        block: &matrix,
+    });
+    assert_eq!(
+        findings.len(),
+        1,
+        "a matrix whose two archives are readable and which gained one flow-mapping entry is one finding: {findings:?}"
+    );
+    assert!(
+        findings[0].contains("x86_64-unknown-linux-musl")
+            && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
+        "the finding quotes the entry it cannot read and names the job: {findings:?}"
     );
 }
 
