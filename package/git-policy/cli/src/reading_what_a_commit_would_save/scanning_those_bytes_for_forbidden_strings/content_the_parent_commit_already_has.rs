@@ -313,7 +313,7 @@ fn is_comparable(
 /// ```ts
 /// async function findKnownContent(store, version, basis, rulesPath, corrected): Promise<KnownContent>;
 /// ```
-pub fn find_known_content(
+pub(crate) fn find_known_content(
     store: &mut CandidateStore,
     version: &CandidateVersion,
     basis: &ContentBasis,

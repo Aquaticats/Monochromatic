@@ -245,7 +245,7 @@ fn known_content_or_none(
 /// ```ts
 /// async function checkForbiddenStrings(content, lifecycle, facts, settings, scanner): Promise<PolicyOutcome>;
 /// ```
-pub fn check_forbidden_strings<F: RepositoryFacts>(
+pub(crate) fn check_forbidden_strings<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,

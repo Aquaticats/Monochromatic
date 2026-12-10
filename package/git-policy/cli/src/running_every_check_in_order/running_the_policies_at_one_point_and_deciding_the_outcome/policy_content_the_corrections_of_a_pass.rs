@@ -153,7 +153,7 @@ impl ContentState {
     /// ```ts
     /// correctedState(): Map<string, InstallChange>;
     /// ```
-    pub fn corrected_state(&self) -> BTreeMap<Vec<u8>, InstallChange> {
+    pub(crate) fn corrected_state(&self) -> BTreeMap<Vec<u8>, InstallChange> {
         return self.corrected.clone();
     }
 
@@ -169,7 +169,7 @@ impl ContentState {
     /// ```ts
     /// installChanges(): InstallChange[];
     /// ```
-    pub fn install_changes(&self) -> Vec<InstallChange> {
+    pub(crate) fn install_changes(&self) -> Vec<InstallChange> {
         // `.values().cloned().collect()` copies each change in key order into a list.
         return self.corrected.values().cloned().collect();
     }

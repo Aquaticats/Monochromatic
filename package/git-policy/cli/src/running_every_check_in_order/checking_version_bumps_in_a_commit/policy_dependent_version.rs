@@ -128,7 +128,7 @@ pub struct DependentCheck<'a, 'index, F: RepositoryFacts> {
     /// The shared candidate state.
     pub content: &'a mut ContentState,
     /// What the lifecycle asks the candidate layer for.
-    pub lifecycle: &'a LifecycleContent,
+    pub(crate) lifecycle: &'a LifecycleContent,
     /// The repository facts this invocation reads.
     pub facts: &'a mut F,
     /// The lifecycle point.

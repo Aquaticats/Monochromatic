@@ -293,7 +293,7 @@ fn commit_correction(lifecycle: &LifecycleContent) -> CommitCorrection {
 /// ```ts
 /// async function checkFinalNewline(content, lifecycle, facts, trigger): Promise<PolicyOutcome>;
 /// ```
-pub fn check_final_newline<F: RepositoryFacts>(
+pub(crate) fn check_final_newline<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,

@@ -124,7 +124,7 @@ pub struct LifecycleWorkspace<'a> {
 /// ```ts
 /// function lifecycleWorkspace(store, corrected, candidates): LifecycleWorkspace;
 /// ```
-pub fn lifecycle_workspace<'a>(
+pub(crate) fn lifecycle_workspace<'a>(
     store: &'a mut CandidateStore,
     corrected: &'a BTreeMap<Vec<u8>, InstallChange>,
     candidates: &'a [Vec<u8>],

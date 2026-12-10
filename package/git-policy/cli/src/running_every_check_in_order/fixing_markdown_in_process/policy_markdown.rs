@@ -488,7 +488,7 @@ fn candidate_findings(
 /// ```ts
 /// async function checkMarkdown(content, lifecycle, facts, state, trigger, canApplyPatches): Promise<PolicyOutcome>;
 /// ```
-pub fn check_markdown<F: RepositoryFacts>(
+pub(crate) fn check_markdown<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,

@@ -269,7 +269,7 @@ pub fn settled_entry(
 /// ```ts
 /// await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 /// ```
-pub fn selected_worktree_records(
+pub(crate) fn selected_worktree_records(
     context: &GitContext,
     cwd: &Path,
     repository_root: &Path,

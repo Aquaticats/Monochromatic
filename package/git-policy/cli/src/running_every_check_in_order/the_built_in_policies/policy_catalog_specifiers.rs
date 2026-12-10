@@ -156,7 +156,7 @@ fn policy_finding(
 /// ```ts
 /// async function checkCatalogSpecifiers(content, lifecycle, facts): Promise<PolicyOutcome>;
 /// ```
-pub fn check_catalog_specifiers<F: RepositoryFacts>(
+pub(crate) fn check_catalog_specifiers<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,

@@ -176,7 +176,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     /// global options written before `monochromatic-git-policy-cli`.
     pub arguments: Vec<OsString>,
     /// What the lifecycle offers content policies.
-    pub candidates: LifecycleContent,
+    pub(crate) candidates: LifecycleContent,
     /// Tool-cache directories exempt from linked-worktree enforcement.
     pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
     /// The limits of the folder of saved copies,
@@ -241,7 +241,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
 /// ```ts
 /// function shippedChecks(facts, args, candidates, allowedWorktreeDirs, start): ShippedChecks;
 /// ```
-pub fn shipped_checks<F: RepositoryFacts>(
+pub(crate) fn shipped_checks<F: RepositoryFacts>(
     facts: F,
     arguments: Vec<OsString>,
     candidates: LifecycleContent,

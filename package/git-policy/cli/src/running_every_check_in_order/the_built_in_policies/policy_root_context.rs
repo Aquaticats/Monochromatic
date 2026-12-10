@@ -61,7 +61,7 @@ pub const ROOT_CONTEXT_MESSAGE: &str = "Root CONTEXT.md is forbidden; read sourc
 /// ```ts
 /// async function checkRootContext(content, lifecycle, facts): Promise<PolicyOutcome>;
 /// ```
-pub fn check_root_context<F: RepositoryFacts>(
+pub(crate) fn check_root_context<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,
