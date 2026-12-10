@@ -53,6 +53,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// `acquire_noting_holder` with the calls of `platform`.
 pub(crate) fn acquire_placing(
@@ -86,10 +87,10 @@ pub(crate) fn acquire_placing(
             let marker: String = match marker_text(seq, platform.identity) {
                 Ok(text) => text,
                 Err(error) => {
-                    crate::service_error!(
+                    service_error_line(format!(
                         "cannot take the index lock {}: this process has no birth identity to name in the lock ({error})",
                         lock.display()
-                    );
+                    ).as_str());
                     return Err(LockFailure {
                         code: FailureCode::Unavailable,
                     });

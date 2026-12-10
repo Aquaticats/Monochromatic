@@ -42,6 +42,8 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_t
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_manager_calls_and_error_names::EXCHANGE_WAIT;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_session_address::session_bus_path;
 use crate::the_background_commit_helper::talking_to_the_systemd_user_manager::systemd_dbus_the_calls_a_stop_asks::stop_one_unit_alone;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Stops the socket of `instance` when this service is of one and was retired before it served anything.
@@ -72,32 +74,32 @@ pub fn stop_own_socket_before_serving_anything(instance: &str) -> bool {
     let address: Option<String> =
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::bus_address();
     let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
-        crate::service_warn!(
+        warn(format!(
             "this commit service of {instance} was retired before it served anything, but no session bus was found to stop its socket, so a connection starts it again"
-        );
+        ).as_str());
         return false;
     };
     let mut bus: Bus = match Bus::connect(socket.as_path(), EXCHANGE_WAIT) {
         Ok(connected) => connected,
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "this commit service of {instance} was retired before it served anything, but the session bus could not be reached ({error:?}) to stop its socket, so a connection starts it again"
-            );
+            ).as_str());
             return false;
         }
     };
     bus.within(EXCHANGE_WAIT);
     return match stop_one_unit_alone(&mut bus, socket_unit_instance(instance).as_str()) {
         Ok(()) => {
-            crate::service_log!(
+            log(format!(
                 "this commit service of {instance} was retired before it served anything, and it stopped its own socket so no connection starts it again"
-            );
+            ).as_str());
             true
         }
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the socket of this commit service of {instance} was not stopped ({error:?}), so a connection starts the service again"
-            );
+            ).as_str());
             false
         }
     };

@@ -80,6 +80,7 @@ use std::path::Path;
 /// The path a name below the worktree is built into,
 /// one part at a time.
 use std::path::PathBuf;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Git's own words for an address it could not read a repository at,
@@ -330,9 +331,12 @@ pub(crate) fn end_the_plan_in_the_journal(
     address: &str,
     said: &str,
 ) {
-    crate::service_warn!(
-        "{}",
-        journal_line(branch_ref, commit, repository, address, said)
+    warn(
+        format!(
+            "{}",
+            journal_line(branch_ref, commit, repository, address, said)
+        )
+        .as_str(),
     );
 }
 

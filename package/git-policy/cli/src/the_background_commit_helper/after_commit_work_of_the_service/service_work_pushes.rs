@@ -40,6 +40,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     unrecognised_rejection,
 };
 use std::path::PathBuf;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 pub(crate) fn push(
     handlers: &GitHandlers,
@@ -132,9 +133,9 @@ pub(super) fn push_awaiting<'a>(
                 for line in crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::matching_push_delivered_the_recorded_branch::refused_lines(
                     result.shown.as_str(),
                 ) {
-                    crate::service_warn!(
+                    warn(format!(
                         "a branch of this push was refused and was not published: {line}"
-                    );
+                    ).as_str());
                 }
                 // A push that exits 0 still holds words the person needs: the server's own `remote:` lines, the account of a
                 //  reconcile it made, and the refusal of a remote-tracking reference it could not update, which is the only sign
@@ -190,12 +191,12 @@ pub(super) fn push_awaiting<'a>(
                         None => {
                             // A rejection by the server whose reason is not known is tried again, and named so that it can be learned.
                             if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
-                                crate::service_warn!(
+                                warn(format!(
                                     "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
                                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                                         newest.repository.as_path()
                                     )
-                                );
+                                ).as_str());
                             }
                             Verdict::Retry(retried_failure_record(result.shown.as_str()))
                         }

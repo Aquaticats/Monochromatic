@@ -53,6 +53,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 /// The Git directory of an instance whose worktree is gone,
@@ -203,11 +205,11 @@ pub(crate) fn stop_own_socket_of_a_gone_worktree(
                 journal.as_path(),
             );
         if !ended.is_empty() {
-            crate::service_log!(
+            log(format!(
                 "the pushes this commit service kept for {} end without another try, because its repository is gone: {}; nothing is left there for a try to reach",
                 gone.display(),
                 ended.join(", ")
-            );
+            ).as_str());
         }
     }
     // Nothing of the journal is removed here, because this process is one of its writers and still runs:
@@ -219,18 +221,18 @@ pub(crate) fn stop_own_socket_of_a_gone_worktree(
     // So the journal, the note and the socket file stay for the sweep that runs after this process has ended and the manager
     //  reports its service gone (`stop_units_of_gone_worktrees`), and what the journal holds is still named here.
     match work_a_person_may_want(folders.state_dir, instance) {
-        Some(kept) => crate::service_warn!(
+        Some(kept) => warn(format!(
             "the journal of this commit service is kept at {}, because it holds {}, {}; look at it and remove it yourself if nothing in it is wanted",
             kept.journal.display(),
             kept.entry,
             kept.reason
-        ),
+        ).as_str()),
         // Landed records a client may still read, and the landing record of nothing in flight, ask nothing of a person:
         //  the sweep removes them together with the files that name this instance once this process is gone.
-        None => crate::service_log!(
+        None => log(format!(
             "the journal of this commit service is kept at {} for the sweep that follows this process's end, because this service is still one of its writers",
             journal_folder_in_words(folders.state_dir, instance)
-        ),
+        ).as_str()),
     }
     return Ok(Some(gone));
 }
@@ -324,36 +326,36 @@ pub fn stop_own_socket_when_the_worktree_is_gone(
     let address: Option<String> =
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::bus_address();
     let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
-        crate::service_warn!(
+        warn(format!(
             "the worktree of this commit service is gone ({}), so it serves nothing, but no session bus was found to stop its socket; `git monochromatic-git-policy-cli doctor` counts it and the sweep stops it",
             gone.display()
-        );
+        ).as_str());
         return true;
     };
     let mut bus: Bus = match Bus::connect(socket.as_path(), EXCHANGE_WAIT) {
         Ok(connected) => connected,
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the worktree of this commit service is gone ({}), so it serves nothing, but the session bus could not be reached ({error:?}) to stop its socket; `git monochromatic-git-policy-cli doctor` counts it and the sweep stops it",
                 gone.display()
-            );
+            ).as_str());
             return true;
         }
     };
     match stop_own_socket_of_a_gone_worktree(&folders, instance, &mut bus) {
         Ok(Some(stopped)) => {
-            crate::service_log!(
+            log(format!(
                 "the worktree of this commit service is gone ({}), so it served nothing and stopped its own socket",
                 stopped.display()
-            );
+            ).as_str());
         }
         // The directory came back between the two looks, so this service is a live worktree's again.
         Ok(None) => {}
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the worktree of this commit service is gone ({}), so it serves nothing, but its socket was not stopped ({error:?}); `git monochromatic-git-policy-cli doctor` counts it and the sweep stops it",
                 gone.display()
-            );
+            ).as_str());
         }
     }
     return true;

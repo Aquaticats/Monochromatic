@@ -134,6 +134,7 @@ use std::time::{
     Duration,
     SystemTime,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The directory of the record inside the journal.
 const DIRECTORY: &str = "busy";
@@ -303,19 +304,19 @@ impl LandingBoard {
         match std::fs::remove_dir_all(directory.as_path()) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => crate::service_warn!(
+            Err(error) => warn(format!(
                 "what an earlier service left in {} could not be removed: {error}; the folder is made again for each request that needs it",
                 directory.display()
-            ),
+            ).as_str()),
         }
         // What: the folder is made, and the answer is read rather than dropped.
         // Why:  a make that fails here is tried again by the first request that needs the folder (`decide`), so this line
         //       says which answer this service's own start met and no request answers unavailable with nothing said.
         if let Err(error) = std::fs::create_dir_all(directory.as_path()) {
-            crate::service_warn!(
+            warn(format!(
                 "the record folder {} could not be made at this service's start: {error}; the first request that needs it makes it again",
                 directory.display()
-            );
+            ).as_str());
         }
         return Arc::new(Self {
             slow_after,

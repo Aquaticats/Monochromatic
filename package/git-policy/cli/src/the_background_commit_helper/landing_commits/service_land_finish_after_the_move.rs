@@ -28,6 +28,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// The index entries a batch's intent names.
 pub(crate) fn intent_paths(intent: &Intent) -> IndexPaths<'_> {
@@ -171,11 +172,11 @@ pub fn finish_after_move(
         Ok(_) => follow_up(git, repository, intent, lock, journal),
         Err(code) => {
             drop(lock);
-            crate::service_error!(
+            error(format!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-            );
+            ).as_str());
             false
         }
     };

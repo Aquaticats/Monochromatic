@@ -39,6 +39,7 @@ use std::sync::Arc;
 use std::time::Instant;
 use tokio::net::unix::OwnedWriteHalf;
 use tokio::sync::mpsc::UnboundedSender;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 /// What:
 ///  Queues a commit and writes its answers,
 /// with beats,
@@ -82,9 +83,12 @@ pub(crate) async fn queue_a_commit<Decide>(
         match decide.await {
             // A request for another worktree is not this instance's to land, so it never reaches the landing.
             Some(true) => {
-                crate::service_warn!(
-                    "refused a commit for {}, which another instance serves",
-                    request.git_dir.display()
+                warn(
+                    format!(
+                        "refused a commit for {}, which another instance serves",
+                        request.git_dir.display()
+                    )
+                    .as_str(),
                 );
                 let _answered = answering.send(ServiceMessage::Failed {
                     id,
@@ -146,9 +150,9 @@ pub(crate) async fn withdraw(
         Ok(answer) => answer,
         // Without a thread to decide here, the landing thread answers between two landings, as it does for a request that began.
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the withdrawal of {id} could not be decided here and goes to the landing: {error}"
-            );
+            ).as_str());
             EarlyAnswer::Queued
         }
     };

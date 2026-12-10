@@ -63,6 +63,8 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// Lands one group of jobs that share a branch,
 /// and answers each client.
@@ -139,10 +141,11 @@ pub(crate) fn land_group(
     let mut present: Vec<Queued> = Vec::with_capacity(fresh.len());
     for queued in fresh {
         if queued.1.client_is_gone() {
-            crate::service_log!(
+            log(format!(
                 "dropped the request {} whose client is gone before its commit landed",
                 queued.0.id
-            );
+            )
+            .as_str());
             handed_back.insert(queued.0.id.clone());
         } else {
             present.push(queued);
@@ -163,9 +166,12 @@ pub(crate) fn land_group(
         Ok(claim) => claim,
         Err(error) => {
             let code: FailureCode = storage_failure(&error);
-            crate::service_error!(
-                "no batch number could be taken in {}: {error}",
-                context.journal.display()
+            service_error_line(
+                format!(
+                    "no batch number could be taken in {}: {error}",
+                    context.journal.display()
+                )
+                .as_str(),
             );
             for (position, (request, stream, arrival)) in fresh.iter().enumerate() {
                 stream.send(&ServiceMessage::Failed {

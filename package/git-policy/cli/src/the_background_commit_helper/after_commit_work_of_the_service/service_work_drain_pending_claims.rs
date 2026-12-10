@@ -104,6 +104,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// What:
 ///  Claims and runs every pending item of one work directory of the kinds `kinds` names,
@@ -178,7 +179,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         let claims: ClaimsOfALook = match claim_all_awaiting(work_dir.as_path(), kinds).await {
             Ok(taken) => taken,
             Err(reason) => {
-                crate::service_error!("{reason}");
+                error(format!("{reason}").as_str());
                 // Nothing was claimed, so no claim's lease runs out and no record of this directory names a moment to
                 //  come back for: the round names the pause itself, or the pushes waiting here wait for a wake nothing
                 //  sends, which is a wait with no bound.

@@ -39,6 +39,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Reads the store:
@@ -81,10 +82,10 @@ pub(super) fn scan_the_store(
         // A journal that never held a note.
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the notes of the repositories to look at in {} could not be listed, so they are listed again after a pause: {error}",
                 directory.display()
-            );
+            ).as_str());
             *unread = true;
             return Vec::new();
         }
@@ -94,10 +95,10 @@ pub(super) fn scan_the_store(
         let path: PathBuf = match listed {
             Ok(entry) => entry.path(),
             Err(error) => {
-                crate::service_warn!(
+                warn(format!(
                     "an entry of {} could not be listed, so the notes are listed again after a pause: {error}",
                     directory.display()
-                );
+                ).as_str());
                 *unread = true;
                 continue;
             }
@@ -109,9 +110,12 @@ pub(super) fn scan_the_store(
             Ok(bytes) => match decode(bytes.as_slice()) {
                 Ok(git_dir) => git_dir,
                 Err(reason) => {
-                    crate::service_warn!(
-                        "the note {} holds no repository and is removed: {reason}",
-                        path.display()
+                    warn(
+                        format!(
+                            "the note {} holds no repository and is removed: {reason}",
+                            path.display()
+                        )
+                        .as_str(),
                     );
                     let _removed = std::fs::remove_file(path.as_path());
                     continue;
@@ -123,34 +127,40 @@ pub(super) fn scan_the_store(
             // It is said once and left where it is,
             // and it is not read again after a pause, because a second read of it answers the same.
             Err(ReadRefusal::NotRegular) => {
-                crate::service_warn!(
+                warn(format!(
                     "the note {} is not a regular file, so it holds no repository to look at and stays",
                     path.display()
-                );
+                ).as_str());
                 continue;
             }
             // Nothing this store writes either: a note is the format words and one path's bytes in hexadecimal.
             Err(ReadRefusal::TooLarge) => {
-                crate::service_warn!(
+                warn(format!(
                     "the note {} holds more than the {NOTE_FILE_LIMIT} bytes a note can, so it holds no repository and stays",
                     path.display()
-                );
+                ).as_str());
                 continue;
             }
             Err(ReadRefusal::Io(error)) => {
-                crate::service_warn!(
-                    "the note {} could not be read, so it is read again after a pause: {error}",
-                    path.display()
+                warn(
+                    format!(
+                        "the note {} could not be read, so it is read again after a pause: {error}",
+                        path.display()
+                    )
+                    .as_str(),
                 );
                 *unread = true;
                 continue;
             }
         };
         if of_another_instance(instance, git_dir.as_path()) {
-            crate::service_warn!(
-                "the note {} names {}, which is not this instance's repository, and is removed",
-                path.display(),
-                git_dir.display()
+            warn(
+                format!(
+                    "the note {} names {}, which is not this instance's repository, and is removed",
+                    path.display(),
+                    git_dir.display()
+                )
+                .as_str(),
             );
             let _removed = std::fs::remove_file(path.as_path());
             continue;
@@ -163,10 +173,13 @@ pub(super) fn scan_the_store(
                 }
             }
             Ok(_) => {
-                crate::service_warn!(
-                    "the work directory of {} is not a directory, so its note {} is removed",
-                    git_dir.display(),
-                    path.display()
+                warn(
+                    format!(
+                        "the work directory of {} is not a directory, so its note {} is removed",
+                        git_dir.display(),
+                        path.display()
+                    )
+                    .as_str(),
                 );
                 let _removed = std::fs::remove_file(path.as_path());
             }
@@ -179,10 +192,10 @@ pub(super) fn scan_the_store(
                 let _removed = std::fs::remove_file(path.as_path());
             }
             Err(error) => {
-                crate::service_warn!(
+                warn(format!(
                     "the work directory of {} could not be looked at, so its note is kept and read again after a pause: {error}",
                     git_dir.display()
-                );
+                ).as_str());
                 *unread = true;
             }
         }

@@ -125,6 +125,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 #[cfg(test)]
 #[cfg(test)]
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Directory,
 /// under the service instance's journal,
@@ -300,10 +301,10 @@ impl ClaimWatch {
         match write_down(directory.as_path(), git_dir) {
             Ok(()) => self.known.push(git_dir.to_path_buf()),
             Err(reason) => {
-                crate::service_warn!(
+                warn(format!(
                     "{} could not be kept for a restart, so it is tried again after a pause: {reason}",
                     git_dir.display()
-                );
+                ).as_str());
                 self.unwritten.push(git_dir.to_path_buf());
                 self.failures = self.failures.saturating_add(1);
             }
@@ -462,9 +463,12 @@ impl ClaimWatch {
             match write_down(directory.as_path(), git_dir.as_path()) {
                 Ok(()) => self.known.push(git_dir),
                 Err(reason) => {
-                    crate::service_warn!(
-                        "{} still could not be kept for a restart: {reason}",
-                        git_dir.display()
+                    warn(
+                        format!(
+                            "{} still could not be kept for a restart: {reason}",
+                            git_dir.display()
+                        )
+                        .as_str(),
                     );
                     self.unwritten.push(git_dir);
                 }

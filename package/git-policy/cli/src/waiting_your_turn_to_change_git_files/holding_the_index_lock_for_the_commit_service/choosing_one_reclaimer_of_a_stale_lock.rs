@@ -63,6 +63,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What every claim file's name starts with (after the lock's directory).
 pub const CLAIM_INFIX: &str = "cli-reclaim-";
@@ -259,10 +260,10 @@ fn remove_claim(path: &Path) {
     match std::fs::remove_file(path) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => crate::service_error!(
+        Err(error) => service_error_line(format!(
             "the claim file {} of a reclaim cannot be removed ({error}); it is inert, remove it by hand",
             path.display()
-        ),
+        ).as_str()),
     }
 }
 
@@ -416,10 +417,10 @@ pub fn take_claim(
                         // Whether the placement took effect is not known: the attempt remembers the claim it may have made, and
                         //  the next attempt of this thread removes it if it is there, so a claim of a running process is not
                         //  left to block every reclaimer.
-                        crate::service_error!(
+                        service_error_line(format!(
                             "the claim file {} of a reclaim cannot be read back ({error}); the next attempt resolves it",
                             path.display()
-                        );
+                        ).as_str());
                         remember_abandoned(path.clone(), marker.clone());
                         break Claim::Busy;
                     }

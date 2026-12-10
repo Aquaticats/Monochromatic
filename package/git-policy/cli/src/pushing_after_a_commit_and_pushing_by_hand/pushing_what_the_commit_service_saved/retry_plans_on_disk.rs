@@ -78,6 +78,7 @@ use std::path::{
 use std::time::Duration;
 #[cfg(test)]
 use std::time::SystemTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Separates the parts of a plan file's name;
 /// it is not a character a hexadecimal digit can be.
@@ -226,10 +227,10 @@ fn remove_files_of(
         // A journal that never held a plan.
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the plan files of {branch_ref} in {} could not be listed, so the next start reads them again: {error}",
                 directory.display()
-            );
+            ).as_str());
             return;
         }
     };
@@ -238,10 +239,10 @@ fn remove_files_of(
             Ok(entry) => entry,
             // An entry the listing could not read may be a plan of this branch, and it stays to be read again.
             Err(error) => {
-                crate::service_warn!(
+                warn(format!(
                     "the plan files of {branch_ref} in {} could not all be listed, so the next start reads them again: {error}",
                     directory.display()
-                );
+                ).as_str());
                 continue;
             }
         };
@@ -255,10 +256,10 @@ fn remove_files_of(
         }
         // A plan that stays says so, so a try the person was told about is not lost in silence.
         if let Err(error) = std::fs::remove_file(path.as_path()) {
-            crate::service_warn!(
+            warn(format!(
                 "the retry plan file {} could not be removed, so the next start reads it again: {error}",
                 path.display()
-            );
+            ).as_str());
         }
     }
 }

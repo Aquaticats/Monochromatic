@@ -48,6 +48,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// A path and the span the removal is reported in.
 use std::path::PathBuf;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The commit's scratch tree that a request names,
@@ -92,9 +93,9 @@ pub fn start(path: PathBuf) {
     let named: String = path.display().to_string();
     let started: Option<tokio::task::JoinHandle<()>> = spawn_on_runtime(remove(path));
     if started.is_none() {
-        crate::service_warn!(
+        warn(format!(
             "the released scratch directory {named} is left to the sweep: this service has no multi-threaded runtime to remove it on"
-        );
+        ).as_str());
     }
 }
 
@@ -114,7 +115,7 @@ async fn remove(path: PathBuf) {
         Ok(Removal::Unfinished) => {
             // What: the line this state writes, built beside the call that writes it.
             // Why:  the sentence has two states to name, so that a control reads the words the release prints rather than a
-            //       copy of them; the write itself is the one `service_warn!` makes.
+            //       copy of them; the write itself is the one `warn` makes.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -129,17 +130,18 @@ async fn remove(path: PathBuf) {
             // ```ts
             // serviceWarn(said);
             // ```
-            crate::service_warn!("{said}");
+            warn(format!("{said}").as_str());
         }
         Ok(Removal::Failed(error)) => {
-            crate::service_warn!(
-                "the released scratch directory {named} could not be removed: {error}"
+            warn(
+                format!("the released scratch directory {named} could not be removed: {error}")
+                    .as_str(),
             );
         }
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the removal of the released scratch directory {named} could not be started: {error}"
-            );
+            ).as_str());
         }
     }
 }

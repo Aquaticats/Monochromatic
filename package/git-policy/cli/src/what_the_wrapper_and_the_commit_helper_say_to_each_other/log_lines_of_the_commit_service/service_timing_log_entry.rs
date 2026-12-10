@@ -4,7 +4,8 @@
 //!  the priority,
 //!  the fields a reader can filter the journal on,
 //!  the sink the entry goes to,
-//!  and the three macros every call site uses.
+//!  the three functions a file of the crate says a line with,
+//!  and the three macros a file outside the crate's library says one with (`main.rs`).
 //! Why:
 //!   The userinfo of every URL is masked before a line is cut or written,
 //!   because a cut just before the `@` of `scheme://user:secret@host` would leave a password that no longer looks like
@@ -56,6 +57,54 @@ use std::sync::OnceLock;
 /// ```
 pub fn log(line: &str) {
     log_entry(Priority::Info, line, &[]);
+}
+
+/// What:
+///  Writes one line to the service's log at the `warning` priority,
+///  which is the priority `service_warn!` writes its line at.
+/// Why:
+///   A folder of this crate links to the folders its code uses and never to the crate's root,
+///   so a file whose line the service keeps names this function
+///   instead of the macro the root exports;
+///   the masking, the own time and the sink are the ones `log_entry` gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// logEntry('warning', line, [])
+/// ```
+pub(crate) fn warn(line: &str) {
+    // What: the entry is written, and where it went is the sink's business and never this caller's.
+    // Why:  a line that could not reach the journal must not turn into a failure of the code that says it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // logEntry('warning', line, []);
+    // ```
+    let _delivered: Delivery = log_entry(Priority::Warning, line, &[]);
+}
+
+/// What:
+///  Writes one line to the service's log at the `err` priority,
+///  which is the priority `service_error!` writes its line at.
+/// Why:
+///   A folder of this crate links to the folders its code uses and never to the crate's root,
+///   so a file whose failure the service keeps names this function
+///   instead of the macro the root exports;
+///   the masking, the own time and the sink are the ones `log_entry` gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// logEntry('err', line, [])
+/// ```
+pub(crate) fn error(line: &str) {
+    // What: the entry is written, and where it went is the sink's business and never this caller's.
+    // Why:  a line that could not reach the journal must not turn into a failure of the code that says it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // logEntry('err', line, []);
+    // ```
+    let _delivered: Delivery = log_entry(Priority::Error, line, &[]);
 }
 
 /// What:

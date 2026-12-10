@@ -28,6 +28,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// How many times a question about the lock that fails is asked before it is given up,
 /// and the pause between them.
@@ -141,10 +142,10 @@ impl IndexLock {
     fn remove_owned(&self) -> std::io::Result<()> {
         return match (self.remove)(&self.lock) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                crate::service_error!(
+                service_error_line(format!(
                     "the index lock {} is this service's and cannot be removed ({error}); it stays, and the service ends after this batch so that the restart reclaims it",
                     self.lock.display()
-                );
+                ).as_str());
                 note_unsettled();
                 Err(error)
             }
@@ -277,7 +278,7 @@ impl IndexLock {
                     "the index lock {} is no longer the file this service placed: another program removed or replaced it, so the index was not replaced and the lock was left to that program",
                     self.lock.display()
                 );
-                crate::service_error!("{message}");
+                service_error_line(format!("{message}").as_str());
                 return Err(std::io::Error::other(message));
             }
             Ownership::Unreadable(error) => {
@@ -285,7 +286,7 @@ impl IndexLock {
                     "the index lock {} could not be checked ({error}), so the index was not replaced and the lock was left in place for the restart to reclaim",
                     self.lock.display()
                 );
-                crate::service_error!("{message}");
+                service_error_line(format!("{message}").as_str());
                 return Err(std::io::Error::other(message));
             }
         }
@@ -312,10 +313,10 @@ impl IndexLock {
                         }
                 };
                 if let Err(error) = synced {
-                    crate::service_error!(
+                    service_error_line(format!(
                         "the new index {} could not be flushed to the disk ({error}), so the index was not replaced",
                         built.display()
-                    );
+                    ).as_str());
                     return Err(error);
                 }
             }
@@ -336,10 +337,10 @@ impl IndexLock {
             Err(error) => Err(error),
         };
         if let Err(error) = recorded {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} stays: the installed index could not be made durable and recorded as complete ({error}), and the service ends after this batch so that the restart reclaims the lock",
                 self.lock.display()
-            );
+            ).as_str());
             note_unsettled();
             return Err(error);
         }
@@ -361,10 +362,10 @@ impl Drop for IndexLock {
             }
             Ownership::Replaced => {}
             Ownership::Unreadable(error) => {
-                crate::service_error!(
+                service_error_line(format!(
                     "the index lock {} could not be checked ({error}) and stays; the service ends after this batch so that the restart reclaims it",
                     self.lock.display()
-                );
+                ).as_str());
                 note_unsettled();
             }
         }

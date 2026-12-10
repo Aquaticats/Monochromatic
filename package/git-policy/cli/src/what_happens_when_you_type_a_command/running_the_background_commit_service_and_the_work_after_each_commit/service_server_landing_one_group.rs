@@ -50,6 +50,8 @@ use std::collections::{
 };
 use std::sync::Arc;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What one group's landing ended in.
 /// Why:
@@ -115,19 +117,19 @@ pub(super) fn land_the_group(
     let ids: Vec<String> = queued_group.iter().map(id_of_queued).collect();
     let admission: GroupAdmission = board.begin_group(ids.as_slice());
     for id in &admission.dropped {
-        crate::service_log!(
+        log(format!(
             "dropped the request {id} that its client withdrew while the service was stuck in a write"
-        );
+        ).as_str());
     }
     // What: `refusal` is one request the group could not admit, with what its record met.
     // Why:  the line names the request and the answer its write returned, and the answer is the whole of what a person
     //       repairs: a full file system, a permission, a read-only mount, a quota or a folder that is not there.
     for refusal in &admission.unavailable {
-        crate::service_error!(
+        error(format!(
             "the request {} could not be admitted to its group ({}), so it is answered with a failure and not landed",
             refusal.id,
             refusal.why
-        );
+        ).as_str());
     }
     // What: `unavailable` holds each request the group could not admit beside the cause its client is told.
     // Why:  the cause is what the group's admission already worked out, so the answer is built from it and needs no

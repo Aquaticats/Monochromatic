@@ -13,6 +13,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  Takes everything a batch owes before its branch moves:
@@ -146,11 +148,11 @@ fn say_no_push_record_was_held(
     reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     commits: &[String],
 ) {
-    crate::service_log!(
+    log(format!(
         "no push record was held for {} of {}: a push record names its branch in text, and this name is not text",
         commits.join(", "),
         reference.spoken()
-    );
+    ).as_str());
 }
 
 /// The push record of one landed commit of a worktree,
@@ -242,10 +244,10 @@ fn hold_one(
     let work_dir: std::path::PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir);
     if let Err(reason) = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(work_dir.as_path(), &item, holder)
     {
-        crate::service_error!(
+        error(format!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-        );
+        ).as_str());
     }
 }
 
@@ -311,11 +313,11 @@ pub(crate) fn hold_the_push(
     if let Err(reason) =
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(work_dir.as_path(), &item, request.holder.as_str())
     {
-        crate::service_error!(
+        error(format!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                 request.repository.as_path()
             )
-        );
+        ).as_str());
     }
 }

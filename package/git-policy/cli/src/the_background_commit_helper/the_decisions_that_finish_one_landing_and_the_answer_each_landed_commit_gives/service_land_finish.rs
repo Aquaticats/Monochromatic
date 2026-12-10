@@ -203,6 +203,8 @@ pub fn recover_instance_without_drops(
 #[path = "../landing_commits/service_land_finish_branch_questions.rs"]
 mod branch_questions;
 use self::branch_questions::decision_for;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  The intent one batch's open record holds now:
@@ -248,11 +250,11 @@ fn recover_selected(
                 crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::batch_number_of_path(
                     path.as_path(),
                 );
-            crate::service_error!(
+            error(format!(
                 "batch {named}: its open record {} cannot be read, so it is kept and nothing of it is settled; its owed index update is \
 settled from the worktree's own record of it, and the file may be removed once that record is gone",
                 path.display()
-            );
+            ).as_str());
             continue;
         };
         // With an instance named, only the batches of that instance's worktree are recovered.
@@ -313,14 +315,14 @@ settled from the worktree's own record of it, and the file may be removed once t
             }
         }
         let Some(decision) = decision_for(&git, &intent) else {
-            crate::service_error!(
+            error(format!(
                 "batch {} stays open: Git gave no answer about {} {}, so its intent is kept",
                 intent.seq,
                 intent.reference,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     intent.repository.as_path()
                 )
-            );
+            ).as_str());
             continue;
         };
         let handled: Handled = match (decision, owner) {
@@ -420,10 +422,10 @@ pub fn settle_a_recorded_hold(
             crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Proved,
         );
     let seq: u64 = intent.seq;
-    crate::service_log!(
+    log(format!(
         "{}",
         crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::settled_words(seq, &held, &settled)
-    );
+    ).as_str());
     let still_held: bool =
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(intent.git_dir.as_path(), seq).exists();
     if !still_held {
@@ -458,7 +460,7 @@ pub fn say_settled_batch_record_cannot_be_read(
     intent: &Intent,
     path: &Path,
 ) {
-    crate::service_error!(
+    error(format!(
         "batch {} {}: its open record {} cannot be read after the batch was settled, so it is kept and nothing of it is \
 settled; its owed index update is settled from the worktree's own record of it",
         intent.seq,
@@ -466,7 +468,7 @@ settled; its owed index update is settled from the worktree's own record of it",
             intent.repository.as_path()
         ),
         path.display()
-    );
+    ).as_str());
 }
 
 /// What:

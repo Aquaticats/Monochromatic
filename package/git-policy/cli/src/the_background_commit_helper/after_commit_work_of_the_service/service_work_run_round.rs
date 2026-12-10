@@ -54,6 +54,7 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The directories a round drains,
@@ -378,7 +379,7 @@ pub async fn run_planned_round_awaiting<H: WorkHandlers + Sync + Send + 'static>
         })
         .await;
     if let Some(reason) = stopped {
-        crate::service_warn!("the round of the service's work did not finish: {reason}");
+        warn(format!("the round of the service's work did not finish: {reason}").as_str());
     }
     let named: Vec<PathBuf> = named_of(directories, answered.changes.as_slice());
     // The workers already told the journal what each change is, on the thread that decided it; this is the list the loop reads.

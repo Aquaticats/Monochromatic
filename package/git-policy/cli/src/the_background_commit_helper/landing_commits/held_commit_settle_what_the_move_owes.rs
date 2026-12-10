@@ -32,6 +32,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Takes the index lock the batch's entries are installed under,
@@ -72,22 +74,22 @@ pub(crate) fn index_lock_of(
                 intent.seq,
                 &witness,
             ) {
-                crate::service_warn!(
+                warn(format!(
                     "batch {} {}: the index file the settlement saw could not be recorded ({error}); the entries are left to the owed record",
                     intent.seq,
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         intent.repository.as_path()
                     )
-                );
+                ).as_str());
             }
         }
-        Err(error) => crate::service_warn!(
+        Err(error) => warn(format!(
             "batch {} {}: the index file cannot be looked at ({error}); the entries are left to the owed record",
             intent.seq,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                 intent.repository.as_path()
             )
-        ),
+        ).as_str()),
     }
     return Some(lock);
 }
@@ -139,13 +141,13 @@ fn install_entries(
         }
         Err(code) => {
             drop(lock);
-            crate::service_error!(
+            service_error_line(format!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     intent.repository.as_path()
                 )
-            );
+            ).as_str());
             false
         }
         Ok(_) => crate::the_background_commit_helper::landing_commits::service_land_finish_after_the_move::follow_up(
