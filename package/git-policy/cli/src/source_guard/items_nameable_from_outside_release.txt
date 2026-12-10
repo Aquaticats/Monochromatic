@@ -12432,38 +12432,38 @@ the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_a
 #   dfbcbc3e0a feat(git-policy-cli): the event filter and the merge device of the lost-event triggers
 #   publishes the merge device's folder and the two records it keeps there, which the guest arm
 #   drives as root and which plan step 19's wiring calls at the entry of the default sweep
-worktree_clone_mount_sweep_merge::sweeps_folder const PASS_MARK_MODE
-worktree_clone_mount_sweep_merge::sweeps_folder const PASS_MARK_NAME
-worktree_clone_mount_sweep_merge::sweeps_folder const PASS_MARK_TEXT
-worktree_clone_mount_sweep_merge::sweeps_folder const RUN_CLAIM_PREFIX
-worktree_clone_mount_sweep_merge::sweeps_folder const SWEEPS_FOLDER
-worktree_clone_mount_sweep_merge::sweeps_folder const SWEEPS_FOLDER_MODE
-worktree_clone_mount_sweep_merge::sweeps_folder fn SweepsFolder::at
-worktree_clone_mount_sweep_merge::sweeps_folder fn SweepsFolder::directory
-worktree_clone_mount_sweep_merge::sweeps_folder fn SweepsFolder::live
-worktree_clone_mount_sweep_merge::sweeps_folder fn SweepsFolder::pass_mark_path
-worktree_clone_mount_sweep_merge::sweeps_folder fn SweepsFolder::prepare
-worktree_clone_mount_sweep_merge::sweeps_folder fn SweepsFolder::run_claim_file
-worktree_clone_mount_sweep_merge::sweeps_folder struct SweepsFolder
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder const PASS_MARK_MODE
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder const PASS_MARK_NAME
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder const PASS_MARK_TEXT
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder const RUN_CLAIM_PREFIX
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder const SWEEPS_FOLDER
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder const SWEEPS_FOLDER_MODE
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder fn SweepsFolder::at
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder fn SweepsFolder::directory
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder fn SweepsFolder::live
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder fn SweepsFolder::pass_mark_path
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder fn SweepsFolder::prepare
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder fn SweepsFolder::run_claim_file
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder struct SweepsFolder
 #   dfbcbc3e0a feat(git-policy-cli): the event filter and the merge device of the lost-event triggers
 #   publishes the run claim and the mark one event-driven pass uses, which the guest arm holds and
 #   plants to force the device's contended paths and which `doctor` will read in plan step 18
-worktree_clone_mount_sweep_merge::pass_mark enum MarkReading
-worktree_clone_mount_sweep_merge::pass_mark fn MarkReading::asks_for_a_pass
-worktree_clone_mount_sweep_merge::pass_mark fn remove_the_mark
-worktree_clone_mount_sweep_merge::pass_mark fn the_mark_is_there
-worktree_clone_mount_sweep_merge::pass_mark fn write_the_mark
-worktree_clone_mount_sweep_merge::run_claim enum ClaimAnswer
-worktree_clone_mount_sweep_merge::run_claim fn HeldRunClaim::path
-worktree_clone_mount_sweep_merge::run_claim fn HeldRunClaim::release
-worktree_clone_mount_sweep_merge::run_claim fn take_the_run_claim
-worktree_clone_mount_sweep_merge::run_claim struct HeldRunClaim
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark enum MarkReading
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark fn MarkReading::asks_for_a_pass
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark fn remove_the_mark
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark fn the_mark_is_there
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark fn write_the_mark
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim enum ClaimAnswer
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim fn HeldRunClaim::path
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim fn HeldRunClaim::release
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim fn take_the_run_claim
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim struct HeldRunClaim
 #   dfbcbc3e0a feat(git-policy-cli): the event filter and the merge device of the lost-event triggers
 #   publishes the taker and the count of passes one invocation runs, which the wiring round calls
 #   and the guest arm drives as root
-worktree_clone_mount_sweep_merge::merge_pass const MOST_PASSES
-worktree_clone_mount_sweep_merge::merge_pass fn run_a_merge_pass
-worktree_clone_mount_sweep_merge::merge_pass fn run_a_merge_pass_seamed
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_pass const MOST_PASSES
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_pass fn run_a_merge_pass
+the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_pass fn run_a_merge_pass_seamed
 # The check a forwarded command makes in its repository's folder of unanswered requests: step 10 of the ZFS route builds
 # it ahead of its call site, because a use of the protocol folder by `invocation/` is a new use inside a loop the layout
 # allow list tolerates and no line may record it; the forwarded path's one line lands with that untangling

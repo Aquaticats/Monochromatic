@@ -11000,7 +11000,7 @@ and what it gives up is the accidental recovery an unrelated event would have
 provided,
 which is the price the accepted design states for the bound.
 
-`src/worktree_clone_mount_sweep_merge/` is the merge device:
+`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the merge device:
 
 - one root-owned folder under `/run`,
   `git-worktree-clone-mount-sweeps`,

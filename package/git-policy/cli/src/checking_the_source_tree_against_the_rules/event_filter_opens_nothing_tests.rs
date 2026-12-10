@@ -43,7 +43,9 @@ const THE_FILTER_FOLDER: &[&str] = &[
 ];
 
 /// The folder whose code must read and write `/run` files and open nothing.
-const THE_DEVICE_FOLDER: &[&str] = &["worktree_clone_mount_sweep_merge/"];
+const THE_DEVICE_FOLDER: &[&str] = &[
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/",
+];
 
 /// The names the filter may not write:
 ///  the ZFS device the route opens before a raw request,
@@ -122,7 +124,7 @@ fn the_event_filter_names_nothing_it_would_have_to_open() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(linesNamingOneOf(releaseSourcesUnder(['worktree_clone_mount_sweep_merge/']), names)).toEqual([]);
+/// expect(linesNamingOneOf(releaseSourcesUnder(['the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/']), names)).toEqual([]);
 /// ```
 #[test]
 fn the_merge_device_names_neither_the_device_nor_the_gate() {

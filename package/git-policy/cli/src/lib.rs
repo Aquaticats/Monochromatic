@@ -109,20 +109,6 @@ pub mod merging_without_touching_your_files;
 
 //region Worktrees, filesystems and reports
 
-/// The clone-mount route's merge device,
-/// which plan step 19 builds ahead of the sweep entry that would call it:
-///  the one root-owned folder under `/run`,
-///  the route-wide run claim of one event-driven pass,
-///  the mark a trigger writes when it asked for a pass,
-///  the one extra pass that mark buys,
-///  and every line the device answers with.
-/// The pass budget and its number are plan step 22's,
-/// so nothing here reads or writes one.
-/// No command reaches it in this release:
-///  step 19's wiring calls its taker at the entry of the default sweep.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_mount_sweep_merge;
-
 /// The finish pass that removes a destruction plan whose head is `gone`,
 ///  settles the Git registration it names,
 ///  removes the binding's files and then the plan,

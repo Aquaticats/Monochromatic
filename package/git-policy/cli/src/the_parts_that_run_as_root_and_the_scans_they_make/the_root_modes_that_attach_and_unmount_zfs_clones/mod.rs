@@ -250,6 +250,23 @@
 //!   its walk and its Git pointer.
 //! - `sweep_unmount_answers.rs`:
 //!   the unmount arm's GUID read and refusal answer.
+//! - `sweeps_folder.rs`:
+//!   the one root-owned folder the three records live in,
+//!   made when a fresh boot has none and proved through its own descriptor.
+//! - `merge_lines.rs`:
+//!   every line the device answers with,
+//!   each naming what it did and who covers a request it left standing.
+//! - `pass_mark.rs`:
+//!   the mark one trigger writes for a pass no pass has covered,
+//!   whose presence is its whole meaning.
+//! - `run_claim.rs`:
+//!   the route-wide run claim of one event-driven pass,
+//!   taken without waiting.
+//! - `merge_pass.rs`:
+//!   the taker:
+//!   one pass under the claim,
+//!   one more for a mark,
+//!   and the second claim attempt.
 //! - `the_boots_readiness.rs`:
 //!   the withdrawal of this boot's record and what that record proves.
 //! - `unmountable_mounts.rs`:
@@ -782,3 +799,52 @@ pub use event_identity::EventIdentity;
 
 /// The names the route's clone parent has.
 pub use parent_scope::ParentScope;
+
+/// The one root-owned folder the device's records live in.
+pub mod sweeps_folder;
+
+/// The mark a trigger writes for a pass no pass has covered.
+pub mod pass_mark;
+
+/// The route-wide run claim of one event-driven pass.
+pub mod run_claim;
+
+/// Every line the device answers with.
+pub mod merge_lines;
+
+/// The taker:
+/// one pass,
+/// one more for a mark,
+/// and the second claim attempt.
+pub mod merge_pass;
+
+/// The taker and the most passes one invocation runs.
+pub use merge_pass::{
+    MOST_PASSES,
+    run_a_merge_pass,
+};
+
+/// The look for the mark.
+pub use pass_mark::{
+    MarkReading,
+    the_mark_is_there,
+};
+
+/// The claim one event-driven pass holds.
+pub use run_claim::{
+    ClaimAnswer,
+    HeldRunClaim,
+    take_the_run_claim,
+};
+
+/// The folder the device's records live in,
+/// and the mark's name and the one line it holds.
+pub use sweeps_folder::{
+    PASS_MARK_MODE,
+    PASS_MARK_NAME,
+    PASS_MARK_TEXT,
+    RUN_CLAIM_PREFIX,
+    SWEEPS_FOLDER,
+    SWEEPS_FOLDER_MODE,
+    SweepsFolder,
+};

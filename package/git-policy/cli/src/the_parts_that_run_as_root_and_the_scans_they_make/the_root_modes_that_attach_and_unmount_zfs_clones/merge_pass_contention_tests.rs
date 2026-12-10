@@ -21,21 +21,21 @@
 //! ```
 
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::worktree_clone_mount_sweep_merge::merge_pass::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_pass::{
     MOST_PASSES,
     run_a_merge_pass,
     run_a_merge_pass_seamed,
 };
-use crate::worktree_clone_mount_sweep_merge::pass_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::{
     MarkReading,
     the_mark_is_there,
 };
-use crate::worktree_clone_mount_sweep_merge::run_claim::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim::{
     ClaimAnswer,
     HeldRunClaim,
     take_the_run_claim,
 };
-use crate::worktree_clone_mount_sweep_merge::sweeps_folder::SweepsFolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::SweepsFolder;
 use std::path::PathBuf;
 use std::sync::mpsc::{
     Receiver,

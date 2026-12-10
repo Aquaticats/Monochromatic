@@ -33,7 +33,7 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
-use crate::worktree_clone_mount_sweep_merge::sweeps_folder::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::{
     RUN_CLAIM_PREFIX,
     SweepsFolder,
 };

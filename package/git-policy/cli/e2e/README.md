@@ -3485,7 +3485,7 @@ and that process reads the delivery ZED handed it,
 decides it through the released `the_root_modes_that_attach_and_unmount_zfs_clones`,
 and,
 when the event passes,
-runs the released `worktree_clone_mount_sweep_merge` around a stand-in pass
+runs the released `the_root_modes_that_attach_and_unmount_zfs_clones` around a stand-in pass
 that files the product's receipt.
 The stand-in is the pass's work alone:
 it reads the request the driver wrote under `/opt/lost-events`,

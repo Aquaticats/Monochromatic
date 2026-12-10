@@ -38,7 +38,7 @@ pub(crate) fn held_line(owner: &BusyOwner) -> String {
         "another event-driven pass holds the run claim (process {} holds {}), so this trigger ran no pass; it wrote {} and that pass, or the next trigger, covers the request",
         owner.pid,
         owner.path.display(),
-        crate::worktree_clone_mount_sweep_merge::sweeps_folder::PASS_MARK_NAME
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::PASS_MARK_NAME
     );
 }
 

@@ -3793,7 +3793,7 @@ The cost of that bound is the accidental recovery an unrelated event would have
 given,
 which the accepted design states.
 
-`src/worktree_clone_mount_sweep_merge/` is the merge device:
+`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` is the merge device:
 two triggers that arrive together need one pass that reads the clone after both
 writes,
 so one event-driven pass holds a run claim under `/run`,

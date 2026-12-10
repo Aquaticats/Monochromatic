@@ -42,7 +42,7 @@
 //! const answer = runAMergePass(folder, () => sweep()); // { line, refused }
 //! ```
 
-use crate::worktree_clone_mount_sweep_merge::merge_lines::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::merge_lines::{
     claim_not_released_line,
     device_unreadable_line,
     extra_pass_line,
@@ -52,18 +52,18 @@ use crate::worktree_clone_mount_sweep_merge::merge_lines::{
     mark_not_removed_line,
     mark_unreadable_line,
 };
-use crate::worktree_clone_mount_sweep_merge::pass_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::{
     MarkReading,
     remove_the_mark,
     the_mark_is_there,
     write_the_mark,
 };
-use crate::worktree_clone_mount_sweep_merge::run_claim::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim::{
     ClaimAnswer,
     HeldRunClaim,
     take_the_run_claim,
 };
-use crate::worktree_clone_mount_sweep_merge::sweeps_folder::SweepsFolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::SweepsFolder;
 
 /// The most passes one invocation runs:
 /// the pass it was started for and one more for a mark.

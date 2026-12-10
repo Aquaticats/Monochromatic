@@ -24,7 +24,7 @@
 //! removeTheMark(folder); // unlinks it, and a mark that is not there is fine
 //! ```
 
-use crate::worktree_clone_mount_sweep_merge::sweeps_folder::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::{
     PASS_MARK_MODE,
     PASS_MARK_TEXT,
     SweepsFolder,
