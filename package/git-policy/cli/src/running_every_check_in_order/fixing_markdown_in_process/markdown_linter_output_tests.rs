@@ -41,10 +41,7 @@ const RULES: &[MarkdownRule] = &[MarkdownRule::LfsImageUrl];
 
 /// The finding code the linter gives the selected rule.
 fn selected_code() -> String {
-    return format!(
-        "running_every_check_in_order/fixing_markdown_in_process/{}",
-        markdown_rule_name(MarkdownRule::LfsImageUrl)
-    );
+    return format!("markdown/{}", markdown_rule_name(MarkdownRule::LfsImageUrl));
 }
 
 /// A finding of `code` at `severity` with its first label at `line` and `column`.

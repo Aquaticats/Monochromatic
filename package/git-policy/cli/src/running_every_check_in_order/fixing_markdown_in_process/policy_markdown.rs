@@ -370,10 +370,7 @@ fn top_level<F: RepositoryFacts>(facts: &mut F) -> Result<PathBuf, PolicyOutcome
 fn rule_list(options: &MarkdownAutofixOptions) -> String {
     let mut names: Vec<String> = Vec::new();
     for rule in &options.rules {
-        names.push(format!(
-            "running_every_check_in_order/fixing_markdown_in_process/{}",
-            markdown_rule_name(*rule)
-        ));
+        names.push(format!("markdown/{}", markdown_rule_name(*rule)));
     }
     return names.join(", ");
 }
