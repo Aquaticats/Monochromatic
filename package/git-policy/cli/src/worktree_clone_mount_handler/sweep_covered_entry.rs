@@ -57,11 +57,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,
 };
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
     UnderlayVerdict,
     UnprotectedReason,
     verify,

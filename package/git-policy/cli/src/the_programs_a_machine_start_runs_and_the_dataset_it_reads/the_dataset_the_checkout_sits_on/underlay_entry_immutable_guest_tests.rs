@@ -38,12 +38,12 @@
 
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,
     LiveEntryReader,
 };
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
     UnderlayVerdict,
     UnprotectedReason,
     verify,

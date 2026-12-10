@@ -3,3 +3,4 @@
 pub mod reading_the_git_directory_a_pointer_file_names;
 pub mod reading_the_limits_of_the_saved_copies;
 pub mod the_boot_units_that_reconcile_zfs_clones;
+pub mod the_dataset_the_checkout_sits_on;

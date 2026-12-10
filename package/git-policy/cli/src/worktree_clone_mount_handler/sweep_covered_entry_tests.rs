@@ -26,12 +26,12 @@ use super::{
     the_sweep_checks_the_covered_entry,
     why_the_entry_refuses_an_attach,
 };
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
     EntryReader,
 };
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
     UnderlayVerdict,
     UnprotectedReason,
     UnprovenReason,

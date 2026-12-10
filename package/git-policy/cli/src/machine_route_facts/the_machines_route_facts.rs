@@ -141,7 +141,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
 /// The kernel's read of the checkout's covered entry and of its parent,
 /// which the release makes and a control states.
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
 };

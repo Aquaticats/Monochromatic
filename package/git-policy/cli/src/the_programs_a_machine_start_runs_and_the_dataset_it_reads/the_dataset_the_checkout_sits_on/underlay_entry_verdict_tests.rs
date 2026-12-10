@@ -18,8 +18,8 @@
 //! expect(verify({ ...facts, immutable: false }, 1000)).toEqual({ kind: 'unprotected', reason: 'immutable-clear' });
 //! ```
 
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::CoveredEntryFacts;
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::CoveredEntryFacts;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::{
     UnderlayVerdict,
     UnprotectedReason,
     UnprovenReason,

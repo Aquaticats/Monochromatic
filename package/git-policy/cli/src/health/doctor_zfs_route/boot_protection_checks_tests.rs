@@ -22,7 +22,7 @@ use super::{
     check_boot_protection,
 };
 use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
-use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,
 };

@@ -333,21 +333,6 @@ pub mod worktree_clone_removal_finish_pass;
 #[cfg(target_os = "linux")]
 pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 
-/// The immutable covered entry of the checkout's underlay:
-///  what the kernel says about the entry at the checkout path and its parent,
-///  why a reading is refused,
-///  and the protected,
-///  unprotected or unproven answer a boot takes before it
-///  attaches a clone or trusts a reimported or rolled-back checkout.
-/// Plan step 19's piece,
-/// read by the sweep's head before its first attach:
-/// `sweep_covered_entry.rs`'s verdict,
-/// called from `sweep_preconditions.rs`'s `complete_with_entry` after the facts admit.
-/// It is Linux only,
-/// like the `statx(2)` attributes it reads.
-#[cfg(target_os = "linux")]
-pub mod the_dataset_the_checkout_sits_on;
-
 /// The settling command a state a resume meets names,
 /// which this release's management grammar admits:
 ///  its grammar and the two values a person confirms,
