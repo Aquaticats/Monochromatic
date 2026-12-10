@@ -269,17 +269,6 @@ pub mod worktree_clone_binding_record;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_add_route;
 
-/// The account companion the ZFS add route's preflight runs before its first write:
-///  a small user-namespace check that repeats the probe's syscall sequence over
-///  a tmpfs of its own,
-///  the skip a host that refuses it a user namespace prints,
-///  and the deadline its parent enforces.
-/// It sits inside the wrapper's one executable and touches no ZFS.
-/// It is Linux only,
-/// like the descriptor calls it makes.
-#[cfg(target_os = "linux")]
-pub mod account_companion;
-
 /// The account companion's group drop as `doctor` reports it:
 ///  one probe of this host and the line a skipped drop prints.
 /// It is Linux only,

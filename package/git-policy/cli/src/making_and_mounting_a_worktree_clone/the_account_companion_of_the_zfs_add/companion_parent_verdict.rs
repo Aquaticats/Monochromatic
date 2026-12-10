@@ -10,7 +10,7 @@
 //!  and a host refusal is told apart from a failure by the call and the errno
 //!  the design names,
 //!  so the deciding lives apart from the run that produced the records
-//!  (`crate::account_companion::companion_parent_run`).
+//!  (`crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_parent_run`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

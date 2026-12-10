@@ -13,13 +13,13 @@ use super::{
     Switch,
     parse,
 };
-use crate::account_companion::companion_buffers::Fixture;
-use crate::account_companion::companion_deadline::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_buffers::Fixture;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::{
     COMPANION_DEADLINE,
     COMPANION_DEADLINE_MARGIN,
     the_deadline,
 };
-use crate::account_companion::companion_steps::CompanionStep;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_steps::CompanionStep;
 
 /// What:
 ///  The control arm,

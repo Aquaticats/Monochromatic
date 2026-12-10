@@ -38,8 +38,8 @@ use super::{
     Switch,
     run_under,
 };
-use crate::account_companion::companion_deadline::COMPANION_DEADLINE;
-use crate::account_companion::companion_scratch::RuntimeFolder;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::COMPANION_DEADLINE;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_scratch::RuntimeFolder;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{

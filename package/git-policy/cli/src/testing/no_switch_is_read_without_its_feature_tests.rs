@@ -22,12 +22,12 @@
 //! ```
 #![cfg(not(feature = "test-only-switches"))]
 
-use crate::account_companion::companion_deadline::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::{
     COMPANION_DEADLINE,
     TEST_DEADLINE_VARIABLE,
     the_deadline,
 };
-use crate::account_companion::companion_test_switch::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_test_switch::{
     Switch,
     TEST_SWITCH_VARIABLE as COMPANION_SWITCH_VARIABLE,
     from_environment as the_companion_switch_from_environment,

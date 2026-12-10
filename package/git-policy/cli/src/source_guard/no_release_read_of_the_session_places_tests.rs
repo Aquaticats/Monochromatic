@@ -52,7 +52,7 @@ const THE_ONE_PLACE: &str = "foundation/session_runtime_directory_and_bus_addres
 /// is in `LINES_ALLOWED_TO_NAME_A_PLACE` with the line that makes the read.
 const NAMES_A_PLACE_IN_WORDS_ONLY: &[(&str, &str)] = &[
     (
-        "account_companion/companion_scratch.rs",
+        "making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_scratch.rs",
         "prints the setting's name in the refusals a person reads, and reads the directory through the one place",
     ),
     (

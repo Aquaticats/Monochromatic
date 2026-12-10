@@ -10,7 +10,7 @@
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "The account companion's group drop on Ubuntu 24.04").
 //!  An add that skips prints one line of its own and goes ahead
-//!  (`account_companion/companion_lines.rs`),
+//!  (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_lines.rs`),
 //!  so a host that lost the companion's check could pass for a host that passed
 //!  it;
 //!  this report is where a person learns otherwise without running an add.

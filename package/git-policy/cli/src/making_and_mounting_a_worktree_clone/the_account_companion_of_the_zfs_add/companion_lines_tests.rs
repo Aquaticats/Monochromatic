@@ -16,13 +16,13 @@ use super::{
     Refusal,
     Skip,
 };
-use crate::account_companion::companion_calls::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_calls::{
     CompanionCall,
     Failure,
     NO_ERRNO,
 };
-use crate::account_companion::companion_settings::Settings;
-use crate::account_companion::companion_steps::CompanionStep;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_settings::Settings;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_steps::CompanionStep;
 use std::time::Duration;
 
 /// The settings a skip line prints.

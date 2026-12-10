@@ -21,33 +21,33 @@
 //! ```
 
 use super::run_under;
-use crate::account_companion::companion_buffers::Fixture;
-use crate::account_companion::companion_calls::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_buffers::Fixture;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_calls::{
     CompanionCall,
     Failure,
 };
-use crate::account_companion::companion_deadline::COMPANION_DEADLINE;
-use crate::account_companion::companion_lines::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::COMPANION_DEADLINE;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_lines::{
     CompanionVerdict,
     Refusal,
     THE_FALLBACK_ROUTE,
 };
-use crate::account_companion::companion_process_calls::Exit;
-use crate::account_companion::companion_records::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_process_calls::Exit;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_records::{
     Decoded,
     StepRecord,
     decode_all,
 };
-use crate::account_companion::companion_scratch::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_scratch::{
     RuntimeFolder,
     ScratchRefusal,
 };
-use crate::account_companion::companion_settings::{
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_settings::{
     Settings,
     user_namespace_entry_exists,
 };
-use crate::account_companion::companion_steps::CompanionStep;
-use crate::account_companion::companion_test_switch::Switch;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_steps::CompanionStep;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_test_switch::Switch;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -248,7 +248,7 @@ fn records_of(records: &[StepRecord]) -> Decoded {
 ///  so only a record says which of the step's two calls refused.
 #[test]
 fn a_setgroups_open_that_answered_eacces_skips_and_its_other_answers_refuse() {
-    let settings: Settings = crate::account_companion::companion_settings::read();
+    let settings: Settings = crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_settings::read();
     let skipped: CompanionVerdict = super::the_verdict(
         records_of(&[
             StepRecord::passed(CompanionStep::UserNamespace),

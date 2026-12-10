@@ -67,8 +67,6 @@ group-file src/invocation wrapped_command.rs
 group-file src/invocation wrapped_command_notices_snapshots_and_manual_push.rs
 group-file src/invocation wrapper_controls.rs
 group-file src/invocation wrapper_invocation.rs
-missing-link src/account_companion -> src/foundation
-missing-link src/account_companion -> src/start_probe
 missing-link src/candidate -> src/config
 missing-link src/candidate -> src/conflict
 missing-link src/candidate -> src/foundation
@@ -206,6 +204,8 @@ missing-link src/lock -> src/subvolume
 missing-link src/lock -> src/transaction
 missing-link src/lock -> src/worktree
 missing-link src/lock -> src/worktree_copying
+missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/foundation
+missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/start_probe
 missing-link src/markdown -> src/candidate
 missing-link src/markdown -> src/config
 missing-link src/markdown -> src/foundation
@@ -321,11 +321,11 @@ missing-link src/worktree -> src/shadow
 missing-link src/worktree -> src/subvolume
 missing-link src/worktree -> src/transaction
 missing-link src/worktree -> src/worktree_copying
-missing-link src/worktree_clone_add_route -> src/account_companion
 missing-link src/worktree_clone_add_route -> src/command
 missing-link src/worktree_clone_add_route -> src/foundation
 missing-link src/worktree_clone_add_route -> src/health/doctor_zfs_route
 missing-link src/worktree_clone_add_route -> src/lock
+missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add
 missing-link src/worktree_clone_add_route -> src/repair
 missing-link src/worktree_clone_add_route -> src/repo_read
 missing-link src/worktree_clone_add_route -> src/subvolume
@@ -379,6 +379,7 @@ names-group src/landing src/health
 names-group src/landing src/invocation
 names-group src/lfs src/invocation
 names-group src/lock src/invocation
+names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/merge src/invocation
 names-group src/push src/invocation
 names-group src/repo_read src/health
@@ -396,7 +397,6 @@ names-group src/worktree src/invocation
 names-group src/worktree_clone_add_route src/invocation
 names-group src/worktree_clone_managed_lock src/health
 names-group src/worktree_clone_managed_lock src/invocation
-names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
 names-group src/worktree_clone_prune_pointer src/health
 names-group src/worktree_copying src/invocation
 summary-missing src/health src/subvolume
@@ -414,8 +414,6 @@ summary-missing src/invocation src/foundation
 summary-missing src/invocation src/lfs
 summary-missing src/invocation src/lock
 summary-missing src/invocation src/service
-uses src/account_companion -> src/foundation
-uses src/account_companion -> src/start_probe
 uses src/candidate -> src/config
 uses src/candidate -> src/conflict
 uses src/candidate -> src/foundation
@@ -523,6 +521,7 @@ uses src/invocation -> src/kept_references
 uses src/invocation -> src/landing
 uses src/invocation -> src/lfs
 uses src/invocation -> src/lock
+uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
 uses src/invocation -> src/merge
 uses src/invocation -> src/push
 uses src/invocation -> src/repo_read
@@ -537,7 +536,6 @@ uses src/invocation -> src/transaction
 uses src/invocation -> src/worktree
 uses src/invocation -> src/worktree_clone_binding_record
 uses src/invocation -> src/worktree_clone_link_repair
-uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
 uses src/invocation -> src/worktree_clone_prune_pointer
 uses src/invocation -> src/worktree_copying
 uses src/invocation -> src/zfs_mounted_dataset
@@ -600,6 +598,12 @@ uses src/lock -> src/subvolume
 uses src/lock -> src/transaction
 uses src/lock -> src/worktree
 uses src/lock -> src/worktree_copying
+uses src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/foundation
+uses src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/start_probe
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
 uses src/markdown -> src/candidate
 uses src/markdown -> src/config
 uses src/markdown -> src/foundation
@@ -770,12 +774,12 @@ uses src/worktree -> src/shadow
 uses src/worktree -> src/subvolume
 uses src/worktree -> src/transaction
 uses src/worktree -> src/worktree_copying
-uses src/worktree_clone_add_route -> src/account_companion
 uses src/worktree_clone_add_route -> src/command
 uses src/worktree_clone_add_route -> src/foundation
 uses src/worktree_clone_add_route -> src/health/doctor_zfs_route
 uses src/worktree_clone_add_route -> src/invocation
 uses src/worktree_clone_add_route -> src/lock
+uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add
 uses src/worktree_clone_add_route -> src/repair
 uses src/worktree_clone_add_route -> src/repo_read
 uses src/worktree_clone_add_route -> src/subvolume
@@ -824,10 +828,6 @@ uses src/worktree_clone_mount_handler -> src/worktree_clone_mount_protocol
 uses src/worktree_clone_mount_handler -> src/worktree_clone_unmount
 uses src/worktree_clone_mount_handler -> src/zfs_mounted_dataset
 uses src/worktree_clone_mount_protocol -> src/foundation
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
-uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
 uses src/worktree_clone_origin_cleanup -> src/foundation
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_binding_record
 uses src/worktree_clone_origin_cleanup -> src/worktree_clone_mount_protocol

@@ -15,7 +15,7 @@ use super::{
     STEPS_IN_ORDER,
     is_skip,
 };
-use crate::account_companion::companion_calls::CompanionCall;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_calls::CompanionCall;
 
 /// The entry present on both hosts these controls run on.
 const ENTRY_PRESENT: bool = true;

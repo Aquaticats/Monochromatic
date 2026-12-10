@@ -23,7 +23,7 @@
 
 /// The route a slot takes once the managed add is given up,
 /// which is the words the companion's own refusals name.
-use crate::account_companion::THE_FALLBACK_ROUTE;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::THE_FALLBACK_ROUTE;
 
 /// What:
 ///  What one call of the route answered:

@@ -26,12 +26,12 @@
 //!  Why these calls are repeated here rather than called from the companion:
 //!  the layout rule (`rust/folder-uses-links`,
 //!  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`)
-//!  finds `account_companion` and `invocation` inside one loop it tolerates
+//!  finds `the_account_companion_of_the_zfs_add` and `invocation` inside one loop it tolerates
 //!  today,
 //!  and a tolerated loop may only lose uses,
 //!  so a new use between them may not be added.
 //!  The two folders' calls and this probe are meant to be one code path:
-//!  the untangling round that takes `account_companion` out of that loop
+//!  the untangling round that takes `the_account_companion_of_the_zfs_add` out of that loop
 //!  replaces the calls below with the companion's own
 //!  (`companion_file_calls.rs`,
 //!  `companion_process_calls.rs`) and moves the words onto
@@ -95,7 +95,7 @@ const ANSWER_BYTES: usize = 24;
 ///  The owner's rule is that nothing waits forever,
 ///  and the child makes three calls that answer at once.
 ///  100 ms is the companion's own measured bound
-///  (`account_companion/companion_deadline.rs`,
+///  (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_deadline.rs`,
 ///  the slowest run of five interleaved rounds plus that deadline's margin),
 ///  repeated here because this folder may not use that one.
 ///
@@ -111,7 +111,7 @@ const PROBE_DEADLINE: Duration = Duration::from_millis(100);
 /// Why:
 ///  The report says which call answered,
 ///  so the words must survive the pipe.
-///  They are the companion's own words (`account_companion/companion_calls.rs`)
+///  They are the companion's own words (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_calls.rs`)
 ///  and the untangling named above moves this list back onto them.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,7 +237,7 @@ fn run_the_probe(status: libc::c_int) -> ! {
         unsafe { libc::_exit(1) };
     }
     // The open asks for `CAP_SYS_ADMIN` inside the new namespace, which is where Ubuntu 24.04's profile answers;
-    // its flags are the companion's own (`account_companion/companion_file_calls.rs`, `open_for_write`).
+    // its flags are the companion's own (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_file_calls.rs`, `open_for_write`).
     let opened: libc::c_int =
         unsafe { libc::open(SETGROUPS_PATH.as_ptr(), libc::O_WRONLY | libc::O_CLOEXEC) };
     if opened < 0 {
@@ -416,7 +416,7 @@ impl ProbeCall {
     /// Why:
     ///  The two lines describe one call,
     ///  so the report must spell it as the add's line does
-    ///  (`account_companion/companion_calls.rs`).
+    ///  (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_calls.rs`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

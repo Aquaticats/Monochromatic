@@ -90,7 +90,11 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
 ///  A file whose kept sites belong to two classes appears twice,
 /// and the calls its entries give add up to the calls it makes.
 const KEPT_SITES: &[(&str, usize, &str)] = &[
-    ("account_companion/companion_settings.rs", 1, "system"),
+    (
+        "making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_settings.rs",
+        1,
+        "system",
+    ),
     ("candidate/candidate_private_index.rs", 1, "own-record"),
     ("commit/conclusion_cleanup.rs", 2, "own-record"),
     (

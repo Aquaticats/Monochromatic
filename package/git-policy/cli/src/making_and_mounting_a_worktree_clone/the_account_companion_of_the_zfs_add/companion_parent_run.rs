@@ -14,7 +14,7 @@
 //!  and a child a `SIGKILL` cannot end is handed to a reaper rather than waited
 //!  on.
 //!  The steps live apart from the lines the add calls
-//!  (`crate::account_companion::companion_parent`) so each file says one thing.
+//!  (`crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_parent`) so each file says one thing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
