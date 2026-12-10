@@ -19,7 +19,7 @@ use super::sweep_attach_step_answers::{
     AttachRequest,
     AttachStepOutcome,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     AttachRefusal,
     AttachedMount,
     LookAgainAtSlotRequest,
@@ -46,7 +46,10 @@ pub trait RollbackCalls {
     fn unmount(
         &self,
         target: &std::fs::File,
-    ) -> Result<(), crate::worktree_clone_mount::AttachRefusal>;
+    ) -> Result<
+        (),
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal,
+    >;
 
     /// The mount the canonical slot is on now,
     /// which is the parent folder's own mount when the slot holds none.
@@ -74,7 +77,10 @@ impl RollbackCalls for RealRollbackCalls {
     fn unmount(
         &self,
         target: &std::fs::File,
-    ) -> Result<(), crate::worktree_clone_mount::AttachRefusal> {
+    ) -> Result<
+        (),
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal,
+    > {
         return unmount_through_descriptor(target);
     }
 

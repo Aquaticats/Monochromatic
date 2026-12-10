@@ -112,7 +112,11 @@ pub fn slot_of(destination: &Path) -> Result<String, String> {
         })?
         .to_os_string();
     let slot: String = name.into_string().map_err(|_| return String::from("the destination's last path component is not UTF-8, and the record's key is a name a person types"))?;
-    if let Some(reason) = crate::worktree_clone_mount::slot_name_refusal(&slot) {
+    if let Some(reason) =
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal(
+            &slot,
+        )
+    {
         return Err(format!("`{slot}` is not a plain slot name ({reason})"));
     }
     return Ok(slot);

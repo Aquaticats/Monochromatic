@@ -31,7 +31,7 @@ use super::sweep_turn_context_and_outcome::{
 };
 use crate::worktree_clone_forced_removal::caller_property::the_force_word_a_clone_carries;
 use crate::worktree_clone_forced_removal::the_holders_before_the_first_mount_call::ThePreflightTheForcedArmMakes;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     LookAgainAtSlotRequest,
     SlotIdentityStore,
     look_again_at_the_slot,

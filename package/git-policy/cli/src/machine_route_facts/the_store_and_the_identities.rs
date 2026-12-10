@@ -60,7 +60,7 @@ use crate::health::doctor_zfs_route::store_listing::{
 /// One slot's walk,
 /// the request it takes,
 /// and the refusal a walk answers.
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneSlotRefusal,
     HoldCloneSlotRequest,
     hold_clone_slot_under_root_control,
@@ -68,13 +68,13 @@ use crate::worktree_clone_mount::{
 };
 /// The name the parent's record is filed under,
 /// and the rule that tells a staging name from a slot's.
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     PARENT_RECORD_NAME,
     is_known_staging_name,
 };
 /// The store folder a caller opened,
 /// and the refusal of one that could not be opened.
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     SlotIdentityStore,
     StoreRefusal,
 };

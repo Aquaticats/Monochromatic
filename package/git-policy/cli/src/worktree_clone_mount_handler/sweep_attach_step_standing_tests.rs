@@ -41,7 +41,7 @@ use crate::testing::standing_slot_mounts::{
     MountedSlot,
     the_slots_mount_reads,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     AttachCall,
     AttachRefusal,
     AttachedMount,

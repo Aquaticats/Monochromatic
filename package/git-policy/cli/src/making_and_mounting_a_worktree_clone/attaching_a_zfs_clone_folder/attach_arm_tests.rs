@@ -74,11 +74,11 @@ use super::slot_identity_store_publication::{
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_after_the_attach::{
     look_again_at_the_slot,
     mount_id_at_the_held_target,
 };
-use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot_under_root_control;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_slot::hold_clone_slot_under_root_control;
 use std::ffi::CString;
 use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt as _;
@@ -745,7 +745,7 @@ fn assert_the_beside_mount_is_alone(
 #[ignore = "mounts a real ZFS clone: the throwaway `mvm` guest of package/zfs/request-to-openzfs-kernel-device/e2e runs it, and any other machine answers SKIP"]
 fn attach_arm_the_clone_lands_at_the_held_slot_with_the_enforced_flags() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_mount::attach_arm_tests::attach_arm_the_clone_lands_at_the_held_slot_with_the_enforced_flags",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_arm_tests::attach_arm_the_clone_lands_at_the_held_slot_with_the_enforced_flags",
     ) else {
         return;
     };
@@ -867,7 +867,7 @@ fn attach_arm_the_clone_lands_at_the_held_slot_with_the_enforced_flags() {
 #[ignore = "mounts a real ZFS clone: the throwaway `mvm` guest of package/zfs/request-to-openzfs-kernel-device/e2e runs it, and any other machine answers SKIP"]
 fn attach_arm_the_setuid_probe_keeps_the_account_under_the_enforced_flags() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_mount::attach_arm_tests::attach_arm_the_setuid_probe_keeps_the_account_under_the_enforced_flags",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_arm_tests::attach_arm_the_setuid_probe_keeps_the_account_under_the_enforced_flags",
     ) else {
         return;
     };
@@ -969,7 +969,7 @@ fn attach_arm_the_setuid_probe_keeps_the_account_under_the_enforced_flags() {
 #[ignore = "mounts a real ZFS clone: the throwaway `mvm` guest of package/zfs/request-to-openzfs-kernel-device/e2e runs it, and any other machine answers SKIP"]
 fn attach_arm_each_refusal_names_its_component_and_leaves_the_beside_mount_alone() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_mount::attach_arm_tests::attach_arm_each_refusal_names_its_component_and_leaves_the_beside_mount_alone",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_arm_tests::attach_arm_each_refusal_names_its_component_and_leaves_the_beside_mount_alone",
     ) else {
         return;
     };
@@ -1355,7 +1355,7 @@ fn attach_arm_each_refusal_names_its_component_and_leaves_the_beside_mount_alone
 #[ignore = "mounts a real ZFS clone: the throwaway `mvm` guest of package/zfs/request-to-openzfs-kernel-device/e2e runs it, and any other machine answers SKIP"]
 fn attach_arm_a_rename_after_the_walk_is_reported_misplaced_and_rolled_back() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_mount::attach_arm_tests::attach_arm_a_rename_after_the_walk_is_reported_misplaced_and_rolled_back",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_arm_tests::attach_arm_a_rename_after_the_walk_is_reported_misplaced_and_rolled_back",
     ) else {
         return;
     };
@@ -1469,7 +1469,7 @@ fn attach_arm_a_rename_after_the_walk_is_reported_misplaced_and_rolled_back() {
 #[ignore = "mounts a real ZFS clone: the throwaway `mvm` guest of package/zfs/request-to-openzfs-kernel-device/e2e runs it, and any other machine answers SKIP"]
 fn attach_arm_a_mount_beside_the_held_slot_is_refused_by_the_held_target_proof() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_mount::attach_arm_tests::attach_arm_a_mount_beside_the_held_slot_is_refused_by_the_held_target_proof",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_arm_tests::attach_arm_a_mount_beside_the_held_slot_is_refused_by_the_held_target_proof",
     ) else {
         return;
     };
@@ -1529,7 +1529,7 @@ fn attach_arm_a_mount_beside_the_held_slot_is_refused_by_the_held_target_proof()
 #[ignore = "mounts a real ZFS clone: the throwaway `mvm` guest of package/zfs/request-to-openzfs-kernel-device/e2e runs it, and any other machine answers SKIP"]
 fn attach_arm_a_path_mount_onto_a_decoy_is_seen_away_from_the_checked_slot() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_mount::attach_arm_tests::attach_arm_a_path_mount_onto_a_decoy_is_seen_away_from_the_checked_slot",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_arm_tests::attach_arm_a_path_mount_onto_a_decoy_is_seen_away_from_the_checked_slot",
     ) else {
         return;
     };

@@ -24,7 +24,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     HeldCloneSlot,
     RollbackPlan,
     plan_rollback_of,
@@ -84,8 +84,10 @@ pub fn roll_back_a_mount<Calls: RollbackCalls>(
             };
         }
     };
-    let unmounted: Result<(), crate::worktree_clone_mount::AttachRefusal> =
-        calls.unmount(&plan.target);
+    let unmounted: Result<
+        (),
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal,
+    > = calls.unmount(&plan.target);
     return match unmounted {
         Ok(()) => {
             let observed: Result<u64, String> = calls.slot_mount(request);

@@ -57,7 +57,7 @@ use std::ffi::OsStr;
 use std::path::PathBuf;
 
 /// Import the tag this module's diagnostics carry.
-use crate::worktree_clone_mount::clone_slot_walk_to_the_parent::TAG;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_parent::TAG;
 
 // What:     the hook a control sets to catch the moment the slot's reading
 //           descriptor is open and the target is not, declared with the shapes

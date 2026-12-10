@@ -50,7 +50,7 @@ use std::ffi::{
 use std::path::Path;
 
 /// Import the tag this module's diagnostics carry.
-use crate::worktree_clone_mount::slot_identity_store_reading::TAG;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_reading::TAG;
 
 /// How many bytes one staging name's random part is made from:
 /// sixteen,
@@ -60,7 +60,7 @@ const STAGING_RANDOM_BYTES: usize = 16;
 /// The bytes of one record file:
 /// the header line and the record line,
 /// refused before anything is created when they outgrow one read.
-pub(super) fn record_bytes(
+pub(crate) fn record_bytes(
     record: &StoredIdentity,
     store: &Path,
 ) -> Result<String, StoreRefusal> {
@@ -91,7 +91,7 @@ pub(super) fn record_bytes(
 
 /// A slot publication's staging name:
 /// a dot and thirty-two lowercase hexadecimal digits.
-pub(super) fn staging_name() -> OsString {
+pub(crate) fn staging_name() -> OsString {
     let mut bytes: [u8; STAGING_RANDOM_BYTES] = [0; STAGING_RANDOM_BYTES];
     if getrandom::fill(&mut bytes).is_err() {
         warn(

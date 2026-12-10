@@ -33,7 +33,7 @@ use super::check_outcome::{
     unknown,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use std::collections::BTreeMap;
 use std::path::{
     Path,

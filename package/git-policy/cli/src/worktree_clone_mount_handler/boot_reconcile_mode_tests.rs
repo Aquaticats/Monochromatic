@@ -18,6 +18,7 @@ use super::{
     ReconcilePlaces,
     run_at_with_the_step,
 };
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::start_probe::{
     RECORD_DIRECTORY,
     RESULT_NAME,
@@ -25,7 +26,6 @@ use crate::start_probe::{
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
 use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
-use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 use crate::worktree_clone_mount_handler::sweep_configuration::{
     CHECKOUT_DATASET_KEY,

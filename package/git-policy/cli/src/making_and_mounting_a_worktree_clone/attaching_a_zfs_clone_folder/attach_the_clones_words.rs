@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use std::ffi::c_uint;
 
 /// Module tag for diagnostics.
-pub(super) const TAG: &str = "attachTheClone";
+pub(crate) const TAG: &str = "attachTheClone";
 
 /// The filesystem type a clone's dataset is attached as.
 pub const ZFS_FILE_SYSTEM_TYPE: &str = "zfs";
@@ -233,7 +233,7 @@ pub struct AttachedMount {
 }
 
 /// One failed call with its errno and the kernel's own words.
-pub(super) fn refused(
+pub(crate) fn refused(
     call: AttachCall,
     source: &str,
     said: std::io::Error,

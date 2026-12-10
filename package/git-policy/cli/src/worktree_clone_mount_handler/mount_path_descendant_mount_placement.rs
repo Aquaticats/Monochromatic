@@ -24,7 +24,7 @@
 
 use super::mount_path_descendant_mode_plan::MountPlan;
 use super::mount_path_descendant_mode_refusals::MountPathDescendantFailure;
-use crate::worktree_clone_mount::attach_the_clone::attach_with_attributes;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::attach_with_attributes;
 use std::path::Path;
 
 /// What:

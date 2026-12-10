@@ -270,7 +270,7 @@ fn clone_dataset() -> String {
 
 /// The store this arm writes and reads.
 fn store_path() -> &'static str {
-    return git_policy_cli::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
+    return git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 }
 
 /// The staging folder's name for this arm's clone GUID.

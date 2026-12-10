@@ -229,7 +229,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "worktree_clone_mount/attached_mount_identity.rs",
+        "making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/attached_mount_identity.rs",
         1,
         "system",
     ),

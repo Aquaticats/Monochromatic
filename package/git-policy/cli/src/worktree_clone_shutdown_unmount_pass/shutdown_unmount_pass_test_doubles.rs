@@ -35,8 +35,8 @@ use super::shutdown_unmount_sources::{
 };
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::worktree_clone_mount::FreshSlotLookup;
-use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::FreshSlotLookup;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_unmount::slot_walk_calls::{
     DatasetGuids,

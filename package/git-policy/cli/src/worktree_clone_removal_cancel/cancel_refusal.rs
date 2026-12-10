@@ -22,7 +22,7 @@
 //! console.error(refusal.message()); process.exit(refusal.exitCode());
 //! ```
 
-use crate::worktree_clone_mount::clone_slot_git_pointer::GitPointerRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::GitPointerRefusal;
 use std::path::PathBuf;
 
 /// The exit code of a caller's mistake.

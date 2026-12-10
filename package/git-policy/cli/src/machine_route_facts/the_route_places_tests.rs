@@ -18,10 +18,10 @@
 /// The places one control reads,
 /// and the two ways a machine's own places are made.
 use super::TheRoutePlaces;
+/// The constants the live places are built from.
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 /// A fixture folder of this call's own.
 use crate::testing::test_support::fixture;
-/// The constants the live places are built from.
-use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
 /// The configuration's own place.
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 /// The owned paths these controls compare.

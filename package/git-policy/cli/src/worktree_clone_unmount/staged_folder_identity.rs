@@ -164,7 +164,9 @@ impl StagedFolderIdentity {
     /// ```ts
     /// const identity = StagedFolderIdentity.fromCloneFolder(recorded);
     /// ```
-    pub fn from_clone_folder(recorded: &crate::worktree_clone_mount::CloneFolderIdentity) -> Self {
+    pub fn from_clone_folder(
+        recorded: &crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity
+    ) -> Self {
         return StagedFolderIdentity {
             device: recorded.device,
             inode: recorded.inode,

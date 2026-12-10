@@ -65,7 +65,7 @@ use crate::testing::mounted_dataset_table::ScriptedMountTable;
 use crate::worktree_clone_add_route::add_grants::this_account;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     SlotIdentityStore,
     StoreRefusal,
 };

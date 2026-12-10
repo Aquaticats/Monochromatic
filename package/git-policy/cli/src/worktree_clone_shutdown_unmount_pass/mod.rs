@@ -40,7 +40,7 @@
 //! the route's own record of the `.claude/worktrees` folder,
 //!  which says the
 //!  slots still hang where the route put them
-//!  (`crate::worktree_clone_mount::slot_identity_store`);
+//!  (`crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store`);
 //! and,
 //!  for each mount,
 //!  a fresh walk of its slot and the descriptor that walk

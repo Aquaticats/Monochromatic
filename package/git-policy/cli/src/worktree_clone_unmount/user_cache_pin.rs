@@ -20,7 +20,7 @@
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::worktree_clone_mount::mount_facts_of;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::mount_facts_of;
 use crate::worktree_clone_unmount::user_cache_pin_record::PinRefusal;
 use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use std::os::unix::fs::MetadataExt;

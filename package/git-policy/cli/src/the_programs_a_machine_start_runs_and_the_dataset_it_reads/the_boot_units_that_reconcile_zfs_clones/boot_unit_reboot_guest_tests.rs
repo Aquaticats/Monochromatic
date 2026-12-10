@@ -554,11 +554,11 @@ fn clone_one() {
     std::fs::create_dir_all(worktrees.as_path()).expect("the worktrees parent is made");
     let parent: std::fs::File = std::fs::File::open(worktrees.as_path())
         .expect("the worktrees parent opens for its identity");
-    let identity: crate::worktree_clone_mount::CloneFolderIdentity =
-        crate::worktree_clone_mount::CloneFolderIdentity::capture(&parent)
+    let identity: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity =
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity::capture(&parent)
             .expect("the parent's identity reads");
-    crate::worktree_clone_mount::publish_parent_identity_under_root_control(
-        Path::new(crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH),
+    crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::publish_parent_identity_under_root_control(
+        Path::new(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH),
         &identity,
         &identity,
     )

@@ -30,7 +30,7 @@
 //! candidates; // [{ clone: '…/clones/one', slot: 'one', slotPath: '/home/user/Mono/.claude/worktrees/one' }]
 //! ```
 
-use crate::worktree_clone_mount::slot_name_refusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance;
 use std::path::{
     Path,
@@ -148,7 +148,7 @@ fn clone_leaf<'a>(
 ///  The route fixes the folder,
 ///  so the pass derives the path from the checkout and the slot rather than
 ///  believing the row about where the mount is
-///  (`crate::worktree_clone_mount::clone_slot_walk`).
+///  (`crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

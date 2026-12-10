@@ -35,7 +35,7 @@ use crate::start_probe::first_attach_record_text::{
     FirstAttachOutcome,
     NONE as FIRST_ATTACH_NONE,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     MountIdentity,
     mount_facts_of,
 };

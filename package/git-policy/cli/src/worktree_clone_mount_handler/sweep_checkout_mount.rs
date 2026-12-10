@@ -53,7 +53,7 @@ pub const SHARED_FIELD_PREFIX: &str = "shared:";
 /// The filesystem type a dataset is attached as,
 /// which is the type the fallback reads a dataset name from.
 pub const ZFS_FILE_SYSTEM_TYPE: &str =
-    crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
+    crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 
 /// What:
 ///  The mount the checkout is on.

@@ -54,7 +54,7 @@ pub(crate) fn healthy_store() -> StoreListingFacts {
 
 /// The parent identity a store records and the live folder answers.
 pub(crate) fn healthy_parent_identity() -> ParentIdentityFacts {
-    let identity: crate::worktree_clone_mount::CloneFolderIdentity = folder_identity(7);
+    let identity: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity = folder_identity(7);
     return ParentIdentityFacts {
         recorded: RecordedIdentity::Read(Box::new(identity.clone())),
         live: LiveIdentity::Held(Box::new(identity)),
@@ -63,8 +63,11 @@ pub(crate) fn healthy_parent_identity() -> ParentIdentityFacts {
 
 /// One folder identity,
 /// with a device and inode a control can tell apart.
-pub(crate) fn folder_identity(inode: u64) -> crate::worktree_clone_mount::CloneFolderIdentity {
-    return crate::worktree_clone_mount::CloneFolderIdentity {
+pub(crate) fn folder_identity(
+    inode: u64
+) -> crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity
+{
+    return crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity {
         device: 2049,
         inode,
         owner: ACCOUNT,

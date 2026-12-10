@@ -20,7 +20,7 @@
 
 use super::ShutdownUnmountPlaces;
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::{
     SLOT_CLAIM_DIRECTORY,

@@ -26,7 +26,7 @@
 //! const mount = waitForTheMount(slot, clone, PROVISIONAL_MOUNT_REQUEST_DEADLINE);
 //! ```
 
-use crate::worktree_clone_mount::attached_mount_identity::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::{
     MountIdentity,
     mount_identity_of,
 };

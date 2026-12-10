@@ -24,7 +24,7 @@
 //! const invocation = parseCancelArguments(args); // { kind: 'help' } | { kind: 'cancel'; slot } | refuses with exit 2
 //! ```
 
-use crate::worktree_clone_mount::slot_name_refusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use std::ffi::OsString;
 
 /// The management subcommand's word,

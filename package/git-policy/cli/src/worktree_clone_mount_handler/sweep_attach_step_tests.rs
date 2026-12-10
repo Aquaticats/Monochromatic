@@ -15,8 +15,7 @@
 //! ```
 
 use super::RealAttachStep;
-use crate::testing::standing_slot_mounts::the_slots_mount_reads;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     HeldCloneSlot,
     HoldCloneSlotRequest,
@@ -25,6 +24,7 @@ use crate::worktree_clone_mount::{
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
+use crate::testing::standing_slot_mounts::the_slots_mount_reads;
 use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
     AttachRequest,
     AttachStepOutcome,
@@ -209,7 +209,7 @@ fn a_rollback_whose_slot_still_holds_a_mount_is_retained() {
         fn unmount(
             &self,
             _target: &std::fs::File,
-        ) -> Result<(), crate::worktree_clone_mount::AttachRefusal> {
+        ) -> Result<(), crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal>{
             return Ok(());
         }
 
@@ -283,7 +283,7 @@ fn a_rollback_whose_slot_still_holds_a_mount_is_retained() {
         fn unmount(
             &self,
             _target: &std::fs::File,
-        ) -> Result<(), crate::worktree_clone_mount::AttachRefusal> {
+        ) -> Result<(), crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal>{
             return Ok(());
         }
 
@@ -323,7 +323,7 @@ fn a_rollback_whose_slot_still_holds_a_mount_is_retained() {
         fn unmount(
             &self,
             _target: &std::fs::File,
-        ) -> Result<(), crate::worktree_clone_mount::AttachRefusal> {
+        ) -> Result<(), crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal>{
             return Ok(());
         }
 
@@ -372,7 +372,7 @@ fn the_real_attach_step_answers_a_retained_mount_as_retained() {
     ) {
         return;
     }
-    use crate::worktree_clone_mount::{
+    use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
         AttachCall,
         AttachRefusal,
         AttachedMount,
@@ -482,7 +482,7 @@ fn outcome_about(outcome: &AttachStepOutcome) -> String {
 ///  and a mount left standing must never read as "nothing was mounted".
 #[test]
 fn a_placed_mount_that_could_not_be_taken_down_is_retained() {
-    use crate::worktree_clone_mount::{
+    use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
         AttachCall,
         AttachRefusal,
         Placement,

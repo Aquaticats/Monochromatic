@@ -129,6 +129,12 @@ use crate::health::doctor_zfs_route::staging_folder_checks::StagingBind;
 /// The staging binds the caller's rows hold,
 /// read from the cache's own name.
 use crate::health::doctor_zfs_route::staging_folder_checks::staging_binds;
+/// The store folder the route reads under root control,
+/// and the refusal of one that could not be opened.
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    SlotIdentityStore,
+    StoreRefusal,
+};
 /// The handler's own reader of the readiness record.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
 /// The folder the handler files its receipts in.
@@ -142,12 +148,6 @@ use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
 /// The account this report is about,
 /// which is the one the kernel judges a delegation against.
 use crate::worktree_clone_add_route::add_grants::this_account;
-/// The store folder the route reads under root control,
-/// and the refusal of one that could not be opened.
-use crate::worktree_clone_mount::{
-    SlotIdentityStore,
-    StoreRefusal,
-};
 /// The account the folder above the checkout is on,
 /// which the covered entry must belong to.
 use crate::worktree_clone_mount_handler::sweep_covered_entry::the_required_owner;

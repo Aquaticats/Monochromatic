@@ -42,7 +42,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// Import the tag this module's diagnostics carry.
-use crate::worktree_clone_mount::slot_identity_store_reading::TAG;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_reading::TAG;
 
 /// Where the route keeps the identities it recorded,
 /// under root control:
@@ -165,7 +165,7 @@ impl SlotIdentityStore {
 
     /// The held folder,
     /// which the writers name every record relative to.
-    pub(super) fn folder(&self) -> &std::fs::File {
+    pub(crate) fn folder(&self) -> &std::fs::File {
         return &self.folder;
     }
 

@@ -12,20 +12,20 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     run_child_under_file_size_limit,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_mount::slot_identity_store_publication::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_publication::{
     publish_parent_identity,
     publish_slot_identity,
     replace_parent_identity,
 };
-use crate::worktree_clone_mount::slot_identity_store_publication_hooks::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_publication_hooks::{
     BETWEEN_THE_BYTES_AND_THE_LINK,
     BETWEEN_THE_PARENT_BYTES_AND_THE_RENAME,
     THE_LINK_IS_ANSWERED_WITH,
     THE_RENAME_IS_ANSWERED_WITH,
     THE_REPLACING_RENAME_IS_ANSWERED_WITH,
 };
-use crate::worktree_clone_mount::*;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::*;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::{
@@ -657,7 +657,7 @@ fn a_publication_whose_fill_fails_leaves_no_staging_name() {
         &StoredIdentity::Parent(parent.clone()),
     );
     let status: std::process::ExitStatus = run_child_under_file_size_limit(
-        "worktree_clone_mount::slot_identity_store::tests::child_publishes_a_record_past_the_file_size_limit",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::tests::child_publishes_a_record_past_the_file_size_limit",
         250,
         root.as_path(),
     );
@@ -778,7 +778,7 @@ fn a_publisher_whose_walked_parent_differs_from_the_parent_record_publishes_noth
         publish_slot_identity(folder.as_path(), "one", &identity(392), &walked)
             .expect_err("the parent moved");
     assert!(
-        matches!(refused, StoreRefusal::ParentIdentity { ref fields, .. } if fields.contains(&crate::worktree_clone_mount::clone_folder_identity::CloneFolderField::Inode) && fields.contains(&crate::worktree_clone_mount::clone_folder_identity::CloneFolderField::Mode)),
+        matches!(refused, StoreRefusal::ParentIdentity { ref fields, .. } if fields.contains(&crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderField::Inode) && fields.contains(&crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderField::Mode)),
         "{refused:?}"
     );
     let message: String = refused.message();
@@ -1081,7 +1081,7 @@ fn a_foreign_entry_refuses_the_listing_and_every_staging_form_does_not() {
 #[test]
 fn a_name_that_is_not_utf8_refuses_the_listing_as_a_foreign_entry() {
     if !in_a_fixture_root_taking_any_name(
-        "worktree_clone_mount::slot_identity_store::tests::a_name_that_is_not_utf8_refuses_the_listing_as_a_foreign_entry",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::tests::a_name_that_is_not_utf8_refuses_the_listing_as_a_foreign_entry",
     ) {
         return;
     }
@@ -1183,7 +1183,7 @@ fn a_second_setup_run_compares_the_live_parent_with_the_parent_record() {
     let refused: StoreRefusal = publish_parent_identity(folder.as_path(), &moved, &moved)
         .expect_err("the live folder is not the recorded one");
     assert!(
-        matches!(refused, StoreRefusal::ParentAlreadyRecorded { ref fields, .. } if fields.contains(&crate::worktree_clone_mount::clone_folder_identity::CloneFolderField::Inode)),
+        matches!(refused, StoreRefusal::ParentAlreadyRecorded { ref fields, .. } if fields.contains(&crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderField::Inode)),
         "{refused:?}"
     );
     let message: String = refused.message();
@@ -1327,7 +1327,7 @@ const ROOT_SIDE_VARIABLE: &str = "SLOT_IDENTITY_STORE_FOLDER_ROOT_SIDE";
 fn a_record_this_account_could_rewrite_is_refused() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         ROOT_SIDE_VARIABLE,
-        "worktree_clone_mount::slot_identity_store::tests::a_record_this_account_could_rewrite_is_refused",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::tests::a_record_this_account_could_rewrite_is_refused",
     ) {
         return;
     }

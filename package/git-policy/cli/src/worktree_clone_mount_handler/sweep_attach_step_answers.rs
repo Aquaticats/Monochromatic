@@ -15,11 +15,11 @@
 //! type AttachStepOutcome = { kind: 'attached'; mount } | { kind: 'already-standing'; mount } | { kind: 'rolled-back'; said } | { kind: 'retained'; said } | { kind: 'refused'; step; errno; said };
 //! ```
 
-use crate::start_probe::probe_errno_names::ErrnoWord;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneSlotRefusal,
     MountIdentity,
 };
+use crate::start_probe::probe_errno_names::ErrnoWord;
 use std::path::Path;
 
 /// Module tag for diagnostics.
@@ -134,9 +134,9 @@ pub enum AttachStepOutcome {
 /// const outcome = theOutcomeOfARefusedAttach(refusal); // refused | retained
 /// ```
 pub fn the_outcome_of_a_refused_attach(
-    refusal: &crate::worktree_clone_mount::AttachRefusal
+    refusal: &crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::AttachRefusal
 ) -> AttachStepOutcome {
-    if refusal.placement == crate::worktree_clone_mount::Placement::PlacedAndRetained {
+    if refusal.placement == crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::Placement::PlacedAndRetained {
         return AttachStepOutcome::Retained {
             said: refusal.message(),
         };

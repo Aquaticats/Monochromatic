@@ -582,7 +582,7 @@ fn the_store_folder_under_var_lib_publishes_a_record_as_root_and_reads_it_back()
     );
     // The adoption's replacing write, on the same dataset: one rename over `.parent`.
     let adopted: CloneFolderIdentity = slot_identity.clone();
-    git_policy_cli::worktree_clone_mount::replace_parent_identity_under_root_control(
+    git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::replace_parent_identity_under_root_control(
         store_path, &adopted,
     )
     .expect("root replaces the parent record");
@@ -665,7 +665,7 @@ fn a_killed_writer_between_its_bytes_and_its_link_leaves_no_record() {
     assert!(
         matches!(
             store.slot("killed"),
-            Err(git_policy_cli::worktree_clone_mount::StoreRefusal::NoSlotRecord { .. })
+            Err(git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord { .. })
         ),
         "a kill before the link left no record"
     );

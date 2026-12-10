@@ -14,20 +14,20 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::look_again_at_the_slot;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_after_the_attach::look_again_at_the_slot;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_refusals::CloneSlotRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_refusals::CloneSlotRefusal;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_refusals::WalkRefusal;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusalReason;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_refusals::WalkRefusalReason;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_slot::hold_clone_slot;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot_under_root_control;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_slot::hold_clone_slot_under_root_control;
 #[cfg(test)]
-use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::observe_the_clone_slot;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_slot::observe_the_clone_slot;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     PARENT_RECORD_NAME,
     STORE_HEADER,
     StoreRefusal,
@@ -900,7 +900,7 @@ fn the_route_refuses_a_store_this_account_could_rewrite_before_it_walks() {
 fn the_route_holds_a_slot_whose_store_root_wrote() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         ROOT_SIDE_VARIABLE,
-        "worktree_clone_mount::clone_slot_walk::tests::the_route_holds_a_slot_whose_store_root_wrote",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk::tests::the_route_holds_a_slot_whose_store_root_wrote",
     ) {
         return;
     }

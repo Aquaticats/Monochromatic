@@ -21,8 +21,8 @@ use super::{
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
-use crate::worktree_clone_mount::ATTACH_MOUNT_FLAGS;
-use crate::worktree_clone_mount::attach_the_clones_words::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::ATTACH_MOUNT_FLAGS;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::{
     ATTACH_FSMOUNT_ATTRIBUTES,
     AttachCall,
     Placement,
@@ -132,7 +132,7 @@ fn a_filesystem_type_the_kernel_does_not_have_is_refused_at_fsopen() {
 fn a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         "CLI_GIT_ATTACH_TAKE_DOWN_ROOT",
-        "worktree_clone_mount::attach_the_clone::tests::a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::tests::a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down",
     ) {
         return;
     }
@@ -251,7 +251,7 @@ fn the_two_flag_spellings_are_the_same_two_bits() {
 fn the_attributes_a_caller_hands_reach_fsmount() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         "CLI_GIT_ATTACH_ATTRIBUTES_ROOT",
-        "worktree_clone_mount::attach_the_clone::tests::the_attributes_a_caller_hands_reach_fsmount",
+        "making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::tests::the_attributes_a_caller_hands_reach_fsmount",
     ) {
         return;
     }

@@ -53,7 +53,7 @@ use super::shutdown_unmount_answer::{
 use super::shutdown_unmount_request::ShutdownUnmountRequest;
 use super::unmountable_mounts::CandidateMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::HeldSlotClaim;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 

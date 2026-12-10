@@ -56,6 +56,12 @@ use super::super::the_machines_route_facts::{
 /// The section a person reads,
 /// whose boot-protection line is this file's subject.
 use super::super::the_route_section::the_route_section;
+/// The store folder a control opened,
+/// and the refusal of one that could not be.
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    SlotIdentityStore,
+    StoreRefusal,
+};
 /// A mount table whose text a control wrote,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
@@ -72,12 +78,6 @@ use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
 /// The account this process runs as,
 /// which a fixture's folders belong to.
 use crate::worktree_clone_add_route::add_grants::this_account;
-/// The store folder a control opened,
-/// and the refusal of one that could not be.
-use crate::worktree_clone_mount::{
-    SlotIdentityStore,
-    StoreRefusal,
-};
 /// The owner bits a folder's own facts carry,
 /// which is how this file reads the account the folder above the checkout is on.
 use std::os::unix::fs::MetadataExt;

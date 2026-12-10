@@ -160,18 +160,6 @@ pub mod worktree;
 ///  journal and recovery.
 pub mod worktree_copying;
 
-/// The descriptor attach of a ZFS worktree clone's mount:
-///  the walk,
-///  the recorded identities,
-///  the post-attach check,
-///  the rollback and the parent-adoption decision.
-/// It is Linux only,
-/// like every module it builds on:
-/// `openat2`,
-/// `flock` and `/proc/self/fdinfo` are the kernel's own.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_mount;
-
 /// The clone-mount route's event filter,
 /// which plan step 19 builds ahead of the dispatch that calls it:
 ///  the pool and dataset one ZED delivery carries,
@@ -592,7 +580,7 @@ pub mod health;
 /// Every fact of this machine the ZFS route's `doctor` checks read.
 ///  The folder names modules this crate compiles only on Linux:
 ///  `health::doctor_zfs_route`,
-///  `worktree_clone_mount`,
+///  `attaching_a_zfs_clone_folder`,
 ///  `worktree_clone_mount_protocol`,
 ///  `worktree_clone_add_route::add_grants` and `the_zfs_kernel_gate`.
 ///  So its own declaration carries the same gate,

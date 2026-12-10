@@ -9535,7 +9535,7 @@ the post-attach check,
 the rollback,
 the refusals and the adoption decision.
 They are built and controlled on fixture folders in
-`package/git-policy/cli/src/worktree_clone_mount/`.
+`package/git-policy/cli/src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/`.
 The mount calls themselves (`fsmount`,
 `move_mount`,
 the rollback's unmount)
@@ -10221,7 +10221,7 @@ The guest arms ran on 2026-11-20 in a throwaway `mvm` guest through
 (`zfs-attach-pool`,
 `zfs-attach-arm`),
 as the `attach_arm_*` tests in
-`src/worktree_clone_mount/attach_arm_tests.rs`.
+`src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/attach_arm_tests.rs`.
 What they ran,
 each with its `MEASUREMENT attach-arm` line in the recipe's suite log:
 

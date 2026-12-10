@@ -20,11 +20,11 @@ use super::{
 };
 #[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     publish_parent_identity_under_root_control,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     MountIdentity,
     SlotIdentityStore,
 };
@@ -266,7 +266,7 @@ impl crate::worktree_clone_mount_handler::sweep_standing_mounts::StandingMounts
 {
     fn standing_mount_of(
         &self,
-        _request: &crate::worktree_clone_mount::LookAgainAtSlotRequest<'_>,
+        _request: &crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::LookAgainAtSlotRequest<'_>,
         _clone: &str,
     ) -> Option<MountIdentity> {
         return None;
@@ -429,7 +429,7 @@ fn every_child_takes_its_turn_and_a_refusal_does_not_stop_the_run() {
     assert!(
         matches!(
             store.slot("quiet"),
-            Err(crate::worktree_clone_mount::StoreRefusal::NoSlotRecord { .. })
+            Err(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord { .. })
         ),
         "a clone that asked for nothing records nothing"
     );

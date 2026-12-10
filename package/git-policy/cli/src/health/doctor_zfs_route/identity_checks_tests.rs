@@ -25,7 +25,7 @@ use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::{
     folder_identity,
     healthy_parent_identity,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderField,
     CloneSlotRefusal,
     WalkRefusal,
@@ -58,7 +58,7 @@ fn the_recorded_parent_and_the_live_folder_agree() {
 /// A moved mode is a finding naming the mode.
 #[test]
 fn a_moved_mode_is_a_finding_naming_the_mode() {
-    let mut live: crate::worktree_clone_mount::CloneFolderIdentity = folder_identity(7);
+    let mut live: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity = folder_identity(7);
     live.mode = 0o755;
     let facts: ParentIdentityFacts = ParentIdentityFacts {
         recorded: RecordedIdentity::Read(Box::new(folder_identity(7))),
@@ -79,7 +79,7 @@ fn a_moved_mode_is_a_finding_naming_the_mode() {
 /// not only the first.
 #[test]
 fn every_moved_field_is_named() {
-    let mut live: crate::worktree_clone_mount::CloneFolderIdentity = folder_identity(8);
+    let mut live: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity = folder_identity(8);
     live.owner = 4242;
     let facts: ParentIdentityFacts = ParentIdentityFacts {
         recorded: RecordedIdentity::Read(Box::new(folder_identity(7))),
@@ -311,7 +311,7 @@ fn an_unreadable_slot_folder_is_unknown() {
 #[test]
 fn a_store_refusal_leaves_the_slot_unknown() {
     let refusal: CloneSlotRefusal =
-        CloneSlotRefusal::Store(crate::worktree_clone_mount::StoreRefusal::NoSlotRecord {
+        CloneSlotRefusal::Store(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord {
             path: std::path::PathBuf::from("/var/lib/store"),
             slot: String::from("one"),
         });

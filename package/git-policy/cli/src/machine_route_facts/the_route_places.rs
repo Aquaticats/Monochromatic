@@ -40,7 +40,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 /// which is the table the route's mount parser reads.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MOUNTINFO_PATH;
 /// Where the route keeps the identity records the design compares against.
-use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 /// The one record that says which dataset is the checkout the boot gate serves.
 use crate::worktree_clone_mount_handler::handler_install_paths::CHECKOUT_RECORD_PATH;
 /// Where the handler's configuration file lives.

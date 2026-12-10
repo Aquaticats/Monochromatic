@@ -59,7 +59,7 @@ impl ParentPolicy {
     }
 
     /// The policy fields in which `held` differs from this policy.
-    pub(super) fn differences(
+    pub(crate) fn differences(
         &self,
         held: &CloneFolderIdentity,
     ) -> Vec<CloneFolderField> {

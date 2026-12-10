@@ -165,11 +165,11 @@ missing-link src/health -> src/waits_logs_names_and_checksums_used_everywhere/ho
 missing-link src/health -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/health -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/health/doctor_zfs_route -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/health/doctor_zfs_route -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/health/doctor_zfs_route -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/health/doctor_zfs_route -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_binding_record
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
-missing-link src/health/doctor_zfs_route -> src/worktree_clone_mount
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_mount_handler
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_removal_proof_and_plan
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_slot_state
@@ -307,10 +307,15 @@ missing-link src/lock -> src/waits_logs_names_and_checksums_used_everywhere/what
 missing-link src/lock -> src/worktree
 missing-link src/lock -> src/worktree_copying
 missing-link src/machine_route_facts -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/machine_route_facts -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/machine_route_facts -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/machine_route_facts -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones
 missing-link src/machine_route_facts -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
 missing-link src/machine_route_facts -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
+missing-link src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/start_probe
 missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
 missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through
@@ -352,6 +357,7 @@ missing-link src/merge -> src/waits_logs_names_and_checksums_used_everywhere/wha
 missing-link src/merge -> src/worktree
 missing-link src/merge -> src/worktree_copying
 missing-link src/mount_namespace_scan -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/mount_namespace_scan -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/mount_namespace_scan -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
 missing-link src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/landing
 missing-link src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/service
@@ -603,6 +609,7 @@ missing-link src/worktree_clone_add_route -> src/health/doctor_zfs_route
 missing-link src/worktree_clone_add_route -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 missing-link src/worktree_clone_add_route -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
 missing-link src/worktree_clone_add_route -> src/lock
+missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add
 missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_add_route -> src/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git
@@ -626,13 +633,13 @@ missing-link src/worktree_clone_add_route -> src/worktree
 missing-link src/worktree_clone_add_route -> src/worktree_clone_binding_record
 missing-link src/worktree_clone_add_route -> src/worktree_clone_link_repair
 missing-link src/worktree_clone_add_route -> src/worktree_clone_managed_lock
-missing-link src/worktree_clone_add_route -> src/worktree_clone_mount
 missing-link src/worktree_clone_add_route -> src/worktree_clone_mount_handler
 missing-link src/worktree_clone_add_route -> src/worktree_clone_removal_cancel
 missing-link src/worktree_clone_add_route -> src/worktree_clone_removal_proof_and_plan
 missing-link src/worktree_clone_add_route -> src/worktree_copying
 missing-link src/worktree_clone_add_route -> src/zfs_mounted_dataset
 missing-link src/worktree_clone_binding_record -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
+missing-link src/worktree_clone_binding_record -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_binding_record -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_binding_record -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_git_directory_a_pointer_file_names
 missing-link src/worktree_clone_binding_record -> src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk
@@ -648,16 +655,13 @@ missing-link src/worktree_clone_forced_removal -> src/waits_logs_names_and_check
 missing-link src/worktree_clone_forced_removal -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/worktree_clone_forced_removal -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/worktree_clone_managed_lock -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
+missing-link src/worktree_clone_managed_lock -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_managed_lock -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_managed_lock -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/worktree_clone_mount -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
-missing-link src/worktree_clone_mount -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
-missing-link src/worktree_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
-missing-link src/worktree_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/worktree_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/worktree_clone_mount_handler -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 missing-link src/worktree_clone_mount_handler -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
 missing-link src/worktree_clone_mount_handler -> src/lock
+missing-link src/worktree_clone_mount_handler -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_mount_handler -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_mount_handler -> src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones
 missing-link src/worktree_clone_mount_handler -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones
@@ -675,6 +679,7 @@ missing-link src/worktree_clone_prune_pointer -> src/waits_logs_names_and_checks
 missing-link src/worktree_clone_record_settling -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 missing-link src/worktree_clone_record_settling -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_removal_cancel -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/worktree_clone_removal_cancel -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_removal_cancel -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_removal_cancel -> src/the_parts_that_run_as_root_and_the_scans_they_make/writing_the_requests_a_clone_mount_handler_reads
 missing-link src/worktree_clone_removal_cancel -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
@@ -697,12 +702,14 @@ missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_ori
 missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_snapshot_batch
 missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_unmount
 missing-link src/worktree_clone_shutdown_unmount_pass -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/worktree_clone_shutdown_unmount_pass -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_shutdown_unmount_pass -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_shutdown_unmount_pass -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
 missing-link src/worktree_clone_shutdown_unmount_pass -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/worktree_clone_slot_state -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_unmount -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 missing-link src/worktree_clone_unmount -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/worktree_clone_unmount -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_unmount -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/worktree_clone_unmount -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 missing-link src/worktree_clone_unmount -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
@@ -743,6 +750,7 @@ missing-link src/worktree_copying -> src/zfs_mounted_dataset
 missing-link src/worktree_removal_deferred_origin_check -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/zfs_mounted_dataset -> src/linux_file_and_disk_calls/which_disk_a_folder_is_on
+missing-link src/zfs_mounted_dataset -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/zfs_mounted_dataset -> src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path
 names-group src/command src/invocation
 names-group src/commit src/health
@@ -782,7 +790,6 @@ summary-missing src/health src/linux_file_and_disk_calls
 summary-missing src/health src/making_and_mounting_a_worktree_clone
 summary-missing src/health src/worktree_clone_binding_record
 summary-missing src/health src/worktree_clone_managed_lock
-summary-missing src/health src/worktree_clone_mount
 summary-missing src/health src/worktree_clone_mount_handler
 summary-missing src/health src/worktree_clone_removal_proof_and_plan
 summary-missing src/health src/worktree_clone_slot_state
@@ -869,10 +876,10 @@ uses src/health -> src/transaction
 uses src/health -> src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk
 uses src/health -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/health -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
+uses src/health/doctor_zfs_route -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/health/doctor_zfs_route -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/health/doctor_zfs_route -> src/worktree_clone_binding_record
 uses src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
-uses src/health/doctor_zfs_route -> src/worktree_clone_mount
 uses src/health/doctor_zfs_route -> src/worktree_clone_mount_handler
 uses src/health/doctor_zfs_route -> src/worktree_clone_removal_proof_and_plan
 uses src/health/doctor_zfs_route -> src/worktree_clone_slot_state
@@ -994,8 +1001,12 @@ uses src/lock -> src/waits_logs_names_and_checksums_used_everywhere/lines_printe
 uses src/lock -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/lock -> src/worktree
 uses src/lock -> src/worktree_copying
+uses src/machine_route_facts -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/machine_route_facts -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/machine_route_facts -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
+uses src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
+uses src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
+uses src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/start_probe
 uses src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
@@ -1027,7 +1038,7 @@ uses src/merge -> src/waits_logs_names_and_checksums_used_everywhere/lines_print
 uses src/merge -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/merge -> src/worktree
 uses src/merge -> src/worktree_copying
-uses src/mount_namespace_scan -> src/worktree_clone_mount
+uses src/mount_namespace_scan -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/landing
 uses src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/service
 uses src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names -> src/waits_logs_names_and_checksums_used_everywhere/adding_the_lines_of_an_earlier_log_to_the_current_log
@@ -1225,6 +1236,7 @@ uses src/worktree_clone_add_route -> src/health/doctor_zfs_route
 uses src/worktree_clone_add_route -> src/invocation
 uses src/worktree_clone_add_route -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 uses src/worktree_clone_add_route -> src/lock
+uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add
 uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_add_route -> src/repair
@@ -1239,7 +1251,6 @@ uses src/worktree_clone_add_route -> src/worktree
 uses src/worktree_clone_add_route -> src/worktree_clone_binding_record
 uses src/worktree_clone_add_route -> src/worktree_clone_link_repair
 uses src/worktree_clone_add_route -> src/worktree_clone_managed_lock
-uses src/worktree_clone_add_route -> src/worktree_clone_mount
 uses src/worktree_clone_add_route -> src/worktree_clone_mount_handler
 uses src/worktree_clone_add_route -> src/worktree_clone_removal_cancel
 uses src/worktree_clone_add_route -> src/worktree_clone_removal_proof_and_plan
@@ -1247,10 +1258,10 @@ uses src/worktree_clone_add_route -> src/worktree_copying
 uses src/worktree_clone_add_route -> src/zfs_mounted_dataset
 uses src/worktree_clone_binding_record -> src/landing
 uses src/worktree_clone_binding_record -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
+uses src/worktree_clone_binding_record -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_binding_record -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_binding_record -> src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk
 uses src/worktree_clone_binding_record -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-uses src/worktree_clone_binding_record -> src/worktree_clone_mount
 uses src/worktree_clone_cancel_and_settle_commands -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_forced_removal -> src/converting_the_main_checkout
 uses src/worktree_clone_forced_removal -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
@@ -1266,18 +1277,16 @@ uses src/worktree_clone_managed_lock -> src/health
 uses src/worktree_clone_managed_lock -> src/invocation
 uses src/worktree_clone_managed_lock -> src/landing
 uses src/worktree_clone_managed_lock -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
+uses src/worktree_clone_managed_lock -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_managed_lock -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_managed_lock -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/worktree_clone_managed_lock -> src/worktree_clone_binding_record
-uses src/worktree_clone_managed_lock -> src/worktree_clone_mount
 uses src/worktree_clone_managed_lock -> src/worktree_clone_slot_state
 uses src/worktree_clone_managed_lock -> src/zfs_mounted_dataset
-uses src/worktree_clone_mount -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
-uses src/worktree_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
-uses src/worktree_clone_mount -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/worktree_clone_mount_handler -> src/clone_holder_scan
 uses src/worktree_clone_mount_handler -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 uses src/worktree_clone_mount_handler -> src/lock
+uses src/worktree_clone_mount_handler -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_mount_handler -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_mount_handler -> src/mount_namespace_scan
 uses src/worktree_clone_mount_handler -> src/start_probe
@@ -1285,7 +1294,6 @@ uses src/worktree_clone_mount_handler -> src/the_parts_that_run_as_root_and_the_
 uses src/worktree_clone_mount_handler -> src/waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk
 uses src/worktree_clone_mount_handler -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/worktree_clone_mount_handler -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-uses src/worktree_clone_mount_handler -> src/worktree_clone_mount
 uses src/worktree_clone_mount_handler -> src/worktree_clone_unmount
 uses src/worktree_clone_mount_handler -> src/zfs_mounted_dataset
 uses src/worktree_clone_origin_cleanup -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
@@ -1309,11 +1317,11 @@ uses src/worktree_clone_record_settling -> src/worktree_clone_origin_cleanup
 uses src/worktree_clone_record_settling -> src/worktree_clone_removal_proof_and_plan
 uses src/worktree_clone_record_settling -> src/worktree_clone_slot_state
 uses src/worktree_clone_record_settling -> src/zfs_mounted_dataset
+uses src/worktree_clone_removal_cancel -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_removal_cancel -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_removal_cancel -> src/the_parts_that_run_as_root_and_the_scans_they_make/writing_the_requests_a_clone_mount_handler_reads
 uses src/worktree_clone_removal_cancel -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/worktree_clone_removal_cancel -> src/worktree_clone_binding_record
-uses src/worktree_clone_removal_cancel -> src/worktree_clone_mount
 uses src/worktree_clone_removal_cancel -> src/worktree_clone_mount_handler
 uses src/worktree_clone_removal_cancel -> src/worktree_clone_removal_proof_and_plan
 uses src/worktree_clone_removal_cancel -> src/worktree_clone_slot_state
@@ -1336,15 +1344,16 @@ uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_mount_handl
 uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_origin_cleanup
 uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_unmount
 uses src/worktree_clone_removal_proof_and_plan -> src/worktree_removal_deferred_origin_check
+uses src/worktree_clone_shutdown_unmount_pass -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_shutdown_unmount_pass -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_slot_state -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_slot_state -> src/worktree_clone_binding_record
 uses src/worktree_clone_slot_state -> src/zfs_mounted_dataset
 uses src/worktree_clone_unmount -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
+uses src/worktree_clone_unmount -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_unmount -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_clone_unmount -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/worktree_clone_unmount -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
-uses src/worktree_clone_unmount -> src/worktree_clone_mount
 uses src/worktree_clone_unmount -> src/worktree_copying
 uses src/worktree_clone_watch_rebinding -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 uses src/worktree_copying -> src/converting_the_main_checkout
@@ -1369,4 +1378,4 @@ uses src/worktree_copying -> src/worktree_clone_slot_state
 uses src/worktree_copying -> src/zfs_mounted_dataset
 uses src/worktree_removal_deferred_origin_check -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
 uses src/worktree_removal_deferred_origin_check -> src/worktree_clone_mount_handler
-uses src/zfs_mounted_dataset -> src/worktree_clone_mount
+uses src/zfs_mounted_dataset -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder

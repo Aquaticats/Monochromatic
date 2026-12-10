@@ -295,7 +295,7 @@ impl StoreRefusal {
 
 /// The refusal for a record or folder the read would not open,
 /// naming which of the causes the open answered.
-pub(super) fn unreadable(
+pub(crate) fn unreadable(
     path: &Path,
     refusal: ReadRefusal,
     limit: u64,
@@ -327,7 +327,7 @@ pub(super) fn unreadable(
 ///  a person who is told the store could not be read looks in the wrong place,
 ///  so every failure to write,
 ///  fill or flush the store has its own cause and its own repair.
-pub(super) fn write_refusal(
+pub(crate) fn write_refusal(
     path: &Path,
     error: std::io::Error,
 ) -> StoreRefusal {

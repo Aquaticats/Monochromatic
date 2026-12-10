@@ -36,18 +36,18 @@ use super::{
     recorded_slots,
 };
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_mount::clone_folder_identity::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::{
     CloneFolderField,
     CloneFolderIdentity,
 };
-use crate::worktree_clone_mount::parent_adoption_decision::AdoptionRefusal;
-use crate::worktree_clone_mount::parent_adoption_facts::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::parent_adoption_decision::AdoptionRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::parent_adoption_facts::{
     BindingState,
     SlotState,
 };
-use crate::worktree_clone_mount::slot_identity_store::SlotIdentityStore;
-use crate::worktree_clone_mount::slot_identity_store_refusals::StoreRefusal;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::SlotIdentityStore;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_refusals::StoreRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     HeldWorktreesParent,
     PARENT_RECORD_NAME,
     SLOT_IDENTITY_STORE_PATH,

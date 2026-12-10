@@ -49,7 +49,7 @@ use crate::health::doctor_zfs_route::route_test_facts_names::{
 /// What the store's listing answered.
 use crate::health::doctor_zfs_route::store_listing::RecordFacts;
 /// The store folder a control opened.
-use crate::worktree_clone_mount::SlotIdentityStore;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 /// The three names a layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// The owned paths these controls use.
@@ -116,7 +116,7 @@ fn a_store_of_the_release_s_writer_answers_the_records_and_the_live_folders() {
     assert!(
         matches!(
             answer.slots[0].refusal,
-            Some(crate::worktree_clone_mount::CloneSlotRefusal::Store(_))
+            Some(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneSlotRefusal::Store(_))
         ),
         "{:?}",
         answer.slots[0].refusal
@@ -257,7 +257,7 @@ fn a_store_that_is_not_there_answers_no_entry_and_no_unknown() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("store-absent");
     std::fs::remove_dir_all(fixture.places.store.as_path()).expect("the store goes");
     let layout: SweepConfiguration = the_layout(&fixture);
-    let refusal: crate::worktree_clone_mount::StoreRefusal =
+    let refusal: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal =
         SlotIdentityStore::open_under_root_control(fixture.places.store.as_path())
             .expect_err("a folder that is not there is refused");
     let mut unread: Vec<CheckReport> = Vec::new();
@@ -291,7 +291,7 @@ fn a_store_that_is_not_there_answers_no_entry_and_no_unknown() {
 fn a_store_outside_root_control_answers_four_unknowns() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("store-not-root");
     let layout: SweepConfiguration = the_layout(&fixture);
-    let refusal: crate::worktree_clone_mount::StoreRefusal =
+    let refusal: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal =
         SlotIdentityStore::open_under_root_control(fixture.places.store.as_path())
             .expect_err("a folder this account owns is not root's");
     let mut unread: Vec<CheckReport> = Vec::new();

@@ -244,7 +244,7 @@ pub fn step_mount(
     )
     .map_err(StepRefusal::refused)?
     {
-        let _verified: crate::worktree_clone_mount::attached_mount_identity::MountIdentity = mount;
+        let _verified: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity = mount;
         return record_mounted(steps, record);
     }
     if record.phase == Phase::Mounted {

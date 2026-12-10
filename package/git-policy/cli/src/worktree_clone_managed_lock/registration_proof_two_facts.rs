@@ -35,7 +35,7 @@ use crate::health::hooks_path_values::without_trailing_newlines;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
-use crate::worktree_clone_mount::clone_slot_git_pointer::POINTER_BOUND;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::POINTER_BOUND;
 use crate::worktree_clone_slot_state::slot_state_mounts::{
     CloneMount,
     MountRows,

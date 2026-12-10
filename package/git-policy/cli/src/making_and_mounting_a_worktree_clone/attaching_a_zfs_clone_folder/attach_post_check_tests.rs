@@ -8,24 +8,24 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::worktree_clone_mount::STORE_HEADER;
-use crate::worktree_clone_mount::attached_mount_identity::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::STORE_HEADER;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::{
     ATTACH_MOUNT_FLAGS,
     MountIdentity,
     mount_facts_of,
     mount_identity_of,
 };
-use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_mount::clone_slot_walk::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk::{
     HeldCloneSlot,
     HoldCloneSlotRequest,
     LookAgainAtSlotRequest,
 };
-use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_after_the_attach::{
     look_again_at_the_slot,
     mount_id_at_the_held_target,
 };
-use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_to_the_slot::hold_clone_slot;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 

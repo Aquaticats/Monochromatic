@@ -38,8 +38,8 @@ use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
 };
-use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusalReason;
-use crate::worktree_clone_mount::hold_the_worktrees_parent;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_refusals::WalkRefusalReason;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::hold_the_worktrees_parent;
 use crate::worktree_clone_mount_handler::sweep_probe_record::ProbeStanding;
 use crate::worktree_clone_mount_handler::sweep_probe_record::boot_identifier;
 use crate::worktree_clone_mount_handler::sweep_probe_record::read_probe_standing;

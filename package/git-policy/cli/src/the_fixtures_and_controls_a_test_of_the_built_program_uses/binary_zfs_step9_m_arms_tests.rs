@@ -353,11 +353,11 @@ fn world(tag: &str) -> World {
     std::fs::create_dir_all(store).expect("the store");
     std::fs::set_permissions(store, std::fs::Permissions::from_mode(0o755)).expect("mode");
     let parent = checkout.join(".claude/worktrees");
-    let identity = git_policy_cli::worktree_clone_mount::CloneFolderIdentity::capture(
+    let identity = git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::CloneFolderIdentity::capture(
         &std::fs::File::open(&parent).expect("the parent"),
     )
     .expect("the identity");
-    git_policy_cli::worktree_clone_mount::publish_parent_identity_under_root_control(
+    git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::publish_parent_identity_under_root_control(
         Path::new(store),
         &identity,
         &identity,

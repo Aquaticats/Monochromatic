@@ -41,8 +41,8 @@ use super::sweep_standing_mount_source::{
 use super::sweep_standing_mounts_kernel_table::TAG;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     FreshSlotLookup,
     LookAgainAtSlotRequest,
     MountIdentity,
@@ -63,7 +63,7 @@ use std::path::Path;
 ///  A bind of the same dataset prints the same source,
 ///  and the route's identity rule tells a mount from another mount of the same
 ///  dataset by its mount ID and a bind by its parent mount and its source
-///  (`src/worktree_clone_mount/attached_mount_identity.rs`).
+///  (`src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/attached_mount_identity.rs`).
 ///  The table here has no parent mount of the attach to compare,
 ///  so the bind is told by the root the mount shows and by the two attributes
 ///  the attach itself enforces:

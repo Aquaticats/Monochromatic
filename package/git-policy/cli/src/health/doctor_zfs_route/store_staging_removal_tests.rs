@@ -21,7 +21,7 @@ use super::{
     StagingRemovalRequest,
     remove_known_staging_forms,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     PARENT_RECORD_NAME,
     STORE_HEADER,

@@ -39,9 +39,9 @@ use crate::clone_holder_scan::holder_scan::{
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::mount_namespace_scan::mount_namespace_tasks::RootIdentity;
 use crate::mount_namespace_scan::namespace_target;
-use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_mount::slot_identity_store::SlotIdentityStore;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::SlotIdentityStore;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     FreshSlotLookup,
     LookAgainAtSlotRequest,
     look_again_at_the_slot,
@@ -244,8 +244,8 @@ impl SlotUnmounts for LiveSlotUnmounts {
         checkout: &Path,
         slot: &str,
     ) -> Result<(), (i32, String)> {
-        let held: crate::worktree_clone_mount::HeldWorktreesParent =
-            crate::worktree_clone_mount::hold_the_worktrees_parent(checkout)
+        let held: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::HeldWorktreesParent =
+            crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::hold_the_worktrees_parent(checkout)
                 .map_err(|refusal| return (0, refusal.message()))?;
         let parent: std::fs::File = held.folder;
         let named: std::ffi::CString = std::ffi::CString::new(format!(

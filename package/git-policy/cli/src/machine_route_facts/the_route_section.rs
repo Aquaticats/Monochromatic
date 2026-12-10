@@ -54,7 +54,7 @@ use crate::health::doctor_zfs_route::{
     store_staging_removal::remove_known_staging_forms,
 };
 /// The store folder the removal acts on.
-use crate::worktree_clone_mount::SlotIdentityStore;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 
 /// What:
 ///  The words every line of this section starts with,

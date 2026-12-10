@@ -34,7 +34,7 @@ use crate::testing::standing_slot_mounts::{
     MountedSlot,
     the_slots_mount_reads,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     LookAgainAtSlotRequest,
     MountIdentity,
@@ -661,7 +661,7 @@ fn a_clone_with_no_intent_is_left_alone() {
     assert!(
         matches!(
             fixture.opened_store().slot("one"),
-            Err(crate::worktree_clone_mount::StoreRefusal::NoSlotRecord { .. })
+            Err(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord { .. })
         ),
         "no record was taken"
     );
@@ -706,7 +706,7 @@ fn an_inherited_intent_authorizes_nothing() {
     assert_eq!(attach.asked.get(), 0);
     assert!(matches!(
         fixture.opened_store().slot("one"),
-        Err(crate::worktree_clone_mount::StoreRefusal::NoSlotRecord { .. })
+        Err(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord { .. })
     ));
 }
 
@@ -753,7 +753,7 @@ fn a_malformed_intent_is_refused_before_any_filesystem_operation() {
     assert!(
         matches!(
             fixture.opened_store().slot("one"),
-            Err(crate::worktree_clone_mount::StoreRefusal::NoSlotRecord { .. })
+            Err(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord { .. })
         ),
         "a malformed intent records nothing"
     );
@@ -1064,7 +1064,7 @@ fn an_existing_slot_record_is_never_refreshed() {
         ..identity_of(slot.as_path())
     };
     let parent: PathBuf = fixture.checkout.join(".claude").join("worktrees");
-    crate::worktree_clone_mount::publish_slot_identity_under_root_control(
+    crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::publish_slot_identity_under_root_control(
         fixture.store.as_path(),
         "one",
         &recorded,
@@ -1968,7 +1968,7 @@ fn a_slot_without_this_checkouts_git_pointer_is_refused_before_the_attach() {
     assert!(
         matches!(
             fixture.opened_store().slot("one"),
-            Err(crate::worktree_clone_mount::StoreRefusal::NoSlotRecord { .. })
+            Err(crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::StoreRefusal::NoSlotRecord { .. })
         ),
         "nothing was recorded"
     );

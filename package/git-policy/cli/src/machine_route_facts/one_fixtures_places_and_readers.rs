@@ -77,13 +77,13 @@ use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
 /// which is the one the store's and the receipts' owners are compared with.
 use crate::worktree_clone_add_route::add_grants::this_account;
 /// The release's own writers of the parent's and one slot's record.
-use crate::worktree_clone_mount::slot_identity_store_publication::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_publication::{
     publish_parent_identity,
     publish_slot_identity,
 };
 /// The store folder a control reads through the grammar's own open,
 /// and the refusal of one that could not be opened.
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     SlotIdentityStore,
     StoreRefusal,

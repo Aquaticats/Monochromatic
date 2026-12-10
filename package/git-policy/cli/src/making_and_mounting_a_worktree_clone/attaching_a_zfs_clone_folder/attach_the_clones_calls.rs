@@ -102,7 +102,7 @@ pub(super) fn set_source(
 ///
 /// # Errors
 /// `fsconfig` refused the create.
-pub(super) fn create(
+pub(crate) fn create(
     context: RawFd,
     source: &str,
 ) -> Result<(), AttachRefusal> {

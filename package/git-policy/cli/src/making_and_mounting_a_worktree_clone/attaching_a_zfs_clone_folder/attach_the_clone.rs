@@ -39,12 +39,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     warn,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
-use crate::worktree_clone_mount::attach_the_clones_words::ATTACH_FSMOUNT_ATTRIBUTES;
-use crate::worktree_clone_mount::attach_the_clones_words::AttachCall;
-use crate::worktree_clone_mount::attach_the_clones_words::AttachRefusal;
-use crate::worktree_clone_mount::attach_the_clones_words::AttachedMount;
-use crate::worktree_clone_mount::attach_the_clones_words::Placement;
-use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ATTACH_FSMOUNT_ATTRIBUTES;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::AttachCall;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::AttachRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::AttachedMount;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::Placement;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 use std::ffi::{
     CString,
     c_int,

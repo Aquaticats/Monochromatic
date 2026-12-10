@@ -24,7 +24,7 @@ use super::{
     DeviceOpenedWhenAsked,
     StoreOpenedWhenRead,
 };
-use crate::worktree_clone_mount::STORE_FOLDER_MODE;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::STORE_FOLDER_MODE;
 use crate::worktree_clone_shutdown_unmount_pass::WorktreesFolder;
 use crate::worktree_clone_unmount::slot_walk_calls::DatasetGuids;
 /// The call that gives a folder an explicit mode,

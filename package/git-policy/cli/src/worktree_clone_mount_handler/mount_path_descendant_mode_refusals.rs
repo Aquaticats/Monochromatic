@@ -18,7 +18,7 @@
 //! type MountPathDescendantFailure = { kind: 'not-root'; effectiveUser } | { kind: 'dataset-not-mountable'; dataset; property; value; because };
 //! ```
 
-use crate::worktree_clone_mount::attach_the_clones_words::AttachRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::AttachRefusal;
 use crate::worktree_clone_mount_handler::handler_install_paths::root_modes_name;
 use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordCheckoutFailure;
 use crate::worktree_clone_mount_handler::root_mode_caller::NotRootRefusal;

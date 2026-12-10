@@ -202,7 +202,7 @@ impl BindingRecord {
     /// refused when it is no plain slot name.
     pub fn slot_name_refusal(&self) -> Option<String> {
         let name: String = self.slot_name()?;
-        return crate::worktree_clone_mount::slot_name_refusal(&name);
+        return crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal(&name);
     }
 
     /// The slot path in the same lowercase hexadecimal the record holds.

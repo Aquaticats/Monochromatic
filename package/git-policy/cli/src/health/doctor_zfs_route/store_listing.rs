@@ -31,7 +31,7 @@ use super::check_outcome::{
     pass,
     unknown,
 };
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     PARENT_RECORD_NAME,
     is_known_staging_name,
     slot_name_refusal,

@@ -97,7 +97,7 @@ fn the_checkout_record_path_is_beside_the_slot_identities() {
         .rsplit_once('/')
         .map(|(kept, _file)| return kept)
         .unwrap_or_default();
-    let slots: &str = crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
+    let slots: &str = crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
     let slots_folder: Option<&str> = slots.rsplit_once('/').map(|(kept, _name)| return kept);
     assert_eq!(
         slots_folder,

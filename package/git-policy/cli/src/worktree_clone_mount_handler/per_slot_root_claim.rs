@@ -52,7 +52,7 @@ use crate::lock::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
-use crate::worktree_clone_mount::slot_name_refusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT;
 use std::ffi::{
     CString,

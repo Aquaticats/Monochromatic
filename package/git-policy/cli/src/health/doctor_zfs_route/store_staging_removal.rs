@@ -24,7 +24,7 @@
 //! const removal = remove_known_staging_forms({ store }); // { removed: ['.a1b2...', '..parent.3f.partial'] }
 //! ```
 
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     SlotIdentityStore,
     StoreRefusal,
 };

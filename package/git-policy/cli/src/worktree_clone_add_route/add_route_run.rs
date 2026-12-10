@@ -319,7 +319,7 @@ fn run_the_route(
         // clone there, and the design compares the mount's source instead.
         Phase::Cloned => {
             let mounted: Option<
-                crate::worktree_clone_mount::attached_mount_identity::MountIdentity,
+                crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity,
             > = super::add_mount::the_mount_at(
                 route.destination.as_path(),
                 record.clone_dataset.as_str(),

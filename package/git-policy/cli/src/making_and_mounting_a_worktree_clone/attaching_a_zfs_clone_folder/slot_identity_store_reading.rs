@@ -61,7 +61,7 @@ use std::path::{
 ///  The subject is one,
 /// so every file it was split into carries the same word,
 ///  and a person's search of the log keeps finding all of it.
-pub(super) const TAG: &str = "slotIdentityStore";
+pub(crate) const TAG: &str = "slotIdentityStore";
 
 #[cfg(test)]
 thread_local! {
@@ -136,7 +136,7 @@ fn fire_the_listing_hook() {
 }
 
 /// The path a refusal names for the record filed under `name`.
-pub(super) fn record_path(
+pub(crate) fn record_path(
     folder_path: &Path,
     name: &str,
 ) -> PathBuf {
@@ -166,7 +166,7 @@ pub(super) fn record_path(
 /// a line this repository did not write,
 /// a key the file's name does not belong to,
 /// or a record this account could rewrite.
-pub(super) fn read_record(
+pub(crate) fn read_record(
     folder: &std::fs::File,
     folder_path: &Path,
     name: &str,

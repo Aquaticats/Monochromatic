@@ -49,7 +49,7 @@ use super::sweep_run::{
     sweep,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 use crate::worktree_clone_mount_handler::sweep_probe_record::probe_record_path;
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
 use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::SweepContext;

@@ -15,7 +15,7 @@
 //!  "The administrator's adoption").
 //!  The decision table itself,
 //! its order and its sentences are step 4's
-//!  (`worktree_clone_mount::parent_adoption_decision`);
+//!  (`making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::parent_adoption_decision`);
 //!  this file supplies its facts from real descriptors and the store,
 //!  and records nothing until the table agrees.
 //!  The mode runs with managed operations quiesced,
@@ -26,25 +26,25 @@
 //! const adopted = adopt({ checkout, device, inode }); // the recorded identity, or the refusal
 //! ```
 
-use crate::worktree_clone_mount::clone_folder_identity::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::{
     CloneFolderField,
     CloneFolderIdentity,
 };
-use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusal;
-use crate::worktree_clone_mount::parent_adoption_decision::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk_refusals::WalkRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::parent_adoption_decision::{
     Adoption,
     AdoptionFacts,
     AdoptionRefusal,
     decide_adoption,
 };
-use crate::worktree_clone_mount::parent_adoption_facts::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::parent_adoption_facts::{
     BindingState,
     ParentPolicy,
     SlotState,
 };
-use crate::worktree_clone_mount::slot_identity_store::SlotIdentityStore;
-use crate::worktree_clone_mount::slot_identity_store_refusals::StoreRefusal;
-use crate::worktree_clone_mount::{
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store::SlotIdentityStore;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_refusals::StoreRefusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     HeldWorktreesParent,
     SLOT_IDENTITY_STORE_PATH,
     hold_the_worktrees_parent,
