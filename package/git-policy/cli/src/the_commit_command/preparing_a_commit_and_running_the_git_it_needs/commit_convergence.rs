@@ -25,7 +25,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::fixing_files_in_place_command::convergence_pass;
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;

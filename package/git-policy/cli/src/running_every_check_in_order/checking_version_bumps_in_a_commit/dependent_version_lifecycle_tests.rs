@@ -38,7 +38,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     WorkspaceContent,
 };
 /// A corrected file.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 /// The object name of a revision.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::strip_git_line;
 /// Shared fixture directories and real Git.

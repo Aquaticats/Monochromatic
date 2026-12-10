@@ -60,7 +60,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
 };
 /// Import the change a converged fix installs,
 ///  which also records a corrected file.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 /// Import the event form of a pathname,
 ///  which a skipped check names.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;

@@ -29,8 +29,8 @@
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// Import the change list a converged fix installs,
 ///  and the installer.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::{InstallChange, InstallOutcome};
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::install_corrections;
+use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::{InstallChange, InstallOutcome};
+use crate::reading_what_a_commit_would_save::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::install_corrections;
 /// The sweep of the journals a killed fix left.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_journal_sweep::reap_interrupted_installs;
 /// Import the event form of a pathname.

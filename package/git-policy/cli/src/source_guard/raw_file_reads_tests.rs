@@ -206,7 +206,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "git-directory",
     ),
     (
-        "reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/putting_corrections_into_the_private_index.rs",
+        "running_every_check_in_order/putting_the_corrected_files_of_a_fix_into_the_worktree/putting_corrections_into_the_private_index.rs",
         1,
         "git-directory",
     ),

@@ -228,7 +228,7 @@ fn passes_propose_apply_and_compare_states() {
 
 /// The pathname of an install change.
 fn change_path(
-    change: crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange
+    change: crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange
 ) -> Vec<u8> {
     return change.path;
 }
@@ -338,7 +338,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
     let mut checks: ShippedChecks<ScriptedFacts> = fix_checks(repo.as_path());
     let destination: PathBuf = repo.join("a.txt");
     let git_dir: PathBuf = repo.join(".git");
-    crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| {
+    crate::reading_what_a_commit_would_save::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move |swapped: &Path| {
             if !swapped.ends_with("a.txt") {
                 return;
@@ -360,7 +360,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
         }));
     });
     let result: PassResult = run_direct_fix(&request, &mut checks, Some(repo.as_path()));
-    crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| *hook.borrow_mut() = None);
+    crate::reading_what_a_commit_would_save::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::AFTER_SWAP.with(|hook| *hook.borrow_mut() = None);
     assert_eq!(result.end, StageEnd::Completed);
     assert_eq!(
         std::fs::read(&destination).expect("a"),

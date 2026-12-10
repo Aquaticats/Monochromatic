@@ -1003,3 +1003,19 @@ The commit `refactor(cli): the source folder 'repo_read' moves into the folders 
 //! Why:
 //!  Reading without a Git process is one capability.
 ````
+
+### `reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/mod.rs`
+
+The commit `refactor(cli): the source folder 'reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//! Installing a direct fix’s corrections into the worktree,
+//! all or none:
+//! the journal an interrupted install is finished from,
+//! the attributes a file carries,
+//! and the sentences an install reports.
+//! Why:
+//! A correction reaches the disk either whole or not at all,
+//! so the preparation, the writes and the journal that proves them stand together.
+````
