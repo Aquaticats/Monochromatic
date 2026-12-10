@@ -628,243 +628,418 @@ Both pages render with
 
 ## Resume, 2026-12-09 (the round's second run)
 
-The first run's tip was read by the fifty-fifth merge owner. This run's first
-step was `git fetch origin` and three plain merges: the parallel lift at
-`bb343b750d`, the two-controls round at `7f76c00fac`, and `origin/main` at
-`31b54585c8`. The first two met sixteen conflicts, every one of them the lift's
-own path against the path `main` took with `4102bb42d0`; each was settled with
-the library's path and `main`'s content kept. `main` then merged cleanly.
+The first run's tip was read by the fifty-fifth merge owner.
+This run's first
+step was `git fetch origin` and three plain merges:
+the parallel lift at
+`bb343b750d`,
+the two-controls round at `7f76c00fac`,
+and `origin/main` at
+`31b54585c8`.
+The first two met sixteen conflicts,
+every one of them the lift's
+own path against the path `main` took with `4102bb42d0`;
+each was settled with
+the library's path and `main`'s content kept.
+`main` then merged cleanly.
 
-What the twelve items of the selector's note asked, and what was done:
+What the twelve items of the selector's note asked,
+and what was done:
 
-1. **Seven program files importing the two items from `forwarding`.** Ten
-   program files named them, through `crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling`
-   after `main`'s merge; each now names
+1. **Seven program files importing the two items from `forwarding`.**
+   Ten program files named them,
+   through `crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling` after `main`'s merge;
+   each now names
    `monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended`.
-   `split:loops` reports 8 unfollowed uses, the base's own 8
+   `split:loops` reports 8 unfollowed uses,
+   the base's own 8
    (`keep/logs/81-split-loops-r2.log`).
-2. **One definition of `ChildOutcome` and `outcome_of`.** The library's
-   `how_a_child_program_ended.rs` holds the only one; the copy `main` put in
+2. **One definition of `ChildOutcome` and `outcome_of`.**
+   The library's `how_a_child_program_ended.rs` holds the only one;
+   the copy `main` put in
    `child_awaited_until_it_exits_the_stop_or_the_ceiling.rs` is deleted and that
    file names the module.
-3. **The two planning rows.** `main`'s merge deletes them; no row in
+3. **The two planning rows.**
+   `main`'s merge deletes them;
+   no row in
    `doc/planning/cli-git-source-layout-groups.json` names them any more.
-4. **The published-name line.** `invocation::forwarding enum ChildOutcome` is
+4. **The published-name line.**
+   `invocation::forwarding enum ChildOutcome` is
    gone with `main`'s merge too.
-5. **The names the program's tests name.** Nine take `pub`:
-   `the_controls_window` and `AFTER_THE_STOP`, `test_machine` and
-   `machine_id_from`, `values_a_control_hands`, `note`, `parse_activity`,
-   `is_working`, and `measuring_progress_of_a_program_and_what_it_started::tests`.
-6. **The five names with no reader.** Back to their old reach:
+5. **The names the program's tests name.**
+   Nine take `pub`:
+   `the_controls_window` and `AFTER_THE_STOP`,
+   `test_machine` and `machine_id_from`,
+   `values_a_control_hands`,
+   `note`,
+   `parse_activity`,
+   `is_working`,
+   and `measuring_progress_of_a_program_and_what_it_started::tests`.
+6. **The five names with no reader.**
+   Back to their old reach:
    `a_control_ends_the_step_here` and `limit_has_passed` are `pub(crate)`,
-   `reused_after_the_next_read` is `pub(crate)`, the watch clock's
-   `left_running_after` is `pub(crate)`, and the watcher's own is private.
-7. **The guard tables.** The orphan elements of the removed rows are deleted,
-   the two `MayHold` records whose `file:` line went are dropped whole, and the
-   two anchors that read a file the lift moved read it in the library's package
+   `reused_after_the_next_read` is `pub(crate)`,
+   the watch clock's
+   `left_running_after` is `pub(crate)`,
+   and the watcher's own is private.
+7. **The guard tables.**
+   The orphan elements of the removed rows are deleted,
+   the two `MayHold` records whose `file:` line went are dropped whole,
+   and the two anchors that read a file the lift moved read it in the library's package
    behind a const of their own.
-8. **The switch and the manifest.** Every `*_tests.rs` mount is `cfg(test)`, the
-   hooks stand behind one `cfg(any(test, feature = "test-only-switches"))`, the
-   doubled `any(any(...))` forms are gone, and the test-folders library is an
-   optional dependency turned on only by the feature, with the dev-dependency
-   the plan gives. `cargo tree --edges normal` of the program names no
+8. **The switch and the manifest.**
+   Every `*_tests.rs` mount is `cfg(test)`,
+   the hooks stand behind one `cfg(any(test, feature = "test-only-switches"))`,
+   the doubled `any(any(...))` forms are gone,
+   and the test-folders library is an
+   optional dependency turned on only by the feature,
+   with the dev-dependency
+   the plan gives.
+   `cargo tree --edges normal` of the program names no
    test-folders library.
-9. **`positive_seconds`.** `main`'s silent one-value reader is
-   `seconds_of_one_value`, which the cadence keeps; the program's five callers
-   keep the two-value reader and the count reader. The moved reader's log line
+9. **`positive_seconds`.**
+   `main`'s silent one-value reader is
+   `seconds_of_one_value`,
+   which the cadence keeps;
+   the program's five callers
+   keep the two-value reader and the count reader.
+   The moved reader's log line
    goes from the program's `debug(TAG, ...)` to `tracing::debug!`.
-10. **The linter's findings on this round's lines.** The dead link
-    `worktree_clone_removal_cancel/uses/process` is deleted, the package README
-    is rewrapped (`keep/logs/71-lint-readme.log`, exit 0), and this page is
+10. **The linter's findings on this round's lines.**
+    The dead link
+    `worktree_clone_removal_cancel/uses/process` is deleted,
+    the package README
+    is rewrapped (`keep/logs/71-lint-readme.log`,
+    exit 0),
+    and this page is
     rewrapped by the linter's own `--fix` (`keep/logs/72-lint-report-fix.log`,
-    exit 0). `rust/folder-uses-links` reads 48 on the crate, the base's own
+    exit 0).
+    `rust/folder-uses-links` reads 48 on the crate,
+    the base's own
     count (`keep/logs/82-lint-crate-r2.log`).
-11. and 12. the runs and the last merges: see the section below.
+11. and 12.
+    the runs and the last merges:
+    see the section below.
 
 ### The runs on the second run's tip
 
-Each log's first line is the commit; each command ran once.
+Each log's first line is the commit;
+each command ran once.
 
-- `native:rented:check`, every target with the fuzz sidecar:
-  **exit 0** (`keep/logs/93-rented-check-r2-7.log`). Eight earlier calls of
-  this run were red, each mended in a commit of its own: the import of the two
-  items in `landing/service_hold_retry.rs`, the records and fields the first
-  run's table script left half-written, the three types a control writes, the
-  fuzz sidecar's lock, and the fuzz sidecar's two moved modules
-  (`keep/logs/80-`, `83-`, `84-`, `86-`, `88-`, `91-`).
-- `native:rented:clippy`, warnings denied: **exit 0**
-  (`keep/logs/89-rented-clippy-r2-3.log`).
-- the whole library target, 12114 tests:
-  **12109 passed, 5 failed, 55 skipped**
-  (`keep/logs/96-rented-library-target-r2.log`). The five are named below.
-- the whole `source_guard` module, 320 tests: **318 passed, 2 failed** on the
-  last call (`keep/logs/99-rented-source-guard-r2-5.log`), from 313 passed and
+- `native:rented:check`,
+  every target with the fuzz sidecar:
+  **exit 0** (`keep/logs/93-rented-check-r2-7.log`).
+  Eight earlier calls of
+  this run were red,
+  each mended in a commit of its own:
+  the import of the two
+  items in `landing/service_hold_retry.rs`,
+  the records and fields the first
+  run's table script left half-written,
+  the three types a control writes,
+  the fuzz sidecar's lock,
+  and the fuzz sidecar's two moved modules
+  (`keep/logs/80-`,
+  `83-`,
+  `84-`,
+  `86-`,
+  `88-`,
+  `91-`).
+- `native:rented:clippy`,
+  warnings denied:
+  **exit 0** (`keep/logs/89-rented-clippy-r2-3.log`).
+- the whole library target,
+  12114 tests:
+  **12109 passed,
+  5 failed,
+  55 skipped** (`keep/logs/96-rented-library-target-r2.log`).
+  The five are named below.
+- the whole `source_guard` module,
+  320 tests:
+  **318 passed,
+  2 failed** on the
+  last call (`keep/logs/99-rented-source-guard-r2-5.log`),
+  from 313 passed and
   7 failed on the first (`keep/logs/92-rented-source-guard-r2.log`).
-- the executable's target: **not run**, this run's time ran out.
-- the library standing alone in a throwaway copy with its own `mise` tasks, and
-  `cargo tree --depth 1`: **not run**. `cargo tree --edges normal` of the
+- the executable's target:
+  **not run**,
+  this run's time ran out.
+- the library standing alone in a throwaway copy with its own `mise` tasks,
+  and `cargo tree --depth 1`:
+  **not run**.
+  `cargo tree --edges normal` of the
   program was run and names no test-folders library (item 8's control).
-- the format check on the tip: `keep/logs/98-format-check-r2.log`.
+- the format check on the tip:
+  `keep/logs/98-format-check-r2.log`.
 
 STACKED ON `refactor/git-policy-cli-split-lift-parallel-work-within-a-budget` AT `af5edf5d07`
 AND ON `refactor/git-policy-cli-the-two-remaining-controls-of-the-test-half-stop-naming-a-test-helper-of-the-program`
-AT `7f76c00fac`, NEITHER OF WHICH HAS MERGED INTO `main` (`31b54585c8` at the
-last fetch). The runs below stand on the tree holding the parallel lift's
-`bb343b750d` and the controls round's `7f76c00fac`; the parallel lift moved to
-`af5edf5d07` after the last checks, and it is not merged.
+AT `7f76c00fac`,
+NEITHER OF WHICH HAS MERGED INTO `main` (`31b54585c8` at the
+last fetch).
+The runs below stand on the tree holding the parallel lift's
+`bb343b750d` and the controls round's `7f76c00fac`;
+the parallel lift moved to
+`af5edf5d07` after the last checks,
+and it is not merged.
 
 ### What is still red, and why
 
 - `push::push_patience_tests::a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped`
   and `push::push_patience_tests::a_push_that_keeps_moving_data_past_the_stall_window_is_not_stopped`:
-  the known break the merge owner named. The control starts a probe by running
+  the known break the merge owner named.
+  The control starts a probe by running
   the program's own test binary with a test name the library holds
-  (`measuring_progress_of_a_program_and_what_it_started_tests.rs`), and a
-  depending crate cannot start a dependency's test binary. Two ways out are
-  open: move the control into the library, or hand the probe's body into the
+  (`measuring_progress_of_a_program_and_what_it_started_tests.rs`),
+  and a depending crate cannot start a dependency's test binary.
+  Two ways out are
+  open:
+  move the control into the library,
+  or hand the probe's body into the
   program and define the probe there.
 - `source_guard::the_two_controls_that_named_a_program_test_helper_name_none_of_the_program_tests::the_two_controls_name_none_of_the_program`:
   one code line of the library's `captured_child_run_to_its_end_tests.rs`
-  writes `crate::which_programs_are_running_and_since_when::...`, and the guard's
-  lookup reads that folder as one the placement data puts in the program. The
-  guard's premise is proved by the crate boundary now, and its lookup needs the
+  writes `crate::which_programs_are_running_and_since_when::...`,
+  and the guard's
+  lookup reads that folder as one the placement data puts in the program.
+  The guard's premise is proved by the crate boundary now,
+  and its lookup needs the
   library's folders taught.
 - `source_guard::no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits_tests::no_file_of_the_library_names_a_program_stop_or_a_wait_bound`:
   the guard's list of the library's files is now the 59 the placement data
-  places by a row, and this reading still finds a site the ban names. It is
-  open.
+  places by a row,
+  and this reading still finds a site the ban names.
+  It is open.
 
 ### The machine
 
 `native:rented:destroy -- it-r1` answered "nothing of the prefix 'it-' is left
-standing: 1 ended, and the listing read again named none"
-(`keep/logs/100-destroy-r2.log`, exit 0).
+standing:
+1 ended,
+and the listing read again named none"
+(`keep/logs/100-destroy-r2.log`,
+exit 0).
 
 ## Resume, 2026-12-09 (the round's third run)
 
-`origin/main` was merged into the branch at `6985ef0738`; sixteen conflicts were
-settled with the library's paths and `main`'s content kept (the two items, the
-prewarm job's file split, and the shell-quote test). A second merge, before the
-runs, settled one conflict in `worktree/shell_quote_tests.rs` the same way.
+`origin/main` was merged into the branch at `6985ef0738`;
+sixteen conflicts were
+settled with the library's paths and `main`'s content kept (the two items,
+the prewarm job's file split,
+and the shell-quote test).
+A second merge,
+before the runs,
+settled one conflict in `worktree/shell_quote_tests.rs` the same way.
 
-1. **The conflicts and the paths `main` keeps.** The parallel library's paths,
-   `service::wait_ceilings::HEARTBEAT_SILENCE`, the direct
-   `worktree_clone_forced_removal::<module>::<Item>` paths and the `no-look`
+1. **The conflicts and the paths `main` keeps.**
+   The parallel library's paths,
+   `service::wait_ceilings::HEARTBEAT_SILENCE`,
+   the direct `worktree_clone_forced_removal::<module>::<Item>` paths and the `no-look`
    staging checks are `main`'s and stand as they came.
-2. **The red tests of run 2.** The two `push::push_patience_tests` now run a
-   probe the program defines in its own sidecar (`disk_wait_probe`, started with
-   `module_path!()`); the two `source_guard` guards read the library's files in
-   the package (the no-longer-published lines, the ledger lines and the table
-   rows are mended), and the whole `source_guard` module reads **326 passed, 0
-   failed** (`keep/logs/84-guard-final.log`). The two probe tests still fail:
-   the push returns in 8.6 ms where the control needs its five-second hold, so
-   the hold does not reach the push's timing; the probe itself passes. That is
-   the one red left in the library target (`keep/logs/85-library-final.log`:
-   12135 run, 12133 passed, 2 failed, 55 skipped).
-3. **The `bin` unit tests.** `the-movers-checks-refuse-nothing-in-this-repositorys-own-planning-data`,
+2. **The red tests of run 2.**
+   The two `push::push_patience_tests` now run a
+   probe the program defines in its own sidecar (`disk_wait_probe`,
+   started with `module_path!()`);
+   the two `source_guard` guards read the library's files in
+   the package (the no-longer-published lines,
+   the ledger lines and the table
+   rows are mended),
+   and the whole `source_guard` module reads **326 passed,
+   0 failed** (`keep/logs/84-guard-final.log`).
+   The two probe tests still fail:
+   the push returns in 8.6 ms where the control needs its five-second hold,
+   so the hold does not reach the push's timing;
+   the probe itself passes.
+   That is the one red left in the library target (`keep/logs/85-library-final.log`:
+   12135 run,
+   12133 passed,
+   2 failed,
+   55 skipped).
+3. **The `bin` unit tests.**
+   `the-movers-checks-refuse-nothing-in-this-repositorys-own-planning-data`,
    `the-two-readers-of-the-placement-data-place-every-file-alike`,
    `the-group-of-each-target-folder` and
    `the-crate-split-rounds-left-read-from-the-tree` all PASS
-   (`keep/logs/60-bin-unit-r3.log`). The `new-folders` round (`48e98e59e9`)
+   (`keep/logs/60-bin-unit-r3.log`).
+   The `new-folders` round (`48e98e59e9`)
    rewrote the placement rows as arrays and split this library into **eight**
-   target folders; the package follows: 25 files moved and took the file name
-   their row gives them, eight index files and `lib.rs` are written, the uses
-   links and the folder-rule allow list follow the folders' own uses, and the
-   package's own lint reads no `file-order-in-folder` and no
+   target folders;
+   the package follows:
+   25 files moved and took the file name
+   their row gives them,
+   eight index files and `lib.rs` are written,
+   the uses links and the folder-rule allow list follow the folders' own uses,
+   and the package's own lint reads no `file-order-in-folder` and no
    `folder-uses-links` finding (`keep/logs/72-lint-final-3.log`).
-4. **The linter on this round's pages.** The package README reads 0 findings
+4. **The linter on this round's pages.**
+   The package README reads 0 findings
    (`keep/logs/71-lint-readme.log`) and the old-path page 0
    (`keep/logs/24-lint-paths-page.log`).
 5. **The six runs** on tip `d36fda82a4`:
-   `check` **EXIT 0** (`keep/logs/82-check-final.log`), `clippy` with
-   `-D warnings` **EXIT 0** (`83-clippy-final.log`), `format:rust -- --check`
-   **EXIT 0** (`87-format-final.log`), the whole `source_guard` module
-   **326/326 EXIT 0** (`84-guard-final.log`), the whole library target
-   **12133 of 12135 EXIT 100** (`85-library-final.log`), the whole executable
-   target **1571 of 1571 EXIT 0** (`86-executable-final.log`). After the last
-   commit (the library's own fields and dev-dependency, which no program target
-   reads) the four cheaper runs were taken again on the tip: see
-   `90-check-final-tip.log`, `91-clippy-final-tip.log`,
+   `check` **EXIT 0** (`keep/logs/82-check-final.log`),
+   `clippy` with `-D warnings` **EXIT 0** (`83-clippy-final.log`),
+   `format:rust -- --check`
+   **EXIT 0** (`87-format-final.log`),
+   the whole `source_guard` module
+   **326/326 EXIT 0** (`84-guard-final.log`),
+   the whole library target
+   **12133 of 12135 EXIT 100** (`85-library-final.log`),
+   the whole executable
+   target **1571 of 1571 EXIT 0** (`86-executable-final.log`).
+   After the last
+   commit (the library's own fields and dev-dependency,
+   which no program target
+   reads) the four cheaper runs were taken again on the tip:
+   see `90-check-final-tip.log`,
+   `91-clippy-final-tip.log`,
    `92-guard-final-tip.log` and `93-format-final-tip.log`.
-6. **The lifted package's own clippy and tests**: run on the rented machine as
-   `keep/logs/88-package-own.log`, whose reading stands before the mend of the
+6. **The lifted package's own clippy and tests**:
+   run on the rented machine as
+   `keep/logs/88-package-own.log`,
+   whose reading stands before the mend of the
    parallel library's hooks and the three `LsofProcess` fields (both in the last
-   commit). `cargo tree --edges normal` of the program names **no** test-folders
+   commit).
+   `cargo tree --edges normal` of the program names **no** test-folders
    library (`keep/logs/89-cargo-tree.log`).
-7. **The final tip.** Both bases are in `main` (`8f373a1690` and `7288db7126`),
-   and the tip is `0c6d0a35ca`. On it: `check` **EXIT 0**
-   (`keep/logs/90-check-final-tip.log`), `clippy` **EXIT 0**
-   (`91-clippy-final-tip.log`), `source_guard` **326/326 EXIT 0**
-   (`92-guard-final-tip.log`), `format:rust -- --check` **EXIT 0**
-   (`93-format-final-tip.log`), the executable's whole target **1571/1571 EXIT 0**
-   (`94-executable-final-tip.log`), and the whole library target **12133 of
-   12135, EXIT 100** (`95-library-final-tip.log`), whose only reds are the two
+7. **The final tip.**
+   Both bases are in `main` (`8f373a1690` and `7288db7126`),
+   and the tip is `0c6d0a35ca`.
+   On it:
+   `check` **EXIT 0**
+   (`keep/logs/90-check-final-tip.log`),
+   `clippy` **EXIT 0**
+   (`91-clippy-final-tip.log`),
+   `source_guard` **326/326 EXIT 0**
+   (`92-guard-final-tip.log`),
+   `format:rust -- --check` **EXIT 0**
+   (`93-format-final-tip.log`),
+   the executable's whole target **1571/1571 EXIT 0**
+   (`94-executable-final-tip.log`),
+   and the whole library target **12133 of
+   12135,
+   EXIT 100** (`95-library-final-tip.log`),
+   whose only reds are the two
    `push::push_patience_tests` cases named above.
-8. **The machine and the scan.** `native:rented:destroy -- it-r1` answered
-   "nothing of the prefix 'it-' is left standing" (`96-destroy-r3.log`), and
-   `mvm --backend ovh list --prefix it-` answers "no VM begins this round's
-   prefix". `scan:branch --base origin/main --head HEAD --backend ovh` reads
-   **EXIT 0**, "nothing of a refusing class" (`97-scan-r3.log`).
+8. **The machine and the scan.**
+   `native:rented:destroy -- it-r1` answered
+   "nothing of the prefix 'it-' is left standing" (`96-destroy-r3.log`),
+   and `mvm --backend ovh list --prefix it-` answers "no VM begins this round's
+   prefix".
+   `scan:branch --base origin/main --head HEAD --backend ovh` reads
+   **EXIT 0**,
+   "nothing of a refusing class" (`97-scan-r3.log`).
 
 ### The tip the logs name, and the one commit after it
 
-Every log above names `0c6d0a35ca`, the last commit that changes code. The
-branch's tip is one commit after it, which this page's own edit makes; no
-target reads a page.
+Every log above names `0c6d0a35ca`,
+the last commit that changes code.
+The branch's tip is one commit after it,
+which this page's own edit makes;
+no target reads a page.
 
 ## Resume, 2026-12-09 (the round's fourth run)
 
 `origin/main` was merged at `44c655c97c` with no conflict.
 
-1. **The rustdoc exemption.** `monochromatic-lint.config.jsonc` holds both
-   blocks again: `layout-parallel-work-within-a-budget` (and its
+1. **The rustdoc exemption.**
+   `monochromatic-lint.config.jsonc` holds both
+   blocks again:
+   `layout-parallel-work-within-a-budget` (and its
    `rustdoc-owed-parallel-work-within-a-budget` exemption) beside
    `layout-starting-and-watching-programs`.
-2. **The two `push::push_patience_tests`.** The probe's name lost the crate
-   prefix, which the harness's `--exact` does not carry:
-   `PROGRAM_PROBE_NAME = "push::push_patience_tests::disk_wait_probe"`. Both
-   controls pass in the whole library run (**12137 of 12137**, 55 skipped,
+2. **The two `push::push_patience_tests`.**
+   The probe's name lost the crate
+   prefix,
+   which the harness's `--exact` does not carry:
+   `PROGRAM_PROBE_NAME = "push::push_patience_tests::disk_wait_probe"`.
+   Both controls pass in the whole library run (**12137 of 12137**,
+   55 skipped,
    `keep/logs/134-library.log`).
-3. **The package's own build and clippy.** Three `include_str!` paths name the
-   eight folders; `read_proc_text_at` is `pub(crate)`; the control window and
-   the machine-id support are `use`s of the modules their rows place, with every
-   caller naming the module and never the alias; `sender_in_report` is
-   `pub unsafe fn` with `# Safety` and both callers wrap it; the two control
-   modules compile only when a control asks for them; the platform controls
-   compile only off Linux. The package's own `cargo check --all-targets`,
-   `cargo clippy --all-targets -- -D warnings`, `cargo nextest run` (**324 run,
-   324 passed, 1 skipped**) and `cargo tree --depth 1` all **EXIT 0**
-   (`keep/logs/117-`, `124-`, `138-`, `139-`, `120-`).
-4. **The README.** It lists the eight folders, and a search of it for
-   `git-policy`, `git_policy`, `wrapper`, `worktree`, `commit`, `push`, `merge`
-   and `branch` reads **0**; `monochromatic-lint` exits 0 on it
+3. **The package's own build and clippy.**
+   Three `include_str!` paths name the
+   eight folders;
+   `read_proc_text_at` is `pub(crate)`;
+   the control window and
+   the machine-id support are `use`s of the modules their rows place,
+   with every caller naming the module and never the alias;
+   `sender_in_report` is `pub unsafe fn` with `# Safety` and both callers wrap it;
+   the two control
+   modules compile only when a control asks for them;
+   the platform controls
+   compile only off Linux.
+   The package's own `cargo check --all-targets`,
+   `cargo clippy --all-targets -- -D warnings`,
+   `cargo nextest run` (**324 run,
+   324 passed,
+   1 skipped**) and `cargo tree --depth 1` all **EXIT 0**
+   (`keep/logs/117-`,
+   `124-`,
+   `138-`,
+   `139-`,
+   `120-`).
+4. **The README.**
+   It lists the eight folders,
+   and a search of it for
+   `git-policy`,
+   `git_policy`,
+   `wrapper`,
+   `worktree`,
+   `commit`,
+   `push`,
+   `merge` and `branch` reads **0**;
+   `monochromatic-lint` exits 0 on it
    (`keep/logs/110-lint-readme-r4.log`).
 5. **The package's own runs on the rented machine** are the four in item 3,
    with `PATH=/home/ubuntu/.cargo/bin:$PATH` as the note asks.
-6. **The program's runs on the final tip** (`bdf74a1e0f`): `check` **EXIT 0**
-   (`130-`), `clippy` **EXIT 0** (`131-`), `format:rust -- --check` **EXIT 0**
-   (`132-`), the whole `source_guard` module **326/326 EXIT 0** (`133-`), the
-   whole library target **12137/12137 EXIT 0** (`134-`), the executable's whole
-   target **1571/1571 EXIT 0** (`135-`). `split:left` reads this library as
+6. **The program's runs on the final tip** (`bdf74a1e0f`):
+   `check` **EXIT 0**
+   (`130-`),
+   `clippy` **EXIT 0** (`131-`),
+   `format:rust -- --check` **EXIT 0**
+   (`132-`),
+   the whole `source_guard` module **326/326 EXIT 0** (`133-`),
+   the whole library target **12137/12137 EXIT 0** (`134-`),
+   the executable's whole
+   target **1571/1571 EXIT 0** (`135-`).
+   `split:left` reads this library as
    lifted with 0 files standing in the program and 0 paths missing (`113-`),
-   `split:loops --json` reads 1 mutual pair (another round's), 0 file loops and
-   8 unfollowed uses, the base's own (`114-`), and the four `bin` unit tests
+   `split:loops --json` reads 1 mutual pair (another round's),
+   0 file loops and
+   8 unfollowed uses,
+   the base's own (`114-`),
+   and the four `bin` unit tests
    PASS (`115-`).
 
 ### The last tip, the machine and the scan
 
-The merge of `origin/main` before the last checks made `1474f2f5c6`, and the
-check on it reads **EXIT 0** (`keep/logs/148-check-after-merge.log`). Before
-that merge, the six runs on `48231da728` read: `clippy` **EXIT 0** (`140-`),
-`source_guard` **326/326 EXIT 0** (`141-`), the whole library target
-**12137/12137, 55 skipped, EXIT 0** (`142-`), the executable's target
-**1571/1571, 4 skipped, EXIT 0** (`143-`), `check` **EXIT 0** (`144-`) and
-`format:rust -- --check` **EXIT 0** (`145-`); `check` and the four others were
-taken again on `bdf74a1e0f` and `48231da728`, and the two commits between them
+The merge of `origin/main` before the last checks made `1474f2f5c6`,
+and the check on it reads **EXIT 0** (`keep/logs/148-check-after-merge.log`).
+Before that merge,
+the six runs on `48231da728` read:
+`clippy` **EXIT 0** (`140-`),
+`source_guard` **326/326 EXIT 0** (`141-`),
+the whole library target
+**12137/12137,
+55 skipped,
+EXIT 0** (`142-`),
+the executable's target
+**1571/1571,
+4 skipped,
+EXIT 0** (`143-`),
+`check` **EXIT 0** (`144-`) and
+`format:rust -- --check` **EXIT 0** (`145-`);
+`check` and the four others were
+taken again on `bdf74a1e0f` and `48231da728`,
+and the two commits between them
 are one test-name string and a platform gate.
 
 `native:rented:destroy -- it-r1` answered "nothing of the prefix 'it-' is left
-standing" twice, the second time after the check that followed the merge
-(`146-`, `149-`), and `mvm --backend ovh list --prefix it-` answers "no VM
-begins this round's prefix". `scan:branch --base origin/main --head HEAD
---backend ovh` reads **EXIT 0**, "nothing of a refusing class" (`147-`).
+standing" twice,
+the second time after the check that followed the merge
+(`146-`,
+`149-`),
+and `mvm --backend ovh list --prefix it-` answers "no VM
+begins this round's prefix".
+`scan:branch --base origin/main --head HEAD
+--backend ovh` reads **EXIT 0**,
+"nothing of a refusing class" (`147-`).

@@ -14,15 +14,18 @@ Three folders of `package/git-policy/cli/src/` hold a file of the folder's own n
 - `the_background_commit_helper/the_unit_files_an_earlier_release_left/the_unit_files_an_earlier_release_left.rs`
 
 Each folder's index declares that file as a module of the folder's name,
-and `clippy::module_inception` (a `style` lint, so `-D warnings` makes it an error) refuses a module named like the module
+and `clippy::module_inception` (a `style` lint,
+so `-D warnings` makes it an error) refuses a module named like the module
 that holds it.
 
 ## Why the names stand
 
 The placement data names the target folder and the file,
 and in these three cases it names the same text for both:
-`doc/planning/cli-git-source-layout-groups.json`, the rows of
-`fs_beneath`, `environment_variables_for_git_children` and `the_unit_files_an_earlier_release_left`,
+`doc/planning/cli-git-source-layout-groups.json`,
+the rows of
+`fs_beneath`,
+`environment_variables_for_git_children` and `the_unit_files_an_earlier_release_left`,
 and `layout-placement/decided/` for the rows a rule cannot place.
 Renaming the file would rename a module every `crate::` path in the crate spells,
 which is a change of the placement data and of those paths,
