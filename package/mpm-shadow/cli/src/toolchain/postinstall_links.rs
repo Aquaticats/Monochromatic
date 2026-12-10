@@ -40,6 +40,15 @@ use serde_json::{
     Value,
 };
 
+/// Imports the record's read,
+/// bounded so a growing file can never hold this command.
+use super::a_record_read_with_a_bound::the_text;
+/// Imports the lock a read-merge-write of the record takes,
+/// so two runs that each add a link never lose one addition.
+use super::an_exclusive_lock::{
+    AnExclusiveLock,
+    take_the_record_of_postinstall_links,
+};
 /// Imports `Context` from `super::context`.
 use super::context::Context;
 /// Imports `ToolchainError` from `super::error`.
@@ -59,6 +68,15 @@ use super::model::{
 use super::publish::write_atomically;
 /// Imports `ScopeKind` from `super::scope`.
 use super::scope::ScopeKind;
+/// The one instant of the record's read-merge-write a control can hold,
+/// which a shipped build answers with nothing.
+pub(crate) mod a_control_holds_the_record_between_its_read_and_its_write;
+
+/// Imports the instant a control holds,
+/// which a shipped build answers with nothing.
+use self::a_control_holds_the_record_between_its_read_and_its_write::reached_the_instant_after_the_record_was_read;
+/// Imports the name this run's own work goes by in another run's refusal.
+use super::an_exclusive_lock::THE_WORK_OF_THE_POSTINSTALL_LINKS as THE_WORK;
 /// Imports the rule a path inside a printed sentence obeys,
 /// so a link's path cannot add a line to the report its warning and its retirement line stand in.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -66,6 +84,15 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The file name of the record,
 /// inside the scope's launcher directory.
 const RECORD_FILE_NAME: &str = ".postinstall-links.json";
+
+/// What:
+/// The most bytes of the postinstall record this tool reads.
+/// Why:
+/// The record is one short line per link,
+/// and this machine's record of four links is 561 bytes (measured 2026-12-10);
+/// the bound is far above any plan of a few hundred links,
+/// and a record larger than it is not read at all rather than read without end.
+const THE_RECORD_BYTES: u64 = 64 * 1024;
 
 /// The JSON key holding the links,
 /// as an object of link path to link target.
@@ -83,50 +110,92 @@ pub struct LinkNotices {
 }
 
 /// The record file of a scope.
-fn record_file(ctx: &Context) -> PathBuf {
+pub(crate) fn record_file(ctx: &Context) -> PathBuf {
     return ctx.scope.launcher_dir.join(RECORD_FILE_NAME);
 }
 
+/// What:
+/// The record as it was read:
+/// the links it names,
+/// whether every entry of it could be validated,
+/// and the sentence saying why it could not be read at all.
+/// Why:
+/// A caller that only retires links can leave an entry it cannot validate out of its map,
+/// while a caller that retires a launcher must know whether the record it read is the whole record:
+/// an entry nobody could read may name the link that still reaches that launcher,
+/// and a launcher retired past such a link leaves it dangling.
+#[derive(Debug, Default)]
+pub(crate) struct TheRecord {
+    /// The recorded links,
+    /// path to target.
+    pub(crate) links: BTreeMap<PathBuf, PathBuf>,
+    /// Whether every entry of the record named a path and a target this tool could read.
+    pub(crate) complete: bool,
+    /// How the record could not be read at all,
+    /// in which case nothing is retired on the strength of it.
+    pub(crate) unreadable: Option<String>,
+}
+
+/// What:
 /// The recorded links (path to target),
+/// whether every entry could be validated,
 /// and a warning when the record exists but cannot be read,
 /// in which case nothing is retired this run.
-fn read_record(file: &Path) -> (BTreeMap<PathBuf, PathBuf>, Option<String>) {
-    let text: String = match fs::read_to_string(file) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return (BTreeMap::new(), None);
+/// Why:
+/// The record is read with a bound,
+/// because it stands in a folder a person and another program can write,
+/// and a read that followed a growing file would never end.
+pub(crate) fn read_record(file: &Path) -> TheRecord {
+    let text: String = match the_text(file, THE_RECORD_BYTES) {
+        Ok(Some(text)) => text,
+        Ok(None) => {
+            return TheRecord {
+                links: BTreeMap::new(),
+                complete: true,
+                unreadable: None,
+            };
         }
-        Err(error) => {
-            return (
-                BTreeMap::new(),
-                Some(format!(
-                    "cannot read {}, so no stale postinstall link is retired: {error}",
+        Err(why) => {
+            return TheRecord {
+                links: BTreeMap::new(),
+                complete: false,
+                unreadable: Some(format!(
+                    "cannot read {}, so no stale postinstall link is retired: {why}",
                     shown_in_a_sentence(file)
                 )),
-            );
+            };
         }
     };
     let mut links: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
+    let mut complete: bool = true;
     let parsed: Option<Value> = serde_json::from_str(&text).ok();
     let links_value: Option<&Value> = match &parsed {
         Some(value) => value.get(LINKS_KEY),
         None => None,
     };
     let Some(entries) = links_value.and_then(Value::as_object) else {
-        return (
+        return TheRecord {
             links,
-            Some(format!(
+            complete: false,
+            unreadable: Some(format!(
                 "{} is not a record of postinstall links, so no stale postinstall link is retired",
                 shown_in_a_sentence(file)
             )),
-        );
+        };
     };
     for (path, target) in entries {
-        if let Some(target_text) = target.as_str() {
-            links.insert(PathBuf::from(path), PathBuf::from(target_text));
+        match target.as_str() {
+            Some(target_text) => {
+                links.insert(PathBuf::from(path), PathBuf::from(target_text));
+            }
+            None => complete = false,
         }
     }
-    return (links, None);
+    return TheRecord {
+        links,
+        complete,
+        unreadable: None,
+    };
 }
 
 /// The record as JSON text.
@@ -150,7 +219,7 @@ fn render_record(links: &BTreeMap<PathBuf, PathBuf>) -> Result<String, Toolchain
 
 /// The full path of every postinstall link any locked tool declares,
 /// whatever its operating system.
-fn declared_link_paths(ctx: &Context) -> BTreeSet<PathBuf> {
+pub(crate) fn declared_link_paths(ctx: &Context) -> BTreeSet<PathBuf> {
     let mut declared: BTreeSet<PathBuf> = BTreeSet::new();
     for tool in ctx.tools {
         if let Some(Postinstall::Link(link)) = &tool.declaration.options.postinstall {
@@ -162,7 +231,7 @@ fn declared_link_paths(ctx: &Context) -> BTreeSet<PathBuf> {
 
 /// The path with symbolic links resolved when it exists,
 /// otherwise as given.
-fn resolved(path: &Path) -> PathBuf {
+pub(crate) fn resolved(path: &Path) -> PathBuf {
     return match fs::canonicalize(path) {
         Ok(found) => found,
         Err(_) => path.to_path_buf(),
@@ -171,7 +240,7 @@ fn resolved(path: &Path) -> PathBuf {
 
 /// The path of a link with its directory resolved and the link itself left as a link
 /// (resolving the link would name its target).
-fn resolved_beside(link: &Path) -> PathBuf {
+pub(crate) fn resolved_beside(link: &Path) -> PathBuf {
     return match (link.parent(), link.file_name()) {
         (Some(directory), Some(name)) => resolved(directory).join(name),
         _ => link.to_path_buf(),
@@ -194,7 +263,7 @@ fn resolved_beside(link: &Path) -> PathBuf {
 /// ```ts
 /// function isOwnLink(ctx: Context, path: string): boolean
 /// ```
-fn is_own_link(
+pub(crate) fn is_own_link(
     ctx: &Context,
     path: &Path,
 ) -> bool {
@@ -265,17 +334,32 @@ fn inspect(
 /// A recorded path outside this scope's own checkout is neither inspected nor removed,
 /// and leaves the record:
 /// the record was copied from the checkout that made it.
+/// The read,
+/// the merge and the write are one section under the record's own lock,
+/// so two runs that each add a link cannot lose one addition.
 fn reconcile(
     ctx: &Context,
     made: &[MadeLink],
 ) -> Result<LinkNotices, ToolchainError> {
     let file: PathBuf = record_file(ctx);
-    let (recorded, unreadable) = read_record(&file);
+    let held: AnExclusiveLock = take_the_record_of_postinstall_links(&file, THE_WORK)?;
+    let read: TheRecord = read_record(&file);
     let mut notices: LinkNotices = LinkNotices::default();
-    if let Some(warning) = unreadable {
+    if let Some(warning) = read.unreadable {
         notices.warnings.push(warning);
+        drop(held);
         return Ok(notices);
     }
+    let recorded: BTreeMap<PathBuf, PathBuf> = read.links;
+    // What: the instant a control holds, between the read of the record and the merge into it.
+    // Why: a second run's read slips in here when the record's lock is not held across both,
+    //  and its addition is then dropped by whichever write comes second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reachedTheInstantAfterTheRecordWasRead();
+    // ```
+    reached_the_instant_after_the_record_was_read();
     let declared: BTreeSet<PathBuf> = declared_link_paths(ctx);
     let mut kept: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
     for (path, target) in &recorded {
@@ -310,6 +394,7 @@ fn reconcile(
         kept.insert(link.path.clone(), link.target.clone());
     }
     if kept == recorded {
+        drop(held);
         return Ok(notices);
     }
     if let Some(parent) = file.parent()
@@ -317,10 +402,11 @@ fn reconcile(
     {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            parent.display()
+            shown_in_a_sentence(parent)
         )));
     }
     write_atomically(&file, &render_record(&kept)?)?;
+    drop(held);
     return Ok(notices);
 }
 

@@ -287,7 +287,6 @@ fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_
         "the launcher refused to start itself: {printed}"
     );
     let sentence: String = the_line_holding(&printed, "leads back to itself");
-    assert_they_run_as_printed(&machine, &sentence);
     assert!(
         !commands_printed_in(&sentence)
             .iter()
@@ -303,6 +302,9 @@ fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_
     );
     // What: that the record the sentence names is the one this control wrote and the lock it names is the machine's.
     // Why: a refusal about another record would name another command, so the two facts belong together.
+    //  They are read before the sentence's own command runs, because that command is an `install` and an
+    //  `install` retires a launcher, its record and its links when the lock declares no tool for them
+    //  (issue 6431), which is what this fixture's machine-global lock does with a launcher named `mpm`.
     assert!(
         launcher.with_extension("launch").exists(),
         "the launcher's record is beside it: {}",
@@ -313,4 +315,5 @@ fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_
         "the machine-global lock the record names exists: {}",
         machine.global_lock_file().display()
     );
+    assert_they_run_as_printed(&machine, &sentence);
 }

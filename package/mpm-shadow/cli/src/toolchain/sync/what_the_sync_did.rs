@@ -39,8 +39,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// tools already at their version,
 /// tools installed,
 /// tools that failed (with why),
-/// declared bins still
-/// unresolved afterwards,
+/// declared bins still unresolved afterwards,
 /// and warnings (a shared install being replaced).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct SyncReport {
@@ -96,6 +95,17 @@ pub struct SyncReport {
     /// One sentence per postinstall link an earlier run made and this run removed
     /// because the lock no longer declares it.
     pub retired_links: Vec<String>,
+    /// What:
+    /// One sentence per launcher and per launch record this run retired,
+    /// and per link it removed because it reached one,
+    /// all of a tool the lock no longer declares.
+    /// Why:
+    /// A launcher is a copy of this program a person can find on `PATH`,
+    /// so a run that removes one has to say so;
+    /// and a file it left instead,
+    /// with the reason,
+    /// is a file the person can act on.
+    pub retired_launchers: Vec<String>,
     /// What the run could not read and what that answer keeps,
     /// one line each,
     /// printed before any line about a removal.
@@ -462,12 +472,10 @@ pub(crate) fn older_version_removed_sentence(
 
 /// What:
 /// The warning for an install that would replace a different version,
-/// or `None` when the tool is absent or
-///           already matches.
+/// or `None` when the tool is absent or already matches.
 /// Why:
 /// Several worktrees share one install directory per tool version,
-/// and a manager-level install (`cargo
-///           binstall`,
+/// and a manager-level install (`cargo binstall`,
 /// `uv tool install`) replaces the one version everywhere.
 ///
 /// In TS you'd write (pseudocode):

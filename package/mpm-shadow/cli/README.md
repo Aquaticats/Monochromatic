@@ -4121,6 +4121,115 @@ and removes a recorded link the lock no longer declares.
   it counts as a person's file
   and is left with a warning.
 
+### Launchers and records of a tool the lock no longer declares
+
+An `install` whose lock no longer declares a tool retires that tool's launcher,
+its launch record and the postinstall links that reach it
+(issue 6431).
+Before this rule all three stayed behind:
+a link early on `PATH` kept a name that ran a tool the plan had stopped declaring,
+a link an install left before it wrote the record dangled for good,
+and the launcher,
+which is a hard link of this program,
+stayed in the tree's launcher folder where nothing would ever start or remove it.
+The pass runs after the postinstall links and the exposure folder are written,
+under one lock on the launchers and the links
+(`src/toolchain/links_and_launchers.rs`).
+
+- The lock:
+  a scope's launchers and the links that reach them are guarded by one file,
+  `.links-and-launchers.lock` inside the launcher folder.
+  A run waits ten seconds for it and then refuses:
+  it writes nothing,
+  retires nothing,
+  and its report says which run holds the lock and what that run was doing.
+  No run goes on without it.
+  The owner's answer of 2026-11-15 is "ten seconds,
+  then refuse" (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`).
+- The record of postinstall links:
+  its read,
+  its merge and its write are one section under the record's own lock file beside it,
+  bounded at the same ten seconds,
+  so two runs that each add a link lose neither addition.
+- The order of one retirement is the order of what proves what:
+  the links that reach the launcher first,
+  then the launcher,
+  then its record.
+  A launcher behind a link is still reached,
+  and the record is the only proof that the file is a launcher,
+  so the record goes last.
+- A launcher is retired only while a record beside it parses,
+  names this scope's own lock file,
+  and names a tool the lock read from disk at that instant does not declare.
+  A launcher folder is part of a worktree's `.cache`,
+  so a new worktree starts with the launchers and records of the checkout it was made from;
+  a record naming another checkout's lock file is not this scope's to retire,
+  and is left where it is.
+- A link is retired only while it is a symbolic link pointing into this scope's launcher folder
+  at a name the lock does not declare,
+  and while the path it stands at is not a link the lock declares.
+  A link the lock declares stays,
+  and the launcher it reaches stays with it.
+  A regular file,
+  a directory or a hard link at such a name is a person's,
+  and is left alone.
+  A link whose removal fails is named,
+  and the launcher it reaches is kept:
+  removing the launcher would leave that link pointing at nothing,
+  which is the state this pass exists to end,
+  and the next `install` retires both.
+- A link this tool never recorded is retired the same way,
+  by what it points at rather than by what the record says about it,
+  which is how a link an install left before writing the record stops dangling.
+- An entry of `.postinstall-links.json` this tool cannot read as a path and a target holds every launcher back,
+  because such an entry may name the link that still reaches one;
+  a record this tool cannot read at all holds them back too,
+  and says so.
+  Both the record and `toolchain.lock.json` are read with a size bound,
+  and a file larger than that bound is not read rather than read without end.
+- A launcher with no record beside it,
+  or a record naming no launcher,
+  is left and named:
+  nothing distinguishes such a file from one a person put there.
+- Each retirement is one line of the install report:
+  `retired the postinstall link ...`,
+  `retired the launcher ...`,
+  and `retired the record ...`.
+  Each file this pass leaves is one warning naming it and the reason.
+  `install` has no dry run;
+  `prune --toolchain --dry-run` lists what a prune would delete.
+
+#### The names one removal stands under, and what a kill leaves
+
+One removal of an entry judges it first,
+then holds it under a second name beside it,
+and only then removes the name it stands at
+(`src/toolchain/taking_an_entry_aside.rs` states every step).
+The names and the states between them are:
+
+- `<name>`,
+  the path the entry stands at,
+  and `.⟨name⟩.⟨pid⟩.⟨attempt⟩.retired` beside it,
+  made with one hard link,
+  which writes over nothing and fails on a name already taken.
+- A kill before the link leaves nothing.
+  A kill after it leaves that second name,
+  which is one more name of the same entry,
+  with the visible name still holding it;
+  the next `install` removes the second name.
+- A kill after the visible name is unlinked and before the second name is,
+  leaves the entry under the second name only;
+  the next `install` decides it from the launcher's own record,
+  and a name nothing proves is left and named.
+- A name whose process number still runs is never touched:
+  it belongs to a removal that is happening.
+- A link writer that replaces an entry between the judgement and the removal is caught by judging the entry that
+  was taken aside and the visible name again immediately before the unlink.
+  The limit no order of these steps closes:
+  a process that already holds a descriptor of the entry can write through it after that last look,
+  the unlink included,
+  and a file put at the visible name between that look and the unlink is removed as the name it stands at.
+
 ### What a manager installed and the lock no longer declares
 
 A row can install through a package manager rather than into a directory of this tool's own:

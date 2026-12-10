@@ -77,7 +77,6 @@ src/toolchain/old_copy_remove.rs	1	cargo_home.to_string_lossy()	not-printed	an a
 src/toolchain/plan.rs	1	path.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
 src/toolchain/postinstall_links.rs	1	path.to_string_lossy()	not-printed	a key of the postinstall record's JSON
 src/toolchain/postinstall_links.rs	1	target.to_string_lossy()	not-printed	a value of the postinstall record's JSON, which the document's own writer escapes
-src/toolchain/postinstall_links.rs	1	parent.display()	shown-at-the-line	the refusal that the record's folder cannot be made, which reaches `notices::say`
 src/toolchain/publish.rs	1	scope.plan_file.display()	shown-at-the-line	the drift refusal that names the files which moved while the command ran, which reaches `notices::say`
 src/toolchain/publish.rs	1	scope.lock_file.display()	shown-at-the-line	the other half of the same refusal
 src/toolchain/prune_cargo/the_prune_itself.rs	1	entry.file_name().to_string_lossy()	not-printed	a name the version directories are compared under
