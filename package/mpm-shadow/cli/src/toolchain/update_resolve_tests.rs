@@ -346,6 +346,14 @@ fn shasums_files_are_read_line_by_line_and_malformed_lines_are_ignored() {
     assert_eq!(sums.get("node-v1-win.zip"), Some(&digest_b));
 }
 
+/// What:
+/// One Node.js release as two publishers serve it:
+/// the official file lists the two glibc archives and a musl `x64` build of its own,
+/// and the unofficial file lists both musl builds with digests of its own.
+/// Why:
+/// The official file's musl `x64` row has carried other bytes than the unofficial one's
+/// since v26.13.0 (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`),
+/// so a row whose digest came from the other publisher's file would never verify.
 fn serve_node(
     http: &FakeHttp,
     version: &str,
@@ -362,6 +370,10 @@ fn serve_node(
             sha256_hex(format!("musl-{arch}").as_bytes())
         ));
     }
+    official.push_str(&format!(
+        "{}  node-v{version}-linux-x64-musl.tar.gz\n",
+        sha256_hex(b"official-x64-musl")
+    ));
     http.serve(
         &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
         official.as_bytes(),
@@ -369,6 +381,71 @@ fn serve_node(
     http.serve(
         &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
         unofficial.as_bytes(),
+    );
+}
+
+/// What:
+/// One Node.js release whose unofficial file lists no musl `arm64` archive,
+/// which is the state issue 6919's nights met.
+fn serve_node_without_musl_arm64(
+    http: &FakeHttp,
+    version: &str,
+) {
+    let mut official = String::new();
+    for arch in ["x64", "arm64"] {
+        official.push_str(&format!(
+            "{}  node-v{version}-linux-{arch}.tar.gz\n",
+            sha256_hex(format!("official-{arch}").as_bytes())
+        ));
+    }
+    http.serve(
+        &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
+        official.as_bytes(),
+    );
+    http.serve(
+        &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
+        format!(
+            "{}  node-v{version}-linux-x64-musl.tar.gz\n",
+            sha256_hex(b"musl-x64")
+        )
+        .as_bytes(),
+    );
+}
+
+/// What:
+/// One Node.js release whose two files share one file name and disagree on its bytes:
+/// the official file lists an `x64` musl build,
+/// and the unofficial file lists the musl `arm64` build alone.
+/// Why:
+/// This is the state a lagging musl publication leaves:
+/// the musl `x64` row can be read from the official file,
+/// whose digest is not the unofficially published archive's.
+fn serve_node_with_two_publishers_of_one_name(
+    http: &FakeHttp,
+    version: &str,
+) {
+    let mut official = String::new();
+    for arch in ["x64", "arm64"] {
+        official.push_str(&format!(
+            "{}  node-v{version}-linux-{arch}.tar.gz\n",
+            sha256_hex(format!("official-{arch}").as_bytes())
+        ));
+    }
+    official.push_str(&format!(
+        "{}  node-v{version}-linux-x64-musl.tar.gz\n",
+        sha256_hex(b"official-x64-musl")
+    ));
+    http.serve(
+        &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
+        official.as_bytes(),
+    );
+    http.serve(
+        &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
+        format!(
+            "{}  node-v{version}-linux-arm64-musl.tar.gz\n",
+            sha256_hex(b"musl-arm64")
+        )
+        .as_bytes(),
     );
 }
 
@@ -396,6 +473,102 @@ fn node_follows_the_latest_stable_release_and_builds_the_four_rows_from_the_vers
         row(&resolution.artifacts, "linux-arm64-musl").sha256,
         sha256_hex(b"musl-arm64")
     );
+    assert_eq!(
+        row(&resolution.artifacts, "linux-x64-musl").url,
+        "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz"
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "linux-x64-musl").sha256,
+        sha256_hex(b"musl-x64"),
+        "the official file names this archive too, with other bytes"
+    );
+}
+
+#[test]
+fn a_musl_archive_is_never_locked_with_the_other_publisher_s_digest() {
+    let rig = Rig::new();
+    serve_node_with_two_publishers_of_one_name(&rig.http, "26.14.0");
+    let error = resolve_node(&rig.context(), Some("26.14.0"))
+        .expect_err("the unofficial file lists no x64 musl row");
+    assert!(
+        error.message().contains(
+            "https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt has no row for node-v26.14.0-linux-x64-musl.tar.gz"
+        ),
+        "the file that was read and lacked the archive is named: {}",
+        error.message()
+    );
+}
+
+#[test]
+fn a_missing_node_checksum_row_names_the_file_that_was_read() {
+    let rig = Rig::new();
+    serve_node_without_musl_arm64(&rig.http, "26.14.0");
+    let error =
+        resolve_node(&rig.context(), Some("26.14.0")).expect_err("unofficial lists no arm64 row");
+    let message: &str = error.message();
+    assert!(
+        message.contains(
+            "at https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt"
+        ),
+        "the file that was read is named: {message}"
+    );
+    assert!(
+        message.contains("has no row for"),
+        "a file that was read is reported as lacking the row: {message}"
+    );
+    assert!(
+        !message.contains("could not be read"),
+        "both files answered, so no fetch is blamed: {message}"
+    );
+}
+
+#[test]
+fn a_node_checksum_file_that_could_not_be_read_says_the_archive_is_not_known_to_be_listed() {
+    let rig = Rig::new();
+    serve_node_without_musl_arm64(&rig.http, "26.14.0");
+    rig.http.fail(
+        "https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt",
+        "connection refused",
+    );
+    let error =
+        resolve_node(&rig.context(), Some("26.14.0")).expect_err("the musl file could not be read");
+    let message: &str = error.message();
+    assert!(
+        message.contains("at https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt could not be read (connection refused)"),
+        "the file and the reason its fetch failed are named: {message}"
+    );
+    assert!(
+        message.contains("whether it lists node-v26.14.0-linux-arm64-musl.tar.gz is unknown"),
+        "a failed fetch is reported as an unknown row, never as a missing one: {message}"
+    );
+    assert!(
+        !message.contains("has no row for"),
+        "a file nobody read is never said to lack the archive: {message}"
+    );
+}
+
+#[test]
+fn a_node_checksum_file_that_could_not_be_read_names_the_other_one_that_also_failed() {
+    let rig = Rig::new();
+    rig.http.fail(
+        "https://nodejs.org/dist/v26.14.0/SHASUMS256.txt",
+        "connection reset",
+    );
+    rig.http.fail(
+        "https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt",
+        "connection refused",
+    );
+    let error = resolve_node(&rig.context(), Some("26.14.0"))
+        .expect_err("neither checksum file could be read");
+    let message: &str = error.message();
+    assert!(
+        message.contains("at https://nodejs.org/dist/v26.14.0/SHASUMS256.txt could not be read (connection reset)"),
+        "the file the row needed is named with its reason: {message}"
+    );
+    assert!(
+        message.contains("the other checksum file could not be read either (https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt: connection refused)"),
+        "a night with no network names every file it could not read: {message}"
+    );
 }
 
 #[test]
@@ -417,10 +590,8 @@ fn node_at_an_exact_version_skips_the_index_and_a_missing_checksum_names_the_arc
     let error =
         resolve_node(&rig.context(), Some("26.99.0")).expect_err("no checksums for that release");
     assert!(
-        error
-            .message()
-            .contains("has no row for node-v26.99.0-linux-"),
-        "{error:?}"
+        error.message().contains("could not be read"),
+        "nothing was served for that release, so no file is said to lack a row: {error:?}"
     );
 }
 
@@ -1091,6 +1262,33 @@ fn a_release_with_no_linux_asset_or_a_malformed_repository_fails_with_a_diagnost
     assert!(resolve_github(&rig.context(), &declaration, "o/r/x", None).is_err());
 }
 
+/// A release that carries no asset at all says that,
+/// so it reads as a release published before its binaries
+/// and not as one whose names this resolver cannot read.
+#[test]
+fn a_release_that_lists_no_asset_at_all_says_so() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v2.9.0", &[]).as_bytes(),
+    );
+    let error = resolve_github(&rig.context(), &declaration, "o/r", None)
+        .expect_err("a release with no asset has no Linux asset");
+    assert!(
+        error
+            .message()
+            .contains("github.com/o/r v2.9.0 lists no release asset at all"),
+        "a release with no asset says it carries none: {error:?}"
+    );
+    assert!(
+        error.message().contains(
+            "platforms looked for: linux-arm64, linux-arm64-musl, linux-x64, linux-x64-musl"
+        ),
+        "{error:?}"
+    );
+}
+
 #[test]
 fn a_brand_new_downloaded_tool_resolves_with_no_lock_at_all() {
     let rig = Rig::new();
@@ -1320,10 +1518,10 @@ fn a_release_tag_is_percent_encoded_as_one_path_segment() {
 }
 
 /// A checksum file that could not be read is named in the error,
-/// beside the missing row it caused,
-/// so a network failure is not reported as a checksum file that lacks the archive.
+/// with the reason its fetch gave,
+/// and never reported as a file that lacks the archive.
 #[test]
-fn a_node_checksum_fetch_failure_is_named_when_no_row_is_found() {
+fn a_node_checksum_fetch_failure_is_named_and_never_reads_as_a_missing_row() {
     let rig = Rig::new();
     rig.http.fail(
         "https://unofficial-builds.nodejs.org/download/release/v1.0.0/SHASUMS256.txt",
@@ -1332,15 +1530,19 @@ fn a_node_checksum_fetch_failure_is_named_when_no_row_is_found() {
     let error = resolve_node(&rig.context(), Some("1.0.0")).expect_err("no checksum rows");
     let message: &str = error.message();
     assert!(
-        message.contains("no row for node-v1.0.0-linux-"),
-        "{message}"
-    );
-    assert!(
-        message.contains("connection refused"),
-        "the failed fetch is named: {message}"
+        message.contains("could not be read"),
+        "the fetch that failed is named as one: {message}"
     );
     assert!(
         message.contains("HTTP 404"),
         "the primary host's non-2xx status is named: {message}"
+    );
+    assert!(
+        message.contains("connection refused"),
+        "the other file's failed fetch is named too: {message}"
+    );
+    assert!(
+        !message.contains("has no row for"),
+        "a file nobody read is never said to lack the archive: {message}"
     );
 }

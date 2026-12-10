@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports the checksum file size bound from `super::http`.
+use super::http::DEFAULT_MAX_GET_BYTES;
 /// Imports the model types the resolvers build.
 use super::model::{
     Artifact,
@@ -174,6 +176,56 @@ fn is_stable_tag(tag: &str) -> bool {
     return true;
 }
 
+/// The host of the official Node.js builds,
+/// whose checksum file lists the glibc archives.
+const NODE_GLIBC_HOST: &str = "https://nodejs.org/dist";
+/// The host of the unofficial Node.js musl builds.
+const NODE_MUSL_HOST: &str = "https://unofficial-builds.nodejs.org/download/release";
+
+/// What:
+/// One publisher's `SHASUMS256.txt` for one Node.js release:
+/// the host its archives sit on,
+/// the URL the file was read from,
+/// and the file's rows,
+/// or why the fetch gave no file.
+/// Why:
+/// Two hosts publish this file for one release and they list other bytes under one file name,
+/// so a row's digest is only true of the archive served by the host that file belongs to.
+struct ChecksumFile {
+    /// The host whose archives the file's rows describe.
+    host: &'static str,
+    /// The URL the file was read from.
+    url: String,
+    /// The file's rows,
+    /// or why it could not be read.
+    rows: Result<BTreeMap<String, String>, String>,
+}
+
+/// The methods of `ChecksumFile`.
+impl ChecksumFile {
+    /// Reads `host`'s checksum file for `version`.
+    fn read(
+        ctx: &Context,
+        host: &'static str,
+        version: &str,
+    ) -> ChecksumFile {
+        let url: String = format!("{host}/v{version}/SHASUMS256.txt");
+        let rows: Result<BTreeMap<String, String>, String> =
+            match ctx.http.get(&url, &[], DEFAULT_MAX_GET_BYTES) {
+                Ok(response) if (200..300).contains(&response.status) => {
+                    Ok(parse_shasums(&response.text()))
+                }
+                Ok(response) => Err(format!("HTTP {}", response.status)),
+                Err(error) => Err(error.message),
+            };
+        return ChecksumFile {
+            host,
+            url,
+            rows,
+        };
+    }
+}
+
 /// The newest stable Node.js version listed in `https://nodejs.org/dist/index.json`.
 fn newest_node_version(ctx: &Context) -> Result<String, ResolveError> {
     let url: &str = "https://nodejs.org/dist/index.json";
@@ -199,11 +251,12 @@ fn newest_node_version(ctx: &Context) -> Result<String, ResolveError> {
 /// The newest stable Node.js release (or the wanted one) and its archives for the four Linux platforms:
 /// official builds for glibc,
 /// the unofficial musl builds for musl,
-/// each with the digest from the release's `SHASUMS256.txt`.
+/// each row carrying the digest from the checksum file of the host its URL names.
 /// Why:
 /// Nothing is guessed:
-/// an archive with no checksum row fails the lookup,
-/// naming the file.
+/// an archive a read checksum file does not list fails the lookup,
+/// naming that file and the archive,
+/// and a checksum file that could not be read fails it saying whether the archive is listed is unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,49 +270,49 @@ pub fn resolve_node(
         Some(exact) => exact.to_string(),
         None => newest_node_version(ctx)?,
     };
-    let hosts: [&str; 2] = [
-        "https://nodejs.org/dist",
-        "https://unofficial-builds.nodejs.org/download/release",
+    let files: [ChecksumFile; 2] = [
+        ChecksumFile::read(ctx, NODE_GLIBC_HOST, &version),
+        ChecksumFile::read(ctx, NODE_MUSL_HOST, &version),
     ];
-    let mut sums: BTreeMap<String, String> = BTreeMap::new();
-    let mut unreadable: Vec<String> = Vec::new();
-    for host in hosts {
-        let url: String = format!("{host}/v{version}/SHASUMS256.txt");
-        match ctx.http.get(&url, &[], super::http::DEFAULT_MAX_GET_BYTES) {
-            Ok(response) if (200..300).contains(&response.status) => {
-                sums.extend(parse_shasums(&response.text()))
-            }
-            Ok(response) => unreadable.push(format!("{url}: HTTP {}", response.status)),
-            Err(error) => unreadable.push(format!("{url}: {}", error.message)),
-        }
-    }
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
     for platform in LINUX_PLATFORMS {
         let arch: &str = if is_arm64(platform) { "arm64" } else { "x64" };
-        let (host, suffix): (&str, &str) = if is_musl(platform) {
-            (hosts[1], "-musl")
-        } else {
-            (hosts[0], "")
-        };
+        let musl: bool = is_musl(platform);
+        let index: usize = if musl { 1 } else { 0 };
+        let file: &ChecksumFile = &files[index];
+        let other: &ChecksumFile = &files[1 - index];
+        let suffix: &str = if musl { "-musl" } else { "" };
         let name: String = format!("node-v{version}-linux-{arch}{suffix}.tar.gz");
-        let Some(digest) = sums.get(&name) else {
-            // A fetch that failed is the likely cause, so it is named beside the missing row instead of being
-            // reported as a checksum file that lacks the archive.
-            let cause: String = match unreadable.is_empty() {
-                true => String::new(),
-                false => format!(
-                    "; the checksum files could not be read ({})",
-                    unreadable.join(", ")
-                ),
-            };
-            return Err(ResolveError::Failed(format!(
-                "SHASUMS256.txt of Node.js {version} has no row for {name}{cause}"
-            )));
+        let digest: &String = match &file.rows {
+            Ok(rows) => match rows.get(&name) {
+                Some(digest) => digest,
+                None => {
+                    return Err(ResolveError::Failed(format!(
+                        "the SHASUMS256.txt of Node.js {version} at {} has no row for {name}",
+                        file.url
+                    )));
+                }
+            },
+            Err(cause) => {
+                // A fetch that failed is the likely cause, so it is named as the reason the row is
+                // unknown instead of being reported as a checksum file that lacks the archive.
+                let also: String = match &other.rows {
+                    Err(other_cause) => format!(
+                        "; the other checksum file could not be read either ({}: {other_cause})",
+                        other.url
+                    ),
+                    Ok(_) => String::new(),
+                };
+                return Err(ResolveError::Failed(format!(
+                    "the SHASUMS256.txt of Node.js {version} at {} could not be read ({cause}), so whether it lists {name} is unknown{also}",
+                    file.url
+                )));
+            }
         };
         artifacts.push((
             platform.to_string(),
             Artifact {
-                url: format!("{host}/v{version}/{name}"),
+                url: format!("{}/v{version}/{name}", file.host),
                 sha256: digest.clone(),
             },
         ));
