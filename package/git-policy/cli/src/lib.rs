@@ -356,24 +356,6 @@ pub mod worktree_clone_prune_pointer;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_link_repair;
 
-/// The ZFS route's root modes:
-///  the one start name and the group word,
-///  the mode grammar,
-///  the paths one root-owned build serves,
-///  the modes whose plan steps have not landed,
-///  the administrator's parent adoption,
-///  the checkout record and the nested dataset placed under it.
-/// They are modes of this one executable,
-///  so they are named through this path rather than a glob re-export:
-///  the modes' words (`root_modes_name`,
-/// `run`,
-/// the install paths) belong to the handler,
-///  and no old flat path of the wrapper names them.
-/// It is Linux only,
-/// like the module it builds on.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_mount_handler;
-
 /// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;

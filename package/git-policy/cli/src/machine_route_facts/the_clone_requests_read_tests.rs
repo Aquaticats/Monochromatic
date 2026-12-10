@@ -170,7 +170,7 @@ fn a_clone(intent: &str) -> DatasetFacts {
     pair.add_str("source", facts.name.as_str());
     properties.add_nvlist(DESIRED_STATE_PROPERTY, pair);
     return a_dataset_with(
-        crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts {
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts {
             properties,
             ..facts
         },
@@ -184,7 +184,7 @@ fn a_clone_without_a_property() -> DatasetFacts {
 
 /// One dataset whose reading holds the facts the control built.
 fn a_dataset_with(
-    facts: crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts
+    facts: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts
 ) -> DatasetFacts {
     return DatasetFacts {
         role: DatasetRole::Clone,

@@ -48,7 +48,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// The install path the command is started by,
 /// the words this build's grammar answers,
 /// and the option a recording run takes.
-use crate::worktree_clone_mount_handler::handler_install_paths::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::{
     CHECKOUT_RECORD_PATH,
     ROOT_MODE_INSTALL_PATH,
     root_modes_name,
@@ -56,7 +56,7 @@ use crate::worktree_clone_mount_handler::handler_install_paths::{
 /// The words of the command that records a checkout,
 /// and the command itself,
 /// which the folder owning those words spells.
-use crate::worktree_clone_mount_handler::handler_mode_words::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_words::{
     CHECKOUT_OPTION,
     MODE_WORDS,
     RECORD_CHECKOUT_WORD,
@@ -64,7 +64,7 @@ use crate::worktree_clone_mount_handler::handler_mode_words::{
 };
 /// The record's own format version,
 /// and the record as its reader answers one.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::{
     RECORD_VERSION,
     RecordedCheckout,
 };

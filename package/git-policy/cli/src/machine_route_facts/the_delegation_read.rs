@@ -48,7 +48,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     this_account,
 };
 /// The three names the route's layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 
 /// What:
 ///  The account's effective delegation over the checkout dataset and the clone

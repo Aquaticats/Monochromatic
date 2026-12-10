@@ -45,7 +45,7 @@ use super::unmountable_mounts::{
     mounts_at_slots,
 };
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_mount_handler::sweep_configuration::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::{
     SweepConfiguration,
     read_configuration,
 };

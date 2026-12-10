@@ -29,7 +29,7 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
     ReadFailure,

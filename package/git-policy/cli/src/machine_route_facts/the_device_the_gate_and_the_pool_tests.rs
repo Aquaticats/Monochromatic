@@ -38,10 +38,10 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The three names a layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// One dataset's facts,
 /// which a scripted pool answers with.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts;
 /// The owned and borrowed paths these controls use.
 use std::path::{
     Path,

@@ -39,7 +39,7 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheEndingsItMade;
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;

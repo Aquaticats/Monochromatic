@@ -100,8 +100,8 @@ use crate::worktree_clone_managed_lock::{
     read_the_recorded_facts,
     write_the_lost_lock,
 };
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::value_of;
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::worktree_clone_mount_protocol::{
@@ -459,8 +459,8 @@ fn origin_of(readings: &SlotReadings) -> CloneOriginFacts {
         };
     };
     let snapshot: String = record.origin_snapshot.clone();
-    let reader: crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader =
-        crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader::open()
+    let reader: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader =
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader::open()
             .expect("the device opens in the guest");
     let mark: OriginMark = origin_mark(&reader, snapshot.as_str());
     return CloneOriginFacts {

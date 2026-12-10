@@ -40,7 +40,7 @@ use std::path::Path;
 ///  receipt naming one of these two words,
 ///  which is how a removal learns that its own unmount is what a holder
 ///  blocked rather than a step that refused
-///  (`worktree_clone_mount_handler/sweep_unmount_answers.rs`,
+///  (`the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_unmount_answers.rs`,
 ///  the `UnmountOutcome::Reattached` arm with `cause: ReattachCause::Busy`,
 ///  which writes `bind-gone` or `bind-present` as the receipt's failed step).
 ///  They are the producer's own words,

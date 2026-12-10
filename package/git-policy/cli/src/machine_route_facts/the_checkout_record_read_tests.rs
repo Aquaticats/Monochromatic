@@ -42,7 +42,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     POOL,
 };
 /// The record's own format version.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::RECORD_VERSION;
 /// A borrowed path.
 use std::path::Path;
 

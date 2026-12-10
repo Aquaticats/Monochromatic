@@ -314,12 +314,12 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "worktree_clone_mount_handler/sweep_probe_record.rs",
+        "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_probe_record.rs",
         1,
         "system",
     ),
     (
-        "worktree_clone_mount_handler/sweep_probe_record.rs",
+        "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_probe_record.rs",
         1,
         "own-record",
     ),

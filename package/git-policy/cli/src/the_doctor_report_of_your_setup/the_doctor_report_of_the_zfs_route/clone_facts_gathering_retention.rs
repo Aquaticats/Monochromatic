@@ -36,7 +36,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The record one add wrote.
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 /// The property value one accounting field holds.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::PropertyValue;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 /// The snapshots and bookmarks one clone holds.
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
 

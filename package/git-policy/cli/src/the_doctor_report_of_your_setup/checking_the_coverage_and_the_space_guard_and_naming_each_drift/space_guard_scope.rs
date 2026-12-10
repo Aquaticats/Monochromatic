@@ -33,7 +33,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     check_outcome::finding,
     check_outcome::pass,
 };
-use crate::worktree_clone_mount_handler::sweep_clone_property_values::CLONE_ORIGIN_SNAPSHOT_PREFIX;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_property_values::CLONE_ORIGIN_SNAPSHOT_PREFIX;
 
 use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::decided_coverage::CoverageDecision;
 use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::measured_dataset_tree::MeasuredTree;

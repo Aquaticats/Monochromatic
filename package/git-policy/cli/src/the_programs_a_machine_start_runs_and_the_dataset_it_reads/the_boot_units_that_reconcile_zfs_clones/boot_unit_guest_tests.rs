@@ -194,7 +194,7 @@ fn guest_facts() -> CheckoutBootFacts {
     return CheckoutBootFacts {
         checkout: PathBuf::from(checkout),
         root_file: PathBuf::from(
-            crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH,
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH,
         ),
         key_unit: std::env::var(KEY_UNIT_VARIABLE).ok(),
     };

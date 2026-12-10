@@ -24,7 +24,7 @@
 //! ```
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
-use git_policy_cli::worktree_clone_mount_handler::root_mode_names::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::{
     ROOT_GROUP_WORD,
     ZEDLET_START_NAME,
 };

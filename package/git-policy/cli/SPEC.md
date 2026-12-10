@@ -10076,7 +10076,7 @@ this section owns the decision table and the store write it leads to.
 One sweep run enumerates the pinned clone parent's immediate children itself and
 verifies each one before it attaches anything.
 The code is
-`package/git-policy/cli/src/worktree_clone_mount_handler/`,
+`package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 `attaching_sweep_mode.rs` for the mode and `sweep_*.rs` for its parts,
 and the parent's child listing is the only loop it takes from the pool,
 bounded at `MAXIMUM_CHILDREN` so a misconfigured parent is refused rather than
@@ -10284,7 +10284,7 @@ the per-slot claim,
 and the wrapper's side that writes a request and waits for its answer.
 The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/, src/the_parts_that_run_as_root_and_the_scans_they_make/writing_the_requests_a_clone_mount_handler_reads/`
 for both sides and `per_slot_root_claim.rs` in
-`src/worktree_clone_mount_handler/` for the root claim.
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` for the root claim.
 The sweep that reads the intent and publishes a result is step 8's,
 the unmount is built by step 9 and described under "Unmount,
 staging and reattach of a ZFS worktree clone",
@@ -10697,7 +10697,7 @@ and the clones it already attached keep their mounts.
 The covered entry is the last of those checks,
 after the pool's and the checkout's own states admit,
 and before the sweep reads any clone's mount intent
-(`src/worktree_clone_mount_handler/sweep_covered_entry.rs`):
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_covered_entry.rs`):
 one read of the entry at the checkout path,
 with the account the folder above it is on,
 and the verdict those two make.
@@ -11281,7 +11281,7 @@ the staging folder and reattach";
 "Decision").
 The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/`,
 and the sweep reaches it through one dispatch arm in
-`src/worktree_clone_mount_handler/sweep_one_clone_answers.rs`.
+`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_one_clone_answers.rs`.
 
 #### The staging names and the record
 

@@ -79,7 +79,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     StoreRefusal,
 };
 /// The three names the route's layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// The clock and the epoch an entry's age is read against.
 use std::time::{
     SystemTime,

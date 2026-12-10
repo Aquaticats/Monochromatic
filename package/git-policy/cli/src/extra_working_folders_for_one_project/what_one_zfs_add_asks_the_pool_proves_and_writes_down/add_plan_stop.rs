@@ -46,7 +46,7 @@ use crate::worktree_clone_binding_record::plan_folder_read::{
     APlanThatNamesTheClone,
     the_plan_naming_the_clone,
 };
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD;
 use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 

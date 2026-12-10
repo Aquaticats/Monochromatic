@@ -42,7 +42,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the guest commands this file runs.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
     ZfsDatasetReader,
 };

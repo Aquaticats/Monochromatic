@@ -6,7 +6,7 @@
 //! Why:
 //!  the boot gate's `mount-path-descendant` unit mounts a nested dataset only under a checkout this record names,
 //!  so the report has to read the same file the gate reads before it prints what a boot will do,
-//!  (`crate::worktree_clone_mount_handler::mount_path_descendant_mode_plan`,
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_path_descendant_mode_plan`,
 //!  which reads it at its own entry;
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "`--checkout` on two modes").
@@ -36,12 +36,12 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 /// The refusal a record's read answers,
 /// whose reason is what the report names a file by.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordCheckoutFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::RecordCheckoutFailure;
 /// The record as the reader answers it.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordedCheckout;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::RecordedCheckout;
 /// The record's own reader,
 /// which both root modes ask before they act.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record_file::read_record;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record_file::read_record;
 /// The checkout's path,
 /// which the words to type record.
 use std::path::Path;

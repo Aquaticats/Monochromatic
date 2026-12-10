@@ -8,7 +8,7 @@
 //!  Every mode ends in the same two answers to an operator or a unit:
 //!  a line saying what happened,
 //!  or a refusal saying why nothing happened
-//!  (`crate::worktree_clone_mount_handler::handler_mode_dispatch`).
+//!  (`crate::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch`).
 //!  A pass over many mounts must answer each mount rather than a total,
 //!  and a clone that refused must not stop the ones after it,
 //!  so one value carries every ending and the summary counts them
@@ -231,7 +231,7 @@ impl PassOutcome {
     ///   An operator greps the summary and reads a mount's own line where the
     ///  summary says something was left,
     ///  and the mode writes these lines to the journal it already writes to
-    ///  (`crate::worktree_clone_mount_handler::handler_mode_dispatch`).
+    ///  (`crate::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

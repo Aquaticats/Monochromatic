@@ -27,7 +27,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     Reading,
     reading_of,
 };
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 use std::collections::BTreeMap;
 
 /// The healthy route produces no finding,
@@ -388,7 +388,7 @@ fn the_sanoid_line_is_the_coverage_answer() {
 fn a_dataset_under_the_checkout_moves_one_answer() {
     let mut facts: RouteFacts = healthy_route_facts();
     facts.boot_setup.nested[0].canmount =
-        crate::worktree_clone_mount_handler::sweep_dataset_facts::PropertyValue::Number(
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue::Number(
             crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_limits::CANMOUNT_ON,
         );
     let reports: Vec<CheckReport> = route_checks(&facts);

@@ -40,7 +40,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// which the pool's own identity is read through.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The three names the route's layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 
 /// The separator between a pool's name and the datasets below it.
 const DATASET_NAME_SEPARATOR: char = '/';

@@ -31,10 +31,10 @@
 use super::the_route_places::TheRoutePlaces;
 /// The three names the sweep acts on,
 /// read from the handler's configuration.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// The reader of that file,
 /// whose refusals say which entry or which discovery failed.
-use crate::worktree_clone_mount_handler::sweep_configuration::read_configuration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::read_configuration;
 /// Where the rows of a mount table come from,
 /// which is what a file naming no dataset is read against.
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;

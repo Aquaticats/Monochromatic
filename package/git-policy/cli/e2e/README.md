@@ -1448,7 +1448,7 @@ The arms:
   one sweep over one more child than the bound visits stops at the bound,
   says so,
   and prints the milliseconds it took beside the constant in
-  `src/worktree_clone_mount_handler/sweep_dataset_reader.rs`;
+  `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_dataset_reader.rs`;
 - the four shapes that name no checkout,
   each on its own sweep run:
   no file at all,

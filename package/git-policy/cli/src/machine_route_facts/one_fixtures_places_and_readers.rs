@@ -89,10 +89,10 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     StoreRefusal,
 };
 /// The root-owned program every unit line starts.
-use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH;
 /// The version of the record's own format,
 /// which the document a control writes carries.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::RECORD_VERSION;
 /// The handler's reader of the readiness record.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
 /// The folder the handler files its receipts in.

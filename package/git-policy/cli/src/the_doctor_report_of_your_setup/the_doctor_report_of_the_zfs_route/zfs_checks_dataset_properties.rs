@@ -43,7 +43,7 @@ use super::zfs_checks_limits::{
 use super::zfs_checks_reading::Reading;
 /// The kernel's facts for one dataset,
 /// and the property values the checks compare against.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
     CloneObjectFacts,
     MOUNTPOINT_PROPERTY,
     PropertyValue,

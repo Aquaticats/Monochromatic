@@ -95,10 +95,10 @@ use git_policy_cli::worktree_clone_mount::{
     hold_clone_slot_under_root_control,
     hold_the_worktrees_parent,
 };
-use git_policy_cli::worktree_clone_mount_handler::CONFIGURATION_PATH;
-use git_policy_cli::worktree_clone_mount_handler::sweep_configuration::read_configuration;
-use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::facts_of;
-use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::CONFIGURATION_PATH;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::read_configuration;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::facts_of;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 use git_policy_cli::worktree_clone_mount_protocol::{
     CloneMountReceipt,
     DESIRED_STATE_PROPERTY,
@@ -719,7 +719,7 @@ fn identity(dataset: &str) -> DatasetIdentity {
 /// classified by the kernel's own answer.
 fn reading(
     dataset: &str
-) -> Reading<git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts> {
+) -> Reading<git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts>{
     let device: ZfsDevice = ZfsDevice::open().expect("the device opens in the guest");
     let read: Result<DatasetIdentity, ReadFailure> =
         device.objset_stats(dataset).map_err(|error| {
@@ -1452,8 +1452,8 @@ fn clone_facts(
         route_checks::CloneFacts,
         staging_folder_checks::staging_binds,
     };
-    use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::value_of;
-    use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
+    use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;
+    use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
     use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
     use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
     use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
@@ -1493,8 +1493,8 @@ fn clone_facts(
     )
     .expect("the clone's inventory");
     let device: ZfsDevice = ZfsDevice::open().expect("the device opens in the guest");
-    let held: git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts =
-        git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::facts_of(
+    let held: git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts =
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::facts_of(
             clone.as_str(),
             &identity(clone.as_str()),
         );

@@ -24,7 +24,7 @@ use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The three names a layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// The owner and mode bits a fixture's file is given.
 use std::os::unix::fs::PermissionsExt;
 /// The owned and borrowed paths these controls use.

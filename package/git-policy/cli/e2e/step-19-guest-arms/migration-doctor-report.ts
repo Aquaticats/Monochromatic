@@ -185,7 +185,7 @@ const theReadingMarkers: readonly string[] = [
   program where a `git` start reaches it and forwards every other word to the real Git.
  Why:
   this release answers the report only for a start whose own name is not the zedlet's
-  (`worktree_clone_mount_handler/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
+  (`the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
   starts under `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` refuses a
   word that is not `monochromatic-git-policy-cli zfs-root <mode>` with status 2 and the modes' usage, and a `git` that
   is not this program hands `monochromatic-git-policy-cli doctor` to the real Git, which answers

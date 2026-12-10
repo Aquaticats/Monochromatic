@@ -40,7 +40,7 @@ pub const NOT_FOUND_ERRNO: i32 = 2;
 /// The object-set type a filesystem has,
 /// from the sweep's own reading of the same field.
 pub const FILESYSTEM_OBJECT_SET: u32 =
-    crate::worktree_clone_mount_handler::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
+    crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
 
 /// The `mountpoint` of a dataset nothing mounts automatically.
 pub const LEGACY_MOUNTPOINT: &str = "legacy";
@@ -53,7 +53,7 @@ pub const FLAG_OFF: u64 = 0;
 
 /// The `keystatus` value that means the key is not loaded.
 pub const KEY_UNAVAILABLE: u64 =
-    crate::worktree_clone_mount_handler::sweep_dataset_facts::KEY_STATUS_UNAVAILABLE;
+    crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::KEY_STATUS_UNAVAILABLE;
 
 /// The `encryption` value of a dataset that is not encrypted.
 pub const ENCRYPTION_OFF: &str = "off";

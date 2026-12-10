@@ -734,3 +734,44 @@ The commit `refactor(cli): the source folder 'worktree_clone_shutdown_unmount_pa
 //!  and the line it
 //!  answers says which fact was missing.
 ````
+
+### `worktree_clone_mount_handler/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_mount_handler' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The root modes of the one wrapper executable:
+//!  the words `monochromatic-git-policy-cli zfs-root <mode>`,
+//!  the name the ZED history event selects,
+//!  the paths one root-owned build serves,
+//!  the administrator's parent adoption,
+//!  the checkout record and the nested dataset the route places under it,
+//!  and the refusal both root modes answer a caller that is not root with.
+//! Why:
+//!  The owner answered "One program only,
+//!  ever",
+//!  so the release holds one
+//!  executable and the root modes are modes of the wrapper
+//!  (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`).
+//!  A root-owned program the ZED event and the boot and shutdown units start
+//!  owns attachment,
+//!  unmount and the recorded folder identities,
+//!  and it shares the binding and the compatibility gate with the wrapper
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Binding crate and compatibility",
+//!  "ZED reconciliation and mount safety";
+//!  the build order is `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 5,
+//!  and how the modes are reached is
+//!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`).
+//!  Each mode refuses until the plan step that builds it lands,
+//!  and every mode the build lists has its step in now:
+//!  the default sweep,
+//!  `boot-reconcile`,
+//!  `start-probe`,
+//!  `holder-scan` and the administrator's adoption,
+//!  whose decision table is step 4's and whose end-to-end arm is step 5's,
+//!  `write-boot-units` and `shutdown-unmount`,
+//!  whose boot and shutdown unit files plan step 19 builds.
+````

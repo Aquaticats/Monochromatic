@@ -18,7 +18,7 @@
 //!  the release hands in the live one,
 //!  and a control hands in answers it scripted,
 //!  which is the same seam the sweep's own reader is
-//!  (`crate::worktree_clone_mount_handler::sweep_dataset_reader`).
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader`).
 //!  Every read keeps the kernel's error number,
 //!  so a dataset that is gone and one this account may not read stay two
 //!  answers.
@@ -60,15 +60,15 @@ use crate::the_zfs_kernel_gate::{
     Verdict,
 };
 /// The facts one kernel read of a dataset answered.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
     CloneObjectFacts,
     ENCRYPTION_ROOT_PROPERTY,
     facts_of,
 };
 /// The kernel's error number and the message of a failed read.
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 /// The one walk of a parent dataset's children.
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     Listing,
     ZfsDatasetReader,
     each_child,

@@ -23,7 +23,7 @@ use super::{
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::PropertyValue;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 
 /// The clone these controls are about.
 const CLONE: &str = "tank/wt/fix-flaky-test";

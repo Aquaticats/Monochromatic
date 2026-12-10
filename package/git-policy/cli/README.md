@@ -11337,7 +11337,7 @@ The crate is one library and one executable
  which is also the commit service in its service mode and the ZFS route's root
  modes,
  whose decisions are the library's
- `src/worktree_clone_mount_handler/`),
+ `src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`),
 and its sources live under `src/`.
 Each folder there is one subsystem,
 so a contributor opens a folder for a concern instead of searching a flat list of

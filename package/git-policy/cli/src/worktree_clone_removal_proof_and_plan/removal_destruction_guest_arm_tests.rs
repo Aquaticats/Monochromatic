@@ -39,7 +39,7 @@
 //! test('the removal destruction guest arm', () => { /* zpool, checkout, clone, mark, replacement */ });
 //! ```
 
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
     ReadFailure,

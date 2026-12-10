@@ -25,7 +25,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(codeLines(readFileSync('worktree_clone_mount_handler/root_mode_names.rs', 'utf8'))).toEqual(NAMES_CODE);
+//! expect(codeLines(readFileSync('the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/root_mode_names.rs', 'utf8'))).toEqual(NAMES_CODE);
 //! ```
 
 use super::{
@@ -37,7 +37,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use std::path::Path;
 
 /// The one module allowed to read the name this program was started under.
-const NAMES_SOURCE: &str = include_str!("../worktree_clone_mount_handler/root_mode_names.rs");
+const NAMES_SOURCE: &str = include_str!(
+    "../the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/root_mode_names.rs"
+);
 
 /// The file that declares that module,
 /// and so decides which file the crate compiles as it.
@@ -51,8 +53,9 @@ const CRATE_ROOT_SOURCE: &str = include_str!("../lib.rs");
 /// read as text:
 /// its `ZEDLET_INSTALL_PATH` is one of the two spellings this
 /// guard ties to the pinned start name.
-const INSTALL_PATHS_SOURCE: &str =
-    include_str!("../worktree_clone_mount_handler/handler_install_paths.rs");
+const INSTALL_PATHS_SOURCE: &str = include_str!(
+    "../the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/handler_install_paths.rs"
+);
 
 /// `root_mode_names.rs`'s code text,
 /// whole and in order:

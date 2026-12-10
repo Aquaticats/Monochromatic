@@ -39,10 +39,10 @@ use super::check_outcome::{
 };
 /// The command a person types where no record stands,
 /// spelled by the folder that owns the root modes' own words.
-use crate::worktree_clone_mount_handler::handler_mode_words::the_words_to_record;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_words::the_words_to_record;
 /// The record's own five facts,
 /// as the reader of the record's file answers them.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordedCheckout;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::RecordedCheckout;
 /// An owned path.
 use std::path::PathBuf;
 

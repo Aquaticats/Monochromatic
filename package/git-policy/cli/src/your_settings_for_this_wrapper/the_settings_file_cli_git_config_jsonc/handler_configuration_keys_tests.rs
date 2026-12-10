@@ -57,27 +57,27 @@ fn the_wrapper_and_the_root_modes_name_these_constants() {
         PARENT_KEY
     );
     assert_eq!(
-        crate::worktree_clone_mount_handler::sweep_configuration::CLONE_MOUNTS_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::CLONE_MOUNTS_KEY,
         CLONE_MOUNTS_KEY
     );
     assert_eq!(
-        crate::worktree_clone_mount_handler::sweep_configuration::PARENT_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::PARENT_KEY,
         PARENT_KEY
     );
     assert_eq!(
-        crate::worktree_clone_mount_handler::sweep_configuration::CHECKOUT_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::CHECKOUT_KEY,
         CHECKOUT_KEY
     );
     assert_eq!(
-        crate::worktree_clone_mount_handler::sweep_configuration::CHECKOUT_DATASET_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::CHECKOUT_DATASET_KEY,
         CHECKOUT_DATASET_KEY
     );
     assert_eq!(
-        crate::worktree_clone_mount_handler::sweep_configuration::PROBE_OBJECT_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::PROBE_OBJECT_KEY,
         START_PROBE_KEY
     );
     assert_eq!(
-        crate::worktree_clone_mount_handler::sweep_configuration::PROBE_CHECKOUT_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::PROBE_CHECKOUT_KEY,
         PROBE_CHECKOUT_KEY
     );
 }

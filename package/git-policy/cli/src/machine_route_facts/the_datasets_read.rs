@@ -53,16 +53,16 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// What one dataset's read answered.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The three names the route's layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// The property a dataset's mountpoint is read from,
 /// and the property reader every reply of this route goes through.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
     MOUNTPOINT_PROPERTY,
     value_of,
 };
 /// The bound one walk takes,
 /// which is the sweep's own measure for a listing nobody bounded.
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::MAXIMUM_CHILDREN;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::MAXIMUM_CHILDREN;
 /// A queue of dataset names to visit,
 /// which keeps the walk's own order.
 use std::collections::VecDeque;

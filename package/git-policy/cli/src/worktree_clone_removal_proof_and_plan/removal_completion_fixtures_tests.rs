@@ -46,7 +46,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_force_property,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
     ReadFailure,

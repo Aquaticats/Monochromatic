@@ -15,7 +15,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZFS reconciliation and mount safety" and
 //!  "Dataset and path layout";
-//!  `crate::worktree_clone_mount_handler::handler_install_paths`).
+//!  `crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths`).
 //!  The account's cache is not one of them:
 //!  it hangs under the managed account's home,
 //!  which the environment names,
@@ -42,13 +42,13 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 /// Where the route keeps the identity records the design compares against.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
 /// The one record that says which dataset is the checkout the boot gate serves.
-use crate::worktree_clone_mount_handler::handler_install_paths::CHECKOUT_RECORD_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CHECKOUT_RECORD_PATH;
 /// Where the handler's configuration file lives.
-use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
 /// The one file root's modes run as.
-use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH;
 /// The ZED history event file ZED starts the sweep by.
-use crate::worktree_clone_mount_handler::handler_install_paths::ZEDLET_INSTALL_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ZEDLET_INSTALL_PATH;
 /// The `/run` folder one boot's readiness record is published in.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::READINESS_DIRECTORY;
 /// The `/run` folder the handler files its receipts in.

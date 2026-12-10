@@ -883,7 +883,7 @@ fn an_unfinished_merge_still_refuses_the_add() {
 #[test]
 fn a_container_the_design_does_not_serve_is_refused_before_any_write() {
     let cases: [(
-        crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts,
         &str,
         &str,
     ); 4] = [
@@ -975,7 +975,7 @@ const THE_ANCESTOR_DATASET: &str = "preflightfixturepool/home";
 /// ```
 #[test]
 fn a_container_that_inherits_legacy_is_refused_before_any_write() {
-    let facts: crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts =
+    let facts: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts =
         DatasetBuilder::container()
             .inherits_mountpoint_from(THE_ANCESTOR_DATASET)
             .build();
@@ -1004,7 +1004,7 @@ fn a_container_that_inherits_legacy_is_refused_before_any_write() {
         "the sentence says where the refusal stands: {}",
         refusal.message
     );
-    let clone: crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts =
+    let clone: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts =
         DatasetBuilder::clone()
             .inherits_mountpoint_from(THE_ANCESTOR_DATASET)
             .build();
@@ -1132,7 +1132,7 @@ fn the_preflight_judges_the_container_before_it_reads_the_grants() {
 /// ```
 #[test]
 fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
-    use crate::worktree_clone_mount_handler::sweep_dataset_facts::facts_of;
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::facts_of;
     use monochromatic_zfs_request_to_openzfs_kernel_device::{
         DatasetIdentity,
         DmuObjsetStats,
@@ -1158,7 +1158,7 @@ fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
         dds_origin: [0; 256],
         dds_flags: 0,
     };
-    let facts: crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts =
+    let facts: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts =
         facts_of(
             CONTAINER_DATASET,
             &DatasetIdentity {

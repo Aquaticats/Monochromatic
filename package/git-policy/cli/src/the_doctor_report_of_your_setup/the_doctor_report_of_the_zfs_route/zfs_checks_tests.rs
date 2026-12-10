@@ -49,7 +49,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     Reading,
     reading_of,
 };
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 use std::path::PathBuf;
 
 /// One dataset reading,
@@ -57,7 +57,7 @@ use std::path::PathBuf;
 fn read(
     name: &str,
     role: DatasetRole,
-    facts: crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts,
+    facts: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts,
 ) -> DatasetFacts {
     let mut dataset: DatasetFacts = dataset(role, facts);
     dataset.name = String::from(name);

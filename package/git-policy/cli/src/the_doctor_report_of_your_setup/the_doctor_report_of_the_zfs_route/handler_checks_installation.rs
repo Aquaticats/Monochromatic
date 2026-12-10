@@ -32,10 +32,10 @@ use super::handler_checks_paths_and_modes::{
     ROOT_OWNER,
 };
 /// The root mode grammar the words are read by.
-use crate::worktree_clone_mount_handler::handler_mode_arguments::parse;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments::parse;
 /// The name ZED starts the sweep under,
 /// which the sweep's finding names.
-use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::ZEDLET_START_NAME;
 /// The arguments one mode word is read as.
 use std::ffi::OsString;
 //region The installation

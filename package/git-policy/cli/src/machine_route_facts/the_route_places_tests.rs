@@ -23,7 +23,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::S
 /// A fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The configuration's own place.
-use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::CONFIGURATION_PATH;
 /// The owned paths these controls compare.
 use std::path::{
     Path,

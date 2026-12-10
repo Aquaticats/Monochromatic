@@ -34,7 +34,7 @@ use std::path::PathBuf;
 ///  A second copy of the path here would let a check and an install drift apart,
 ///  so the constant is the handler's and this is only the name the checks read.
 pub const ROOT_MODE_EXECUTABLE_PATH: &str =
-    crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
+    crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH;
 
 /// What:
 ///  The ZED history event ZED starts the one file by.
@@ -44,7 +44,7 @@ pub const ROOT_MODE_EXECUTABLE_PATH: &str =
 ///  so both spellings come from the handler's constants rather than a third
 ///  copy.
 pub const ZEDLET_EVENT_PATH: &str =
-    crate::worktree_clone_mount_handler::handler_install_paths::ZEDLET_INSTALL_PATH;
+    crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ZEDLET_INSTALL_PATH;
 
 /// What:
 ///  The mode words the one executable must answer for this route's root work,

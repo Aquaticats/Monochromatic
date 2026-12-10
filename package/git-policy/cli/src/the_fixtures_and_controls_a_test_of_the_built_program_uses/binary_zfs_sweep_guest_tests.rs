@@ -95,11 +95,11 @@ use git_policy_cli::worktree_clone_mount::{
     publish_parent_identity_under_root_control,
     unmount_through_descriptor,
 };
-use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_facts::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
     PropertyValue,
     value_of,
 };
-use git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
     ZfsDatasetReader,
 };
@@ -1967,7 +1967,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         ],
     );
     let children: usize =
-        git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::MAXIMUM_CHILDREN + 1;
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::MAXIMUM_CHILDREN + 1;
     let children_created: (bool, String, String) = zfs(
         sbin.as_str(),
         "sh",
@@ -1999,7 +1999,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     assert!(
         bounded.said.contains(&format!(
             "more than the {} children",
-            git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::MAXIMUM_CHILDREN
+            git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::MAXIMUM_CHILDREN
         )),
         "the stop names the bound: {}",
         bounded.said
@@ -2008,7 +2008,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         "MEASUREMENT child-bound-listing-ms={} children={} bound={}",
         bounded.elapsed.as_millis(),
         children,
-        git_policy_cli::worktree_clone_mount_handler::sweep_dataset_reader::MAXIMUM_CHILDREN
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::MAXIMUM_CHILDREN
     );
     println!("SWEEP bound stopped=true children={children}");
 

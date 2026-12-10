@@ -20,7 +20,7 @@
 //!  asked about with `statmount(2)`,
 //!  which is the pair this package already calls
 //!  (`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_mount_facts.rs`;
-//!  `src/worktree_clone_mount_handler/sweep_standing_mount_source.rs`,
+//!  `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_standing_mount_source.rs`,
 //!  which states the same kernel layout for its own question).
 //!  The kernel resolves the number inside this process's own namespace,
 //!  so an instance a lazy unmount detached answers `ENOENT` and no facts at

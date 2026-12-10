@@ -16,7 +16,7 @@
 //! refuseTheLiveIntent(probe, clone);   // throws RemovalStop
 //! ```
 
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     IntentReading,
     read_intent,

@@ -27,7 +27,7 @@ const THE_HANDLERS_ROLLBACK_WORDS: &[&str] = &["bind-gone", "bind-present"];
 fn the_rollback_steps_are_the_handlers_own_two_words() {
     assert_eq!(
         THE_ROLLBACK_STEPS, THE_HANDLERS_ROLLBACK_WORDS,
-        "the seam's words must be the ones `worktree_clone_mount_handler/sweep_unmount_answers.rs` files"
+        "the seam's words must be the ones `the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_unmount_answers.rs` files"
     );
 }
 

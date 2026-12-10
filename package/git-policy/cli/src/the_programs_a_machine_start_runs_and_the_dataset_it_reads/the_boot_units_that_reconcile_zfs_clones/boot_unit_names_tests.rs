@@ -176,7 +176,7 @@ fn a_path_with_a_space_is_no_unit_word_and_one_without_is() {
 fn the_unit_lines_words_are_the_words_the_modes_answer() {
     assert_eq!(
         root_words(),
-        crate::worktree_clone_mount_handler::handler_install_paths::root_modes_name(),
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::root_modes_name(),
         "a unit line's words and the words the dispatch answers are one pair"
     );
 }

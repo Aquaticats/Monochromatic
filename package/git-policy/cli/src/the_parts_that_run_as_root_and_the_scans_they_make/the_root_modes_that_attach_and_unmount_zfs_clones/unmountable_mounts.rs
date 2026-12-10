@@ -5,7 +5,7 @@
 //!  boot verified.
 //! Why:
 //!  The pass unmounts "the mounts this boot verified"
-//!  (`crate::worktree_clone_mount_handler::shutdown_unmount_mode`),
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_mode`),
 //!  and a mount it may look at is one the route could have made this boot:
 //!  the boot unit's own `ExecStart` reconciles the immediate children of the
 //!  configured container at the slots of the configured checkout
@@ -50,7 +50,7 @@ const SLOT_FOLDER_NAMES: &[&str] = &[".claude", "worktrees"];
 /// and the path is what the row,
 ///  the walk and the descriptor are compared on,
 ///  so both travel and neither is derived twice
-///  (`crate::worktree_clone_mount_handler::per_slot_root_claim`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::per_slot_root_claim`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -20,7 +20,7 @@
 /// The one error number that proves a dataset is gone.
 use super::zfs_checks_limits::NOT_FOUND_ERRNO;
 /// What a failed read of one dataset answered.
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 //region The reading of one dataset
 
 /// What:

@@ -54,17 +54,17 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     PlannedFileReading,
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_read::CoveredEntryFacts;
-use crate::worktree_clone_mount_handler::handler_install_paths::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::{
     CHECKOUT_RECORD_PATH,
     ROOT_MODE_INSTALL_PATH,
 };
 /// The record's own format version,
 /// and the record as its reader answers one.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::record_checkout_mode_record::{
     RECORD_VERSION,
     RecordedCheckout,
 };
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::PropertyValue;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 use crate::worktree_clone_removal_cancel::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     usage,

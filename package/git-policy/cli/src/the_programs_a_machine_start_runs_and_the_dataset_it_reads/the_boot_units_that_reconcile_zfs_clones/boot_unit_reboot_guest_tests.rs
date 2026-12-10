@@ -136,7 +136,7 @@ fn facts() -> CheckoutBootFacts {
     return CheckoutBootFacts {
         checkout: PathBuf::from(checkout),
         root_file: PathBuf::from(
-            crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH,
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH,
         ),
         key_unit: std::env::var(super::KEY_UNIT_VARIABLE).ok(),
     };
@@ -498,12 +498,12 @@ fn zfs(arguments: &[&str]) -> String {
 ///  reason.
 fn ensure_a_passing_probe_record() {
     let path: PathBuf =
-        crate::worktree_clone_mount_handler::sweep_probe_record::probe_record_path();
-    let standing = crate::worktree_clone_mount_handler::sweep_probe_record::read_probe_standing(
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::probe_record_path();
+    let standing = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::read_probe_standing(
         path.as_path(),
     );
     match standing {
-        Ok(crate::worktree_clone_mount_handler::sweep_probe_record::ProbeStanding::Passed) => {
+        Ok(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::ProbeStanding::Passed) => {
             println!("STEP19-BOOT probe-record=passed");
         }
         other => {

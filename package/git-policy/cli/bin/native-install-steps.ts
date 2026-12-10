@@ -149,7 +149,7 @@ export const rootModesReleases: readonly string[] = [
 /**
  The text the installed build's `--version` prints for one release.
 
- The root modes print `<the words> <version>` (`worktree_clone_mount_handler::handler_install_paths::version_line`), so
+ The root modes print `<the words> <version>` (`the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::version_line`), so
  the release asked for is named by this text and by nothing else.
 
  @param version - the release an install moves to

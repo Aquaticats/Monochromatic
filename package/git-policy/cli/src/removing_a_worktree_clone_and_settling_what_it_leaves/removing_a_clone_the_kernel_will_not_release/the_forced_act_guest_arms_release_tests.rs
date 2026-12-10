@@ -364,8 +364,8 @@ pub(crate) fn a_release_measurement(
         shape.word()
     );
     let device: ZfsDevice = ZfsDevice::open().expect("the guest's own OpenZFS device opens");
-    let probe: crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader =
-        crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader::open()
+    let probe: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader =
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader::open()
             .expect("the guest's own pool answers its reads");
     let clone: String = fixture.clone();
     // What: the positive control is the release's own request, made while the holder holds, and it must be refused.

@@ -150,9 +150,9 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_datas
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::this_account;
 /// The account the folder above the checkout is on,
 /// which the covered entry must belong to.
-use crate::worktree_clone_mount_handler::sweep_covered_entry::the_required_owner;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_covered_entry::the_required_owner;
 /// Why the account the folder above the checkout is on could not be read.
-use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_refusals::ProbeRefusal;
 /// Where the rows of the mount table come from,
 /// which this machine answers with its own table,
 /// and the reader this machine's own table is.

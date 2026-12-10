@@ -106,12 +106,12 @@ use crate::worktree_clone_managed_lock::{
 };
 /// One dataset's or snapshot's accounting fields,
 /// as the pool's reply spells them.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::value_of;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;
 /// One dataset's identity and property reply,
 /// read behind the compatibility gate,
 /// and one step of a parent's listing,
 /// which step 15's mark read takes.
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
 /// The pool's own GUID for one dataset.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The holders one all-namespace scan found,

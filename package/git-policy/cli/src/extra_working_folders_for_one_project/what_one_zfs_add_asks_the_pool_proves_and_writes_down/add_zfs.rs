@@ -44,7 +44,7 @@ use crate::the_zfs_kernel_gate::{
     verdict_line,
 };
 use crate::worktree_clone_managed_lock::dataset_guid_reads::DatasetGuidReads;
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::{
     CloneObjectFacts,
     facts_of as facts_from_the_reply,
 };

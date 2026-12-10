@@ -53,7 +53,7 @@ pub(crate) fn healthy_installation() -> HandlerInstallationFacts {
 pub(crate) fn healthy_configuration() -> HandlerConfigurationFacts {
     return HandlerConfigurationFacts {
         file: path_facts(
-            crate::worktree_clone_mount_handler::CONFIGURATION_PATH,
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::CONFIGURATION_PATH,
             PathState::File {
                 owner: ROOT_OWNER,
                 mode: 0o644,

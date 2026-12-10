@@ -5,7 +5,7 @@
 //!  each a seam a control fills.
 //! Why:
 //!  The pass is driven by the mode
-//!  (`crate::worktree_clone_mount_handler::shutdown_unmount_mode`),
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_mode`),
 //!  which builds this value from the installed places,
 //!  the live store and the pool;
 //!  the one other value built is what a guest arm builds from this
