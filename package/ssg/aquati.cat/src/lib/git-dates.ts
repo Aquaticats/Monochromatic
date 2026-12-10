@@ -82,6 +82,29 @@ const OFFSET_COLON_INDEX = 3;
 const OFFSET_MINUTES_START = 4;
 
 /**
+ Checks a short string is entirely ASCII digits.
+ 
+ @param value - candidate text
+ 
+ @returns `true` when every character is a digit and the string is non-empty
+ 
+ @example
+ ```ts
+ isDigits('08');
+ // true
+ ```
+ */
+function isDigits(value: string,): boolean {
+  if (value.length === 0)
+    return false;
+  return value
+    .split('',)
+    .every(function isDigit(character,) {
+      return (character >= '0') && (character <= '9');
+    },);
+}
+
+/**
  Reads the UTC offset an ISO-8601 timestamp was written in.
  
  `git log --format=%aI` writes `2026-05-14T06:00:00+08:00`, and the offset is
@@ -135,29 +158,6 @@ export function authorOffsetMinutes(timestamp: string,): number {
   const magnitude = hoursMinutes + Number(minutesText,);
 
   return sign === '-' ? -magnitude : magnitude;
-}
-
-/**
- Checks a short string is entirely ASCII digits.
- 
- @param value - candidate text
- 
- @returns `true` when every character is a digit and the string is non-empty
- 
- @example
- ```ts
- isDigits('08');
- // true
- ```
- */
-function isDigits(value: string,): boolean {
-  if (value.length === 0)
-    return false;
-  return value
-    .split('',)
-    .every(function isDigit(character,) {
-      return (character >= '0') && (character <= '9');
-    },);
 }
 
 /**

@@ -181,7 +181,208 @@ const loadPagefind: () => Promise<PagefindApi | null> = (function initLoader() {
 
 //endregion Pagefind lifecycle
 
+//region Keyboard navigation state
+
+/**
+ Mutable holder for the index of the currently highlighted result; `-1` means none. Wrapped in a const object to satisfy no-module-root-let while keeping read+write spread across handlers.
+ */
+const navState: { activeIndex: number; } = { activeIndex: -1, };
+
+/**
+ Updates the visual and ARIA active descendant state.
+ 
+ Removes `data-active` from the previously active option, applies it
+ to the new one, and sets `aria-activedescendant` on the input so
+ screen readers announce the focused option.
+ 
+ @param index - index of the option to activate, or -1 to clear
+ */
+function setActiveOption(index: number,): void {
+  if ((resultsList === null) || (input === null))
+    return;
+
+  /**
+   Snapshot of option elements used for index-based active-descendant updates.
+   */
+  const options = resultsList.querySelectorAll<HTMLElement>('[role="option"]',);
+
+  /**
+   Previously active option whose data attribute is cleared before the new one is set.
+   */
+  const previous = options[navState.activeIndex];
+  if (previous !== undefined)
+    delete previous.dataset
+      .active;
+
+  navState.activeIndex = index;
+
+  /**
+   Newly active option marked with `data-active` and scrolled into view.
+   */
+  const option = options[navState.activeIndex];
+  if (option !== undefined) {
+    option.dataset
+      .active = '';
+    option.scrollIntoView({ block: 'nearest', },);
+    input.setAttribute(
+      'aria-activedescendant',
+      option.id,
+    );
+  }
+  else {
+    input.removeAttribute('aria-activedescendant',);
+  }
+}
+
+//endregion Keyboard navigation state
+
+//region Result rendering
+
+/**
+ Sets the combobox's expanded state and drops any active descendant when closing.
+ 
+ @param expanded - whether the dropdown is showing
+ */
+function setExpanded(expanded: boolean,): void {
+  if (input === null)
+    return;
+
+  input.setAttribute(
+    'aria-expanded',
+    String(expanded,),
+  );
+
+  if (!expanded)
+    input.removeAttribute('aria-activedescendant',);
+}
+
+/**
+ Empties the status line, which hides it through `:empty`.
+ */
+function clearStatus(): void {
+  if (statusLine === null)
+    return;
+
+  statusLine.textContent = '';
+}
+
+/**
+ Writes the localized line the dropdown shows in place of results.
+ 
+ Used when a query matches no page and when the index or a result's fragment
+ cannot be read, so a visitor is never left with a dropdown that says nothing
+ (issue 3483). The element carries `role="status"`, so assistive technology
+ announces the line when it appears.
+ 
+ @param line - text the page rendered for this case in the visitor's locale
+ */
+function showStatus(line: string,): void {
+  if (statusLine === null)
+    return;
+
+  navState.activeIndex = -1;
+  if (resultsList !== null)
+    resultsList.innerHTML = '';
+
+  statusLine.textContent = line;
+  setExpanded(true,);
+}
+
+/**
+ Hides the results dropdown and clears its content and its status line.
+ */
+function hideResults(): void {
+  if (resultsList === null)
+    return;
+
+  navState.activeIndex = -1;
+  resultsList.innerHTML = '';
+  clearStatus();
+  setExpanded(false,);
+}
+
+/**
+ Renders loaded search results into the dropdown list.
+ 
+ Replaces all existing list items and shows the dropdown.
+ Each option gets a unique `id` for `aria-activedescendant` referencing.
+ Title and URL are escaped; excerpt is trusted HTML from Pagefind
+ (contains `<mark>` tags for match highlighting). Result URLs lose the `.html`
+ file name Pagefind indexes them under, so a dropdown link reads like every other
+ link on the site.
+ 
+ @param results - loaded Pagefind result data entries
+ */
+function renderResults(results: readonly PagefindResultData[],): void {
+  if (resultsList === null)
+    return;
+
+  navState.activeIndex = -1;
+  clearStatus();
+
+  resultsList.innerHTML = results
+    .map(function resultToListItem(
+      result,
+      index,
+    ) {
+      /**
+       Escaped result title; falls back to the URL when the page has no `<title>`.
+       */
+      const title = escapeHtml(result.meta
+        .title
+        ?? result
+          .url,);
+      /**
+       Escaped clean href, used both on the link element and on the option's `data-url`.
+       */
+      const url = escapeHtml(cleanResultUrl(result.url,),);
+      return [
+        `<li id="search-option-${index}" role="option" data-url="${url}">`,
+        `<a href="${url}" tabindex="-1">`,
+        `<div class="search-title">${title}</div>`,
+        `<div class="search-excerpt">${result.excerpt}</div>`,
+        '</a>',
+        '</li>',
+      ]
+        .join('',);
+    },)
+    .join('',);
+
+  setExpanded(true,);
+}
+
+//endregion Result rendering
+
 //region Search execution
+
+/**
+ Fetches every result's metadata in parallel and renders the dropdown.
+ 
+ A fragment of the index that cannot be read leaves the visitor the failure line
+ instead of an empty dropdown (issue 3483: the fetch rejected uncaught).
+ 
+ @param results - the capped result entries whose metadata to load
+ */
+async function loadAndRender(results: readonly PagefindResult[],): Promise<void> {
+  try {
+    /**
+     Per-result metadata, fetched in parallel before anything is drawn.
+     */
+    const loaded = await Promise.all(
+      results.map(function loadResultData(result,) {
+        return result.data();
+      },),
+    );
+    renderResults(loaded,);
+  }
+  catch (error) {
+    console.warn(
+      'Pagefind result could not be read:',
+      error,
+    );
+    showStatus(FAILED_LINE,);
+  }
+}
 
 /**
  Performs a search and renders results into the dropdown.
@@ -245,208 +446,7 @@ async function executeSearch(query: string,): Promise<void> {
   await loadAndRender(topResults,);
 }
 
-/**
- Fetches every result's metadata in parallel and renders the dropdown.
- 
- A fragment of the index that cannot be read leaves the visitor the failure line
- instead of an empty dropdown (issue 3483: the fetch rejected uncaught).
- 
- @param results - the capped result entries whose metadata to load
- */
-async function loadAndRender(results: readonly PagefindResult[],): Promise<void> {
-  try {
-    /**
-     Per-result metadata, fetched in parallel before anything is drawn.
-     */
-    const loaded = await Promise.all(
-      results.map(function loadResultData(result,) {
-        return result.data();
-      },),
-    );
-    renderResults(loaded,);
-  }
-  catch (error) {
-    console.warn(
-      'Pagefind result could not be read:',
-      error,
-    );
-    showStatus(FAILED_LINE,);
-  }
-}
-
 //endregion Search execution
-
-//region Keyboard navigation state
-
-/**
- Mutable holder for the index of the currently highlighted result; `-1` means none. Wrapped in a const object to satisfy no-module-root-let while keeping read+write spread across handlers.
- */
-const navState: { activeIndex: number; } = { activeIndex: -1, };
-
-/**
- Updates the visual and ARIA active descendant state.
- 
- Removes `data-active` from the previously active option, applies it
- to the new one, and sets `aria-activedescendant` on the input so
- screen readers announce the focused option.
- 
- @param index - index of the option to activate, or -1 to clear
- */
-function setActiveOption(index: number,): void {
-  if ((resultsList === null) || (input === null))
-    return;
-
-  /**
-   Snapshot of option elements used for index-based active-descendant updates.
-   */
-  const options = resultsList.querySelectorAll<HTMLElement>('[role="option"]',);
-
-  /**
-   Previously active option whose data attribute is cleared before the new one is set.
-   */
-  const previous = options[navState.activeIndex];
-  if (previous !== undefined)
-    delete previous.dataset
-      .active;
-
-  navState.activeIndex = index;
-
-  /**
-   Newly active option marked with `data-active` and scrolled into view.
-   */
-  const option = options[navState.activeIndex];
-  if (option !== undefined) {
-    option.dataset
-      .active = '';
-    option.scrollIntoView({ block: 'nearest', },);
-    input.setAttribute(
-      'aria-activedescendant',
-      option.id,
-    );
-  }
-  else {
-    input.removeAttribute('aria-activedescendant',);
-  }
-}
-
-//endregion Keyboard navigation state
-
-//region Result rendering
-
-/**
- Renders loaded search results into the dropdown list.
- 
- Replaces all existing list items and shows the dropdown.
- Each option gets a unique `id` for `aria-activedescendant` referencing.
- Title and URL are escaped; excerpt is trusted HTML from Pagefind
- (contains `<mark>` tags for match highlighting). Result URLs lose the `.html`
- file name Pagefind indexes them under, so a dropdown link reads like every other
- link on the site.
- 
- @param results - loaded Pagefind result data entries
- */
-function renderResults(results: readonly PagefindResultData[],): void {
-  if (resultsList === null)
-    return;
-
-  navState.activeIndex = -1;
-  clearStatus();
-
-  resultsList.innerHTML = results
-    .map(function resultToListItem(
-      result,
-      index,
-    ) {
-      /**
-       Escaped result title; falls back to the URL when the page has no `<title>`.
-       */
-      const title = escapeHtml(result.meta
-        .title
-        ?? result
-          .url,);
-      /**
-       Escaped clean href, used both on the link element and on the option's `data-url`.
-       */
-      const url = escapeHtml(cleanResultUrl(result.url,),);
-      return [
-        `<li id="search-option-${index}" role="option" data-url="${url}">`,
-        `<a href="${url}" tabindex="-1">`,
-        `<div class="search-title">${title}</div>`,
-        `<div class="search-excerpt">${result.excerpt}</div>`,
-        '</a>',
-        '</li>',
-      ]
-        .join('',);
-    },)
-    .join('',);
-
-  setExpanded(true,);
-}
-
-/**
- Writes the localized line the dropdown shows in place of results.
- 
- Used when a query matches no page and when the index or a result's fragment
- cannot be read, so a visitor is never left with a dropdown that says nothing
- (issue 3483). The element carries `role="status"`, so assistive technology
- announces the line when it appears.
- 
- @param line - text the page rendered for this case in the visitor's locale
- */
-function showStatus(line: string,): void {
-  if (statusLine === null)
-    return;
-
-  navState.activeIndex = -1;
-  if (resultsList !== null)
-    resultsList.innerHTML = '';
-
-  statusLine.textContent = line;
-  setExpanded(true,);
-}
-
-/**
- Empties the status line, which hides it through `:empty`.
- */
-function clearStatus(): void {
-  if (statusLine === null)
-    return;
-
-  statusLine.textContent = '';
-}
-
-/**
- Hides the results dropdown and clears its content and its status line.
- */
-function hideResults(): void {
-  if (resultsList === null)
-    return;
-
-  navState.activeIndex = -1;
-  resultsList.innerHTML = '';
-  clearStatus();
-  setExpanded(false,);
-}
-
-/**
- Sets the combobox's expanded state and drops any active descendant when closing.
- 
- @param expanded - whether the dropdown is showing
- */
-function setExpanded(expanded: boolean,): void {
-  if (input === null)
-    return;
-
-  input.setAttribute(
-    'aria-expanded',
-    String(expanded,),
-  );
-
-  if (!expanded)
-    input.removeAttribute('aria-activedescendant',);
-}
-
-//endregion Result rendering
 
 //region Event binding
 
