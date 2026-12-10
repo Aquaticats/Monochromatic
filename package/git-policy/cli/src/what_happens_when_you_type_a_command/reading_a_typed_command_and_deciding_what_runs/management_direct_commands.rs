@@ -49,7 +49,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::Controls;
 /// A scope that cannot be projected is a `transaction-failed` engine failure.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The direct fix:
 ///  converge corrections in memory,
 ///  then install them.
@@ -61,22 +61,22 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
     shipped_checks,
 };
 /// What the direct command offers its content policies.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
 /// The events of a direct command and their rendering.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
 };
 use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::work_not_ported_yet::{
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::work_not_ported_yet::{
     unported_from_unavailable,
     unported_notice,
 };
@@ -245,7 +245,7 @@ fn run_direct_command(
                 first_sequence,
                 &[PolicyEvent::EngineFailure {
                     code: EngineFailureCode::TransactionFailed,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                     message: error.message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(trigger),

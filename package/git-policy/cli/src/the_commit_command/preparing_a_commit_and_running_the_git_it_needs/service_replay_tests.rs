@@ -20,7 +20,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::DENYLIST;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_the_word_pass::toplevel_of;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

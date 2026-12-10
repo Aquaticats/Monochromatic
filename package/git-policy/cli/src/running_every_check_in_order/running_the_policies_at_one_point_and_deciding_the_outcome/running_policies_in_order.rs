@@ -39,15 +39,15 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     Controls,
     is_escaped,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, event_blocks};
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, event_blocks};
 use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
     policy_descriptor,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::{
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::{
     Trigger,
     policy_runs_on,
     trigger_is_ported,
@@ -102,7 +102,7 @@ pub struct PolicyFinding {
     /// What a commit that takes the bytes this finding names does with them,
     ///  when the hint of its code has to say it;
     ///  `None` for a finding whose hint never speaks of a commit.
-    pub commit_correction: Option<crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::CommitCorrection>,
+    pub commit_correction: Option<crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
 }
 
 /// What:
@@ -483,8 +483,8 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code: EngineFailureCode::ContentUnavailable,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::Chosen(Some(
-                        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::STOPPED_READ_HINT,
+                    hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::Chosen(Some(
+                        crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::STOPPED_READ_HINT,
                     )),
                     message,
                     trigger: Some(request.trigger),
@@ -502,7 +502,7 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                     message,
                     trigger: Some(request.trigger),
                     policy: Some(*policy),
@@ -517,7 +517,7 @@ pub fn run_policy_stage(
             } => {
                 events.push(PolicyEvent::EngineFailure {
                     code,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                     message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(request.trigger),
@@ -536,7 +536,7 @@ pub fn run_policy_stage(
         for note in notes {
             events.push(PolicyEvent::EngineFailure {
                 code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::Chosen(note.hint),
+                hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::Chosen(note.hint),
                 message: note.message,
                 trigger: Some(request.trigger),
                 policy: Some(*policy),

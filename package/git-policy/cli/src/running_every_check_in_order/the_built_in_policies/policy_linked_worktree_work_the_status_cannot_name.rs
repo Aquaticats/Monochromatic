@@ -40,7 +40,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 /// The engine's findings and outcomes,
 ///  and the refusal every one of this policy's rejections shares.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// The one refusal of this policy,
 ///  which records the line and answers with the code every other refusal uses.
 use crate::running_every_check_in_order::the_built_in_policies::policy_linked_worktree_entries_in_the_way_refusal::reject;

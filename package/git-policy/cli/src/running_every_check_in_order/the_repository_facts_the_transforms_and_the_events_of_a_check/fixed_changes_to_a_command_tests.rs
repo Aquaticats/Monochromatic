@@ -28,9 +28,9 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
     NO_PATHSPEC_MESSAGE,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
@@ -216,7 +216,7 @@ fn pathless_commit_asks_for_the_sequencer_state() {
             arguments: os_arguments(&["commit", "-m", "x"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::CoreIncomplete,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("no sequencer answer"),
                 trigger: None,
                 policy: None,

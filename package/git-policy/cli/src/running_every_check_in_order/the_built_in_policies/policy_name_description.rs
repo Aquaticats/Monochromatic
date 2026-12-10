@@ -28,7 +28,7 @@ use crate::running_every_check_in_order::the_built_in_policies::name_description
     NameDescriptionVerdict,
     judge_name,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
     clean,
     rejected,

@@ -33,7 +33,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::render_configuration_warning;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::render_configuration_warning;
 /// The longest this optional line may take to reach the stream it is written to.
 use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 /// A stream the warning is written to.

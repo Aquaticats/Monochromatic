@@ -32,12 +32,12 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 };
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions::CandidateStore;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,

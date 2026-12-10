@@ -35,7 +35,7 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::{NativeInputs, Ready};
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_pruned::the_objects_it_names_are_gone;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::service::service_client_settings_and_watches::ClientConfig;
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use std::path::{

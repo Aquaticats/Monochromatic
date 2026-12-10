@@ -79,22 +79,22 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::pol
     policy_finding,
 };
 /// The engine's failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The lifecycle's candidates and the correction a fix applies.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
 /// The finding,
 ///  note and outcome types of a check.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyNote,
     PolicyOutcome,
 };
 /// The lifecycle points.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// The facts interface that prepares candidates and locates the worktree.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The repository location the commit path names its Git reads with.
@@ -260,7 +260,7 @@ pub fn check_dependent_version<F: RepositoryFacts>(
                 notes.push(note_of(
                     finding.message.as_str(),
                     finding.path.as_deref(),
-                    Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::LEFT_ALONE_HINT),
+                    Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::LEFT_ALONE_HINT),
                 ));
             } else {
                 kept.push(finding);

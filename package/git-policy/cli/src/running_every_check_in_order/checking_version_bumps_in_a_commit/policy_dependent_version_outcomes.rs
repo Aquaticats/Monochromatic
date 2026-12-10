@@ -45,20 +45,20 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dep
 };
 /// The precondition for a file a direct fix did not select,
 ///  its reasons and its message.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::{
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::may_a_fix_change_an_unselected_file::{
     ADDED_PATH_STAGED_REASON,
     added_path_message,
     head_mode,
     worktree_refusal,
 };
 /// The engine's failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The event pathname type the finding carries.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// The correction a fix applies.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
 /// The finding and outcome types of a check.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };

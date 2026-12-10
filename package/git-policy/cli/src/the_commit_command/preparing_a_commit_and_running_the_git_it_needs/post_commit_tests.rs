@@ -17,7 +17,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     RulesFileEntry,
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::no_controls;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;
 use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
@@ -321,7 +321,7 @@ fn an_engine_failure_retains_the_commit_and_reports_the_failure() {
 fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     let without_policy = [PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the repository's top level cannot be read"),
         trigger: Some(Trigger::PostCommit),
         policy: None,
@@ -333,7 +333,7 @@ fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     );
     let with_policy = [PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the rules file cannot be read"),
         trigger: Some(Trigger::PostCommit),
         policy: Some(PolicyId::ForbiddenStrings),

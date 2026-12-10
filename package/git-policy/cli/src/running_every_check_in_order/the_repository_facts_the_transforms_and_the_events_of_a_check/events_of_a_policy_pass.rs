@@ -23,7 +23,7 @@
 ///  the field a line carries a hint in,
 ///  JSON string escaping,
 ///  the failure-code spellings and the schema version.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     SCHEMA_VERSION,
     engine_failure_code_name,
     engine_failure_hint,
@@ -31,14 +31,14 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     push_hint_field,
 };
 /// The hints that follow a warning and a stopped commit.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::{
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::{
     POST_COMMIT_BLOCKED_HINT,
     WARN_UNSAFE_HINT,
     finding_hint,
 };
 /// A pathname as events report it,
 ///  and the encoding of its exact bytes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::{
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::{
     EventPath,
     base64_standard,
 };
@@ -49,14 +49,14 @@ use crate::understanding_the_git_command_you_typed::understanding_the_git_comman
 };
 /// The lifecycle point a fixed transform's rejection names,
 ///  and the name each point is printed as.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::{
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::{
     Trigger,
     trigger_name,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::FindingEvent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::WARN_UNSAFE_CODE;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::FindingEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::WARN_UNSAFE_CODE;
 
 /// What:
 ///  The opening every event shares:

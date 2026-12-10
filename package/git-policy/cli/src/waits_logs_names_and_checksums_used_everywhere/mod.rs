@@ -30,3 +30,4 @@ pub mod what_a_commondir_file_says_and_a_ref_name_as_git_printed_it;
 pub mod what_a_wait_for_the_index_lock_found_and_where_its_time_went;
 pub mod which_release_is_newer_and_whether_a_writer_holds_a_file_open;
 pub mod who_owns_a_transaction_folder;
+pub mod why_the_engine_failed_and_where_a_policy_runs;

@@ -6,7 +6,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 ///  and the event a stop's reason is read from.
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_stop_reason::CommitStopReason;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionResult;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 /// The process directory and a `-C` chain of raw argument bytes.
 use std::ffi::OsString;
 use std::path::Path;

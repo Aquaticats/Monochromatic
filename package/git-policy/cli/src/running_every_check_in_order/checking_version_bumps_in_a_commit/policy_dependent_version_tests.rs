@@ -29,28 +29,28 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     config_text,
 };
 /// The engine's failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The finding and outcome types of a check.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// The shared candidates,
 ///  corrections and lifecycle content.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
+use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Scripted facts that prepare candidates with real Git.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
 };
 /// The lifecycle points.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Shared fixture directories and real Git.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -361,7 +361,7 @@ fn staged_mode(repo: &Path) {
 fn b_patch_conflict(reason: &str) -> PolicyOutcome {
     return PolicyOutcome::Failed {
         code: EngineFailureCode::PatchConflict,
-        message: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::added_path_message(
+        message: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::may_a_fix_change_an_unselected_file::added_path_message(
             &path_of("b"),
             reason,
         ),
@@ -764,7 +764,7 @@ fn a_commit_names_the_dependent_it_leaves_behind() {
     assert_eq!(notes[0].path, Some(EventPath::display(&path_of("b"))));
     assert_eq!(
         notes[0].message,
-        crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::commit_added_path_message(
+        crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::may_a_fix_change_an_unselected_file::commit_added_path_message(
             &path_of("b"),
             "@s/b",
             "2.0.0",
@@ -909,7 +909,7 @@ fn a_commit_names_every_dependent_a_failed_listing_left_behind() {
         );
         assert_eq!(
             note.hint,
-            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
+            Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
             "{name}"
         );
     }

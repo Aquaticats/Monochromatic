@@ -1059,3 +1059,19 @@ The commit `refactor(cli): the source folder 'understanding_the_git_command_you_
 //! A word only this wrapper understands is read here,
 //! beside the names of the policies it can ask for.
 ````
+
+### `running_every_check_in_order/running_policies_and_settling_their_corrections/mod.rs`
+
+The commit `refactor(cli): the source folder 'running_every_check_in_order/running_policies_and_settling_their_corrections' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//! What one lifecycle offers the content policies,
+//! the event kinds a pass produces and the points at which policies run,
+//! the engine that runs the shipped policies in order
+//! and settles the corrections they make,
+//! and the scripted facts provider the policies’ own controls hand them.
+//! Why:
+//! The engine and the pieces every pass speaks are one subject,
+//! so a change to what a pass offers a policy is a change here.
+````

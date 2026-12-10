@@ -106,7 +106,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs",
+        "running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/may_a_fix_change_an_unselected_file.rs",
         1,
         "person-path",
     ),

@@ -99,10 +99,10 @@ export const plantedLandingControls: readonly PlantedControl[] = [
   },
   {
     name: 'an event path keeps the exact bytes of a name that is not UTF-8',
-    file: 'src/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs',
+    file: 'src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_path_in_an_event.rs',
     from: 'exact: Some(bytes.to_vec()),',
     to: 'exact: None,',
-    failing: 'running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::tests::a_name_that_is_not_utf8_keeps_its_bytes',
+    failing: 'running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::tests::a_name_that_is_not_utf8_keeps_its_bytes',
   },
   {
     name: 'the candidate request keeps the bytes of a name that is not UTF-8',

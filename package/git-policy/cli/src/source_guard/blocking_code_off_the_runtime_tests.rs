@@ -845,8 +845,8 @@ fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
     let root = source_root();
     let files: [&str; 4] = [
         "saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/branch_delete_audit.rs",
-        "running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs",
-        "running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs",
+        "waits_logs_names_and_checksums_used_everywhere/why_the_engine_failed_and_where_a_policy_runs/messages_as_json_lines.rs",
+        "running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/events_of_a_policy_pass.rs",
         "reading_what_git_saved_on_disk/reading_branches_tags_and_markers/refs_in_files.rs",
     ];
     for file in files {

@@ -28,7 +28,7 @@ use super::{
 /// whose hint names the doctor.
 use crate::your_settings_for_this_wrapper::hooks_a_repository_configures::warning_about_hooks_in_the_hooks_folder::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
 /// The warn-unsafe hint the escaping control names.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::WARN_UNSAFE_HINT;
+use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::WARN_UNSAFE_HINT;
 
 /// The engine failure line without its additive hint field,
 /// which the incumbent's shape does not have.
