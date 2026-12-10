@@ -194,6 +194,8 @@ fn a_descriptor_limit_never_leaves_a_child_or_a_descriptor() {
     let mut finished: usize = 0;
     for room in 0..=ROOM_SWEPT {
         let before = set_soft_limit(u64::try_from(baseline + room).expect("a count"));
+        // Fill any gaps below `baseline` from sparse inherited descriptors so exactly `room` slots remain open.
+        let held: Vec<std::fs::File> = leave_free(room);
         let started: std::io::Result<std::process::Child> = quick_child(5);
         match started {
             Err(error) => {
@@ -229,6 +231,7 @@ fn a_descriptor_limit_never_leaves_a_child_or_a_descriptor() {
                 );
             }
         }
+        drop(held);
         restore_limit(before);
         assert_eq!(
             open_descriptors(),
@@ -268,6 +271,8 @@ fn a_captured_run_under_a_descriptor_limit_is_whole_or_a_plain_error_and_leaves_
     let mut whole: usize = 0;
     for room in 0..=ROOM_SWEPT + ROOM_SWEPT {
         let before = set_soft_limit(u64::try_from(baseline + room).expect("a count"));
+        // Fill any gaps below `baseline` from sparse inherited descriptors so exactly `room` slots remain open.
+        let held: Vec<std::fs::File> = leave_free(room);
         let mut command: Command = Command::new("/bin/sh");
         command
             .arg("-c")
@@ -295,6 +300,7 @@ fn a_captured_run_under_a_descriptor_limit_is_whole_or_a_plain_error_and_leaves_
                 assert_eq!(output.stderr, b"err", "room {room}");
             }
         }
+        drop(held);
         restore_limit(before);
         assert_eq!(
             open_descriptors(),
