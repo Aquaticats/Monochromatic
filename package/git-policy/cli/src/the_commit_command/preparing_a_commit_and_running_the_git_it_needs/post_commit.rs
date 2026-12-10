@@ -42,7 +42,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::run_policy_pass;
 /// The effective severity of a finding,
 /// and the registry row that names a policy the way the person configures it.
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     Severity,
     policy_descriptor,
 };

@@ -53,7 +53,7 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 /// The identities and severity of the policy a control turns down.
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };

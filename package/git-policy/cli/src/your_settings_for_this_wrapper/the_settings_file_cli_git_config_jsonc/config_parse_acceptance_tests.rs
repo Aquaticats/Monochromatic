@@ -22,7 +22,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     RulesFileEntry,
     unlisted_severity,
 };
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
@@ -260,11 +260,11 @@ fn optional_policies_run_only_when_listed() {
         // Listed at the severity the incumbent definition declares as its default.
         let source: String = format!(
             r#"{{ "policies": {{ "{name}": "{}" }} }}"#,
-            crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::severity_name(default_severity)
+            crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::severity_name(default_severity)
         );
         let config: CliGitConfig = parse_config(source.as_str()).expect(source.as_str());
         assert_eq!(
-            crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::policy_descriptor(listed).default_severity,
+            crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::policy_descriptor(listed).default_severity,
             default_severity,
             "{name}"
         );

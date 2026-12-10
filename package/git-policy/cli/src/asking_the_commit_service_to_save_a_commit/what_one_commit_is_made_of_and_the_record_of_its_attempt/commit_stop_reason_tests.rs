@@ -22,7 +22,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The finding a policy reports.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::FindingEvent;
 /// The registry entry and the severity a finding carries.
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };

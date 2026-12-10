@@ -9,7 +9,7 @@
 //! Child folders,
 //! each using only child folders listed before it:
 //!
-//! - `the_words_meant_for_this_wrapper/`
+//! - `understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/`
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts

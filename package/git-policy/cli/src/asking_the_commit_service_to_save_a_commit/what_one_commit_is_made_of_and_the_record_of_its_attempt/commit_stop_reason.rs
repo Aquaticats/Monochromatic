@@ -41,7 +41,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The events a refused or ended commit reports.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{PolicyEvent, event_blocks};
 /// The registry name of the policy that reported.
-use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::policy_descriptor;
+use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::policy_descriptor;
 
 /// A policy's error finding stopped the commit.
 pub const KIND_POLICY: &str = "policy";

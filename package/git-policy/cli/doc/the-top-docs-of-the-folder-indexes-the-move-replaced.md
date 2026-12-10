@@ -1046,3 +1046,16 @@ The commit `refactor(cli): the source folder 'transaction' moves into the folder
 //! Why:
 //!  Every durable state shares one fail-closed recovery.
 ````
+
+### `understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/mod.rs`
+
+The commit `refactor(cli): the source folder 'understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//! The names of the built-in policies,
+//! and the words this wrapper answers to besides Git’s own.
+//! Why:
+//! A word only this wrapper understands is read here,
+//! beside the names of the policies it can ask for.
+````

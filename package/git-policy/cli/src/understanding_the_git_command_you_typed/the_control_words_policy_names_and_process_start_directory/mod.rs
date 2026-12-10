@@ -3,6 +3,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `names_of_the_built_in_policies.rs`:
+//!   the fixed registry of shipped policies.
 //! - `control_words_for_the_wrapper.rs`
 //! - `start_directory.rs`:
 //!   the directory a command was started in,
@@ -21,3 +23,6 @@ pub mod start_directory;
 ///  their meanings,
 ///  and removal before the subcommand.
 pub mod control_words_for_the_wrapper;
+
+/// The fixed registry of shipped policies.
+pub mod names_of_the_built_in_policies;
