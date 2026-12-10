@@ -304,7 +304,7 @@ fn kept_and_restorable(
             ),
             format!(
                 "next safe command: nothing here; run Git in the worktree while the clone is mounted, and to be rid of it: {}",
-                crate::worktree_clone_binding_record::THE_REMOVALS_WORDS
+                crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS
             ),
         ],
         LinkRepair::Damaged => vec![

@@ -29,14 +29,14 @@ use super::zfs_sweep_guest::{
     ORIGIN_PREFIX,
     zfs,
 };
-use git_policy_cli::worktree_clone_binding_record::binding_inventory::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::{
     EntryKind,
     InventoryEntry,
     InventoryKind,
     InventoryRecord,
 };
-use git_policy_cli::worktree_clone_binding_record::record_publication::publish_inventory;
-use git_policy_cli::worktree_clone_binding_record::registration_home::open_or_create_home;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::publish_inventory;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
 /// The properties one inventory listing asks a pool for,

@@ -775,3 +775,34 @@ The commit `refactor(cli): the source folder 'worktree_clone_mount_handler' move
 //!  `write-boot-units` and `shutdown-unmount`,
 //!  whose boot and shutdown unit files plan step 19 builds.
 ````
+
+### `worktree_clone_binding_record/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_binding_record' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The registration half of the ZFS add route:
+//!  the add's claim and durable binding record,
+//!  the two snapshot inventories,
+//!  the managed Git lock's sentence and comparison,
+//!  the finder that recognises what a kill inside Git's own `worktree add` left,
+//!  the recipe that clears an incomplete registration,
+//!  the add's read of a removal's plan,
+//!  and the one command that is true for a state a resume meets.
+//! Why:
+//!  Plan step 10 builds the add route from registration to verified fill,
+//!  and the two designs the project accepted on 2026-11-23 own its records and its lock:
+//!  `doc/planning/cli-git-zfs-add-binding-record-design.md` and
+//!  `doc/planning/cli-git-zfs-add-time-git-lock-design.md`.
+//!  This folder carries the parts of that build that need no pool:
+//!  every record's grammar,
+//!  its publication and its refusals,
+//!  the words the lock holds,
+//!  and the states a resume tells apart.
+//!  The route's pool steps,
+//!  the snapshot,
+//!  the clone,
+//!  the mount and the fill,
+//!  are the route's own files beside this folder.
+````

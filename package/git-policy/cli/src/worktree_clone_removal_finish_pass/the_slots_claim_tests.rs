@@ -15,7 +15,7 @@
 use crate::converting_the_main_checkout::single_owner_claim::plant_claim_for_tests;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     claim_prefix,
     home_folder,
 };

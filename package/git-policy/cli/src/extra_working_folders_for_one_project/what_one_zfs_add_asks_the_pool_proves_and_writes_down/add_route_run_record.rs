@@ -37,10 +37,10 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
 };
-use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
-use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_path,
     claim_generation_of,
     home_folder,
@@ -174,7 +174,7 @@ pub(crate) fn fresh_the_record(
         clone_createtxg: None,
         pointer: None,
     };
-    crate::worktree_clone_binding_record::record_publication::write_binding(home, route.slot.as_str(), &record).map_err(|error| return StepRefusal::refused(format!("the add's first record write was refused ({error}), so nothing beyond the claim was changed")))?;
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(home, route.slot.as_str(), &record).map_err(|error| return StepRefusal::refused(format!("the add's first record write was refused ({error}), so nothing beyond the claim was changed")))?;
     return Ok(record);
 }
 

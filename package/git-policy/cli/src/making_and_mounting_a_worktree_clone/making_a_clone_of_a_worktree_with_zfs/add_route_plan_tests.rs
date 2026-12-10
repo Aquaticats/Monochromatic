@@ -11,8 +11,8 @@ use super::{
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::RouteFacts;
-use crate::worktree_clone_binding_record::binding_encoding::Request;
-use crate::worktree_clone_binding_record::binding_words::RequestForm;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::Request;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::RequestForm;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

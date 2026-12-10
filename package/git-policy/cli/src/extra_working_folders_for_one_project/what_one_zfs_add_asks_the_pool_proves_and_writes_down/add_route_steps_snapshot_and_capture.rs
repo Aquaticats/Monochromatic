@@ -32,10 +32,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     read_capture,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
-use crate::worktree_clone_binding_record::binding_inventory::InventoryKind;
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
-use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_binding_record::record_publication::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::InventoryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
     RecordRefusalAtTheFile,
     publish_inventory,
     read_inventory,
@@ -104,7 +104,7 @@ pub fn step_snapshot(
         Err(refusal) => {
             return Err(StepRefusal::refused(refusal.message(
                 &steps.home_path.join(
-                    crate::worktree_clone_binding_record::registration_home::origin_inventory_name(
+                    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::origin_inventory_name(
                         steps.route.slot.as_str(),
                     ),
                 ),

@@ -345,7 +345,7 @@ fn the_steps_of_the_unmount(
     let folder: PlanFolder = PlanFolder::open_or_create(request.common_dir).map_err(|refusal| {
         return RemovalStop::PlanUnreadable {
             slot: String::from(request.slot),
-            path: crate::worktree_clone_binding_record::registration_home::plans_folder(
+            path: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
                 request.common_dir,
             ),
             refusal,
@@ -476,7 +476,7 @@ fn the_steps_of_a_resumed_plan(
     let folder: PlanFolder = PlanFolder::open_or_create(request.common_dir).map_err(|refusal| {
         return RemovalStop::PlanUnreadable {
             slot: String::from(request.slot),
-            path: crate::worktree_clone_binding_record::registration_home::plans_folder(
+            path: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
                 request.common_dir,
             ),
             refusal,

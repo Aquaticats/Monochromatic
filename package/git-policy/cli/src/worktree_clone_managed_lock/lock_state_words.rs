@@ -24,7 +24,7 @@ use super::lock_state::{
     ManagedLockState,
     TheWordsCause,
 };
-use crate::worktree_clone_binding_record::EntryRow;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::EntryRow;
 
 /// The words of the lock's own cause in S3,
 /// as the parenthetical its sentence carries.

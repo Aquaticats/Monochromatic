@@ -33,12 +33,12 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     identity_of,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
-use crate::worktree_clone_binding_record::registration_recipe::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_recipe::{
     NoSeams,
     clear_registration_with,
 };
-use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
-use crate::worktree_clone_binding_record::registration_removals::ToClear;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::ToClear;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::CloneDestructionProof;
 use crate::worktree_clone_managed_lock::lock_installation::{
     InstallAnswer,
@@ -112,7 +112,7 @@ pub struct SettleRequest<'a> {
     /// The underlay folder's recorded identity,
     /// when the binding recorded one.
     pub slot_identity:
-        Option<crate::worktree_clone_binding_record::binding_encoding::FolderIdentity>,
+        Option<crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity>,
     /// The proof that this slot's clone is gone.
     pub proof: &'a CloneDestructionProof,
     /// Whether the command carried the force Git asks for before it deletes the

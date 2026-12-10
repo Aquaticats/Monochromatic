@@ -40,7 +40,7 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
-use git_policy_cli::worktree_clone_binding_record::registration_home::binding_name;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_name;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record::write_record;

@@ -58,14 +58,14 @@ use super::registration_finding::{
 };
 use super::registration_proof_two_facts::prove_the_registration;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
-use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use crate::worktree_clone_binding_record::lock_words::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::{
     LOCK_WORDS_MAXIMUM_BYTES,
     LockStanding,
     lock_standing_of,
 };
-use crate::worktree_clone_binding_record::registration_home::home_folder;
-use crate::worktree_clone_binding_record::registration_resume::EntryDecision;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_resume::EntryDecision;
 use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use std::path::{

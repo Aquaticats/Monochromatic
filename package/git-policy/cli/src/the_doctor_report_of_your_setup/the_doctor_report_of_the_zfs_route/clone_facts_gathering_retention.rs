@@ -34,7 +34,7 @@ use super::clone_snapshot_checks::CloneSnapshotFacts;
 /// What a read of one object answered.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The record one add wrote.
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// The property value one accounting field holds.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 /// The snapshots and bookmarks one clone holds.

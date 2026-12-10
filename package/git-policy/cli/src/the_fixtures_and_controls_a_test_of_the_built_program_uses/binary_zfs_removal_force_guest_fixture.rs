@@ -55,8 +55,8 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_wo
     PreparedExchange,
     prepare_the_exchange,
 };
-use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use git_policy_cli::worktree_clone_binding_record::binding_words::Phase;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use std::path::{
     Path,

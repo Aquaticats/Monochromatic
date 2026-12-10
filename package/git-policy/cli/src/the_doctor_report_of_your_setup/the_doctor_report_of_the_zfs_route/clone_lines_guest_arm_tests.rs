@@ -90,7 +90,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     reading_of,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
-use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::worktree_clone_managed_lock::{
     Classification,
     DatasetGuidReads,
@@ -299,7 +299,7 @@ fn readings_of(
 /// or the panic that says the fixture's record did not read.
 fn record_of(
     readings: &SlotReadings
-) -> &crate::worktree_clone_binding_record::binding_record::BindingRecord {
+) -> &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord{
     return match &readings.binding {
         BindingReading::Record(record) => record,
         other => panic!("the fixture's binding record must read, and it answered {other:?}"),
@@ -384,7 +384,7 @@ fn plan_of(
         };
     };
     let path: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::plans_folder(common)
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(common)
             .join(found.file_name());
     return RemovalPlanFacts {
         clone,

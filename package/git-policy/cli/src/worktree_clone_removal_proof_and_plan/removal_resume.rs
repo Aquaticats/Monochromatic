@@ -160,7 +160,7 @@ pub fn start_the_removal_with_force(
     let entry: &RemovalEntry<'_> = request.entry;
     let recorded = read_the_recorded_binding(entry.common_dir, entry.slot)?;
     let plan_path: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::plans_folder(entry.common_dir)
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(entry.common_dir)
             .join(recorded.clone_guid.file_name());
     let standing: Option<DestructionPlan> =
         match read_an_existing_plan(entry.common_dir, recorded.clone_guid) {

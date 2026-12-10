@@ -21,7 +21,7 @@ use super::{
     the_plan_a_cancellation_leaves,
 };
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;
 use crate::worktree_clone_removal_cancel::cancel_stand_ins::{
     a_plan_that_stands,

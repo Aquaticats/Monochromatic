@@ -24,8 +24,8 @@ use super::the_destruction_plan_a_control_plants::{
     plant,
 };
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::add_state_commands::PlanHeadWord;
-use crate::worktree_clone_binding_record::plan_folder_read::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::{
     APlanThatNamesTheClone,
     the_plan_naming_the_clone,
 };

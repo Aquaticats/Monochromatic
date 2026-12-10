@@ -204,7 +204,7 @@ pub fn destroy_the_removal(
         PlanFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
             return RemovalStop::PlanUnreadable {
                 slot: String::from(input.entry.slot),
-                path: crate::worktree_clone_binding_record::registration_home::plans_folder(
+                path: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
                     input.entry.common_dir,
                 ),
                 refusal,

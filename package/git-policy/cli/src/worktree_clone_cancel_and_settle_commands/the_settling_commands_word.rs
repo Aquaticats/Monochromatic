@@ -5,7 +5,7 @@
 //! Why:
 //!  The add's records name the command as one whole invocation,
 //!  `git monochromatic-git-policy-cli settle-worktree-clone-record`,
-//!  in `worktree_clone_binding_record::add_state_commands::SETTLING_COMMAND_WORDS`,
+//!  in `making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::SETTLING_COMMAND_WORDS`,
 //!  and the grammar matches one word after the program's own name.
 //!  Two constants that must agree are one constant written twice when nothing
 //!  checks them,

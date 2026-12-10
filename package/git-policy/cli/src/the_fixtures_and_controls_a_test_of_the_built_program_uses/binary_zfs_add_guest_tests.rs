@@ -1128,11 +1128,11 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     );
     // T22: the origin inventory is the checkout's snapshots as `zfs list` reads them.
     let home: PathBuf = fixture.home();
-    let origin: git_policy_cli::worktree_clone_binding_record::InventoryRecord =
-        git_policy_cli::worktree_clone_binding_record::read_inventory(
+    let origin: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InventoryRecord =
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::read_inventory(
             home.as_path(),
             "whole",
-            git_policy_cli::worktree_clone_binding_record::InventoryKind::Origin,
+            git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InventoryKind::Origin,
         )
         .expect("the origin inventory reads");
     let snapshots: Output = fixture.zfs(&[
@@ -1154,7 +1154,7 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         .iter()
         .filter(|entry| {
             return entry.kind
-                == git_policy_cli::worktree_clone_binding_record::EntryKind::Snapshot;
+                == git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::EntryKind::Snapshot;
         })
         .map(|entry| return entry.name.clone())
         .collect();

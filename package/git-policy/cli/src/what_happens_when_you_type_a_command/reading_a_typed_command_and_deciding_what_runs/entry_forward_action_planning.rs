@@ -235,7 +235,7 @@ pub(crate) fn forward_action(
         //  A repository with no record folder can refuse nothing, so it keeps its plain forward and the cost of a run.
         #[cfg(target_os = "linux")]
         if let Some(common) = common_dir.as_deref()
-            && crate::worktree_clone_binding_record::registration_home::home_folder(common).is_dir()
+            && crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common).is_dir()
             && let Some(read) = slot_command.as_ref()
             && let Some(target) = plan_removal_target(read, Some(common), slot_start.as_deref())
         {

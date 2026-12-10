@@ -14,7 +14,7 @@
 //!  so they live in one file both the writer and the reader take,
 //!  and the header string is step 10's own constant rather than a second copy:
 //!  the add already refuses a removal's plan by reading it
-//!  (`worktree_clone_binding_record/plan_folder_read.rs`).
+//!  (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/plan_folder_read.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

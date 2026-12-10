@@ -36,7 +36,7 @@ use super::registration_checks::RegistrationFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The record one add wrote.
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use std::path::PathBuf;
 
 /// What:

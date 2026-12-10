@@ -21,7 +21,7 @@ use super::{
 };
 use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     claim_prefix,
     home_folder,
 };
@@ -92,7 +92,7 @@ fn a_controls_claim_holds_nothing_and_creates_no_file() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("cancel-claim-control");
     let _control: HeldClaim = HeldClaim::AControl;
     let home: std::path::PathBuf =
-        crate::worktree_clone_binding_record::registration_home::home_folder(common.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path());
     assert!(
         !home.exists(),
         "a control's claim writes no folder of its own: {}",

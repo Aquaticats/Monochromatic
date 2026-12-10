@@ -25,7 +25,7 @@
 //region The one fixture every control starts from
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::MAXIMUM_REFUSED_LINKS_LISTED;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     claim_prefix,
     home_folder,

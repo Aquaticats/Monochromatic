@@ -83,16 +83,16 @@ use super::zfs_sweep_guest::{
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use git_policy_cli::worktree_clone_binding_record::binding_inventory::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::{
     EntryKind,
     InventoryEntry,
     InventoryKind,
     InventoryRecord,
 };
-use git_policy_cli::worktree_clone_binding_record::binding_words::Phase;
-use git_policy_cli::worktree_clone_binding_record::record_publication::publish_inventory;
-use git_policy_cli::worktree_clone_binding_record::registration_home::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::publish_inventory;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     home_folder,
     open_or_create_home,
     plans_folder,
@@ -521,7 +521,7 @@ fn the_intent_of(
 fn the_binding_bytes(common: &Path) -> Vec<u8> {
     let home: PathBuf = home_folder(common);
     let name: String =
-        git_policy_cli::worktree_clone_binding_record::registration_home::binding_name(SLOT);
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_name(SLOT);
     return std::fs::read(home.join(name)).expect("the binding record the add wrote reads");
 }
 
@@ -1018,7 +1018,7 @@ fn zfs_removal_refusal_guest() {
     assert!(
         !home_folder(common.as_path())
             .join(
-                git_policy_cli::worktree_clone_binding_record::registration_home::binding_name(
+                git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_name(
                     SLOT
                 )
             )

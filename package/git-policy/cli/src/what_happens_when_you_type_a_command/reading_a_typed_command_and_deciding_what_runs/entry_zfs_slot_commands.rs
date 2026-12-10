@@ -35,7 +35,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::start_directory;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::copy_start_directory;
-use crate::worktree_clone_binding_record::registration_home::holds_a_record;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::holds_a_record;
 use crate::worktree_clone_link_repair::link_report_lines;
 use crate::worktree_clone_link_repair::live_link_report::{
     repair_paths,
@@ -485,7 +485,7 @@ pub fn before_a_prune(
     }
     refusal.push_str(&format!(
         "nothing was pruned: Git would drop the registration of a managed clone and the clone dataset would then be reachable by nobody. Restore the pointer from the record, then run the prune again. To be rid of the clone instead: {}.\n",
-        crate::worktree_clone_binding_record::THE_REMOVALS_WORDS
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS
     ));
     // `stderr` holds what the policy stage printed and the lines the guard wrote, so the refusal is appended to them
     //  rather than built beside them (#6624).

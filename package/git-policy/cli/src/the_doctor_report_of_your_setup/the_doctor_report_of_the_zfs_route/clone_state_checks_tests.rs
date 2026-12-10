@@ -24,7 +24,7 @@ use super::{
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingBind;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_slot_state::slot_state_mounts::{
     MountRows,
     SlotMount,
@@ -206,7 +206,7 @@ fn a_staged_clone_is_a_finding_naming_the_folder() {
         "{detail}"
     );
     assert!(
-        !detail.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
+        !detail.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
         "the wrapper's removal does not take a clone mounted away from its slot: {detail}"
     );
 }

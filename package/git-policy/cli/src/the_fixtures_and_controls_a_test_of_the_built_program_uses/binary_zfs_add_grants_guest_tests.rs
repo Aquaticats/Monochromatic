@@ -1212,12 +1212,12 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         said.contains("made the worktree as a ZFS clone"),
         "the add took the clone route: {said}"
     );
-    let record: git_policy_cli::worktree_clone_binding_record::BindingRecord = fixture
+    let record: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::BindingRecord = fixture
         .binding("account-legacy")
         .expect("the add's binding");
     assert_eq!(
         record.phase,
-        git_policy_cli::worktree_clone_binding_record::Phase::Filled,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Phase::Filled,
         "the add filled the worktree"
     );
     let clone: String = fixture.clone("account-legacy");

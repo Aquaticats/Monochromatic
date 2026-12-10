@@ -34,15 +34,15 @@ use super::add_plan_clone_presence::the_presence_of_the_plans_clone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::RouteFacts;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
-use crate::worktree_clone_binding_record::add_state_commands::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::{
     ClonePresence,
     NextCommand,
     PlanHeadWord,
     StateFacts,
     command_for,
 };
-use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_binding_record::plan_folder_read::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::{
     APlanThatNamesTheClone,
     the_plan_naming_the_clone,
 };

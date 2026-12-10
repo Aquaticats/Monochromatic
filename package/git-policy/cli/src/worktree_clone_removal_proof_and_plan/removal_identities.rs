@@ -23,16 +23,16 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
-use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use crate::worktree_clone_binding_record::binding_inventory::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::{
     InventoryKind,
     InventoryRecord,
 };
-use crate::worktree_clone_binding_record::record_publication::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
     read_binding,
     read_inventory,
 };
-use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use std::path::{
@@ -186,7 +186,7 @@ pub fn read_the_recorded_binding(
         };
     })?;
     let slot_path: PathBuf =
-        crate::worktree_clone_binding_record::binding_encoding::path_from_bytes(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_from_bytes(
             record.slot.as_slice(),
         )
         .ok_or_else(|| {

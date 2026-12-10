@@ -15,7 +15,7 @@
 //! ```
 
 use super::read_one_entry;
-use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_finder::EntryFacts;
 use crate::worktree_clone_managed_lock::test_fixtures::{
     Fixture,
     SLOT,

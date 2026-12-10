@@ -11,7 +11,7 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::worktree_clone_record_settling::settling_fixtures::{
     TheFixture,
     the_fixture,

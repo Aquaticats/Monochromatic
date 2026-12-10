@@ -19,8 +19,8 @@
 //! ```
 
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_binding_record::registration_home::binding_name;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_name;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -454,7 +454,7 @@ fn a_reused_names_removal_with_two_forces_reaches_its_destroy() {
         "the plan this run wrote is removed"
     );
     assert!(
-        !crate::worktree_clone_binding_record::registration_home::home_folder(fixture_at.common())
+        !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(fixture_at.common())
             .join(binding_name(SLOT))
             .exists(),
         "the binding went, because the slot's claim proved it this removal's"
@@ -650,7 +650,7 @@ fn a_reused_names_removal_whose_origin_differs_too_reaches_its_destroy() {
         "no plan stands under the GUID the add recorded"
     );
     assert!(
-        !crate::worktree_clone_binding_record::registration_home::home_folder(fixture_at.common())
+        !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(fixture_at.common())
             .join(binding_name(SLOT))
             .exists(),
         "the binding went, because the slot's claim proved it this removal's"

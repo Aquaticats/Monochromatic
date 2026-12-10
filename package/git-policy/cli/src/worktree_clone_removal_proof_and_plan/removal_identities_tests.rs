@@ -108,9 +108,9 @@ fn the_origin_side_inventory_is_read_and_compared_with_the_binding() {
     record.bounds_guid =
         crate::worktree_clone_removal_proof_and_plan::removal_fixtures::guid(4_242);
     std::fs::write(
-        crate::worktree_clone_binding_record::registration_home::home_folder(disagreeing.common())
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(disagreeing.common())
             .join(
-                crate::worktree_clone_binding_record::registration_home::origin_inventory_name(
+                crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::origin_inventory_name(
                     SLOT,
                 ),
             ),

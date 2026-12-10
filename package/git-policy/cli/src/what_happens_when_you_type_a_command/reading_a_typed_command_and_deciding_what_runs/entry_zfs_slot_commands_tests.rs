@@ -19,7 +19,7 @@ use crate::testing::fixture_zfs_binding_record::{
     record_naming,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use std::ffi::OsString;
 
 /// One real registration of one slot,

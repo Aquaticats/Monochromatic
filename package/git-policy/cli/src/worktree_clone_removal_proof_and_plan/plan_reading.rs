@@ -25,8 +25,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
-use crate::worktree_clone_binding_record::plan_folder_read::is_canonical_guid_name;
-use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_bounds::{
     ATTEMPT_LINE_MAXIMUM_BYTES,

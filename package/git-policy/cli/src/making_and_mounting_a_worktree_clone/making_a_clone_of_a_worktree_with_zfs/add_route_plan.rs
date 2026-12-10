@@ -30,8 +30,8 @@
 
 use super::add_route_gate::RouteFacts;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
-use crate::worktree_clone_binding_record::binding_encoding::Request;
-use crate::worktree_clone_binding_record::binding_words::RequestForm;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::Request;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::RequestForm;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::{
     OsStr,

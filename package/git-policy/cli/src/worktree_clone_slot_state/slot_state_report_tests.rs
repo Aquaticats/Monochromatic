@@ -6,7 +6,7 @@
 //!  and the one next safe action,
 //!  plus the lines a command prints.
 
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_slot_state::slot_state_mounts::{
     MountRows,
     SlotMount,
@@ -264,7 +264,7 @@ fn a_known_unmounted_clone_reports_its_files_and_each_intent() {
     let parked: String = report_of(&unmounting).next_safe_action;
     assert!(parked.contains("keeps it unmounted"), "{parked}");
     assert!(
-        parked.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
+        parked.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
         "{parked}"
     );
     assert!(

@@ -113,7 +113,7 @@ fn the_verified_lock_is_released() {
 #[test]
 fn the_cut_short_lock_is_released() {
     let sentence: Vec<u8> = settling_sentence();
-    let covering: usize = crate::worktree_clone_binding_record::LOCK_WORDS_PREFIX.len() + 32 + 1;
+    let covering: usize = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::LOCK_WORDS_PREFIX.len() + 32 + 1;
     let settling: Settling = settling("release-cut-short", &sentence[..covering]);
     assert!(
         release_the_managed_lock(
@@ -222,5 +222,5 @@ fn a_persons_lock_survives_the_release() {
 fn settling_sentence() -> Vec<u8> {
     let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(NONCE)
         .expect("the fixture nonce reads");
-    return crate::worktree_clone_binding_record::lock_words::lock_file_bytes(&nonce);
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::lock_file_bytes(&nonce);
 }

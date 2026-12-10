@@ -22,7 +22,7 @@
 //! expect(entered.plan.head).toBe('present');
 //! ```
 
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::{
     CALLER_PROPERTY,
     FORCE_PROPERTY,

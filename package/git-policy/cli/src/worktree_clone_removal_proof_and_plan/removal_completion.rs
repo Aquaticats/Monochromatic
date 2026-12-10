@@ -35,8 +35,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheRestOfTheAct,
     TheRestOfTheRemoval,
 };
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;

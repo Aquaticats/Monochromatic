@@ -26,7 +26,7 @@
 //! const maximum = (attempts: number) => HEADER + ATTEMPT_LINE * attempts;
 //! ```
 
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     ATTEMPT_KEY,
     ATTEMPT_NAME_KEY,

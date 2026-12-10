@@ -44,7 +44,7 @@ use super::check_outcome::{
 };
 use super::holder_checks::HolderFacts;
 use super::removal_plan_checks::RecordedSnapshot;
-use crate::worktree_clone_binding_record::add_state_commands::THE_REMOVALS_WORDS;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::THE_REMOVALS_WORDS;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 
 /// What:

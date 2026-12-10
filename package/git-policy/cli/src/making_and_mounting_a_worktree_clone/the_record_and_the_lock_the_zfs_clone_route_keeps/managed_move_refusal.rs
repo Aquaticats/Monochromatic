@@ -33,8 +33,8 @@
 //! const refusal = refuseMoveOfABoundSlot(commonDir, sourcePath); // undefined when no record stands
 //! ```
 
-use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     home_folder,
     slot_of,
 };
@@ -126,7 +126,7 @@ fn bound_sentence(
     let way_out: String = match phase {
         Phase::Mounted | Phase::Filled => format!(
             "Moving the work means removing the clone first and adding the worktree where you want it, and {}.",
-            crate::worktree_clone_binding_record::THE_REMOVALS_WORDS
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS
         ),
         _ => format!(
             "Moving the work means removing the clone first, and the add that made this one has not finished at `phase={}`: its own recovery is what names the way out, and a `git worktree remove` of this slot at that phase is Git's own removal, which drops the registration and the slot folder.",

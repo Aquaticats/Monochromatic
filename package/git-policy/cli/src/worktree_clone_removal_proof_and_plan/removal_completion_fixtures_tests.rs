@@ -38,8 +38,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     WhatTheRemovalChangedBeforeTheRefusal,
     WhereTheActWasMade,
 };
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::the_state_the_sentence_names;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::{
     the_callers_property,

@@ -12,7 +12,7 @@
 //! expect(SETTLING_COMMAND_WORDS.endsWith(` ${SETTLE_COMMAND_WORD}`)).toBe(true);
 //! ```
 
-use crate::worktree_clone_binding_record::add_state_commands::SETTLING_COMMAND_WORDS;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::SETTLING_COMMAND_WORDS;
 
 /// What:
 ///  Whether the program the add's records print ends with this grammar's word,

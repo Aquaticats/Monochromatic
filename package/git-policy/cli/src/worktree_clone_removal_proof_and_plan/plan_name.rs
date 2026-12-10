@@ -17,7 +17,7 @@
 //!  and the kernel still refuses a name it does not accept when a request carries one.
 //!  The file's own name is the clone's canonical GUID,
 //!  and that check is the binding record's own
-//!  (`worktree_clone_binding_record::plan_folder_read::is_canonical_guid_name`),
+//!  (`making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name`),
 //!  so one grammar decides it for the add and for this reader.
 //!
 //! In TS you'd write (pseudocode):

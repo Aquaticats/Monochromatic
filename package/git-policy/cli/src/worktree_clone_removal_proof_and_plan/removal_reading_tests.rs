@@ -20,7 +20,7 @@
 //! expect(tree(fixture.common())).toEqual(before);
 //! ```
 
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,

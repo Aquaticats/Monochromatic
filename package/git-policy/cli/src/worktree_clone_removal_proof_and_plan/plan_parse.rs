@@ -26,7 +26,7 @@
 //! const plan = parsePlan(headerBytes, attemptBytes, fileName);
 //! ```
 
-use crate::worktree_clone_binding_record::plan_folder_read::is_canonical_guid_name;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name;
 use crate::worktree_clone_removal_proof_and_plan::plan_attempt_parse::parse_attempts;
 use crate::worktree_clone_removal_proof_and_plan::plan_header_fields::parse_header;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::{

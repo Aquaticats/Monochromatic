@@ -17,7 +17,7 @@
 //! expect(thePass(fixture, liveFolder, gate, probe, settle)).toEqual([]);
 //! ```
 
-use crate::worktree_clone_binding_record::registration_home::wrapper_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::wrapper_folder;
 use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
     AFolder,
     AGate,

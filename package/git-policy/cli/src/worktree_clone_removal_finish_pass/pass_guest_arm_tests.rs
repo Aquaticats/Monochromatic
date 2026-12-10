@@ -30,7 +30,7 @@ use crate::the_zfs_kernel_gate::{
     Facts,
     Verdict,
 };
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     claim_prefix,
     clone_inventory_name,
@@ -348,7 +348,7 @@ fn the_removal_finish_pass_guest_arms() {
         assert!(!home.join(name.as_str()).exists(), "`{name}` was removed");
     }
     let plan_folder: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::plans_folder(common.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(common.as_path());
     assert!(!plan_folder.exists(), "the plan and its empty folder went");
     let mut claims: Vec<String> = std::fs::read_dir(home.as_path())
         .expect("the wrapper's home lists")

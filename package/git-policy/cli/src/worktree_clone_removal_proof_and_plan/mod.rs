@@ -345,7 +345,7 @@ mod the_slot_claim_sentences;
 mod the_snapshot_requests_of_the_head_present_path;
 pub mod unmount_request;
 
-pub use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
+pub use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::PLAN_HEADER;
 pub use bookmark_rule::{
     Explanations,
     explanations_of,

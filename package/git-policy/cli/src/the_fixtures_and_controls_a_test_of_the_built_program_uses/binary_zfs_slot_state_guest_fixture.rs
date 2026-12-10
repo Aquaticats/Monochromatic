@@ -26,17 +26,17 @@ use super::zfs_sweep_guest::{
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
-use git_policy_cli::worktree_clone_binding_record::binding_encoding::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     Request,
 };
-use git_policy_cli::worktree_clone_binding_record::binding_record::BindingRecord;
-use git_policy_cli::worktree_clone_binding_record::binding_words::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
     Phase,
     RequestForm,
 };
-use git_policy_cli::worktree_clone_binding_record::record_publication::write_binding;
-use git_policy_cli::worktree_clone_binding_record::registration_home::open_or_create_home;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home;
 use git_policy_cli::worktree_clone_mount_protocol::{
     DatasetGuid,
     RequestNonce,

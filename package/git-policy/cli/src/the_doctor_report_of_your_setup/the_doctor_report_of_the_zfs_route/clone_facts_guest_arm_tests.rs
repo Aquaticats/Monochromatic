@@ -62,20 +62,20 @@ use super::route_checks::CloneFacts;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// One record's bytes,
 /// the plan writer and the property a removal's intent is written in.
-use crate::worktree_clone_binding_record::binding_encoding::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     bytes_as_hexadecimal,
     path_as_hexadecimal,
 };
-use crate::worktree_clone_binding_record::binding_inventory::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::{
     EntryKind,
     InventoryEntry,
     InventoryKind,
     InventoryRecord,
 };
 /// The header and the home every record is filed under.
-use crate::worktree_clone_binding_record::binding_words::BINDING_HEADER;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::BINDING_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
     origin_inventory_name,
@@ -665,7 +665,7 @@ fn zfs_doctor_clone_facts_guest() {
 /// as the arm read them before the gathers.
 fn the_records(fixture: &LivePoolFixture) -> Vec<Vec<u8>> {
     let home: PathBuf = home_folder(fixture.common().as_path());
-    let plans: PathBuf = crate::worktree_clone_binding_record::registration_home::plans_folder(
+    let plans: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
         fixture.common().as_path(),
     );
     let mut found: Vec<Vec<u8>> = Vec::new();

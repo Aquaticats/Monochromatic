@@ -22,7 +22,7 @@
 //! const slot = slotOfANewClone(destination, worktreesParent); // throws the sentence
 //! ```
 
-use crate::worktree_clone_binding_record::slot_of;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_of;
 use std::path::Path;
 
 /// What:

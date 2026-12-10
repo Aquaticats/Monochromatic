@@ -33,7 +33,7 @@
 //! const state = classify_slot({ slot, slotPath, binding, plan, intent, mounts, slotMount, registrationStands });
 //! ```
 
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_slot_state::slot_state_mounts::{
     CloneMount,
     SlotMount,
@@ -455,7 +455,7 @@ pub fn classify_slot(readings: &SlotReadings) -> SlotRouteState {
 /// const slot = slotNameOf(path); // throws the rule's sentence
 /// ```
 pub fn slot_name_of(path: &Path) -> Result<String, String> {
-    return crate::worktree_clone_binding_record::registration_home::slot_of(path);
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(path);
 }
 
 /// Controls stay out of the release executable.

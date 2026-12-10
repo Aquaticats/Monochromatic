@@ -7094,7 +7094,7 @@ checks the folder's mode and the record's owner,
 and refuses a record that does not read.
 Plan steps 15 to 18 call it rather than reading the folder again.
 Its file name check is the binding record's own,
-`worktree_clone_binding_record::plan_folder_read::is_canonical_guid_name`,
+`making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name`,
 so the add's refusal of a standing plan and the removal's reader agree on one grammar.
 
 What a refusal at one of the three points prints,

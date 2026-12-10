@@ -24,17 +24,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::binding_encoding::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     bytes_as_hexadecimal,
     path_as_hexadecimal,
 };
-use crate::worktree_clone_binding_record::binding_words::BINDING_HEADER;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::BINDING_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
 };
-use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,

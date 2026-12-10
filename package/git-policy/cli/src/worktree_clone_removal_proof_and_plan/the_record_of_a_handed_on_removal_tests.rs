@@ -29,9 +29,9 @@ use super::{
     write_the_handed_on_record,
 };
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
-use crate::worktree_clone_binding_record::record_publication::write_binding;
-use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::a_fixture;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
@@ -140,7 +140,7 @@ fn a_record_of_another_clone_is_not_read_as_this_slots() {
     let handle: std::fs::File =
         std::fs::File::open(home.as_path()).expect("the fixture's record home opens");
     let mut bound: BindingRecord =
-        crate::worktree_clone_binding_record::record_publication::read_binding(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding(
             home.as_path(),
             slot.as_str(),
         )

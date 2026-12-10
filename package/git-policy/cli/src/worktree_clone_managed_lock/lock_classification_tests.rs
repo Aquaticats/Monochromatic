@@ -21,7 +21,7 @@
 //! ```
 
 use super::classify_the_managed_lock;
-use crate::worktree_clone_binding_record::EntryRow;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::EntryRow;
 use crate::worktree_clone_managed_lock::test_fixtures::{
     Fixture,
     RecordSpec,
@@ -126,7 +126,7 @@ fn the_verified_lock_is_the_wrappers_managed_class() {
 fn the_cut_short_lock_is_still_the_wrappers() {
     let (fixture, registration): (Fixture, PathBuf) = a_finished_slot("classify-cut-short", None);
     let sentence: Vec<u8> = fixture.the_sentence(NONCE);
-    let covering: usize = crate::worktree_clone_binding_record::LOCK_WORDS_PREFIX.len() + 32 + 1;
+    let covering: usize = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::LOCK_WORDS_PREFIX.len() + 32 + 1;
     fixture.write_lock(registration.as_path(), &sentence[..covering]);
     assert_eq!(
         state_of(&fixture),

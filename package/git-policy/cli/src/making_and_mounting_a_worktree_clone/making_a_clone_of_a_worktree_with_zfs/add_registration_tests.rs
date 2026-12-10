@@ -15,18 +15,18 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_registration_reads::ScanInput;
-use crate::worktree_clone_binding_record::binding_encoding::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     Request,
 };
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
-use crate::worktree_clone_binding_record::binding_words::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
     Phase,
     RequestForm,
 };
-use crate::worktree_clone_binding_record::lock_words::lock_file_bytes;
-use crate::worktree_clone_binding_record::record_publication::write_binding;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::lock_file_bytes;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     home_folder,
     open_or_create_home,
 };
@@ -359,7 +359,7 @@ fn a_cut_short_lock_is_completed_in_place() {
     world.a_complete_registration();
     world.write_the_add_s_record();
     let whole: Vec<u8> = lock_file_bytes(&world.nonce);
-    let cut: usize = crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_PREFIX.len() + 40;
+    let cut: usize = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::LOCK_WORDS_PREFIX.len() + 40;
     std::fs::write(world.registration().join("locked"), &whole[..cut]).expect("the cut-short lock");
     let outcome: ScanOutcome = world.scan().expect("a cut-short lock is completed");
     let ScanOutcome::Adopt {

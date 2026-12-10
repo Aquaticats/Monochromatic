@@ -26,12 +26,12 @@
 //! const end = finishThePlansBinding(commonDir, slot, plan); // removed | missing | anothers | unreadable | differs
 //! ```
 
-use crate::worktree_clone_binding_record::binding_encoding::path_as_hexadecimal;
-use crate::worktree_clone_binding_record::record_publication::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_as_hexadecimal;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
     RecordRefusalAtTheFile,
     read_binding,
 };
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     clone_inventory_name,
     home_folder,

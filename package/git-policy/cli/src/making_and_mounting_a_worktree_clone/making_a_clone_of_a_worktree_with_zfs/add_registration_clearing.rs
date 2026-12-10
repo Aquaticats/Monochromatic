@@ -21,12 +21,12 @@
 //! ```
 
 use super::add_registration_reads::ScanInput;
-use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
-use crate::worktree_clone_binding_record::registration_recipe::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_finder::EntryFacts;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_recipe::{
     NoSeams,
     clear_registration,
 };
-use crate::worktree_clone_binding_record::registration_removals::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::{
     RecipeRefusal,
     ToClear,
 };

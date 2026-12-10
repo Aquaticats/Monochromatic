@@ -24,7 +24,7 @@ use crate::the_zfs_kernel_gate::{
     BeforeRequests,
     Verdict,
 };
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     clone_inventory_name,
     home_folder,
     plans_folder,

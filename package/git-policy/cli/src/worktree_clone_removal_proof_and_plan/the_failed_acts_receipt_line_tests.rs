@@ -135,7 +135,7 @@ impl APlanAndItsFolder {
     /// The plan's own file,
     /// which is the path a command's slot reading holds.
     fn plan_path(&self) -> PathBuf {
-        return crate::worktree_clone_binding_record::registration_home::plans_folder(
+        return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
             self.root.as_path(),
         )
         .join(self.plan.facts.clone_guid.file_name());
@@ -181,7 +181,7 @@ impl APlanAndItsFolder {
         let mut kept: Vec<String> = Vec::new();
         for folder in [
             self.traces.directory().to_path_buf(),
-            crate::worktree_clone_binding_record::registration_home::plans_folder(
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
                 self.root.as_path(),
             ),
         ] {

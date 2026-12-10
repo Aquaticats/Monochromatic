@@ -8,7 +8,7 @@
 //!  and a missing clone GUID names the add again.
 
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_record_settling::settling_command::{
     SettlingDone,
     SettlingReads,
@@ -288,7 +288,7 @@ fn a_standing_plans_lost_names_are_printed_before_it_goes() {
         done.lines
     );
     assert!(
-        !crate::worktree_clone_binding_record::registration_home::plans_folder(
+        !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
             made.common.as_path()
         )
         .exists(),
@@ -319,10 +319,10 @@ fn a_plan_whose_head_is_gone_changes_nothing() {
 fn a_live_claim_refuses_naming_its_process() {
     let (made, reads) = ready("settling-command-claim");
     let home: std::path::PathBuf =
-        crate::worktree_clone_binding_record::registration_home::home_folder(made.common.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(made.common.as_path());
     let _held = crate::converting_the_main_checkout::single_owner_claim::take_claim(
         home.as_path(),
-        crate::worktree_clone_binding_record::registration_home::claim_prefix("topic").as_os_str(),
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
     )
     .expect("the claim is taken");
     let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
@@ -371,17 +371,17 @@ fn a_registration_of_another_identity_changes_nothing() {
     let mut record =
         crate::worktree_clone_record_settling::settling_fixtures::the_record(&made, Phase::Filled);
     record.registration_identity = Some(
-        crate::worktree_clone_binding_record::binding_encoding::FolderIdentity::decode(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity::decode(
             "131074:1763750400:123456789",
         )
         .expect("a decodable identity"),
     );
     let home: std::fs::File =
-        crate::worktree_clone_binding_record::registration_home::open_or_create_home(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
             made.common.as_path(),
         )
         .expect("the home opens");
-    crate::worktree_clone_binding_record::record_publication::write_binding(
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(
         &home, "topic", &record,
     )
     .expect("the record writes");
@@ -411,11 +411,11 @@ fn a_record_without_a_clone_names_the_add_again() {
     record.clone_guid = None;
     record.clone_createtxg = None;
     let home: std::fs::File =
-        crate::worktree_clone_binding_record::registration_home::open_or_create_home(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
             made.common.as_path(),
         )
         .expect("the home opens");
-    crate::worktree_clone_binding_record::record_publication::write_binding(
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(
         &home, "topic", &record,
     )
     .expect("the record writes");
@@ -465,7 +465,7 @@ fn the_pool_is_asked_about_the_clone_and_the_parent() {
 /// const path = publishAPlanNobodyCanRead(fixture);
 /// ```
 fn publish_a_plan_nobody_can_read(made: &TheFixture) -> PathBuf {
-    use crate::worktree_clone_binding_record::registration_home::plans_folder;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
     use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
     // The destruction plan a removal's first write leaves, published by the writer that reads it back.
     let _lost: String = publish_the_plan(made, HeadWord::Present);

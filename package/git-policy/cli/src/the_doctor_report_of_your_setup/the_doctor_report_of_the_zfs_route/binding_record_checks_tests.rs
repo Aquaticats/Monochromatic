@@ -22,7 +22,7 @@ use super::{
     check_binding_record,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_slot_state::slot_state_readings::BindingReading;
 use crate::worktree_clone_slot_state::slot_state_test_records::{
     CLONE_DATASET,

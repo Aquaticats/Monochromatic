@@ -35,8 +35,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     RemovePlan,
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::IntentReading;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
@@ -437,7 +437,7 @@ fn a_whole_worktree_refuses_its_removal() {
         RemovalReads::Unreadable("this control reads no pool"),
     );
     assert!(
-        stderr.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
+        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
         "{stderr}"
     );
     assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
@@ -582,7 +582,7 @@ fn every_spelling_of_a_bound_slots_removal_is_refused() {
     facts.remove_plan = None;
     let stderr: String = refusal_of(&facts, RemovalReads::Scripted(&pool));
     assert!(
-        stderr.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
+        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
         "{stderr}"
     );
     assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
@@ -616,14 +616,14 @@ fn every_spelling_of_a_bound_slots_removal_is_refused() {
 #[test]
 fn a_record_that_cannot_be_read_refuses_the_removal() {
     let bound: RegisteredSlot = bound_slot("removal-of-an-unreadable-record");
-    let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
+    let home: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
         bound.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
     let record: PathBuf = home.join("one.binding");
     std::fs::write(record.as_path(), b"not a record\n").expect("the foreign record writes");
     // What: `protect_path` sets the record's permission bits outright, and `PRIVATE_FILE_MODE` is the `0600` the
-    //  crate's own rule states for a record (`worktree_clone_binding_record/registration_home.rs`, "each record mode
+    //  crate's own rule states for a record (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_home.rs`, "each record mode
     //  `0600`").
     // Why: `std::fs::write` takes a new file's mode from the process's file creation mask and from nothing else, so
     //  this record was `0644` where that mask is `022` and `0664` where it is `002`, and the second of those is refused
@@ -685,7 +685,7 @@ const GROUP_WRITABLE_MODE: u32 = 0o664;
 ///  and the refusal holds the mode the reader found beside the removal's own advice.
 /// Why:
 ///  The reader refuses a record another account may write
-///  (`worktree_clone_binding_record/record_publication.rs`,
+///  (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/record_publication.rs`,
 ///  `RecordRefusalAtTheFile::WritableByOthers`),
 ///  and every reader refusal arrives inside the removal's one sentence,
 ///  with the reader's message in the parentheses,
@@ -698,7 +698,7 @@ const GROUP_WRITABLE_MODE: u32 = 0o664;
 #[test]
 fn a_record_another_account_could_write_refuses_the_removal() {
     let bound: RegisteredSlot = bound_slot("removal-of-a-group-writable-record");
-    let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
+    let home: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
         bound.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
@@ -1117,7 +1117,7 @@ fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
     // The refusal a person reads is this whole block, so a log of one run keeps its shape beside the assertions.
     println!("{stderr}");
     assert!(
-        stderr.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
+        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
         "{stderr}"
     );
     assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
@@ -1444,7 +1444,7 @@ fn a_plain_worktree_that_shares_a_slots_last_name_opens_no_device() {
 #[test]
 fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
     let bound: RegisteredSlot = bound_slot("removal-advice-after-an-unreadable-record");
-    let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
+    let home: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
         bound.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");

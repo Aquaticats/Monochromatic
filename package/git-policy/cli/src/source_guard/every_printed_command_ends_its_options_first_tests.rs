@@ -474,22 +474,22 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-words-of-a-command",
     ),
     (
-        "worktree_clone_binding_record/add_state_commands.rs",
+        "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/add_state_commands.rs",
         2,
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_binding_record/add_state_commands.rs",
+        "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/add_state_commands.rs",
         1,
         "the-words-of-a-command",
     ),
     (
-        "worktree_clone_binding_record/registration_removals.rs",
+        "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_removals.rs",
         1,
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_binding_record/registration_resume.rs",
+        "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_resume.rs",
         3,
         "a-folder-the-layout-rule-closes",
     ),

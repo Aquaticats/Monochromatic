@@ -16,11 +16,11 @@
 //! const bytes = plan.encode();
 //! ```
 
-use crate::worktree_clone_binding_record::binding_encoding::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     bytes_as_hexadecimal,
     path_as_hexadecimal,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_removal_proof_and_plan::canonical_decimal::decimal_digits;
 use crate::worktree_clone_removal_proof_and_plan::plan_bounds::{
     ATTEMPT_COUNT_MAXIMUM_DIGITS,

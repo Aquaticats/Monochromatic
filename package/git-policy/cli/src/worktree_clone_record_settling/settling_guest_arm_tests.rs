@@ -136,7 +136,7 @@ fn the_settling_command_guest_arms() {
     );
     assert!(fixture.registration().exists(), "the registration stands");
     assert!(
-        crate::worktree_clone_binding_record::registration_home::home_folder(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
             fixture.common().as_path()
         )
         .join(format!("{SLOT}.binding"))
@@ -156,7 +156,7 @@ fn the_settling_command_guest_arms() {
     );
     assert!(!fixture.registration().exists(), "the registration went");
     assert!(
-        !crate::worktree_clone_binding_record::registration_home::home_folder(
+        !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
             fixture.common().as_path()
         )
         .join(format!("{SLOT}.binding"))

@@ -26,7 +26,7 @@ use super::reading_a_bounded_file::{
     Reading,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
-use crate::worktree_clone_binding_record::EntryRow;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::EntryRow;
 use std::path::PathBuf;
 
 /// What:

@@ -48,11 +48,11 @@
 //! theLocksAnswer(commonDir, slot, force); // nothing, one line about the lock it deleted, or the stop
 //! ```
 
-use crate::worktree_clone_binding_record::lock_words::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::{
     LockStanding,
     lock_standing_of,
 };
-use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::worktree_clone_managed_lock::lock_and_pointer_readings::read_the_lock;
 use crate::worktree_clone_managed_lock::reading_a_bounded_file::Reading;
 use crate::worktree_clone_managed_lock::recorded_lock_facts::read_the_recorded_facts;

@@ -14,11 +14,11 @@
 //! ```
 
 use super::the_presence_of_the_plans_clone;
-use crate::worktree_clone_binding_record::add_state_commands::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::{
     ClonePresence,
     PlanHeadWord,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::APlanThatNamesTheClone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::APlanThatNamesTheClone;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::MAXIMUM_CHILDREN;
 use crate::worktree_clone_record_settling::settling_fixtures::{
     ScriptedProbe,

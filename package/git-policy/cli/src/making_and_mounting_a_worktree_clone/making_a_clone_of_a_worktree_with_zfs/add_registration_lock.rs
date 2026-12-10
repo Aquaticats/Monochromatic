@@ -27,8 +27,8 @@
 //! ```
 
 use super::add_registration_reads::ScanInput;
-use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use crate::worktree_clone_binding_record::registration_recipe::complete_a_cut_short_lock;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_recipe::complete_a_cut_short_lock;
 use crate::worktree_clone_managed_lock::lock_classification::classify_with_a_known_slot_identity;
 use crate::worktree_clone_managed_lock::lock_installation::{
     InstallAnswer,

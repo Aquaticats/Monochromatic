@@ -32,7 +32,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     read_entry_bytes,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::sync_folder;
-use crate::worktree_clone_binding_record::lock_words::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::{
     LOCK_WORDS_MAXIMUM_BYTES,
     LockStanding,
     lock_standing_of,

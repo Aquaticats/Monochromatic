@@ -29,8 +29,8 @@
 //! const guard = guardThePrune(commonDir, liveMounts); // { lines, refused }
 //! ```
 
-use crate::worktree_clone_binding_record::record_publication::read_binding;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     RecordKind,
     home_folder,
     record_name_of,
@@ -171,7 +171,7 @@ pub fn guard_the_prune(
                 let message: String = refusal.message(
                     home_folder(common_dir)
                         .join(
-                            crate::worktree_clone_binding_record::registration_home::binding_name(
+                            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_name(
                                 slot.as_str(),
                             ),
                         )

@@ -13,7 +13,7 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     APlanAControlPlants,
     plant,
 };
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     IntentReading,
@@ -62,7 +62,7 @@ fn a_missing_record_is_an_absence_and_a_written_one_is_read() {
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the fixture common directory");
     let home: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::home_folder(common.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
     assert_eq!(
         read_binding_reading(home.as_path(), slot()),
@@ -86,7 +86,7 @@ fn a_record_no_reader_may_act_on_names_why() {
     let root: PathBuf = fixture("slot-state-unreadable-record");
     let common: PathBuf = root.join(".git");
     let home: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::home_folder(common.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
     std::fs::write(home.join("topic.binding"), b"not a record\n").expect("the foreign file writes");
     let read: BindingReading = read_binding_reading(home.as_path(), slot());
@@ -129,7 +129,7 @@ fn a_plan_under_the_clone_guid_names_it() {
 fn an_unreadable_plan_names_the_file() {
     let root: PathBuf = fixture("slot-state-plan-unreadable");
     let plans: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::plans_folder(root.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(root.as_path());
     std::fs::create_dir_all(plans.as_path()).expect("the fixture plan folder");
     let foreign: PathBuf = plans.join("4821193048571903102");
     std::fs::write(foreign.as_path(), b"someone's notes\n").expect("the foreign file writes");

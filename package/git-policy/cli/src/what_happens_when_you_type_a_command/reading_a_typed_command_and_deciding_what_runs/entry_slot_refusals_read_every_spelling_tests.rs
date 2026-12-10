@@ -78,10 +78,10 @@ use crate::testing::test_support::fixture_repository_makers::repository;
 /// The control that runs one body in a child started under a chosen file creation mask.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 /// The record's own name for a slot,
 ///  which every sentence that names one reads.
-use crate::worktree_clone_binding_record::registration_home::slot_of;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::IntentReading;
 /// The move's refusal,
 /// which a control builds for the slot it means.
@@ -550,7 +550,7 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
     let aside: PathBuf = bound.root.join("one-moved-aside");
     std::fs::rename(bound.slot.as_path(), aside.as_path()).expect("the slot's folder moves aside");
     let absolute: OsString = bound.slot.as_os_str().to_os_string();
-    let bindings: PathBuf = crate::worktree_clone_binding_record::registration_home::binding_path(
+    let bindings: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_path(
         bound.common.as_path(),
         "one",
     );
@@ -960,14 +960,14 @@ struct AnUnreadableRecordsRemoval {
 /// ```
 fn the_removal_of_a_slot_behind_an_unreadable_record(name: &str) -> AnUnreadableRecordsRemoval {
     let bound: RegisteredSlot = a_registered_slot(name);
-    let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
+    let home: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
         bound.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
     let record: PathBuf = home.join("one.binding");
     std::fs::write(record.as_path(), b"not a record\n").expect("the foreign record writes");
     // What: `protect_path` sets the record's permission bits outright, and `PRIVATE_FILE_MODE` is the `0600` the
-    //  crate's own rule states for a record (`worktree_clone_binding_record/registration_home.rs`, "each record mode
+    //  crate's own rule states for a record (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_home.rs`, "each record mode
     //  `0600`").
     // Why: `std::fs::write` takes a new file's mode from the process's file creation mask and from nothing else, so
     //  this record was `0644` where that mask is `022` and `0664` where it is `002`, and the second of those is refused
@@ -1031,9 +1031,9 @@ fn the_removal_of_a_slot_behind_an_unreadable_record(name: &str) -> AnUnreadable
 ///  one fixture wrote `0644` under a mask of `022`,
 ///  and `0664` under one of `002`,
 ///  so the second of those takes the reader's group-writable refusal instead of the record's own
-///  (`worktree_clone_binding_record/record_publication.rs`).
+///  (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/record_publication.rs`).
 ///  A record's mode is the crate's own rule,
-///  `0600` (`worktree_clone_binding_record/registration_home.rs`),
+///  `0600` (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_home.rs`),
 ///  so the fixture states it rather than leaving it to the mask its machine carries (issue 6904).
 #[test]
 fn the_unreadable_records_mode_is_the_one_the_crate_states_under_a_group_write_mask() {
@@ -1539,7 +1539,7 @@ fn the_move_refusal_reads_the_slot_behind_a_global_option() {
 fn a_record_folder_that_holds_no_record_refuses_nothing_behind_an_unread_global() {
     let unrecorded: RegisteredSlot =
         a_registered_slot("entry-slot-unread-global-empty-record-folder");
-    let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
+    let home: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
         unrecorded.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");

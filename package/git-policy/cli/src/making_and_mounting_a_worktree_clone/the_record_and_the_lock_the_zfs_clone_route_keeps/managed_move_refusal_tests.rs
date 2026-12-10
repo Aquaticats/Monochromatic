@@ -12,7 +12,7 @@
 //!  and the sentence says the slot is fixed.
 
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::managed_move_refusal::{
     ManagedMoveRefusal,
     ManagedMoveRefusalCause,
@@ -122,7 +122,7 @@ fn an_unreadable_record_refuses_with_its_reason() {
     let root: PathBuf = fixture("move-refusal-unreadable");
     let common: PathBuf = root.join(".git");
     let home: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::home_folder(common.as_path());
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
     std::fs::write(home.join("topic.binding"), b"not a record\n").expect("the foreign file writes");
     let refusal: ManagedMoveRefusal =

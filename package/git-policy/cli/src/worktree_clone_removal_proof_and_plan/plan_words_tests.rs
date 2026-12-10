@@ -18,8 +18,8 @@ use super::{
     PLAN_KEYS_IN_ORDER,
     SnapshotOutcome,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER as THE_ADD_READERS_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::PLAN_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::PLAN_HEADER as THE_ADD_READERS_HEADER;
 
 #[test]
 fn the_key_order_is_the_one_the_header_writes_and_holds_no_repeat() {

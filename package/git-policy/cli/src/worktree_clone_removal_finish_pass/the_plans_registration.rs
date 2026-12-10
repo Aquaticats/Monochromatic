@@ -26,7 +26,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     ObjectId,
     identity_of,
 };
-use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,

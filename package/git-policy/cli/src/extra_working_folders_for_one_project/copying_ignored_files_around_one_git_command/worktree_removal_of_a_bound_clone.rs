@@ -79,7 +79,7 @@
 
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
-use crate::worktree_clone_binding_record::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
     TheRemovalAnswer,
     complete_the_bound_clones_removal,
@@ -287,7 +287,7 @@ pub fn the_removal_with(
     readings: &TheRemovalsReadings<'_>,
 ) -> Option<BoundSlotRemovalAnswer> {
     let slot: String =
-        crate::worktree_clone_binding_record::registration_home::slot_of(request.target).ok()?;
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(request.target).ok()?;
     // A repository with no record folder holds no bound slot, so the answer is nothing and the mount table is never read:
     // this is every removal in a repository the route has never served.
     let home: PathBuf = home_folder(request.common_dir);

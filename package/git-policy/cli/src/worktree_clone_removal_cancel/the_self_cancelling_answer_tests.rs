@@ -53,7 +53,7 @@ fn a_slot_with_no_binding_answers_its_own_sentence_and_writes_nothing() {
         refused.sentence
     );
     assert!(
-        !crate::worktree_clone_binding_record::registration_home::plans_folder(common.as_path())
+        !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(common.as_path())
             .exists(),
         "a refusal writes no plan folder"
     );

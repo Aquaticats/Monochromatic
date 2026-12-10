@@ -82,7 +82,7 @@ use super::staging_folder_checks::staging_binds;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The record one add wrote,
 /// and what step 12 read of it.
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// The pool's own GUID for one dataset.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The snapshots and bookmarks one clone holds.

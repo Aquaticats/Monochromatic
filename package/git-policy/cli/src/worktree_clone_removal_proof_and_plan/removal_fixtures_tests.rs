@@ -26,19 +26,19 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     APlanAControlPlants,
     plant,
 };
-use crate::worktree_clone_binding_record::binding_encoding::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     bytes_as_hexadecimal,
     path_as_hexadecimal,
 };
-use crate::worktree_clone_binding_record::binding_inventory::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::{
     EntryKind,
     InventoryEntry,
     InventoryKind,
     InventoryRecord,
 };
-use crate::worktree_clone_binding_record::binding_words::BINDING_HEADER;
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::BINDING_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
     origin_inventory_name,
@@ -518,7 +518,7 @@ impl RemovalFixture {
     /// The folder the removal writes its plan into,
     /// which the entry makes.
     pub fn plan_folder(&self) -> PathBuf {
-        return crate::worktree_clone_binding_record::registration_home::plans_folder(
+        return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
             self.common_dir.as_path(),
         );
     }

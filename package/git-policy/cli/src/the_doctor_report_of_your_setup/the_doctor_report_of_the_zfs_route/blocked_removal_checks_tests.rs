@@ -157,7 +157,7 @@ fn an_intent_without_a_plan_is_a_finding() {
         "{detail}"
     );
     assert!(
-        detail.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
+        detail.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
         "{detail}"
     );
 }

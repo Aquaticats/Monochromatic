@@ -25,12 +25,12 @@
 
 use crate::converting_the_main_checkout::single_owner_claim::OwnerClaim;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
-use crate::worktree_clone_binding_record::lock_words::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::{
     LockStanding,
     lock_file_bytes,
     lock_standing_of,
 };
-use crate::worktree_clone_binding_record::registration_home::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     claim_prefix,
     clone_inventory_name,
@@ -38,11 +38,11 @@ use crate::worktree_clone_binding_record::registration_home::{
     origin_inventory_name,
     plans_folder,
 };
-use crate::worktree_clone_binding_record::registration_recipe::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_recipe::{
     NoSeams,
     clear_registration,
 };
-use crate::worktree_clone_binding_record::registration_removals::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::{
     RecipeRefusal,
     ToClear,
 };

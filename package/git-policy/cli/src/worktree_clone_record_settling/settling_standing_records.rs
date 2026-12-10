@@ -27,7 +27,7 @@
 //! const plan = aStandingPlan(commonDir, recorded, absence);
 //! ```
 
-use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
     an_existing_cleanup_record,
     origin_cleanups_folder,

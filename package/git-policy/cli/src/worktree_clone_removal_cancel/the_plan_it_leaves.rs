@@ -22,7 +22,7 @@
 //! const fate = thePlanACancellationLeaves(commonDir, recorded, plan, destroyed); // { kind: 'no-plan' } | { kind: 'removed' } | { kind: 'kept' }
 //! ```
 
-use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::worktree_clone_removal_cancel::cancel_refusal::CancelRefusal;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{

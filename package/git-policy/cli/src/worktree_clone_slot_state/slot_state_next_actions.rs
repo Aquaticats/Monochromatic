@@ -11,7 +11,7 @@
 //! pruned or moved worktrees"),
 //!  and the add's own list of commands stays the authority for what resumes an
 //!  unfinished add
-//!  (`worktree_clone_binding_record/add_state_commands.rs`).
+//!  (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/add_state_commands.rs`).
 //!  A person reads these sentences,
 //!  so each names the state it found,
 //!  what it means for their files,
@@ -27,12 +27,12 @@
 //! const seen = evidence(readings);
 //! ```
 
-use crate::worktree_clone_binding_record::add_state_commands::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::{
     SETTLING_COMMAND_WORDS,
     THE_REMOVALS_WORDS,
 };
-use crate::worktree_clone_binding_record::binding_record::BindingRecord;
-use crate::worktree_clone_binding_record::binding_words::SettleReason;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::SettleReason;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use crate::worktree_clone_slot_state::slot_state_classification::{
     ProofStoppedBy,
@@ -184,7 +184,7 @@ pub fn next_safe_action(
             clone_dataset,
         } => {
             let settling: bool =
-                phase == &crate::worktree_clone_binding_record::binding_words::Phase::Settling;
+                phase == &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Settling;
             let reason: Option<SettleReason> = record.and_then(|found| return found.settle_reason);
             if settling {
                 let sentence: String =

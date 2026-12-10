@@ -23,7 +23,7 @@ use super::reading_a_bounded_file::{
     Reading,
     read_a_bounded_file,
 };
-use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::POINTER_BOUND;
 use std::path::{
     Path,

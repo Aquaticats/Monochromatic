@@ -55,7 +55,7 @@ fn the_published(name: &str) -> (TheFixture, TheRecord) {
     let made: TheFixture = the_fixture(name);
     publish_the_record(
         &made,
-        crate::worktree_clone_binding_record::binding_words::Phase::Filled,
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Filled,
     );
     let record: TheRecord = read_the_record(made.common.as_path(), SLOT).expect("the record reads");
     return (made, record);

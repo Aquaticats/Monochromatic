@@ -27,7 +27,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 };
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
     DatasetReader,
@@ -473,7 +473,7 @@ fn a_pool_that_cannot_prove_the_absence_names_the_plan_and_the_settling_command(
         Err(stop) => stop,
     };
     let plan: std::path::PathBuf =
-        crate::worktree_clone_binding_record::registration_home::plans_folder(fixture.common())
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(fixture.common())
             .join(fixture.recorded().clone_guid.file_name());
     match &stop {
         RemovalStop::TheClonesAbsenceCouldNotBeProved {

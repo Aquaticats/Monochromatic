@@ -5,7 +5,7 @@
 //!  a record holding no clone names the add again,
 //!  and a missing record refuses by name.
 
-use crate::worktree_clone_binding_record::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_record_settling::settling_fixtures::{
     SLOT,
     TheFixture,
@@ -109,11 +109,11 @@ fn a_record_without_a_clone_names_the_add() {
         record.clone_guid = None;
         record.clone_createtxg = None;
         let home: std::fs::File =
-            crate::worktree_clone_binding_record::registration_home::open_or_create_home(
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
                 made.common.as_path(),
             )
             .expect("the home opens");
-        crate::worktree_clone_binding_record::record_publication::write_binding(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(
             &home, SLOT, &record,
         )
         .expect("the record writes");
@@ -147,11 +147,11 @@ fn a_settling_record_without_a_clone_is_unreadable() {
     record.clone_guid = None;
     record.clone_createtxg = None;
     let home: std::fs::File =
-        crate::worktree_clone_binding_record::registration_home::open_or_create_home(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home(
             made.common.as_path(),
         )
         .expect("the home opens");
-    crate::worktree_clone_binding_record::record_publication::write_binding(&home, SLOT, &record)
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding(&home, SLOT, &record)
         .expect("the record writes");
     let refused = read_the_record(made.common.as_path(), SLOT).expect_err("the grammar refuses it");
     let SettlingStop::RecordUnreadable {

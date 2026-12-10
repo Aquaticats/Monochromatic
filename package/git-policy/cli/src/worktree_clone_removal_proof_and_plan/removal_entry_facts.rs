@@ -20,7 +20,7 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
-use crate::worktree_clone_binding_record::binding_inventory::InventoryRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::InventoryRecord;
 use crate::worktree_clone_removal_proof_and_plan::lineage_proof::{
     ProvenRemoval,
     prove_the_live_lineage,

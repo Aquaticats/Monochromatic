@@ -25,7 +25,7 @@ use super::{
     widest_attempt_line_bytes,
     widest_header_bytes,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::PLAN_KEYS_IN_ORDER;
 
 #[test]

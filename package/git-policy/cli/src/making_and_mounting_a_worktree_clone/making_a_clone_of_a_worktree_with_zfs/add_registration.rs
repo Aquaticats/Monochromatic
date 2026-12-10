@@ -37,10 +37,10 @@ use super::add_registration_reads::{
     read_the_gitdir,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_registration_reads::ScanInput;
-use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
-use crate::worktree_clone_binding_record::record_publication::RecordRefusalAtTheFile;
-use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
-use crate::worktree_clone_binding_record::registration_resume::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::RecordRefusalAtTheFile;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_finder::EntryFacts;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_resume::{
     EntryDecision,
     Finding as RegistrationFinding,
     ListingDecision,

@@ -178,18 +178,6 @@ pub mod worktree_clone_mount_sweep_merge;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_snapshot_batch;
 
-/// The registration half of the ZFS add route:
-///  the add's claim and durable binding record,
-///  the two snapshot inventories,
-///  the managed Git lock's sentence,
-///  the finder and the recipe for what a kill inside Git's add left,
-///  the add's read of a removal's plan,
-///  and the command each resume state names.
-/// It is Linux only,
-/// like the `worktrees` scan and the descriptor-relative removals it makes.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_binding_record;
-
 /// The deferred-origin checks of a ZFS worktree clone's removal:
 ///  the one verdict function a removal calls before the first snapshot request and
 ///  again before the head destroy,
