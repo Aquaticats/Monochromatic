@@ -1,6 +1,9 @@
 //! What:
 //! The ban on a document a reader of this crate meets as current saying what another shadow crate prints,
-//! beside the reading that the ban covers every source file the crate has.
+//! beside the reading that holds the files it covers to the files the crate has:
+//! the README,
+//! the sources,
+//! the tests and the pages.
 //! Why:
 //! This crate's README is copied into the release archive beside the binary
 //! (`.github/workflows/cargo-publish.yml`),
@@ -18,13 +21,20 @@
 //! What this reading covers,
 //! and what it does not:
 //! `README.md`,
-//! which the archive ships,
-//! and every file below `src/`,
+//! which the archive ships;
+//! every file below `src/` and below `tests/`,
 //! whose docs a maintainer meets as current,
-//! this control's own file excepted because it writes the words it bans as the needle it searches for.
-//! The pages under `doc/` are not read:
-//! a read page quotes the sentences it found,
-//! and a dated record keeps its quotes.
+//! this control's own file excepted because it writes the words it bans as the needle it searches for;
+//! and every page below `doc/` that `THE_PAGES` names,
+//! which is every Markdown page there but the dated second-pass reads.
+//! The dated reads are left out:
+//! a read quotes the sentences it found wrong,
+//! so its quote carries the very shape this ban searches for
+//! (the read of `0.2.3-alpha.9` quotes the bounds page's old clause at its M-1),
+//! and a dated record keeps its quotes rather than being rewritten when the page it quotes is mended.
+//! The transcripts,
+//! probe sources and readings beside those pages are left out too:
+//! they record a run and do not state what this crate prints.
 //! The reading is a sibling crate named as the one that prints something,
 //! which is the shape every wrong sentence of this class took:
 //! a name followed by a printing word.
@@ -39,7 +49,9 @@
 //! for (const [name, text] of documents()) {
 //!   for (const finding of sentencesNamingASiblingThatPrints(text)) fail(`${name}:${finding}`)
 //! }
-//! expect(sourceFilesOnDisk()).toEqual(sourceFilesTheBanReads())
+//! expect(rustFilesBelow('src')).toEqual(THE_SOURCES.map(([one]) => one))
+//! expect(rustFilesBelow('tests').filter((one) => one !== THIS_CONTROLS_OWN_FILE)).toEqual(THE_TESTS.map(([one]) => one))
+//! expect(pagesBelow('doc')).toEqual([...THE_PAGES.map(([one]) => one), ...THE_DATED_READS].sort())
 //! ```
 
 /// Imports the borrowed path type,
@@ -118,10 +130,11 @@ const THE_README: (&str, &str) = ("README.md", include_str!("../README.md"));
 /// as a person names it from the crate's folder.
 const THE_SOURCES_FOLDER: &str = "src";
 
-/// The suffix every source file of this crate carries.
+/// The suffix every Rust file of this crate carries:
+/// the sources below `src/` and the tests below `tests/`.
 /// The walk below reads the files that end with it,
-/// so a folder of another kind beside them is not taken for a source.
-const A_SOURCE_SUFFIX: &str = ".rs";
+/// so a folder of another kind beside them is not taken for a Rust file.
+const A_RUST_SUFFIX: &str = ".rs";
 
 /// What:
 /// `const THE_SOURCES: &[(&str, &str)]` is every source file of this crate,
@@ -367,6 +380,216 @@ const THE_SOURCES: &[(&str, &str)] = &[
     ),
 ];
 
+/// The folder the crate's own tests sit in,
+/// as a person names it from the crate's folder.
+const THE_TESTS_FOLDER: &str = "tests";
+
+/// The path this control's own file has,
+/// as the guard below names it.
+/// Why:
+/// This file writes the words it bans as the needles it searches for,
+/// so it is the one test file the ban does not read,
+/// and the guard below takes it out of the folder's list rather than reading it.
+const THIS_CONTROLS_OWN_FILE: &str =
+    "tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs";
+
+/// What:
+/// `const THE_TESTS: &[(&str, &str)]` is every test file of this crate but this control's own,
+/// each under the path a person opens it by,
+/// read as the compiler includes it.
+/// Why:
+/// A test's module doc and comments are docs a maintainer meets as current,
+/// and a sentence about a sibling's output is as wrong there as in a source's.
+/// The control read `README.md` and `src/` only when the read of `0.2.3-alpha.9` was taken,
+/// and its L-1 found that a writer taking that round's sentence "every source file of the crate"
+/// for the whole crate would expect a test's doc comment to be caught,
+/// where nothing read it.
+/// The list is written out because `include_str!` takes a literal path;
+/// `every_test_file_of_this_crate_is_one_the_ban_reads` holds it equal to the folder's own list,
+/// so a test file added to the crate fails there until it is named here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TESTS = testFilesOfTheCrate().filter((one) => one !== THIS_CONTROLS_OWN_FILE).map((one) => [one, readFileSync(one, 'utf8')])
+/// ```
+const THE_TESTS: &[(&str, &str)] = &[
+    (
+        "tests/a_candidate_the_caller_may_not_execute.rs",
+        include_str!("../tests/a_candidate_the_caller_may_not_execute.rs"),
+    ),
+    (
+        "tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs",
+        include_str!("../tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs"),
+    ),
+    ("tests/announce.rs", include_str!("../tests/announce.rs")),
+    (
+        "tests/never_start_another_shadow.rs",
+        include_str!("../tests/never_start_another_shadow.rs"),
+    ),
+    (
+        "tests/never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs",
+        include_str!("../tests/never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"),
+    ),
+    (
+        "tests/never_start_another_shadow/a_genuine_program_behind_the_shadow.rs",
+        include_str!("../tests/never_start_another_shadow/a_genuine_program_behind_the_shadow.rs"),
+    ),
+    (
+        "tests/never_start_another_shadow/launcher_records.rs",
+        include_str!("../tests/never_start_another_shadow/launcher_records.rs"),
+    ),
+    (
+        "tests/never_start_another_shadow/link_takes_over_a_shadow_link.rs",
+        include_str!("../tests/never_start_another_shadow/link_takes_over_a_shadow_link.rs"),
+    ),
+    (
+        "tests/never_start_another_shadow/the_arrival_marker.rs",
+        include_str!("../tests/never_start_another_shadow/the_arrival_marker.rs"),
+    ),
+    (
+        "tests/never_start_another_shadow/two_copies_at_one_name.rs",
+        include_str!("../tests/never_start_another_shadow/two_copies_at_one_name.rs"),
+    ),
+    (
+        "tests/shadow_identity_copies.rs",
+        include_str!("../tests/shadow_identity_copies.rs"),
+    ),
+    ("tests/shim.rs", include_str!("../tests/shim.rs")),
+    (
+        "tests/the_output_cap.rs",
+        include_str!("../tests/the_output_cap.rs"),
+    ),
+    (
+        "tests/the_signals_a_shadowed_run_keeps.rs",
+        include_str!("../tests/the_signals_a_shadowed_run_keeps.rs"),
+    ),
+    (
+        "tests/written_programs/through_a_child_process.rs",
+        include_str!("../tests/written_programs/through_a_child_process.rs"),
+    ),
+];
+
+/// The folder the crate's pages sit in,
+/// as a person names it from the crate's folder.
+const THE_PAGES_FOLDER: &str = "doc";
+
+/// The suffix every page of this crate carries.
+/// The walk below reads the files that end with it,
+/// so the transcripts,
+/// probe sources and readings beside the pages are not taken for pages.
+const A_PAGE_SUFFIX: &str = ".md";
+
+/// What:
+/// `const THE_PAGES: &[(&str, &str)]` is every page below `doc/` a reader meets as current,
+/// each under the path a person opens it by,
+/// read as the compiler includes it.
+/// Why:
+/// A design page,
+/// a bounds page and a folder's `README.md` are current statements of what this crate does,
+/// and shipped source cites them as the evidence for what it ships:
+/// `src/output_cap/stopping_the_tool.rs` cites the bounds page beside its `STOP_KILL_BOUND`.
+/// A sentence of one about a sibling's output goes stale the same way a README's does,
+/// and the read of `0.2.3-alpha.9` found one there (its M-1):
+/// the bounds page's old clause named the sibling crate as one that prints a line this crate prints none of,
+/// and no control read it because no control read `doc/`.
+/// The list is written out because `include_str!` takes a literal path;
+/// `every_page_under_doc_is_one_the_ban_reads_or_a_dated_read_it_names` holds the list and the dated reads
+/// below equal to the folder's own list of pages,
+/// so a page added to `doc/` fails there until it is named in one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PAGES = pagesBelowDoc().filter((one) => !THE_DATED_READS.includes(one)).map((one) => [one, readFileSync(one, 'utf8')])
+/// ```
+const THE_PAGES: &[(&str, &str)] = &[
+    (
+        "doc/a-configuration-file-the-shadow-cannot-read-stops-no-refusal.md",
+        include_str!("../doc/a-configuration-file-the-shadow-cannot-read-stops-no-refusal.md"),
+    ),
+    (
+        "doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md",
+        include_str!(
+            "../doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md"
+        ),
+    ),
+    (
+        "doc/du-tree-tokei-and-cloc-remedies-run-under-the-cap-of-2026-12-01.md",
+        include_str!("../doc/du-tree-tokei-and-cloc-remedies-run-under-the-cap-of-2026-12-01.md"),
+    ),
+    (
+        "doc/signal-behaviour-of-a-shadowed-run-against-a-direct-run.md",
+        include_str!("../doc/signal-behaviour-of-a-shadowed-run-against-a-direct-run.md"),
+    ),
+    (
+        "doc/start-names/README.md",
+        include_str!("../doc/start-names/README.md"),
+    ),
+    (
+        "doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md",
+        include_str!("../doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md"),
+    ),
+    (
+        "doc/the-parts-of-a-refused-start-of-2026-12-07/README.md",
+        include_str!("../doc/the-parts-of-a-refused-start-of-2026-12-07/README.md"),
+    ),
+    (
+        "doc/the-parts-of-a-refused-start-pinned-on-every-start-path-of-2026-12-07.md",
+        include_str!(
+            "../doc/the-parts-of-a-refused-start-pinned-on-every-start-path-of-2026-12-07.md"
+        ),
+    ),
+    (
+        "doc/the-policy-file-split-by-what-its-parts-decide.md",
+        include_str!("../doc/the-policy-file-split-by-what-its-parts-decide.md"),
+    ),
+    (
+        "doc/the-six-issues-of-0.2.3-alpha.3-run-against-the-built-tool.md",
+        include_str!("../doc/the-six-issues-of-0.2.3-alpha.3-run-against-the-built-tool.md"),
+    ),
+    (
+        "doc/what-a-capped-run-changes-for-a-merged-capture-and-for-greps-own-guards.md",
+        include_str!(
+            "../doc/what-a-capped-run-changes-for-a-merged-capture-and-for-greps-own-guards.md"
+        ),
+    ),
+    (
+        "doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md",
+        include_str!(
+            "../doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md"
+        ),
+    ),
+];
+
+/// What:
+/// `const THE_DATED_READS: &[&str]` names the dated second-pass reads below `doc/`,
+/// which are the pages the ban leaves out.
+/// Why:
+/// A second-pass read quotes the sentence it found wrong,
+/// word for word,
+/// so its quote carries the very shape this ban searches for:
+/// the read of `0.2.3-alpha.9` quotes the bounds page's old clause at its M-1,
+/// and the read of `0.2.3-alpha.8` quotes two of this crate's README clauses at its M-1 and M-2.
+/// A read is the record of one moment and not a page a reader meets as current,
+/// and a dated record keeps its quotes,
+/// so it is not rewritten when the page it quotes is mended.
+/// The names are listed rather than matched by a prefix,
+/// because an exception a pattern grants is one a writer adds a page to without saying why;
+/// `every_page_under_doc_is_one_the_ban_reads_or_a_dated_read_it_names` holds this list to the files that are there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_DATED_READS = ['doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md', 'doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md', 'doc/second-pass-read-of-0.2.3-alpha.5-of-2026-12-06.md', 'doc/second-pass-read-of-0.2.3-alpha.6-of-2026-12-06.md', 'doc/second-pass-read-of-0.2.3-alpha.7-of-2026-12-07.md', 'doc/second-pass-read-of-0.2.3-alpha.8-of-2026-12-07.md', 'doc/second-pass-read-of-0.2.3-alpha.9-of-2026-12-08.md']
+/// ```
+const THE_DATED_READS: &[&str] = &[
+    "doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md",
+    "doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md",
+    "doc/second-pass-read-of-0.2.3-alpha.5-of-2026-12-06.md",
+    "doc/second-pass-read-of-0.2.3-alpha.6-of-2026-12-06.md",
+    "doc/second-pass-read-of-0.2.3-alpha.7-of-2026-12-07.md",
+    "doc/second-pass-read-of-0.2.3-alpha.8-of-2026-12-07.md",
+    "doc/second-pass-read-of-0.2.3-alpha.9-of-2026-12-08.md",
+];
+
 /// What:
 /// `fn the_first_word(text: &str) -> &str` is the first run of letters and digits in `text`,
 /// or the empty text when it holds none.
@@ -514,28 +737,32 @@ fn findings_in(
 }
 
 /// What:
-/// `fn source_files_below(folder: &Path, shown_as: &str) -> Vec<String>` is every file below `folder` whose name ends
-/// in `.rs`,
+/// `fn files_below_that_end_in(folder: &Path, shown_as: &str, suffix: &str) -> Vec<String>` is every file below
+/// `folder` whose name ends in `suffix`,
 /// each named as `shown_as` and the path below it,
 /// sorted.
 /// Why:
-/// The ban reads a written-out list of sources because `include_str!` takes a literal path,
+/// The ban reads a written-out list of files because `include_str!` takes a literal path,
 /// and this walk is the folder's own answer,
-/// so a source file added or removed without the list being changed fails a test rather than being read by nothing.
+/// so a file added or removed without the list being changed fails a test rather than being read by nothing.
+/// The suffix is the caller's because three folders are read and they do not hold one kind of file:
+/// `src/` and `tests/` hold Rust,
+/// and `doc/` holds pages beside the transcripts and probe sources it keeps as evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sourceFilesBelow(folder: string, shownAs: string): string[] {
+/// function filesBelowThatEndIn(folder: string, shownAs: string, suffix: string): string[] {
 ///   const found: string[] = []; const pending: [string, string][] = [[folder, shownAs]]
-///   while (pending.length > 0) { const [path, shown] = pending.pop()!; for (const entry of readdirSync(path, { withFileTypes: true })) { const one = `${shown}/${entry.name}`; if (entry.isDirectory()) pending.push([join(path, entry.name), one]); else if (entry.name.endsWith('.rs')) found.push(one) } }
+///   while (pending.length > 0) { const [path, shown] = pending.pop()!; for (const entry of readdirSync(path, { withFileTypes: true })) { const one = `${shown}/${entry.name}`; if (entry.isDirectory()) pending.push([join(path, entry.name), one]); else if (entry.name.endsWith(suffix)) found.push(one) } }
 ///   return found.sort()
 /// }
 /// ```
-fn source_files_below(
+fn files_below_that_end_in(
     folder: &Path,
     shown_as: &str,
+    suffix: &str,
 ) -> Vec<String> {
-    // What: `found` is the list of files this walk answers, one entry per source file.
+    // What: `found` is the list of files this walk answers, one entry per file of the kind asked for.
     // Why: it is compared whole with the list the ban was written with.
     let mut found: Vec<String> = Vec::new();
     // What: `pending` is the stack of folders still to read, each with the name a person gives it.
@@ -545,10 +772,10 @@ fn source_files_below(
         // What: `entries` is the folder's own list of what stands in it.
         // Why: the folder is read once here, so nothing in it is skipped or read twice.
         let entries: std::fs::ReadDir = std::fs::read_dir(&path)
-            .expect("the folder a source file sits in is one this control reads");
+            .expect("the folder a file of this crate sits in is one this control reads");
         for next in entries {
             // What: `entry` is one thing standing in that folder, which is a file or a folder.
-            // Why: a file ending in `.rs` is a source, and a folder is read in turn.
+            // Why: a file ending in the suffix asked for is one of the kind, and a folder is read in turn.
             let entry: std::fs::DirEntry = next.expect("an entry of the folder is read");
             // What: `file_name` is that entry's own name, with nothing before it.
             // Why: the folder's path is already held beside it, so only the name is added to it.
@@ -563,7 +790,7 @@ fn source_files_below(
                 pending.push((child, child_name));
                 continue;
             }
-            if file_name.ends_with(A_SOURCE_SUFFIX) {
+            if file_name.ends_with(suffix) {
                 found.push(child_name);
             }
         }
@@ -573,8 +800,9 @@ fn source_files_below(
 }
 
 /// What:
-/// `fn no_document_of_this_crate_says_what_a_sibling_shadow_prints()` is the ban itself over the README and every
-/// source file of this crate.
+/// `fn no_document_of_this_crate_says_what_a_sibling_shadow_prints()` is the ban itself over the README,
+/// every source file,
+/// every test file and every page of this crate.
 /// Why:
 /// A sentence about a sibling's output is true only until that sibling changes,
 /// and no check of this crate reads a sibling's source,
@@ -584,17 +812,20 @@ fn source_files_below(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('no document of this crate says what a sibling shadow prints', () => {
-///   const found = [THE_README, ...THE_SOURCES].flatMap(([name, text]) => findingsIn(name, text))
+///   const found = [THE_README, ...THE_SOURCES, ...THE_TESTS, ...THE_PAGES].flatMap(([name, text]) => findingsIn(name, text))
 ///   assert(found.length === 0, found.join('\n'))
 /// })
 /// ```
 #[test]
 fn no_document_of_this_crate_says_what_a_sibling_shadow_prints() {
-    // What: `documents` is the README and every source file, each with the path a person opens it by.
-    // Why: the two are one reading, so the failure count is the whole crate's and not one document's.
+    // What: `documents` is the README, every source file, every test file and every page, each with the path a
+    // person opens it by.
+    // Why: they are one reading, so the failure count is the whole crate's and not one folder's.
     let documents: Vec<(&str, &str)> = [THE_README]
         .into_iter()
         .chain(THE_SOURCES.iter().copied())
+        .chain(THE_TESTS.iter().copied())
+        .chain(THE_PAGES.iter().copied())
         .collect();
     // What: `found` is every sentence of them that says what a sibling shadow crate prints.
     // Why: the assertion below answers all of them at once, each with its own line.
@@ -624,7 +855,7 @@ fn no_document_of_this_crate_says_what_a_sibling_shadow_prints() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('every source file of this crate is one the ban reads', () => {
-///   assert.deepEqual(sourceFilesBelow('src', 'src'), THE_SOURCES.map(([one]) => one))
+///   assert.deepEqual(filesBelowThatEndIn('src', 'src', '.rs'), THE_SOURCES.map(([one]) => one))
 /// })
 /// ```
 #[test]
@@ -634,7 +865,7 @@ fn every_source_file_of_this_crate_is_one_the_ban_reads() {
     let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(THE_SOURCES_FOLDER);
     // What: `found` is the folder's own list of source files, sorted, each with the path a person opens it by.
     // Why: it is the answer the written-out list has to equal.
-    let found: Vec<String> = source_files_below(&folder, THE_SOURCES_FOLDER);
+    let found: Vec<String> = files_below_that_end_in(&folder, THE_SOURCES_FOLDER, A_RUST_SUFFIX);
     // What: `listed` is the ban's list of sources, in the same shape and order.
     // Why: the two are compared whole, so both an extra file and a missing one are told apart.
     let listed: Vec<String> = THE_SOURCES
@@ -644,5 +875,88 @@ fn every_source_file_of_this_crate_is_one_the_ban_reads() {
     assert_eq!(
         found, listed,
         "the ban reads the source files it names, so a source file added to the crate is named there too, and one removed is taken out",
+    );
+}
+
+/// What:
+/// `fn every_test_file_of_this_crate_is_one_the_ban_reads()` holds the list of test files the ban reads
+/// to the files the crate's `tests` folder holds,
+/// this control's own file taken out of both.
+/// Why:
+/// `include_str!` takes a literal path,
+/// so a test file added to the crate is read by nothing until it is named;
+/// this test is what makes forgetting a red on the day it is forgotten,
+/// and it takes a removed file out of the list the same way.
+/// This control's own file is the one file the two are not asked about,
+/// because it spells the words the ban searches for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('every test file of this crate is one the ban reads', () => {
+///   const onDisk = filesBelowThatEndIn('tests', 'tests', '.rs').filter((one) => one !== THIS_CONTROLS_OWN_FILE)
+///   assert.deepEqual(onDisk, THE_TESTS.map(([one]) => one))
+/// })
+/// ```
+#[test]
+fn every_test_file_of_this_crate_is_one_the_ban_reads() {
+    // What: `folder` is the crate's `tests` folder, read from the manifest folder the build gave this run.
+    // Why: a test runs from a build folder, so the crate's own folder is the only place the files are.
+    let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(THE_TESTS_FOLDER);
+    // What: `found` is the folder's own list of test files, sorted, with this control's own file taken out.
+    // Why: it is the answer the written-out list has to equal.
+    let found: Vec<String> = files_below_that_end_in(&folder, THE_TESTS_FOLDER, A_RUST_SUFFIX)
+        .into_iter()
+        .filter(|one| return one != THIS_CONTROLS_OWN_FILE)
+        .collect();
+    // What: `listed` is the ban's list of test files, in the same shape and order.
+    // Why: the two are compared whole, so both an extra file and a missing one are told apart.
+    let listed: Vec<String> = THE_TESTS
+        .iter()
+        .map(|pair| return pair.0.to_string())
+        .collect();
+    assert_eq!(
+        found, listed,
+        "the ban reads the test files it names, so a test file added to the crate is named there too, and one removed is taken out; this control's own file is excepted on both sides because it spells the words the ban searches for",
+    );
+}
+
+/// What:
+/// `fn every_page_under_doc_is_one_the_ban_reads_or_a_dated_read_it_names()` holds the pages the ban reads and the
+/// dated reads it leaves out,
+/// together,
+/// to the pages the crate's `doc` folder holds.
+/// Why:
+/// `include_str!` takes a literal path,
+/// so a page added to `doc/` is read by nothing until it is named in one of the two lists;
+/// this test is what makes forgetting a red on the day it is forgotten,
+/// and it takes a removed page out of the lists the same way.
+/// The two lists are compared together because a page is either read or named as a record,
+/// and a page in neither is the gap the read of `0.2.3-alpha.9` found at its L-1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('every page under doc is one the ban reads or a dated read it names', () => {
+///   assert.deepEqual(filesBelowThatEndIn('doc', 'doc', '.md'), [...THE_PAGES.map(([one]) => one), ...THE_DATED_READS].sort())
+/// })
+/// ```
+#[test]
+fn every_page_under_doc_is_one_the_ban_reads_or_a_dated_read_it_names() {
+    // What: `folder` is the crate's `doc` folder, read from the manifest folder the build gave this run.
+    // Why: a test runs from a build folder, so the crate's own folder is the only place the pages are.
+    let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(THE_PAGES_FOLDER);
+    // What: `found` is the folder's own list of pages, sorted.
+    // Why: it is the answer the two written lists together have to equal.
+    let found: Vec<String> = files_below_that_end_in(&folder, THE_PAGES_FOLDER, A_PAGE_SUFFIX);
+    // What: `listed` is the pages the ban reads and the dated reads it leaves out, in one sorted list.
+    // Why: the two are compared whole, so a page in neither list, and a name of a page that is gone, are told apart.
+    let mut listed: Vec<String> = THE_PAGES
+        .iter()
+        .map(|pair| return pair.0.to_string())
+        .chain(THE_DATED_READS.iter().map(|one| return one.to_string()))
+        .collect();
+    listed.sort();
+    assert_eq!(
+        found, listed,
+        "every page under doc is either one the ban reads or a dated read it names, so a page added there is named in one of the two lists, and one removed is taken out",
     );
 }
