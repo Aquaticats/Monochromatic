@@ -6953,6 +6953,29 @@ Nothing in production changes for them.
   A version bump at the bottom library therefore edits every dependent `Cargo.toml` and lockfile through that sync;
   the cascade is mechanical and now reaches the program and a few libraries.
 
+The wrapper took the second answer on 2026-12-10,
+in the round that fixed the two source guards Round 9C tripped (`c610a9eb3f`):
+
+- `package/git-policy/cli/Cargo.toml` holds `exclude` and no `include`,
+  with `**/uses` as its first pattern;
+- an `include` list cannot keep the walk out of a link at all,
+  because cargo answers "keep" for every directory before it asks the include matcher,
+  so the 2,473 links Round 9C wrote left the folder `worktree_clone_prune_pointer`
+  reachable by 280,164,951 chains of links;
+- `exclude` asks a directory first and never enters the link,
+  and the same query answers in about two seconds over 4,543 paths,
+  which is the 4,541 paths the `include` list held plus the two files cargo writes;
+- the crate reads `cargo package --list` in a control that refuses a path outside `src/`
+  and the crate root,
+  which is what keeps that list closed now that it says what stays out.
+
+`!src/**/uses/**` inside `include` stays the answer for a crate of a few links,
+where the walk is affordable:
+`package/zfs/request-to-openzfs-kernel-device/Cargo.toml` holds 15.
+`doc/troubleshooting/cargo-package-walks-a-uses-link-that-an-include-list-cannot-prune.md`
+holds the measurement of both answers and the workarounds.
+The bullet above that says the wrapper sets `include` by hand describes the tree before that round.
+
 ## Move order
 
 Every step is one commit or one branch,
