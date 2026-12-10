@@ -165,7 +165,9 @@ pub(crate) struct Driving {
     /// and nothing when that step has not handed one up.
     answered: Option<i32>,
     /// How many finishes are entered and have not answered.
-    finishes: FinishingDepth,
+    ///  `pub(crate)` because the loop that asks a step reads it to hand the coordinated step its depth,
+    ///  and that loop stands in a file of its own.
+    pub(crate) finishes: FinishingDepth,
 }
 
 impl Driving {
@@ -197,7 +199,7 @@ impl Driving {
     /// ```ts
     /// takeTheAnsweredStatus(): number | undefined { const held = this.answered; this.answered = undefined; return held; }
     /// ```
-    fn take_the_answered_status(&mut self) -> Option<i32> {
+    pub(crate) fn take_the_answered_status(&mut self) -> Option<i32> {
         let held: Option<i32> = self.answered;
         self.answered = None;
         return held;

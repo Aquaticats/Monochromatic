@@ -60,6 +60,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// ```
 use std::ffi::OsString;
 /// The plan of a command that is not a management command,
+///  which every invocation the loop starts asks for each of its commands.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::plan_invocation;
 /// The words a run is driven with,
 ///  and what a command becomes when it is run.
