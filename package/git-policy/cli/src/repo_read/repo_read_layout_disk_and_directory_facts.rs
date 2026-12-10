@@ -95,7 +95,7 @@ pub(crate) fn start_directory_after_every_option(global_prefix: &[OsString]) -> 
             continue;
         }
         // An option with a value in the next token keeps that token from being read as an option.
-        index += if crate::invocation::global_arguments::takes_value(option.as_encoded_bytes()) {
+        index += if crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::takes_value(option.as_encoded_bytes()) {
             2
         } else {
             1

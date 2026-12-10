@@ -409,7 +409,7 @@ pub fn manual_push_scope_with_destination(
             #[cfg(unix)]
             if let Some(refusal) = error.refusal.as_ref() {
                 failure.sentence =
-                    crate::invocation::typed_network_command_relay::sentence_after_a_refused_probe_of_a_push(
+                    crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::sentence_after_a_refused_probe_of_a_push(
                         git.real_git.as_path(),
                         git.cwd.as_path(),
                         git.environment.as_slice(),

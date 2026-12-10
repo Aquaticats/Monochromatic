@@ -24,8 +24,8 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
 /// The policy configuration the gate runs with.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The reading of the invocation's environment.
-use crate::invocation::child_environment::environment_value;
-use crate::invocation::wrapper_controls::Controls;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::Controls;
 /// The failure code and the event kinds the gate emits.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The linter the Markdown policy finds on,

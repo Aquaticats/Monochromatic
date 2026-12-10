@@ -21,7 +21,7 @@
 //!  so `doctor` neither repeats it nor predicts it.
 //!  Every sentence of it is about a managed ZFS add,
 //!  so `doctor` asks for it only where the checkout stands on a ZFS dataset,
-//!  and that decision is `invocation::management`'s
+//!  and that decision is `what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does`'s
 //!  (`SPEC.md`,
 //!  the doctor's host section).
 //!  The remedies are the measured ones of

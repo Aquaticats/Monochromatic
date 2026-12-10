@@ -56,7 +56,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     StandardErrorOffTheCallingThread,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::MeasuredStandardError;
-use crate::invocation::git_version::check_git_version;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::check_git_version;
 use crate::landing::service_landed_aftermath::ServiceCommit;
 use crate::landing::service_commit::service_commit;
 use crate::landing::service_handoff::{
@@ -157,7 +157,7 @@ pub fn run_commit_command<F: RepositoryFacts>(
     // Why:  The record of an interrupted commit is the one thing that outlives the terminal it was stopped from, and the raise
     //       used to happen inside the report, before the record was written.
     if let Some(signal) = ending.signal {
-        let _ended = crate::invocation::forwarding::end_as_git_ended(signal);
+        let _ended = crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended(signal);
     }
     return ending;
 }

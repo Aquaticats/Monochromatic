@@ -11,7 +11,7 @@
 //! ```
 
 /// Import the exact current-Git global boundary and native arguments.
-use crate::invocation::global_arguments::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalOutcome,
     global_layout,
 };

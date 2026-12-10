@@ -63,7 +63,7 @@ const RECORD_FOLDER_MARKERS: &[&str] = &[
     "NOTES_FOLDER",
     "OWED_FOLDER",
     // The merge record folder of a Git directory (`.git/monochromatic-git-policy-cli-merges`),
-    // which every command's own start lists before anything runs (`invocation/startup_gate.rs`).
+    // which every command's own start lists before anything runs (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs`).
     // The module its records belong to is named too, because every reader of one names it.
     "merge_isolation_journal",
     "MERGE_INTENT_DIRECTORY",

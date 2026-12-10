@@ -34,9 +34,9 @@ pub(crate) fn ask_git_var_explaining(
         .stdin(std::process::Stdio::null());
     // The environment was cleared, so the marker of this start is added after it (`started_as_git.rs`), and it is a start of
     //  the wrapper's own reading: nothing of the person's runs under it.
-    crate::invocation::started_as_git::mark_real_git_start(
+    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut command,
-        crate::invocation::start_marker::StartMode::Query,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
     );
     // What: `Ok` is the captured run and `Err` the refusal or the ceiling, whose text names the program and the wait.
     // Why: `Command::output` would block a thread with no end, and its failure would say nothing about why.

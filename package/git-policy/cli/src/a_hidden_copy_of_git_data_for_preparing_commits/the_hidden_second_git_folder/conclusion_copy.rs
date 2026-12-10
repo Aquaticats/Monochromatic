@@ -152,7 +152,7 @@ fn owning_pseudoref(
     let mut request: GitRequest = GitRequest::new(cwd, &["rev-parse", "--verify", "--quiet", name]);
     request.without_prefix = true;
     // The value is read in the caller's repository, which a Git directory beside its work tree only names.
-    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+    request.repository_selection = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         cwd,
         context.global_prefix.as_slice(),
     );

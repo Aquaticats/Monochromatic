@@ -38,7 +38,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     own_group,
     spawn_owned,
 };
-use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsString;
 use std::io::Read;

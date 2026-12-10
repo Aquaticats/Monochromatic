@@ -34,7 +34,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// Every hook event,
 /// switched off in the shadow.
-use crate::invocation::hooks_off::HOOK_EVENTS;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS;
 /// The bytes of a path,
 /// for a file that names one.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;

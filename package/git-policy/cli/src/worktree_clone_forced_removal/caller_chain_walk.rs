@@ -44,7 +44,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 /// How many ancestors one walk asks for.
 /// Why:
 ///  The crate's own chain walk uses the same bound for the same reason
-///  (`invocation/started_as_git.rs`,
+///  (`waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git.rs`,
 ///  `MOST_ANCESTORS_ASKED_FOR_THE_RECORD`):
 ///  it guards a tree that cannot be walked,
 ///  and no chain of finishable depth reaches it.

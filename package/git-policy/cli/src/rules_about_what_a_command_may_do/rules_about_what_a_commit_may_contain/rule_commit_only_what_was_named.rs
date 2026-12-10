@@ -47,7 +47,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
     ignored_index_message,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::is_a_merge_or_rebase_in_progress::SequencerState;
-use crate::invocation::global_arguments::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,

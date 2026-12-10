@@ -846,7 +846,7 @@ pub(crate) async fn doctor_action_with_sections(
 ///   Status 2 is the wrapper's status for a failure that is not a finding.
 /// The command's own prefix is used here and not the wrapper's,
 /// so a report that could not be started reads like every other doctor failure
-/// (`invocation/management.rs`,
+/// (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does.rs`,
 /// `plan_doctor`).
 ///
 /// In TS you'd write (pseudocode):

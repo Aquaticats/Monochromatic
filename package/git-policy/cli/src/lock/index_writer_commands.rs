@@ -35,7 +35,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     parse_reset_region,
 };
 /// The resolved command.
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 
 /// Commands that write the index in every form.
 pub const ALWAYS_WRITING_COMMANDS: [&[u8]; 15] = [

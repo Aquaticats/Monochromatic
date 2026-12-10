@@ -36,7 +36,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 /// What the run carries from one step to the next.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// Changed rules text is compiled after a command that moves the worktree.
-use crate::invocation::entry_rules_text_change_warm::{
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_rules_text_change_warm::{
     RulesTextMark,
     mark_rules_text,
 };

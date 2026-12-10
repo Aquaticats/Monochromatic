@@ -59,8 +59,8 @@
 //! const plan = planFinish({ command, environment, gitDir, configuredOptions, finishes }); // undefined: leave the operation stopped
 //! ```
 
-use crate::invocation::child_environment::environment_value;
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 use crate::merge::merge_second_pass_finish_stops::{
     Operation,
     Stops,

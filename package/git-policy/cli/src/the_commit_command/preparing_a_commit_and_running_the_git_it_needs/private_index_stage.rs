@@ -241,7 +241,7 @@ fn write_blobs_through_git(
         &["hash-object", "-w", "--no-filters", "--stdin-paths"],
     );
     request.without_prefix = true;
-    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+    request.repository_selection = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         stage.cwd,
         stage.context.global_prefix.as_slice(),
     );
@@ -306,7 +306,7 @@ pub(crate) fn update_entries_through_git(
     let mut request: GitRequest =
         GitRequest::new(stage.cwd, &["update-index", "--add", "-z", "--index-info"]);
     request.without_prefix = true;
-    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+    request.repository_selection = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         stage.cwd,
         stage.context.global_prefix.as_slice(),
     );

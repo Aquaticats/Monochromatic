@@ -35,7 +35,7 @@ use super::support::bounded_for;
 use crate::support_fixture_directories::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
-use git_policy_cli::invocation::global_arguments::global_layout;
+use git_policy_cli::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::global_layout;
 /// The crate's command wait that keeps a ceiling.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsString;

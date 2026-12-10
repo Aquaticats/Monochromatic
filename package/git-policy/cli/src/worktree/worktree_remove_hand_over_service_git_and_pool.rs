@@ -21,11 +21,11 @@
 
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::invocation::real_git::{
+use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::{
     ResolutionInputs,
     process_resolution_inputs,
 };
-use crate::invocation::real_git_resolution::{
+use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };
@@ -95,7 +95,9 @@ fn no_process_facts(error: std::io::Error) -> String {
 /// ```ts
 /// const noGitForARemoval = (failure) => `no Git can be started to remove the worktree a record names: ${failure}`;
 /// ```
-fn no_git_for_a_removal(failure: crate::invocation::real_git::RealGitNotFound) -> String {
+fn no_git_for_a_removal(
+    failure: crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::RealGitNotFound
+) -> String {
     return format!("no Git can be started to remove the worktree a record names: {failure}");
 }
 

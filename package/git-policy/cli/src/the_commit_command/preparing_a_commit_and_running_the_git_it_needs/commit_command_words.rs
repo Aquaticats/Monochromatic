@@ -149,7 +149,7 @@ pub(crate) fn report_stop(
         } => {
             write_stderr(format!("{message}\n").as_str());
             return CommitEnding {
-                code: crate::invocation::forwarding::SIGNAL_EXIT_BASE + signal,
+                code: crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::SIGNAL_EXIT_BASE + signal,
                 signal: Some(signal),
             };
         }

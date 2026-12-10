@@ -260,19 +260,19 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
     // This service is a process of its own: the directory it was started in is read here, once, as its entry.
     let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
         crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
-    return match crate::invocation::real_git::process_resolution_inputs(
+    return match crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::process_resolution_inputs(
         environment.as_slice(),
         &start,
     ) {
         Ok(inputs) => matches!(
-            crate::invocation::real_git_candidate::classify_candidate(
+            crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::classify_candidate(
                 git,
                 inputs.own_executable.as_path()
             ),
-            crate::invocation::real_git_candidate::CandidateKind::Wrapper
+            crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::CandidateKind::Wrapper
         ),
         // Without its own path only a launcher's record can be recognised.
-        Err(_) => crate::invocation::real_git_candidate::is_wrapper_launcher(git, None),
+        Err(_) => crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::is_wrapper_launcher(git, None),
     };
 }
 
@@ -293,7 +293,7 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
 pub fn run(arguments: &[String]) -> i32 {
     // Every Git the service starts (landing, index, push, upkeep) runs with hooks off, as the wrapper's own starts do: a hook
     //  named by a repository's configuration is the person's, run by their own Git, never by the service.
-    crate::invocation::hooks_off::activate();
+    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
     // The runtime is built by the first need (the warm below, or the acceptor): the cap comes before it.
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(SERVICE_WORKER_CAP);
     // The blocking jobs of the service are held to the same cap: one service runs per worktree, so the pool is bounded as its workers
@@ -367,7 +367,7 @@ pub fn run(arguments: &[String]) -> i32 {
     // What:
     //  The record of the real Git this service runs is written beside the address it bound, before it serves.
     // Why:
-    //  A command whose `PATH` offers no real Git reads it back (`invocation/real_git_record.rs`),
+    //  A command whose `PATH` offers no real Git reads it back (`asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git_record.rs`),
     //  and a service a command starts itself writes no unit for that command to read instead.
     //  An abstract address has no file beside it, and a run that serves no instance names no worktree to record for;
     //  a record that cannot be written is one line of the service's log and never a refusal to serve.
@@ -377,7 +377,7 @@ pub fn run(arguments: &[String]) -> i32 {
     // if (address has a path && instance !== undefined) writeRecordedGit(recordFile(dirname(address.path), instance), git);
     // ```
     if let (Bind::Path(socket), Some(instance)) = (&address, named_instance.as_deref())
-        && let Err(error) = crate::invocation::real_git_record::written_beside(
+        && let Err(error) = crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_record::written_beside(
             socket.as_path(),
             instance,
             git.as_path(),
@@ -390,7 +390,7 @@ pub fn run(arguments: &[String]) -> i32 {
     let context: LandContext = LandContext {
         git: GitContext {
             real_git: git,
-            overlay: crate::invocation::child_environment::service_child_overlay(
+            overlay: crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::service_child_overlay(
                 std::env::vars_os().collect::<Vec<_>>().as_slice(),
             ),
             global_prefix: Vec::new(),

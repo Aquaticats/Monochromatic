@@ -194,7 +194,7 @@ fn a_push_ended_by_a_signal_keeps_the_signal() {
     assert_eq!(attempt.signal, Some(9));
     assert_eq!(
         attempt.exit_code,
-        i64::from(crate::invocation::forwarding::SIGNAL_EXIT_BASE + 9)
+        i64::from(crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::SIGNAL_EXIT_BASE + 9)
     );
     assert_eq!(attempt.output, "before");
 }
@@ -661,7 +661,7 @@ fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
     );
     assert_eq!(
         signalled.exit_code,
-        i64::from(crate::invocation::forwarding::SIGNAL_EXIT_BASE + 9),
+        i64::from(crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::SIGNAL_EXIT_BASE + 9),
         "and the code is 128 + N"
     );
     // A run the flood look stopped is not given the ended run's words.

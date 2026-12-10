@@ -43,7 +43,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// The token copier of every transform that adds tokens.
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::adding_words_to_a_command_line::insert_tokens;
 /// Where the subcommand starts in the invocation's arguments.
-use crate::invocation::global_arguments::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,

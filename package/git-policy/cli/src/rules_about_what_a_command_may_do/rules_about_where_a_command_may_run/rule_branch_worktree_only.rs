@@ -50,8 +50,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     parse_branch_creation_region,
 };
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionError;
-use crate::invocation::escape_hatch::BRANCH_WORKTREE_ESCAPE_HATCH;
-use crate::invocation::global_arguments::command_tokens;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::BRANCH_WORKTREE_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 ///  Sibling

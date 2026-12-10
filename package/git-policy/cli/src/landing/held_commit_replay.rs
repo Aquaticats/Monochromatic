@@ -29,7 +29,7 @@
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
-use crate::invocation::child_environment::environment_with_overlay;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_amend_replayed::stored_commit_fields;
 use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
@@ -184,7 +184,7 @@ fn merged_tree(
     // The probe keeps none of the caller's options, so the repository the record names is carried here: a Git directory beside
     //  the work tree is found only when it is named, and a plain layout needs no argument at all
     //  (`repository_selection.rs`, `of_paths`).
-    let repository: Vec<OsString> = crate::invocation::repository_selection::of_paths(
+    let repository: Vec<OsString> = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
         held.git_dir.as_path(),
         held.repository.as_path(),
     );

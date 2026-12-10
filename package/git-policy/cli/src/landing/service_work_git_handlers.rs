@@ -29,7 +29,7 @@ use super::work_item_kinds_and_their_names::Verdict;
 #[cfg(test)]
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot_awaiting;
-use crate::invocation::child_environment::environment_with_overlay;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::landing::work_item_record::WorkItem;
 use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::push::auto_push_single_flight::PushGit;

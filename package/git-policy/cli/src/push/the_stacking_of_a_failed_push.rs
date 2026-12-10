@@ -94,7 +94,7 @@ mod tests;
 /// ```
 pub(crate) enum StackingState {
     /// The push the person typed has not run.
-    TheCommandItself(Box<crate::invocation::action::PushForward>),
+    TheCommandItself(Box<crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward>),
     /// It failed and its integration is running.
     Integrating(Box<Integrating>),
 }

@@ -339,12 +339,12 @@ pub(super) const ALLOWED: &[Allowed] = &[
               is made by a task, where the awaited connect ends the pause",
     },
     Allowed {
-        file: "invocation/forwarding.rs",
+        file: "running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs",
         rule: "blocking-sleep",
         why: "the forwarded command's bounded look at its child; that path builds no runtime and adds nothing to a forwarded Git call",
     },
     Allowed {
-        file: "invocation/management_service_stop.rs",
+        file: "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_stop.rs",
         rule: "blocking-sleep",
         why: "the pause between two looks at whether a commit service's address is free, in the planning of the management \
               word: it runs on the thread that entered the word, before anything is printed, and no task of this program \

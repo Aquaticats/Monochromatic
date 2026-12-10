@@ -8,7 +8,7 @@ use super::*;
 /// which its own controls ask directly.
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::is_wrapper_hooks_path;
 /// The absent hooks directory the wrapper's own overrides use.
-use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// The two names the wrapper's shadow hooks-off path spells.
 use crate::shadow::shadow_git::{
     SHADOW_NO_HOOKS_NAME,

@@ -25,7 +25,7 @@ use crate::support_fixture_directories::{fixture, remove};
 use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_direct, run_wrapped, silent_success, stderr_of};
 use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
 
-use git_policy_cli::invocation::wrapper_controls::{
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     CONTROL_SPELLINGS,
     ControlMeaning,
 };

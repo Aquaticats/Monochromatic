@@ -76,7 +76,7 @@ fn transaction_request<S: AsRef<OsStr>>(
 ) -> GitRequest {
     let mut request: GitRequest = GitRequest::new(cwd, arguments);
     request.without_prefix = true;
-    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+    request.repository_selection = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         cwd,
         context.global_prefix.as_slice(),
     );

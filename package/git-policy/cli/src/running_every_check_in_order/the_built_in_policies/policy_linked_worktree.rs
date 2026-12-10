@@ -40,17 +40,17 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.
-use crate::invocation::effective_target::{
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
     matching_allowed_worktree_dir_for_repository,
 };
 /// The tokens after the subcommand word.
-use crate::invocation::global_arguments::command_tokens;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// The guarded decision about the command Git will run,
 /// alias expansion included.
-use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
 /// The two commands that are recorded and never refused.
 use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
 /// The engine's findings and outcomes.

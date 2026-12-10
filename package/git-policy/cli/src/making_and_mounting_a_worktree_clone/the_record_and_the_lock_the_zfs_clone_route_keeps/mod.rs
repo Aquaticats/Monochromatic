@@ -18,7 +18,7 @@
 //!  which reads no report,
 //!  and because the refusal reads only the binding record.
 //!  Every forwarded `git worktree move` reaches it
-//!  (`invocation/entry_zfs_slot_commands.rs`,
+//!  (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_zfs_slot_commands.rs`,
 //!  `move_refusal_of`).
 //!
 //! Files in this folder,

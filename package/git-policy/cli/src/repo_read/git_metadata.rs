@@ -12,11 +12,11 @@
 //! ```
 
 /// Import the shared child-command builder.
-use crate::invocation::forwarding::git_command;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::git_command;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::invocation::hooks_off::StartOwner;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// The read of a step's output through pipes,
 /// which carries a step's ceiling when nothing else ends it.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::{
@@ -157,7 +157,7 @@ fn read_subject(
 /// ```
 fn takes_the_next_word(argument: &OsString) -> bool {
     let bytes: &[u8] = argument.as_encoded_bytes();
-    return crate::invocation::global_arguments::VALUE_OPTIONS.contains(&bytes);
+    return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::VALUE_OPTIONS.contains(&bytes);
 }
 
 /// What:
@@ -420,9 +420,9 @@ fn run_a_metadata_read(
     // The wrapper reads the repository itself here, with the output captured and the input closed, so nothing of the
     //  person's runs under this start and a wrapper that arrives as its Git came from the file that Git is
     //  (`started_as_git.rs`).
-    crate::invocation::started_as_git::mark_real_git_start(
+    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut command,
-        crate::invocation::start_marker::StartMode::Query,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
     );
     command.stdin(Stdio::null());
     // What: The clock of the child this read starts, kept as the step the commit's timing record lists.

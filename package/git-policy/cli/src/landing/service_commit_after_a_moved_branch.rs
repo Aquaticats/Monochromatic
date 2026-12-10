@@ -221,7 +221,7 @@ pub(crate) fn after_a_moved_branch(input: MovedBranch<'_>) -> Result<Captured, T
             id.get(..8).unwrap_or(id)
         ));
         let prefix: usize =
-            crate::invocation::global_arguments::global_layout(native_inputs.arguments.as_slice())
+            crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::global_layout(native_inputs.arguments.as_slice())
                 .prefix_len;
         let reissued: Option<Vec<OsString>> =
             crate::landing::service_commit_line_reissued::reissued_arguments(

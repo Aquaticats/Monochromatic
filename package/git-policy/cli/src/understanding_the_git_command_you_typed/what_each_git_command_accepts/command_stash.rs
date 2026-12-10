@@ -54,7 +54,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// import { OptionError, OptionErrorKind, OptionSpec, ParseMode, ParsedOptions, WrapperOccurrence } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

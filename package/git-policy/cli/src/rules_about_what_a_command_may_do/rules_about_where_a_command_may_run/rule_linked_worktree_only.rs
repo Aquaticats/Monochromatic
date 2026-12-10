@@ -75,8 +75,8 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     shared_remote_write,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
-use crate::invocation::effective_target::EffectiveTarget;
-use crate::invocation::global_arguments::command_tokens;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::EffectiveTarget;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

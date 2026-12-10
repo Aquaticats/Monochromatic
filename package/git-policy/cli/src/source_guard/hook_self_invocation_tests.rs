@@ -113,7 +113,7 @@ const MAIN_CODE: &[&str] = &[
     "git_policy_cli::service::service_timing_log_entry::say_it_as_the_service_log_says_it,",
     ");",
     "monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(",
-    "git_policy_cli::invocation::entry::the_pause_a_control_states(),",
+    "git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::the_pause_a_control_states(),",
     ");",
     "#[allow(clippy::disallowed_methods)]",
     "let arguments: Vec<OsString> = std::env::args_os().collect();",
@@ -122,12 +122,12 @@ const MAIN_CODE: &[&str] = &[
     "match root_mode_names::root_mode_start(arguments.as_slice()) {",
     "RootModeStart::Wrapper => {}",
     "RootModeStart::Arguments(mode_arguments) => {",
-    "git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();",
+    "git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();",
     "let code: i32 = git_policy_cli::worktree_clone_mount_handler::run(mode_arguments);",
     "end_after_the_log(code);",
     "}",
     "RootModeStart::Refused(misuse) => {",
-    "git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();",
+    "git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();",
     "let code: i32 =",
     "git_policy_cli::worktree_clone_mount_handler::refuse_root_mode_misuse(misuse);",
     "end_after_the_log(code);",
@@ -148,13 +148,13 @@ const MAIN_CODE: &[&str] = &[
     "};",
     "end_after_the_log(code);",
     "}",
-    "git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();",
+    "git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();",
     "let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();",
     "let start_directory: git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =",
     "git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();",
     "let forced_arm: git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas =",
     "git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;",
-    "let code: i32 = git_policy_cli::invocation::entry::run_process(",
+    "let code: i32 = git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::run_process(",
     "handed,",
     "environment.as_slice(),",
     "&start_directory,",
@@ -740,7 +740,7 @@ const SPELLINGS_OF_A_START: &[&str] = &[
 ///  and a start named by
 ///  the path its caller resolved.
 /// Why:
-///  `invocation/hooks_off.rs` imports `std::process::Command` and starts Git by a value,
+///  `waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs` imports `std::process::Command` and starts Git by a value,
 ///  which names no program the ban is about,
 ///  so a ban that read the name anywhere would fail the file the commit path starts Git in.
 const STARTS_THE_PATH_MAY_MAKE: &[&str] =

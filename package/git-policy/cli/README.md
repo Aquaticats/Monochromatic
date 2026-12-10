@@ -2189,7 +2189,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   A Windows port is deferred to a later version (owner decision,
   2026-10-15).
 - Real Git on `PATH` after the wrapper,
-  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/invocation/git_version.rs`).
+  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`).
   The wrapper checks the version before work that depends on Git's behavior,
    such as a commit.
   A Git older than that release is not refused:
@@ -3835,11 +3835,11 @@ one `stat` when no folder stands,
 is built in
 `src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/unanswered_requests_before_a_command.rs`
 and called from the forwarded command's lifecycle in
-`src/invocation/wrapped_command.rs`,
+`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`,
 after configuration and the shadow sweep,
 before the commit path and before the child Git starts.
 The use that call adds,
-this crate's folder of unanswered requests used by `src/invocation/`,
+this crate's folder of unanswered requests used by `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/, src/extra_working_folders_for_one_project/reading_the_wrapper_words_out_of_one_invocation/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/, src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/, src/understanding_the_git_command_you_typed/spellings_that_switch_the_wrapper_off/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/, src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/, src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
 is one `rust/folder-uses-links` finding no line of the layout allow list may
 record,
 and the record's amendment of 2026-11-28 lets such a wiring merge with its
@@ -10411,7 +10411,7 @@ runs,
 and the recorder's empty log would then prove nothing.
 
 The wrapper adds the same four variables to every command it forwards
-(`no_prompt_overlay` and `invocation_overlay` in `src/invocation/child_environment.rs`),
+(`no_prompt_overlay` and `invocation_overlay` in `src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs`),
 with or without a controlling terminal:
 the owner's answer of 2026-11-19T16:58:00-05:00 is that no command the wrapper runs or forwards asks for a credential.
 The wrapper's own value is that same `false`,
@@ -10426,7 +10426,7 @@ and a typed `clone`,
 `pull` or `push` whose remote ssh carries gets one from the wrapper's own process,
 which is the process that owns the child (see "What a typed network command says").
 A control that compares a forwarded command's environment builds the rule from those two functions
-(`forward` in `src/invocation/entry_tests.rs`),
+(`forward` in `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does_tests.rs`),
 so no control depends on the terminal the runner happens to have.
 That dependence used to be real:
 before this rule,
@@ -10434,7 +10434,7 @@ a control that froze the environment without the pair passed at a
 person's terminal and failed under a test runner,
 an agent's shell or a container started without `--tty`,
 which is how the campaigns start theirs (`podman run --network=none <campaign image> sh -c tty` printed `not a tty`,
-and the `invocation::entry` group ran 36 tests with 10 of them failed on a clean tree,
+and the `what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does` group ran 36 tests with 10 of them failed on a clean tree,
 2026-11-10).
 
 ### What a typed network command says
@@ -10449,7 +10449,7 @@ runs Git as its child with the error stream on a pseudo-terminal when the wrappe
 and on a pipe otherwise,
 relays those bytes as they arrive,
 and prints one sentence when the transcript reads as a refused host key or a key no agent can unlock
-(`src/invocation/typed_network_command_relay/`).
+(`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/`).
 At a terminal the person keeps the progress display,
 Git's colour and a security key's touch notice;
 in a capture the bytes are plain Git's,
@@ -10952,7 +10952,7 @@ never below one.
 ```sh
 # Run from the repository top level.
 mise run //package/git-policy/cli:native:test:container -- --memory 4g --cpus 4
-mise run //package/git-policy/cli:native:mutation:scoped -- --memory 1g --cpus 1 --file src/invocation/startup_gate.rs
+mise run //package/git-policy/cli:native:mutation:scoped -- --memory 1g --cpus 1 --file src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs
 mise run //package/git-policy/cli:test:e2e:concurrent:native --memory 1g --cpus 1
 mise run //package/git-policy/cli:test:git-image -- --memory 4g
 ```
@@ -11430,7 +11430,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
 
 #### Subsystems
 
-- `src/invocation/`:
+- `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/, src/extra_working_folders_for_one_project/reading_the_wrapper_words_out_of_one_invocation/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/, src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/, src/understanding_the_git_command_you_typed/spellings_that_switch_the_wrapper_off/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/, src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/, src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`:
   what one invocation does from arguments to Git:
   the decision,
   real Git resolution,

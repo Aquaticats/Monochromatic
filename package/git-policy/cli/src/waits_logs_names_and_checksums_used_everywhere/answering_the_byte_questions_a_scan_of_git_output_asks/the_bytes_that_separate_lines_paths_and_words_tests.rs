@@ -336,8 +336,8 @@ fn the_slash_separates_path_parts_and_the_backslash_does_not() {
 /// Why:
 ///  A class one byte too wide splits a word Git keeps whole and runs a command Git never runs,
 ///  which is the reason the caller that splits an alias value asks it.
-///  The two calls that ask it in `invocation/alias_value.rs` are reached by
-///  `invocation::forwarded_command_tests::alias_values_split_as_git_splits_them`,
+///  The two calls that ask it in `running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/alias_value.rs` are reached by
+///  `running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command_tests::alias_values_split_as_git_splits_them`,
 ///  which splits `a \t  b` and `  a` and a value that ends in a TAB,
 ///  a line feed and a carriage return,
 ///  and by `a_value_that_ends_with_whitespace_keeps_gits_empty_last_word`.

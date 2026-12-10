@@ -19,7 +19,7 @@ use super::{
     example_of,
     refusal_message,
 };
-use crate::invocation::escape_hatch::NAME_DESCRIPTION_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::NAME_DESCRIPTION_ESCAPE_HATCH;
 use crate::running_every_check_in_order::the_built_in_policies::name_description_verdict::{
     NameDescriptionVerdict,
     judge_name,

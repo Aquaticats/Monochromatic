@@ -163,7 +163,7 @@ pub fn capture_invocation_layout(
     let config_snapshot: Option<ConfigSnapshot> = read_config_snapshot(context, cwd);
     // The readers answer for the directory they are given and cannot honour a repository the caller named, so a command line
     //  that names one asks Git.
-    let named: bool = !crate::invocation::repository_selection::from_global_options(
+    let named: bool = !crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         cwd,
         context.global_prefix.as_slice(),
     )

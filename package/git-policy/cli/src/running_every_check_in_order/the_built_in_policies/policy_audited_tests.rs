@@ -99,7 +99,7 @@ fn an_audited_form_is_never_refused() {
         scripted_facts(),
         os_arguments(&["worktree", "remove", "../topic"]),
         crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent::None,
-        Vec::<crate::invocation::effective_target::ToolCacheDirectory>::new(),
+        Vec::<crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory>::new(),
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(

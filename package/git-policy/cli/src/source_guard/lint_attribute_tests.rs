@@ -54,7 +54,7 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
-        "invocation/real_git.rs",
+        "asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),
     (

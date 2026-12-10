@@ -29,14 +29,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
-use crate::invocation::forwarding::{
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{
     exit_code,
     git_command,
     run_real_git,
 };
 /// Who a real-Git start runs for:
 /// this step reruns the command the person typed.
-use crate::invocation::hooks_off::StartOwner;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use crate::landing::service_index_wait::{
     Waited,
     foreign_holds,
@@ -202,19 +202,19 @@ fn run_plainly(
     // const relayed = relayWhenSshCarries(git, argv, env, 'person'); if (relayed?.value) return forwardedRun(relayed.value);
     // ```
     #[cfg(unix)]
-    match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
+    match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_ssh_carries(
         real_git,
         arguments,
         overlay,
         StartOwner::Person,
     ) {
         Some(Ok(
-            crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code),
+            crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::TypedNetworkCommandEnding::Ran(code),
         )) => {
             return ForwardedRun::Ran(code);
         }
         Some(Ok(
-            crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
+            crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::TypedNetworkCommandEnding::Signalled(
                 signal,
             ),
         )) => return ForwardedRun::Killed(signal),

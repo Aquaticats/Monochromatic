@@ -244,8 +244,8 @@ fn the_scan_sees_the_client_and_flags_a_planted_import() {
     );
     let client_path_files: Vec<&str> = vec![
         "main.rs",
-        "invocation/entry.rs",
-        "invocation/forwarding.rs",
+        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs",
+        "running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs",
         "the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs",
     ];
     for file in client_path_files {

@@ -27,7 +27,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The invocation's environment values.
-use crate::invocation::child_environment::environment_value;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The masked head of the program's own words.
 use crate::lfs::lfs_output_mask::{
     MaskedHead,

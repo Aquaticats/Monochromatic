@@ -422,7 +422,7 @@ pub fn real_index_entries(
     // The listing is the caller's own pathspecs, and the caller's pathspec mode would read them as file names.
     request.without_prefix = true;
     request.repository_selection =
-        crate::invocation::repository_selection::of_identity(&location.identity);
+        crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity(&location.identity);
     request.index = Some(index.to_path_buf());
     let output: GitOutput = run_git_checked(context, &request).map_err(git_failure_message)?;
     let mut entries: BTreeMap<Vec<u8>, Entry> = BTreeMap::new();

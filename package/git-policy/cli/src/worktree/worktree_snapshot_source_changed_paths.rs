@@ -123,8 +123,8 @@ fn plain_path_text(path: &&[u8]) -> String {
 /// ```
 fn subcommand_word(arguments: &[OsString]) -> String {
     // `global_layout` is the crate's one reader of Git's global options, so no second list here can drift from it.
-    let layout: crate::invocation::global_arguments::GlobalLayout =
-        crate::invocation::global_arguments::global_layout(arguments);
+    let layout: crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::GlobalLayout =
+        crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::global_layout(arguments);
     return arguments
         .get(layout.prefix_len)
         .map_or_else(String::new, word_text);

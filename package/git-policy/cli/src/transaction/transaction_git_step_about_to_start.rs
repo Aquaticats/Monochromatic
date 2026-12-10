@@ -40,11 +40,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// Building a Git child from an argument array and an overlay.
-use crate::invocation::forwarding::git_command;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::git_command;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::invocation::hooks_off::StartOwner;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// The kind of step a request's subcommand names,
 /// for the sentence that names the step.
 use crate::push::child_class::class_of;

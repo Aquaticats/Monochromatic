@@ -18,9 +18,9 @@
 //! const runner = { run: (step) => runRealGit(realGit, step.arguments, [...overlay, ...step.environment]) };
 //! ```
 
-use crate::invocation::forwarding::ChildStarted;
-use crate::invocation::forwarding::run_real_git_naming;
-use crate::invocation::hooks_off::StartOwner;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::ChildStarted;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::run_real_git_naming;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,

@@ -22,7 +22,7 @@
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_command_input::CommitCommand;
 /// The `-C` tokens are dropped from the global options Git starts with,
 /// because the directory already holds what they moved.
-use crate::invocation::global_arguments::without_directory_changes;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::without_directory_changes;
 /// The transaction Git wrapper,
 ///  whose context the directory changes are taken out of.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

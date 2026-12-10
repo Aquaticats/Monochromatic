@@ -298,7 +298,7 @@ pub(crate) fn registration_of_pointer(
     }
     let back_link: PathBuf =
         named_in_the_registration(admin.as_path(), "gitdir", "the registration's back-link")?;
-    if !crate::invocation::real_git_candidate::same_file(
+    if !crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file(
         back_link.as_path(),
         pointer_path.as_path(),
     ) {
@@ -315,7 +315,7 @@ pub(crate) fn registration_of_pointer(
         "commondir",
         "the registration's common directory",
     )?;
-    if !crate::invocation::real_git_candidate::same_file(common_record.as_path(), common_dir) {
+    if !crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file(common_record.as_path(), common_dir) {
         return Err(RegistrationRefusal::NotThisRepository(format!(
             "the registration {} belongs to {} and not to {}",
             admin.display(),

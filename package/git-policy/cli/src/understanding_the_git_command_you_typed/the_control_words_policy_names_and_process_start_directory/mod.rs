@@ -3,6 +3,7 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `control_words_for_the_wrapper.rs`
 //! - `start_directory.rs`:
 //!   the directory a command was started in,
 //!   read from the process once where the command begins and handed to the code that needs it.
@@ -15,3 +16,8 @@
 ///  read from the process once where the command begins
 ///  and handed to the code that needs it.
 pub mod start_directory;
+
+/// Wrapper-only control spellings,
+///  their meanings,
+///  and removal before the subcommand.
+pub mod control_words_for_the_wrapper;

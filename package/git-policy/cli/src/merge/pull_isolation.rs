@@ -41,9 +41,9 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::invocation::child_environment::environment_value;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The command a pull becomes.
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 use crate::landing::service_index_wait::wait_for_service_hold_here;
 /// The wait for any program's hold on the index lock,
 /// and for the commit service's own hold.

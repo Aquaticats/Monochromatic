@@ -3,8 +3,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `command_add.rs`:
-//!   the Git 2.56.0 option table of `git add` and its bulk-staging facts.
 //! - `command_branch_table.rs`:
 //!   the complete Git 2.56.0 option table of `git branch`.
 //! - `command_branch_delete.rs`:
@@ -46,15 +44,20 @@
 //!   the Git 2.56.0 option tables of every `git stash` subcommand.
 //! - `command_stash.rs`:
 //!   `git stash` subcommand dispatch and wrapper-flag positions.
-//! - `command_status.rs`:
-//!   the Git 2.56.0 option table of `git status`,
-//!   its facts and the advice-key reading.
 //! - `command_worktree.rs`:
 //!   whether a `git worktree` invocation changes worktree registrations (an add or a move),
 //!   and which directory a removal takes.
 //! - `conflict_side_modes.rs`:
 //!   the pathspec modes and their spellings,
 //!   which decide whether a token names one file.
+//! - `git_builtins.rs`: The names of the commands built into Git 2.56.0, and the test "is this word one of them".
+//! - `global_arguments.rs`: Locate Git 2.56.0 command boundaries without reconstructing native arguments.
+//! - `command_add.rs`:
+//!   the Git 2.56.0 option table of `git add` and its bulk-staging facts.
+//! - `command_status.rs`:
+//!   the Git 2.56.0 option table of `git status`,
+//!   its facts and the advice-key reading.
+//! - `global_arguments_pathspec_modes.rs`: The pathspec-mode options of a global prefix: which of them the caller wrote, and what the prefix.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -154,3 +157,12 @@ pub mod command_branch_delete;
 /// The pathspec modes and their spellings,
 /// which decide whether a token names one file.
 pub mod conflict_side_modes;
+
+/// Git 2.56.0 global-argument boundaries over unchanged operating-system strings.
+pub mod global_arguments;
+
+/// The pathspec-mode options of a global prefix and the prefix without them.
+pub mod global_arguments_pathspec_modes;
+
+/// The names of the commands built into Git 2.56.0.
+pub mod git_builtins;

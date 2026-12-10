@@ -2144,7 +2144,7 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
             // stateThePause(thePauseAControlStates());
             // ```
             monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(
-                crate::invocation::entry::the_pause_a_control_states(),
+                crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::the_pause_a_control_states(),
             );
             let context: GitContext = git_context();
             let identity: WorktreeIdentity = main_identity(repo.as_path());

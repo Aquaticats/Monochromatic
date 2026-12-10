@@ -3,7 +3,7 @@
 //!  and never hands that child's group to the test thread's owner.
 //! Why:
 //!   The relay ends with the child and leaves whatever the child started holding the child's error stream
-//!  (`src/invocation/typed_network_command_relay/git_error_stream_relayed_as_it_arrives.rs`),
+//!  (`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/git_error_stream_relayed_as_it_arrives.rs`),
 //!  and the control of that end rule returned with the process the child left still running:
 //!  the container gate counted the test as one that leaks (issue 6501).
 //!  The child is started with `process_group(0)` so what it leaves stays in one group the control can name,

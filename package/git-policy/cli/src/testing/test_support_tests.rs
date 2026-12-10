@@ -1793,7 +1793,7 @@ fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
     let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
         crate::worktree::worktree_clean_content_attribute_sources::for_context(&context);
     let place: PathBuf =
-        crate::invocation::git_version_cache::cache_directory(environment.variables.as_slice())
+        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::cache_directory(environment.variables.as_slice())
             .expect("a cache place for the variables a fixture hands its work");
     assert!(
         place.starts_with(fixture_root()),

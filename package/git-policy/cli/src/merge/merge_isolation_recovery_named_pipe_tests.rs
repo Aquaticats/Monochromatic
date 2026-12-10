@@ -6,7 +6,7 @@
 //! Why:
 //!  Opening a pipe for reading waits for a writer that may never come,
 //!  and the first read of this folder runs on the start of every wrapped command
-//!  (`invocation/startup_gate.rs`),
+//!  (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs`),
 //!  so one pipe at `.git/monochromatic-git-policy-cli-merges/x.json` held every command
 //!  in that repository with nothing said.
 //!  Every file this program reads from its own record folders is opened as a plain file

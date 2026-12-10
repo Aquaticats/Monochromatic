@@ -402,7 +402,7 @@ pub fn literal_pathspecs_enabled(
     variable: Option<&OsStr>,
 ) -> bool {
     let mut from_options: Option<bool> = None;
-    for option in crate::invocation::global_arguments::option_tokens(global_prefix) {
+    for option in crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::option_tokens(global_prefix) {
         let spelling: &[u8] = option.as_encoded_bytes();
         if spelling == LITERAL_OPTIONS[0] {
             from_options = Some(true);
@@ -439,7 +439,7 @@ fn read_as_true(value: &OsStr) -> bool {
 /// ```
 pub fn caller_global_prefix(arguments: &[OsString]) -> &[OsString] {
     let prefix_len: usize =
-        crate::invocation::global_arguments::global_layout(arguments).prefix_len;
+        crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::global_layout(arguments).prefix_len;
     return arguments.get(..prefix_len).unwrap_or_default();
 }
 

@@ -61,7 +61,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
     OptionSpec,
     ParsedOptions,
 };
-use crate::invocation::escape_hatch::BRANCH_WORKTREE_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::BRANCH_WORKTREE_ESCAPE_HATCH;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

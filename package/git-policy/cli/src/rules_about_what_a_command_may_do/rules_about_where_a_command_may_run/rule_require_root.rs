@@ -32,7 +32,7 @@ use crate::running_the_real_git_program::what_clean_deletes_and_which_config_fil
     parse_config_region,
 };
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionError;
-use crate::invocation::global_arguments::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,

@@ -40,7 +40,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
     path_answer,
     without_the_terminator,
 };
-use crate::invocation::child_environment::non_empty_path_variable;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::non_empty_path_variable;
 use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_in,
@@ -524,7 +524,7 @@ pub fn worktree_git_dir(
     cwd: &Path,
 ) -> Option<PathBuf> {
     let selection: Vec<std::ffi::OsString> =
-        crate::invocation::repository_selection::from_global_options(
+        crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
             cwd,
             context.global_prefix.as_slice(),
         );
@@ -562,7 +562,7 @@ pub async fn worktree_git_dir_awaiting(
     cwd: &Path,
 ) -> Option<PathBuf> {
     let selection: Vec<std::ffi::OsString> =
-        crate::invocation::repository_selection::from_global_options(
+        crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
             cwd,
             context.global_prefix.as_slice(),
         );

@@ -1215,7 +1215,7 @@ fn record_every_git_start(fixture: &Fixture) -> PathBuf {
 ///  so the stand-in is the second entry.
 ///  The path names those two folders and nothing else,
 ///  because a conventional install location that PATH exposes
-///  is promoted to the front of the wrapper's candidates (`invocation/real_git.rs`,
+///  is promoted to the front of the wrapper's candidates (`asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git.rs`,
 ///  `candidate_sequence`):
 ///  a path holding `/usr/bin` would hand the wrapper the machine's own Git first and this control would read no start.
 ///

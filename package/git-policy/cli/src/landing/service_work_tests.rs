@@ -1895,7 +1895,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     // Nothing was held for this record: the service's own list is the one searched, and the marker says so.
     let without: PushGit = handlers.push_git(&item);
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             without.environment.as_slice(),
             crate::service::service_protocol_programs_of_a_request::FROM_THE_SERVICE
         ),
@@ -1903,7 +1903,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
         "a push whose values are gone says the list it searched is the service's own"
     );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             without.environment.as_slice(),
             crate::service::service_protocol_programs_of_a_request::FROM_THE_REQUEST
         ),
@@ -1929,7 +1929,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     );
     let with: PushGit = handlers.push_git(&item);
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             with.environment.as_slice(),
             "PATH"
         ),
@@ -1937,7 +1937,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
         "the push searches the list of the command that asked for it, not the manager's"
     );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             with.environment.as_slice(),
             "GIT_SSH_COMMAND"
         ),
@@ -1945,7 +1945,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
         "and reaches the remote the way that command does"
     );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             with.environment.as_slice(),
             crate::service::service_protocol_programs_of_a_request::FROM_THE_REQUEST
         ),
@@ -4620,7 +4620,7 @@ fn the_five_names_the_service_held_are_removed_from_a_push_that_carries_a_list()
             Some(&shell),
         );
     let environment: Vec<(OsString, OsString)> =
-        crate::invocation::child_environment::environment_with_overlay(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             inherited.as_slice(),
             overlay.as_slice(),
         );
@@ -4631,13 +4631,13 @@ fn the_five_names_the_service_held_are_removed_from_a_push_that_carries_a_list()
         "GIT_EXEC_PATH",
     ] {
         assert_eq!(
-            crate::invocation::child_environment::environment_value(environment.as_slice(), name),
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), name),
             None,
             "{name} the service held is not the shell's, so the push has none"
         );
     }
     assert_eq!(
-        crate::invocation::child_environment::environment_value(environment.as_slice(), "PATH"),
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), "PATH"),
         Some(OsString::from("/shell/bin:/usr/bin")),
         "the push searches the folders the command that asked for it searched"
     );
@@ -4697,12 +4697,12 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
             Some(&shell),
         );
     let environment: Vec<(OsString, OsString)> =
-        crate::invocation::child_environment::environment_with_overlay(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             inherited.as_slice(),
             overlay.as_slice(),
         );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             environment.as_slice(),
             "GIT_EXEC_PATH"
         ),
@@ -4710,7 +4710,7 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
         "a program list the request could not carry keeps the service's own value"
     );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             environment.as_slice(),
             "GIT_SSH_COMMAND"
         ),
@@ -4776,12 +4776,12 @@ fn a_transport_value_that_could_not_travel_keeps_none_of_the_managers() {
             Some(&shell),
         );
     let environment: Vec<(OsString, OsString)> =
-        crate::invocation::child_environment::environment_with_overlay(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             inherited.as_slice(),
             overlay.as_slice(),
         );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             environment.as_slice(),
             "GIT_SSH_COMMAND"
         ),
@@ -4789,7 +4789,7 @@ fn a_transport_value_that_could_not_travel_keeps_none_of_the_managers() {
         "the manager's transport is not the command's, so the push has none and stops"
     );
     assert_eq!(
-        crate::invocation::child_environment::environment_value(environment.as_slice(), "PATH"),
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), "PATH"),
         Some(OsString::from("/shell/bin:/usr/bin")),
         "a value that could travel does, and it replaces the manager's"
     );

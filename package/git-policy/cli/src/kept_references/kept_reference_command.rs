@@ -28,17 +28,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::invocation::action::{
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
     Action,
     failure,
 };
-use crate::invocation::child_environment::child_environment_overlay;
-use crate::invocation::management_service_repository_selection::{
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::child_environment_overlay;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::invocation::real_git::ResolutionInputs;
-use crate::invocation::real_git_resolution::{
+use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::ResolutionInputs;
+use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };
@@ -128,7 +128,7 @@ pub fn plan_kept_references(
         },
     };
     return match notice.as_deref() {
-        Some(line) => crate::invocation::action::with_leading_notice(action, Some(line)),
+        Some(line) => crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::with_leading_notice(action, Some(line)),
         None => action,
     };
 }

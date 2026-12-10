@@ -67,7 +67,7 @@ use std::path::{
 ///  with the way a person ends it.
 /// Why:
 ///  The first read of this folder runs on the start of every wrapped command in the worktree
-///  (`invocation/startup_gate.rs`),
+///  (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs`),
 ///  so a name no read passes stops every command in that repository;
 ///  a line that named the file and no way out left the person holding a repository nothing of it could enter.
 ///  That is the one thing this package's diagnostics never do:

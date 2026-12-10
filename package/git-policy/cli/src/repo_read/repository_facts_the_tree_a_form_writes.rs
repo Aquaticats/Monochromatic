@@ -22,7 +22,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// The reading of one `git ls-tree` answer's NUL-separated paths.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths;
 /// The opt-out every refusal of this guard prints.
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repo_read::repository_facts_git_provider::GitFacts;

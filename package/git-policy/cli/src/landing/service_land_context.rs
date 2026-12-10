@@ -65,7 +65,7 @@ impl LandContext {
         // The selection comes after whatever the service already ran its Git with, so an absolute path it names wins over a
         //  relative one an earlier option wrote.
         let mut prefix: Vec<std::ffi::OsString> = self.git.global_prefix.clone();
-        prefix.extend(crate::invocation::repository_selection::of_paths(
+        prefix.extend(crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
             git_dir, work_tree,
         ));
         return LandContext {

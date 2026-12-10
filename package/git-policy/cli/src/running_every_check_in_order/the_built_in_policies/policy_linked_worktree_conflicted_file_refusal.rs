@@ -30,7 +30,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::record_audit;
 /// Which worktree a command targets,
 ///  for the rule that keeps a main checkout and a linked one apart.
-use crate::invocation::effective_target::EffectiveTarget;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::EffectiveTarget;
 /// The engine's findings and outcomes.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 /// The one ending this refusal gives.

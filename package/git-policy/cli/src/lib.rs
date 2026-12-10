@@ -27,12 +27,14 @@ extern crate self as git_policy_cli;
 
 //region What one command and its policies do
 
-/// What one invocation does from arguments to Git:
-///  the decision,
-///  real Git resolution,
-///  forwarding,
-///  startup and management words.
-pub mod invocation;
+/// The relay a typed network command gets when ssh carries its remote, and what each update of a typed push would send:
+/// Git with its error stream on a terminal, the bytes relayed, the sentence that names the next step,
+/// and the commits and trees the destination does not already have.
+pub mod relaying_what_git_writes_while_a_typed_command_runs;
+/// Where this program starts: the first stop of a typed command,
+/// which reads what was typed and hands it to the real Git, runs another part or refuses and says why,
+/// and the background commit service at work as a mode of the same program.
+pub mod what_happens_when_you_type_a_command;
 
 /// The rules that refuse a command, add words to it, or say where it may run,
 /// including whether the repository's own path is a usable link right now,

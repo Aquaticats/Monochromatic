@@ -25,11 +25,11 @@
 //! const path = cached(identity, 'git-system-config') ?? (await run(realGit, ['var', 'GIT_CONFIG_SYSTEM'])); // undefined: unknown
 //! ```
 
-use crate::invocation::child_environment::{
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
 };
-use crate::invocation::git_version_cache::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::{
     BinaryIdentity,
     binary_identity,
     cache_directory,

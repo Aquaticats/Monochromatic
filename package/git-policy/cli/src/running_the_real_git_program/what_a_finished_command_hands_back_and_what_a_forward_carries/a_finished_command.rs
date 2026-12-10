@@ -6,7 +6,7 @@
 //!  and how that forward ended.
 //! Why:
 //!  Returning the answer of a command that only finishes as a value keeps the one place that writes a report
-//!  (`invocation::exit_report_written::write_exit`),
+//!  (`what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::exit_report_written::write_exit`),
 //!  so a later sweep over every exit still sees these commands,
 //!  and it lets three folders stop naming the one that decides what a command ends in
 //!  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
@@ -27,7 +27,7 @@
 
 /// The command after alias expansion,
 /// which decides what runs around Git.
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// The facts a settled forward carries.
 use crate::worktree::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
@@ -182,7 +182,7 @@ pub enum ForwardedRun {
     /// Git was ended by this signal,
     /// so this process ends by it too;
     /// a wrapper cannot always die of the same signal,
-    /// but [`crate::invocation::forwarding::end_as_git_ended`] does where it can.
+    /// but [`crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended`] does where it can.
     Killed(i32),
     /// The run could not start or settle;
     /// the standard error text and exit status.

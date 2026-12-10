@@ -6,7 +6,7 @@
 //!  and a command that answered with a value of its own would have to know how
 //!  this crate prints one.
 //!  Three fields are the whole of what the wrapper's exits carry
-//!  (`invocation::action::Action::Exit`),
+//!  (`what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action::Exit`),
 //!  so the two commands answer with those three and the grammar writes them
 //!  where it knows how.
 //!

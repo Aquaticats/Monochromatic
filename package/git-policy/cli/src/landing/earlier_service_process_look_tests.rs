@@ -113,7 +113,7 @@ fn long_command_line() -> Vec<String> {
 /// a script passed with `-e`,
 /// and a `podman run` line with its mounts all carry tens of kilobytes,
 /// which measured 44,174 bytes of one program's command line on this host on 2026-11-10
-/// (`package/git-policy/cli/src/invocation/management_service_settle_earlier_batches_tests.rs`
+/// (`package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches_tests.rs`
 /// holds the same fact where the person meets it).
 /// A process counted that way refuses every settle command on the machine for as long as it runs,
 ///  and its reason says a look ran out of time,

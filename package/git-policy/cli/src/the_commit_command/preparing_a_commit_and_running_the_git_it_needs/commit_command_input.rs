@@ -15,7 +15,7 @@
 //! ```
 
 /// The wrapper controls given on the command line.
-use crate::invocation::wrapper_controls::Controls;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::Controls;
 /// The transaction Git wrapper,
 ///  whose context a commit runs in.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

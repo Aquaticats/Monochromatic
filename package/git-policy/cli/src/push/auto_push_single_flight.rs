@@ -74,16 +74,16 @@ pub fn git_command(
     arguments: &[OsString],
 ) -> Command {
     let mut command = Command::new(&git.real_git);
-    crate::invocation::hooks_off::add_arguments(
+    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(
         &mut command,
         arguments,
-        crate::invocation::hooks_off::StartOwner::Wrapper,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Wrapper,
     );
     let mut in_place = in_push_environment(command, git);
     // The push environment is built from nothing, so the marker is added after it: this start says it is Git's too.
-    crate::invocation::started_as_git::mark_real_git_start(
+    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut in_place,
-        crate::invocation::start_marker::StartMode::Child,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Child,
     );
     return in_place;
 }

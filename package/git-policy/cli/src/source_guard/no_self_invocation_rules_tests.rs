@@ -146,7 +146,7 @@ pub(super) struct Allowed {
 /// the test fails on an entry that matches nothing.
 pub(super) const ALLOWED: &[Allowed] = &[
     Allowed {
-        file: "invocation/real_git.rs",
+        file: "asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git.rs",
         rule: "own-executable",
         why: "identification only: the path is excluded from the search for the real Git, and nothing is started from it",
     },

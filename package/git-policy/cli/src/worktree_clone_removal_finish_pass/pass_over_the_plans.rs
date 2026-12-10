@@ -16,7 +16,7 @@
 //!  a plan that does not read is reported and left,
 //!  and a foreign entry is never read.
 //!  A forwarded command runs it before its own work,
-//!  which is the wiring `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` holds.
+//!  which is the wiring `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs` holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -186,7 +186,7 @@ pub(crate) fn resolve_after(
     //  beside the work tree is found only when it is named, and the pair Git answered is the per-worktree directory a
     //  linked worktree needs rather than the common one.
     let repository: Vec<std::ffi::OsString> =
-        crate::invocation::repository_selection::of_identity(&forward.identity);
+        crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity(&forward.identity);
     let runner: ContextRunner<'_> = ContextRunner {
         context: &context,
         cwd: layout.worktree_root.as_path(),
@@ -371,7 +371,7 @@ pub(crate) fn resolve_after(
 async fn branch_merge_options(
     runner: &ContextRunner<'_>,
     git_dir: &std::path::Path,
-    command: &crate::invocation::forwarded_command::ResolvedCommand,
+    command: &crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand,
 ) -> Option<Vec<std::ffi::OsString>> {
     if !matches!(command.word(), b"merge" | b"pull") {
         return Some(Vec::new());

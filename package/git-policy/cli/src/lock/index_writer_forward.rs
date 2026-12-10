@@ -32,9 +32,9 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The resolved forwarded command.
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// The once-per-process Git version check.
-use crate::invocation::git_version::check_git_version;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::check_git_version;
 /// The index a command writes.
 use crate::landing::landing_location::{
     LandingLocation,
@@ -296,7 +296,7 @@ pub(crate) fn run_coordinated_forward(
     if let Some(refusal) = recheck_before_the_command() {
         return BeforeTheSecondPass::Ended(CoordinatedRun::Failed {
             stderr: refusal,
-            code: crate::invocation::action::REJECTED_EXIT_CODE,
+            code: crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::REJECTED_EXIT_CODE,
         });
     }
     // A command that takes the index lock before it changes anything is run again when the commit service took the index first.

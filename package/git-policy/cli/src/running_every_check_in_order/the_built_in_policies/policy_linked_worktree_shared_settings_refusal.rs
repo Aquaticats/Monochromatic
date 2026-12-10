@@ -25,7 +25,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// Which worktree a command targets,
 ///  and the tool caches the environment exempts,
 ///  for the rule that keeps a main checkout and a linked one apart.
-use crate::invocation::effective_target::{
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,

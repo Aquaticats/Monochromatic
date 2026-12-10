@@ -16,7 +16,7 @@
 //! const words = recoveryWords(origHead, inTheWay); // Git's words + the guard's line + where every copy is
 //! ```
 
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use crate::merge::pull_untracked_paths_in_the_way_kept::{
     KeptPath,
     PathLeftInTheWay,

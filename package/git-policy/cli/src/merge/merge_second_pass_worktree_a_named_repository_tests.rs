@@ -24,7 +24,7 @@
 //! ```
 
 use super::*;
-use crate::invocation::forwarded_command::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
     ResolvedCommand,
     Route,
 };

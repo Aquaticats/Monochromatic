@@ -161,7 +161,7 @@ fn add_environment(
         return Some(());
     };
     let count: u64 =
-        crate::invocation::child_environment::parse_config_count(count_text.as_os_str())?;
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::parse_config_count(count_text.as_os_str())?;
     if count > ENV_ENTRY_LIMIT {
         return None;
     }

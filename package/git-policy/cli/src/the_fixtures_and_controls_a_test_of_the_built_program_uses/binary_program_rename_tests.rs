@@ -52,7 +52,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_t
     WORKTREE_ADD_TIMING_LOG,
     WORKTREE_COPY_RECORD_FOLDER,
 };
-use git_policy_cli::invocation::entry::EARLIER_COMMAND_WORD_NOTICE;
+use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::EARLIER_COMMAND_WORD_NOTICE;
 /// The crate's command wait that keeps a ceiling.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;

@@ -13,7 +13,7 @@
 //!  (`library/std/src/sys/process/unix/unix.rs:374`;
 //!  `doc/troubleshooting/rust-exec-leaves-sigpipe-at-its-default-in-the-calling-process.md`).
 //!  Measured on 2026-11-27 with a probe interposing on `sigaction` and `signal`:
-//!  a threaded run of `invocation::forwarding::tests` and `push::starting_a_program_again_when_processes_run_out::tests`
+//!  a threaded run of `running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::tests` and `push::starting_a_program_again_when_processes_run_out::tests`
 //!  read `SIG_IGN` at the process's start,
 //!  then `SIG_DFL` on each of the two threads that ran a start that could not run its program,
 //!  and never again `SIG_IGN`.
@@ -88,7 +88,7 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///  The sibling a reader might expect is the starter above,
 ///  which runs the same control's body in a child instead of a body written for one child.
 /// Why:
-///  `invocation/forwarding_tests.rs` and `push/push_stacking_tests.rs` keep the body of their death controls
+///  `running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs` and `push/push_stacking_tests.rs` keep the body of their death controls
 ///  behind one variable and judge the child's ending,
 ///  so those controls own a process of their own without naming the starter.
 const IN_A_CHILD_WHOSE_ENDING_IS_THE_ASSERTION: &str = "child_test_process::finished(";
@@ -103,10 +103,10 @@ const IN_A_CHILD_WHOSE_ENDING_IS_THE_ASSERTION: &str = "child_test_process::fini
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT = [['invocation/forwarding_tests.rs', '...'], ...];
+/// const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT = [['running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs', '...'], ...];
 /// ```
 const FILES_THAT_LEAVE_SIGPIPE_AT_ITS_DEFAULT: &[(&str, &str)] = &[(
-    "invocation/forwarding_tests.rs",
+    "running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs",
     "four controls replace the process, read what that leaves or end by a signal, each in a child of its own",
 )];
 
@@ -174,14 +174,14 @@ fn the_scan_finds_a_control_that_replaces_the_process_without_a_child_of_its_own
     let planted: &str = "\
 #[test]\n\
 fn replaces_in_the_run_s_own_process() {\n\
-    let _ending = crate::invocation::forwarding::replace_process_with_real_git(missing, &[], &[]);\n\
+    let _ending = crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::replace_process_with_real_git(missing, &[], &[]);\n\
 }\n\
 \n\
 #[test]\n\
 fn replaces_in_a_child_of_its_own() {\n\
     /// The doc comment names exec_retrying( and it is no call.\n\
     run_the_body_in_a_child_of_its_own(module_path!(), \"replaces_in_a_child_of_its_own\", || {\n\
-        let _ending = crate::invocation::forwarding::end_as_git_ended(libc::SIGTERM);\n\
+        let _ending = crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended(libc::SIGTERM);\n\
     });\n\
 }\n\
 \n\

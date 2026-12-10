@@ -181,7 +181,7 @@ pub fn environment_is_accepted(variables: &[(OsString, OsString)]) -> bool {
         return true;
     };
     let Some(count) =
-        crate::invocation::child_environment::parse_config_count(count_text.as_os_str())
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::parse_config_count(count_text.as_os_str())
     else {
         return false;
     };

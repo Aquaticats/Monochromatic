@@ -28,8 +28,8 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 };
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::invocation::effective_target::ToolCacheDirectory;
-use crate::invocation::wrapper_controls::no_controls;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::no_controls;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     Correction,
@@ -785,7 +785,7 @@ fn a_configured_hook_for_every_event_does_not_run_in_the_native_commit() {
     let root: PathBuf = fixture("commit-preparation-no-hooks");
     let prepared: Fixture = prepared_fixture(root.as_path());
     let marker: PathBuf = root.join("hook-ran");
-    for (index, event) in crate::invocation::hooks_off::HOOK_EVENTS.iter().enumerate() {
+    for (index, event) in crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS.iter().enumerate() {
         let script: String = format!(
             "#!/bin/sh\necho {event} >> '{}'\nexit 7\n",
             marker.display()

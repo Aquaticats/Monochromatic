@@ -4,7 +4,7 @@
 //! Why:
 //!  `forward_action` reaches the slot glue for every forwarded command,
 //!  so a `git status` or a `git commit` pays whatever the glue reads before the words say the command is
-//!  not one of its own (`invocation/entry_zfs_slot_commands.rs`,
+//!  not one of its own (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_zfs_slot_commands.rs`,
 //!  "Every forwarded command asks,
 //! so the repair word is read before the working directory is").
 //!  A working directory read is a system call,
@@ -29,7 +29,7 @@ use crate::source_guard::source_scan_tests::source_root;
 
 /// The one release file whose order this check reads,
 /// relative to the source root.
-const SLOT_GLUE: &str = "invocation/entry_zfs_slot_commands.rs";
+const SLOT_GLUE: &str = "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_zfs_slot_commands.rs";
 
 /// The functions every forwarded command reaches,
 /// in the order the caller runs them.

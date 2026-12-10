@@ -17,11 +17,11 @@
 //! ```
 
 /// Changed rules text is compiled after a command that moves the worktree.
-use crate::invocation::entry_rules_text_change_warm::RulesTextMark;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_rules_text_change_warm::RulesTextMark;
 /// The command a forwarded action resolved to.
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// Ending this process the way Git ended.
-use crate::invocation::forwarding::end_as_git_ended;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended;
 #[cfg(unix)]
 use crate::push::auto_push_trigger::hand_over_if_ahead;
 /// The watch of a branch a command that adds commits may have moved,
@@ -291,7 +291,7 @@ pub(crate) fn the_end_of_the_run(
                 forward,
                 watch,
                 rules_mark,
-                crate::invocation::entry_run_forwarded_actions::finish_forwarded(
+                crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_run_forwarded_actions::finish_forwarded(
                     run_forwarded_git(
                         forward.real_git.as_path(),
                         forward.arguments.as_slice(),

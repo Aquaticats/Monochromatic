@@ -1287,7 +1287,7 @@ fn only_a_refusal_by_the_system_counts() {
 #[test]
 fn a_watched_step_starts_with_every_hook_switched_off() {
     // The executable switches this on before any start; the unit controls leave it off and each test has its own process.
-    crate::invocation::hooks_off::activate();
+    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
     let context: GitContext = git_context();
     let request: GitRequest =
         GitRequest::new(Path::new("."), &["update-ref", "refs/heads/main", "abc"]);
@@ -1304,8 +1304,8 @@ fn a_watched_step_starts_with_every_hook_switched_off() {
         }),
         "{arguments:?}"
     );
-    assert!(crate::invocation::hooks_off::HOOK_EVENTS.contains(&"reference-transaction"));
-    for event in crate::invocation::hooks_off::switched_off_events() {
+    assert!(crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS.contains(&"reference-transaction"));
+    for event in crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::switched_off_events() {
         assert!(
             arguments.contains(&format!("hook.{event}.enabled=false")),
             "{event} in {arguments:?}"

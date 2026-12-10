@@ -3,6 +3,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `does_this_worktree_hold_uncommitted_state.rs`:
+//!   the query and reading of "does this worktree hold uncommitted state?".
 //! - `rule_branch_worktree_only.rs`:
 //!   pure decision of the branch-worktree-only policy and its one-query remote guess.
 //! - `rule_keep_ignored_files.rs`:
@@ -16,30 +18,29 @@
 //!   which `git remote` and `git config` commands write the remote settings every worktree shares.
 //! - `rule_shared_remote_messages.rs`:
 //!   the rejection texts of the shared-remote-settings refusal.
-//! - `does_this_worktree_hold_uncommitted_state.rs`:
-//!   the query and reading of "does this worktree hold uncommitted state?".
 //! - `the_guarded_commands.rs`:
 //!   the command forms the linked-worktree policy guards,
 //!   and the list of all of them that a control walks.
-//! - `rule_worktree_the_marks_the_index_hides.rs`:
-//!   which index marks a guarded form writes over.
-//! - `rule_submodules_a_form_recurses_into.rs`:
-//!   whether a guarded form moves each submodule's worktree,
-//!   and what the region said about it.
 //! - `rejection_texts_of_the_linked_worktree_rule.rs`:
 //!   the rejection texts of the linked-worktree-only policy.
-//! - `rule_linked_worktree_entry_messages.rs`:
-//!   the texts for a forced form whose paths hold entries Git did not put there.
-//! - `rule_linked_worktree_dirty_refusal.rs`:
-//!   the state a dirty refusal names,
-//!   and that refusal's text.
-//! - `rule_linked_worktree_target_tree.rs`:
-//!   the tree a guarded form writes into the worktree.
-//! - `rule_linked_worktree_only.rs`:
-//!   pure decision of the linked-worktree-only policy.
 //! - `rule_abort_operation.rs`:
 //!   the operation each abort form undoes,
 //!   and whether that operation waits.
+//! - `rule_linked_worktree_dirty_refusal.rs`:
+//!   the state a dirty refusal names,
+//!   and that refusal's text.
+//! - `rule_linked_worktree_entry_messages.rs`:
+//!   the texts for a forced form whose paths hold entries Git did not put there.
+//! - `rule_linked_worktree_only.rs`:
+//!   pure decision of the linked-worktree-only policy.
+//! - `guarded_forwarded_command.rs`
+//! - `rule_linked_worktree_target_tree.rs`:
+//!   the tree a guarded form writes into the worktree.
+//! - `rule_submodules_a_form_recurses_into.rs`:
+//!   whether a guarded form moves each submodule's worktree,
+//!   and what the region said about it.
+//! - `rule_worktree_the_marks_the_index_hides.rs`:
+//!   which index marks a guarded form writes over.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -95,3 +96,7 @@ pub mod rule_repository_stash;
 
 /// Pure decision of the branch-worktree-only policy and its one-query remote guess.
 pub mod rule_branch_worktree_only;
+
+/// The guarded decision about the command Git will really run,
+/// alias expansion included.
+pub mod guarded_forwarded_command;

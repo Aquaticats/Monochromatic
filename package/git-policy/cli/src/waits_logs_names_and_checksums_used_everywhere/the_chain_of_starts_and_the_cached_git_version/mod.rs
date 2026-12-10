@@ -1,0 +1,24 @@
+//! Keeps what one start carries so that a wrapper cannot start itself as Git: the marker's words, the memory record a launcher cannot clear, the check that stops the start and the words it refuses with, and the cache of what one Git executable printed for its version.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the_chain_of_starts_and_the_cached_git_version/index.ts: one `export * from './file'` per module below.
+//! ```
+/// The marker every start of real Git carries:
+///  its format,
+///  and the one lookup of it in an environment.
+pub mod start_marker;
+
+/// The chain record carried in an inherited descriptor:
+///  the start that a launcher which clears the environment cannot hide.
+pub mod chain_starts_record;
+
+/// The marker every real-Git start carries and the check that stops a wrapper which finds it was started as Git.
+pub mod started_as_git;
+
+/// The private per-user cache of the version text,
+/// keyed by the Git executable's identity.
+pub mod git_version_cache;

@@ -19,7 +19,7 @@ use super::{
     finish_and_remove,
     finish_or_remove_sentence,
 };
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::path::Path;
 
 /// A path a shell reads back unquoted is printed as it is,

@@ -203,7 +203,7 @@ fn list_settled(
     // nested working directory `ls-files` would otherwise report `a.txt` for the `sub/a.txt` asked about.
     //
     // The listing runs in the caller's repository, which a Git directory beside its work tree only names.
-    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+    request.repository_selection = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         cwd,
         context.global_prefix.as_slice(),
     );

@@ -47,7 +47,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 /// The bound one chain of starts ends at,
 /// which the relay control reads its refusal against.
-use git_policy_cli::invocation::start_marker::MOST_STARTS_IN_ONE_CHAIN;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::MOST_STARTS_IN_ONE_CHAIN;
 /// Operating-system text,
 /// for building the one `PATH` value of a run.
 use std::ffi::{
@@ -263,7 +263,7 @@ fn directory(
 ///  they name,
 /// and the wrapper's own `bin/git` link is the program that starts first.
 ///  A wrapper that finds no real Git on `PATH` now uses the Git its commit service recorded beside its socket
-///  (`invocation/real_git_resolution.rs`,
+///  (`asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git_resolution.rs`,
 ///  the coordinator's answer recorded in `doc/planning/cli-git-no-self-invocation.md`,
 ///  merged at `952bded38b`,
 ///  2026-12-04).

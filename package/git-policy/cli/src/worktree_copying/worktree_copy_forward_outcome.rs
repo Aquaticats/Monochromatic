@@ -18,8 +18,8 @@
 //! ```
 
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
-use crate::invocation::forwarding::run_real_git;
-use crate::invocation::hooks_off::StartOwner;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::run_real_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
@@ -146,15 +146,15 @@ pub(super) fn run_plain_of(
     // const relayed = relayWhenSshCarries(git, argv, env, owner); if (relayed?.value) return forwardedRun(relayed.value);
     // ```
     #[cfg(unix)]
-    match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
+    match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_ssh_carries(
         real_git, arguments, overlay, owner,
     ) {
         Some(Ok(ending)) => {
             return match ending {
-                crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code) => {
+                crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::TypedNetworkCommandEnding::Ran(code) => {
                     ForwardedRun::Ran(code)
                 }
-                crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
+                crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::TypedNetworkCommandEnding::Signalled(
                     signal,
                 ) => ForwardedRun::Killed(signal),
             };

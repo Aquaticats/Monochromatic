@@ -66,7 +66,7 @@ pub fn indexed_request<S: AsRef<OsStr>>(
 ) -> GitRequest {
     let mut request: GitRequest = GitRequest::new(cwd, arguments);
     request.without_prefix = true;
-    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+    request.repository_selection = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         cwd,
         context.global_prefix.as_slice(),
     );
@@ -111,7 +111,7 @@ pub fn caller_pathspec_request(
     object_directory: Option<&Path>,
 ) -> GitRequest {
     let mut words: Vec<std::ffi::OsString> =
-        crate::invocation::global_arguments_pathspec_modes::pathspec_mode_options(
+        crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::pathspec_mode_options(
             context.global_prefix.as_slice(),
         );
     words.extend(arguments.iter().cloned());

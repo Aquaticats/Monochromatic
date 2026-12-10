@@ -95,19 +95,19 @@ impl ProgramSearch {
     /// ```
     pub fn of(environment: &[(OsString, OsString)]) -> ProgramSearch {
         let from_the_request: Option<OsString> =
-            crate::invocation::child_environment::environment_value(
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
                 environment,
                 PUSH_FROM_THE_REQUEST,
             );
         let from_the_service: Option<OsString> =
-            crate::invocation::child_environment::environment_value(environment, PUSH_FROM_SERVICE);
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, PUSH_FROM_SERVICE);
         let source: ProgramSearchSource = match (from_the_request, from_the_service) {
             (Some(_), _) => ProgramSearchSource::TheCommandThatAsked,
             (None, Some(_)) => ProgramSearchSource::ServiceEnvironment,
             (None, None) => ProgramSearchSource::ThisCommand,
         };
         let path: OsString =
-            crate::invocation::child_environment::environment_value(environment, "PATH")
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, "PATH")
                 .unwrap_or_default();
         return ProgramSearch {
             path,

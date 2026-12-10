@@ -31,7 +31,7 @@ use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command:
     ArgumentRewrite,
     insert_tokens,
 };
-use crate::invocation::global_arguments::{
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
     global_layout,

@@ -43,7 +43,9 @@ fn the_merge_waits_the_measured_ceiling() {
 #[test]
 fn the_settling_of_earlier_batches_waits_the_measured_ceiling() {
     assert_eq!(SETTLE_LOCK_CEILING, derived(LONGEST_SETTLE_WAIT));
-    let source: &str = include_str!("../invocation/management_service_settle_earlier_batches.rs");
+    let source: &str = include_str!(
+        "../what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches.rs"
+    );
     assert!(source.contains("SETTLE_LOCK_CEILING"));
 }
 

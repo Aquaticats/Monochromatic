@@ -3624,7 +3624,7 @@ and a lock it held is named by the report of an interrupted `git worktree add`.
 The ending is bounded too:
 `SIGKILL` goes to Git and to nothing else,
 and the wrapper waits `STOP_GRACE` for it to exit and be collected
-(`src/invocation/forwarding.rs`,
+(`src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs`,
 a few seconds,
 which only a process the kernel cannot stop uses up);
 a Git still inside an uninterruptible call after that is left where it is,
@@ -4265,7 +4265,7 @@ Both routes above delete the worktree's own Git directory,
  which runs as real Git runs it,
  and the refusal is reached by the copy run and by the command the `--no-worktree-copy` skip sends straight to Git
  (`src/worktree_copying/worktree_copy_forward.rs`,
- `src/invocation/entry_forward_action_planning.rs`).
+ `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_forward_action_planning.rs`).
  A worktree this repository registers inside the one being removed is asked about too,
  and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
  names no branch,
@@ -8083,7 +8083,7 @@ which runs before every forwarded `git` command,
 and which appends the line of every plan it leaves standing
 (`src/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
 `finish_the_removal_plans`,
-which `src/invocation/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
+which `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
 the add's own read of the plan,
 which says it before the stop a standing plan leaves
 (`src/worktree_clone_add_route/add_plan_stop.rs`,
@@ -11197,7 +11197,7 @@ Every invocation the wrapper forwards to Git checks the folder once on its
 forwarded path,
 after configuration and before the child Git starts,
 at the same point the shadow sweep runs,
-which is where `run_wrapped_command` (`src/invocation/wrapped_command.rs`)
+which is where `run_wrapped_command` (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`)
 calls `check_before_a_command`
 (`src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/unanswered_requests_before_a_command.rs`).
 With no folder standing,
@@ -11259,7 +11259,7 @@ and one call of the check 1.40 µs,
 0.022% of it.
 
 The use that call adds,
-the folder of unanswered requests used by `src/invocation/`,
+the folder of unanswered requests used by `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/, src/extra_working_folders_for_one_project/reading_the_wrapper_words_out_of_one_invocation/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/, src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/, src/understanding_the_git_command_you_typed/spellings_that_switch_the_wrapper_off/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/, src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/, src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
 is one `rust/folder-uses-links` finding no line of the layout allow list may
 record,
 and the record's amendment of 2026-11-28 lets the wiring of a built piece of
@@ -13015,7 +13015,7 @@ The decision widens the service's "Never prompt (Recommended)" of 2026-11-07 to 
 and it supersedes the earlier answer that a command a person typed keeps Git's own prompting for credentials,
 so the controlling terminal decides nothing about a prompt any more.
 Every Git and `git-lfs` child gets one list,
-`no_prompt_overlay` in `src/invocation/child_environment.rs`:
+`no_prompt_overlay` in `src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs`:
 `GIT_ASKPASS` set to the empty string,
 `GIT_TERMINAL_PROMPT=0`,
 `SSH_ASKPASS` set to `false`,
@@ -13080,7 +13080,7 @@ A typed `clone`,
 `pull` or `push` whose remote ssh carries is run as the wrapper's child with its error stream relayed,
 and when that transcript reads as a refused host key it prints one sentence after Git's own words,
 naming the plain `ssh` command to run
-(`src/invocation/typed_network_command_relay/`,
+(`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/`,
 and the three texts are the proposal's kept files byte for byte).
 The command that sentence offers is built from the remote URL the way Git reads it
 (`parse_connect_url` and `get_host_and_port` in `connect.c` at Git 2.56.0,
@@ -13202,7 +13202,7 @@ so no new commit is needed to publish it
 the project's answer of 2026-11-20,
 "Keep retrying").
 A command the wrapper forwards is replaced by real Git
-(`replace_process_with_real_git` in `src/invocation/forwarding.rs`),
+(`replace_process_with_real_git` in `src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs`),
 so nothing of the wrapper's can print beside it,
 and its reader gets OpenSSH's and Git's own words alone.
 Signing a commit or a tag with an SSH key whose passphrase no agent holds fails the same way,
@@ -13654,7 +13654,7 @@ of the review call and of the whole review).
 - The person's hook is never ended by a step the wrapper starts for itself.
   No hook of the person runs below such a step,
   because every Git the wrapper starts carries
-  `core.hooksPath` below `/dev/null` and the switch of every hook event (`src/invocation/hooks_off.rs`),
+  `core.hooksPath` below `/dev/null` and the switch of every hook event (`src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs`),
   so the watch
   needs no way
   to tell a hook from Git.
@@ -14383,7 +14383,7 @@ because the answer itself may be incomplete.
 A read-only query the wrapper asks of Git ends at a ceiling of its own.
 The metadata questions (`src/repo_read/git_metadata.rs`) and the two one-shot questions of the
 invocation (`src/repo_read/git_system_config.rs`,
-`src/invocation/management_service_repository_selection.rs`) run with their output in anonymous files,
+`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_repository_selection.rs`) run with their output in anonymous files,
 so no pipe can fill and no reader is needed,
 and their end is awaited on a thread with a deadline of `PLUMBING_STEP_CEILING`.
 A query past the deadline is ended with `SIGKILL` and reported with a sentence that names the program,
@@ -14401,7 +14401,7 @@ every byte of it
 (`an_answer_larger_than_the_capture_keeps_comes_back_whole`),
 so an answer larger than the `STEP_OUTPUT_LIMIT` bytes the captured run keeps comes back whole and no
 refusal of a cut one is needed on that route.
-A forwarded command (`src/invocation/forwarding.rs`,
+A forwarded command (`src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs`,
 `status_retrying`) keeps no ceiling on purpose:
 there the person's Git owns the terminal,
 the wrapper only carries its exit code,
@@ -17419,7 +17419,7 @@ named by that process's number and a digest of its identity,
 and holding one line per process:
 `self <pid> <identity>` for the wrapper itself,
 and `child <pid> <identity>` for every Git it starts and waits for
-(`src/invocation/forwarding.rs`,
+(`src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs`,
 `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_one_shot_run.rs`,
 `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_output_watched_on_the_runtime.rs`,
 `src/landing/service_hold_retry.rs`).
@@ -18892,7 +18892,7 @@ the options weighed and the controls.)
   or the child of a `child` starter (the marker names its parent,
   same birth),
   or when one chain holds more than `MOST_STARTS_IN_ONE_CHAIN` starts
-  (`src/invocation/started_as_git.rs`).
+  (`src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git.rs`).
   A hook,
   an alias or an editor that the real Git starts has another process in between,
   so running an installed
@@ -19014,7 +19014,7 @@ the options weighed and the controls.)
   What an `exec` keeps is the open descriptors,
   so the chain record is one:
   the first wrapper of a chain makes a memory file with `memfd_create`
-  (`src/invocation/chain_starts_record.rs`,
+  (`src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/chain_starts_record.rs`,
   no close-on-exec flag),
   every start of real Git writes the marker it gives that Git into the file,
   and the file records the path it chose,
@@ -19201,7 +19201,7 @@ and the man page `git-lfs-pre-push`):
   and a shim file for any of them never runs through the wrapper either.
 
 `git lfs install` inside a repository runs with `--skip-repo`
-(`with_skip_repo` in `src/invocation/lfs_install_arguments.rs`),
+(`with_skip_repo` in `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/lfs_install_arguments.rs`),
 which git-lfs's own `install --help` describes as "Skips installation of hooks into the local repository;
 use if you want to install the LFS filters but not make changes to the hooks".
 Without it the command wrote its shims into the hooks directory the wrapper disables,
@@ -21035,7 +21035,7 @@ and `--git-dir`,
 `--work-tree` and `--bare` (or `GIT_DIR` and `GIT_WORK_TREE`) select the repository,
 resolved from the directory the `-C` chain reaches,
 as Git resolves them
-(`src/invocation/repository_selection.rs`).
+(`src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/repository_selection.rs`).
 Every Git of the commit keeps that selection:
 the capture's own reports,
 each private-index start,
@@ -27823,7 +27823,7 @@ which must then record the held step as passed.
 
 The executable is tested with real Git 2.56.0,
 the release the gate image's distribution package carried on 2026-11-04,
-and `MINIMUM_GIT_VERSION` in `src/invocation/git_version.rs` names it.
+and `MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs` names it.
 It asks Git for its version once per invocation before commits,
 hooks and locks,
 and on an older Git it prints one warning to standard error
@@ -28164,7 +28164,7 @@ and with one `--git-dir` or `GIT_DIR` named,
 Git changes to nothing and the shell searches where `-C` left it.
 The reading tells the two apart by the prefix Git reports for the directory it was started in,
 which it writes only in the case that changes directory
-(`alias_run_directory` in `src/invocation/external_git_command.rs`).
+(`alias_run_directory` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/external_git_command.rs`).
 An answer the reading cannot prove leaves the alias to Git,
 which then decides.
 The endings that reach that answer are starts of Git that fail for the exec path question,
@@ -28185,7 +28185,7 @@ is read as carrying the name,
 while Git,
 whose working directory is the renamed one,
 expands the alias instead
-(`is_executable_file` in `src/invocation/external_git_command.rs`,
+(`is_executable_file` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/external_git_command.rs`,
 reached with the pathname captured in `resolve_forwarded_command`).
 The person then sees the command run through the alias,
 not the installed program the wrapper answered with:

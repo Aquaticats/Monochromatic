@@ -55,8 +55,8 @@ use std::process::{
 };
 use std::time::Instant;
 
-/// The probe's environment variable (`invocation/entry.rs`).
-const PROBE: &str = git_policy_cli::invocation::entry::RUNTIME_PROBE_VARIABLE;
+/// The probe's environment variable (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs`).
+const PROBE: &str = git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_PROBE_VARIABLE;
 
 /// The longest a probe run may take:
 /// many times the build deadline of the runtime,

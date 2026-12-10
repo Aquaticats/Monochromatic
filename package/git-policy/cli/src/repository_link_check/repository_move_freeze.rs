@@ -48,11 +48,11 @@ pub fn move_state_folder() -> Option<PathBuf> {
     //  person's line) runs in the process of the command that asked, never in the serving process, so no manager's home is
     //  read in place of the caller's. A runner started under another `HOME` is why `MOVE_STATE_DIR` is read first, by both.
     if let Some(folder) =
-        crate::invocation::child_environment::non_empty_path_variable("MOVE_STATE_DIR")
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::non_empty_path_variable("MOVE_STATE_DIR")
     {
         return Some(folder);
     }
-    return crate::invocation::child_environment::non_empty_path_variable("HOME")
+    return crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::non_empty_path_variable("HOME")
         .map(path_below_home);
 }
 

@@ -40,7 +40,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
     WrapperOccurrence,
     row,
 };
-use crate::invocation::global_arguments::VALUE_OPTIONS;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::VALUE_OPTIONS;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

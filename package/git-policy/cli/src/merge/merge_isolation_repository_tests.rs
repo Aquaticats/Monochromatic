@@ -6,8 +6,8 @@
 //! Each runs real Git in a disposable repository.
 
 use super::*;
-use crate::invocation::child_environment::environment_with_overlay;
-use crate::invocation::forwarded_command::{
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
     ResolvedCommand,
     Route,
 };

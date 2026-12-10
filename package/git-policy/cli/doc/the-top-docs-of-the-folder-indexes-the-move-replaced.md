@@ -402,3 +402,18 @@ The commit `refactor(cli): the source folder 'index' moves into the folders the 
 //! Why:
 //!  The index format is one specification with many parts.
 ````
+
+### `invocation/mod.rs`
+
+The commit `refactor(cli): the source folder 'invocation' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  What one invocation does from arguments to Git:
+//!  the decision,
+//!  real Git resolution,
+//!  forwarding,
+//!  startup and management words.
+//! Why:
+//!  The thin executable calls into this folder first.
+````

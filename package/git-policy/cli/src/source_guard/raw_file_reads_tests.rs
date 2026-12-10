@@ -120,7 +120,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "system",
     ),
-    ("invocation/started_as_git.rs", 2, "system"),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git.rs",
+        2,
+        "system",
+    ),
     ("landing/earlier_service_command_line_read.rs", 1, "system"),
     (
         "landing/held_commit_settle_the_intent_of_a_batch.rs",

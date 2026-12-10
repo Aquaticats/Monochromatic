@@ -29,7 +29,7 @@
 /// ```ts
 /// import { runPolicyStage } from './policy_engine.ts';
 /// ```
-use crate::invocation::guarded_forwarded_command::GuardedForwarded;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     guarded_forwarded,

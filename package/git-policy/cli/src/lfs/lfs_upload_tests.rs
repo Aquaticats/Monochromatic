@@ -306,7 +306,7 @@ fn the_callers_pairs_survive_the_pair_the_wrapper_adds_for_itself() {
     let (real_git, environment) = upload_environment(root.as_path(), &[]);
     // The overlay the invocation adds, computed from this environment as `plan_with_real_git` computes it.
     let overlay: Vec<(OsString, OsString)> =
-        crate::invocation::child_environment::child_environment_overlay(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::child_environment_overlay(
             environment.as_slice(),
             real_git.as_path(),
         );
@@ -1244,18 +1244,18 @@ fn an_upload_that_needed_a_login_names_the_server_and_how_to_give_one() {
     let variables = [("XDG_STATE_HOME", state.as_str())];
     // Every child is given the no-prompt rule, so the refusal's words must say that and never that a terminal decided it.
     let no_prompt: [(&str, &str); 4] = [
-        (crate::invocation::child_environment::ASKPASS_VARIABLE, ""),
+        (crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
         (
-            crate::invocation::child_environment::TERMINAL_PROMPT_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
             "0",
         ),
         (
-            crate::invocation::child_environment::SSH_ASKPASS_VARIABLE,
-            crate::invocation::child_environment::NO_ANSWER_PROGRAM,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
         ),
         (
-            crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE,
-            crate::invocation::child_environment::ASKPASS_REQUIRE_FORCE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1276,7 +1276,7 @@ fn an_upload_that_needed_a_login_names_the_server_and_how_to_give_one() {
         "the reason nothing asked is stated: {diagnostics}"
     );
     assert!(
-        diagnostics.contains(crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE),
+        diagnostics.contains(crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE),
         "the words name the rule OpenSSH reads: {diagnostics}"
     );
     assert!(
@@ -1327,18 +1327,18 @@ fn an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule() {
     let variables = [("XDG_STATE_HOME", state.as_str())];
     // The overlay every command is given now, so the stand-in's terminal is the only difference from the case above.
     let no_prompt: [(&str, &str); 4] = [
-        (crate::invocation::child_environment::ASKPASS_VARIABLE, ""),
+        (crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
         (
-            crate::invocation::child_environment::TERMINAL_PROMPT_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
             "0",
         ),
         (
-            crate::invocation::child_environment::SSH_ASKPASS_VARIABLE,
-            crate::invocation::child_environment::NO_ANSWER_PROGRAM,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
         ),
         (
-            crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE,
-            crate::invocation::child_environment::ASKPASS_REQUIRE_FORCE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1404,18 +1404,18 @@ fn an_upload_whose_ssh_key_no_agent_holds_says_how_to_start_an_agent_or_use_a_ke
     let state: String = root.join("state").to_string_lossy().into_owned();
     let variables = [("XDG_STATE_HOME", state.as_str())];
     let no_prompt: [(&str, &str); 4] = [
-        (crate::invocation::child_environment::ASKPASS_VARIABLE, ""),
+        (crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
         (
-            crate::invocation::child_environment::TERMINAL_PROMPT_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
             "0",
         ),
         (
-            crate::invocation::child_environment::SSH_ASKPASS_VARIABLE,
-            crate::invocation::child_environment::NO_ANSWER_PROGRAM,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
         ),
         (
-            crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE,
-            crate::invocation::child_environment::ASKPASS_REQUIRE_FORCE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1998,7 +1998,7 @@ fn the_bounded_face_keeps_the_signal_that_ended_the_upload() {
     assert_eq!(attempt.signal, Some(libc::SIGKILL), "{}", attempt.output);
     assert_eq!(
         attempt.exit_code,
-        i64::from(crate::invocation::forwarding::SIGNAL_EXIT_BASE + libc::SIGKILL),
+        i64::from(crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::SIGNAL_EXIT_BASE + libc::SIGKILL),
         "{}",
         attempt.output
     );

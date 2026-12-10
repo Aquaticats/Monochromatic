@@ -18,7 +18,7 @@
 //!  and every collaborator of the remote that got the pointer cannot fetch its content.
 
 /// The invocation's environment values.
-use crate::invocation::child_environment::environment_value;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// Owned OS text for the variables and their values,
 /// and borrowed OS text for the three spellings of a path option.
 use std::ffi::{
@@ -76,7 +76,7 @@ pub fn config_env_pair(
     if variable.is_empty() {
         return None;
     }
-    let value: OsString = crate::invocation::child_environment::environment_value_by_name_bytes(
+    let value: OsString = crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value_by_name_bytes(
         environment,
         variable,
     )?;

@@ -43,7 +43,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     parse_add_region,
 };
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionError;
-use crate::invocation::global_arguments::command_tokens;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

@@ -34,7 +34,7 @@
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The environment variable prefix a command of the finish sets its own child's variables under.
-use crate::invocation::child_environment::CHILD_SET_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::CHILD_SET_PREFIX;
 /// What a stopped operation is,
 /// which options stop it,
 /// and how to end it.

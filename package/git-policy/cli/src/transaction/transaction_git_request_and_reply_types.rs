@@ -330,7 +330,7 @@ impl GitRequest {
         if !self.without_prefix {
             if self.own_pathspecs {
                 arguments.extend(
-                    crate::invocation::global_arguments_pathspec_modes::without_pathspec_mode_options(
+                    crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::without_pathspec_mode_options(
                         global_prefix,
                     ),
                 );

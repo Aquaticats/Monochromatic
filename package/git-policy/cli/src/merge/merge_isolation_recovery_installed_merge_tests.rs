@@ -666,7 +666,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     let undo: String = format!(
         "`git restore {} --staged --worktree -- <path>`",
-        crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH
+        crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH
     );
     assert!(
         refused.0.contains(undo.as_str()),

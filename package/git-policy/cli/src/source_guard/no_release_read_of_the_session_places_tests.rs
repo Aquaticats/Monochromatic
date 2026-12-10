@@ -101,32 +101,32 @@ enum WhatALineDoesWithAPlace {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LINES_ALLOWED_TO_NAME_A_PLACE = [['invocation/management.rs', 'let runtime: ...', 'reads the environment the caller handed in', '...']];
+/// const LINES_ALLOWED_TO_NAME_A_PLACE = [['what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does.rs', 'let runtime: ...', 'reads the environment the caller handed in', '...']];
 /// ```
 const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &str)] = &[
     (
-        "invocation/management.rs",
+        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does.rs",
         "let runtime: Option<PathBuf> = match environment_value(environment, \"XDG_RUNTIME_DIR\") {",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
         "counts the socket files and notes of the runtime directory the invocation handed in, which is the \
          invocation's own list and not this process's, and asks no manager",
     ),
     (
-        "invocation/management_service_stop_units_of_removed_worktrees.rs",
+        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_stop_units_of_removed_worktrees.rs",
         "let value: OsString = environment_value(environment, \"XDG_RUNTIME_DIR\")?;",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
         "counts the files of the runtime directory `doctor`'s caller handed in and asks no manager: the command \
          that stops units takes both of its places through the one file",
     ),
     (
-        "invocation/management_service_stop_units_of_removed_worktrees.rs",
+        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_stop_units_of_removed_worktrees.rs",
         "\"XDG_RUNTIME_DIR is not set, so there is no user runtime directory whose services could be looked at; \
          run it from a login session\",",
         WhatALineDoesWithAPlace::OnlySaysTheName,
         "is the refusal a person reads when this session names no runtime directory, and reads nothing",
     ),
     (
-        "invocation/real_git.rs",
+        "asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git.rs",
         "environment_value(environment, \"XDG_RUNTIME_DIR\").map(PathBuf::from);",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
         "finds, below the runtime directory the invocation handed in, the folder a worktree's service keeps its own \

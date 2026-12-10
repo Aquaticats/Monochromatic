@@ -45,7 +45,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// import { Arity, DEFAULT_MODE, OptionError, OptionSpec, ParsedOptions, UNREAD, row } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The captured answer of a query Git ran.
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).

@@ -8,7 +8,7 @@
 //!  a value every folder names belongs with the small shared building blocks
 //!  (`doc/planning/cli-git-source-layout.md`,
 //!  "Small helpers to the basic tools").
-//!  Until the crate split's round 4 it lived beside `invocation::action`,
+//!  Until the crate split's round 4 it lived beside `what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in`,
 //!  which made three folders name the one that decides what a command ends in
 //!  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
 //!  question 2).

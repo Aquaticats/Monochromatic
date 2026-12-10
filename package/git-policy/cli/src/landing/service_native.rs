@@ -44,7 +44,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
     run_native_commit,
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop;
-use crate::invocation::global_arguments::global_layout;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::global_layout;
 /// Reaching the marker a control can take the private index away at,
 /// before Git's own read of it.
 use crate::landing::service_pruned::reach_service_phase;

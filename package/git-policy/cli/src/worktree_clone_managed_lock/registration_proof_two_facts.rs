@@ -161,7 +161,7 @@ pub fn prove_the_registration(
         });
     }
     if let Some(common) = named_in_the_registration(&commondir, registration)
-        && !crate::invocation::real_git_candidate::same_file(common.as_path(), repository)
+        && !crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file(common.as_path(), repository)
     {
         return Err(TwoFactRefusal::CommondirNamesAnotherRepository {
             found: common,

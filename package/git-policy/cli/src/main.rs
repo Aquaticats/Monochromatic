@@ -90,14 +90,14 @@ fn main() {
     );
     // What: the pause a control armed for the runtime's build, read here because the switch is this program's.
     // Why:  the library that builds the runtime names no program setting, so the value arrives from here
-    //       (`invocation/entry.rs`, `RUNTIME_BUILD_PAUSE_VARIABLE`).
+    //       (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs`, `RUNTIME_BUILD_PAUSE_VARIABLE`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // stateThePause(thePauseAControlStates());
     // ```
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(
-        git_policy_cli::invocation::entry::the_pause_a_control_states(),
+        git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::the_pause_a_control_states(),
     );
     // The one argument-vector read the owner's answer needs; `clippy.toml` bans the call in every
     // other file, and this allow is the one it names.
@@ -110,12 +110,12 @@ fn main() {
         match root_mode_names::root_mode_start(arguments.as_slice()) {
             RootModeStart::Wrapper => {}
             RootModeStart::Arguments(mode_arguments) => {
-                git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();
+                git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();
                 let code: i32 = git_policy_cli::worktree_clone_mount_handler::run(mode_arguments);
                 end_after_the_log(code);
             }
             RootModeStart::Refused(misuse) => {
-                git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();
+                git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();
                 let code: i32 =
                     git_policy_cli::worktree_clone_mount_handler::refuse_root_mode_misuse(misuse);
                 end_after_the_log(code);
@@ -143,7 +143,7 @@ fn main() {
     }
     // The linked scanner's catch boundaries run after the panic hook, so a hook that never
     // prints a panic's message is installed before anything can scan.
-    git_policy_cli::invocation::panic_notice::install_payload_free_panic_hook();
+    git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics::install_payload_free_panic_hook();
     // `vars_os` yields every environment entry as an undecoded name/value pair.
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // The one read of the directory this command was started in: every reader of it is handed this value instead of
@@ -162,7 +162,7 @@ fn main() {
     // ```
     let forced_arm: git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas =
         git_policy_cli::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
-    let code: i32 = git_policy_cli::invocation::entry::run_process(
+    let code: i32 = git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::run_process(
         handed,
         environment.as_slice(),
         &start_directory,

@@ -116,7 +116,7 @@ fn attempt(
     // const effective = environmentWithOverlay(base, variables);
     // ```
     let effective: Vec<(OsString, OsString)> =
-        crate::invocation::child_environment::environment_with_overlay(base.as_slice(), variables);
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(base.as_slice(), variables);
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         effective.as_slice(),
         crate::repo_read::git_system_config::system_default_for(effective.as_slice()),

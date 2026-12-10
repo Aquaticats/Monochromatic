@@ -263,7 +263,7 @@ pub(crate) fn note_listing(
 /// const magicEnabledPrefix = (prefix: string[]) => withoutPathspecModeOptions(prefix);
 /// ```
 pub(crate) fn magic_enabled_prefix(global_prefix: &[OsString]) -> Vec<OsString> {
-    return crate::invocation::global_arguments_pathspec_modes::without_pathspec_mode_options(
+    return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::without_pathspec_mode_options(
         global_prefix,
     );
 }

@@ -41,7 +41,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     recursion_into_submodules,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
-use crate::invocation::effective_target::{
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
     ToolCacheDirectory,
     default_allowed_worktree_dirs,
 };

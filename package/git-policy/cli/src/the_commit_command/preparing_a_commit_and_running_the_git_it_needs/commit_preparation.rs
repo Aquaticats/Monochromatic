@@ -22,13 +22,13 @@
 /// Journal record shape and its encoder.
 /// Invocation capture facts the shadow was built from.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture;
-use crate::invocation::forwarding::git_command;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::git_command;
 /// The hooks-off value Git is given again after the caller's options.
-use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::invocation::hooks_off::StartOwner;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
@@ -177,7 +177,7 @@ fn native_commit_arguments(
     //  beside it. The configuration options the caller wrote stay, because they are the person's settings for the commit.
     let own_globals: Vec<OsString> = request.global_args.to_vec();
     let mut arguments: Vec<OsString> =
-        crate::invocation::repository_selection::without_repository_selection(
+        crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::without_repository_selection(
             own_globals.as_slice(),
         );
     arguments.push(git_dir_option(request.shadow));
@@ -402,7 +402,7 @@ pub fn run_native_commit_within(
             return Err(error);
         }
     };
-    let code: i32 = crate::invocation::forwarding::exit_code(outcome);
+    let code: i32 = crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::exit_code(outcome);
     // Git's own status for a commit it declined is the reason the command stops, and Git printed why to the terminal; the
     //  note keeps the step and that status so the record can name them (`commit_stop_reason.rs`).
     if code != 0 {

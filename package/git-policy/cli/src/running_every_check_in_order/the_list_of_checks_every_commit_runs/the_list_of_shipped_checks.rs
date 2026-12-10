@@ -57,10 +57,10 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::pol
 /// import { decideRequireRoot, resolveRequireRoot } from './rule_require_root.ts';
 /// ```
 /// The tool-cache entries exempt from the linked-worktree enforcement.
-use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
 /// The guarded decision about the command Git will really run,
 /// alias expansion included.
-use crate::invocation::guarded_forwarded_command::{
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };

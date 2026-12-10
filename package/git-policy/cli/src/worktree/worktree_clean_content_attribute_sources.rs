@@ -148,7 +148,7 @@ pub fn for_context(
     //  named also counts.
     let own: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let inherited: Vec<(OsString, OsString)> =
-        crate::invocation::child_environment::environment_with_overlay(
+        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             own.as_slice(),
             context.overlay.as_slice(),
         );

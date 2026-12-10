@@ -30,7 +30,7 @@ use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_log::service_log;
 use crate::support_fixture_service_start::start_fixture_service;
-use git_policy_cli::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
+use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_BUILD_PAUSE_VARIABLE;
 use std::path::PathBuf;
 
 /// The pause the build of the service's runtime is given:

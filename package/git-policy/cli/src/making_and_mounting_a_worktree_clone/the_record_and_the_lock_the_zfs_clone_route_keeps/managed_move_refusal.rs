@@ -290,7 +290,7 @@ fn names_the_recorded_slot(
     source: &Path,
 ) -> bool {
     return recorded == source
-        || crate::invocation::real_git_candidate::same_file(recorded, source);
+        || crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file(recorded, source);
 }
 
 /// What:

@@ -17,6 +17,7 @@
 //! ```
 
 pub mod reading_options_the_way_git_does;
+pub mod spellings_that_switch_the_wrapper_off;
 pub mod the_control_words_policy_names_and_process_start_directory;
 pub mod the_words_meant_for_this_wrapper;
 pub mod what_each_git_command_accepts;

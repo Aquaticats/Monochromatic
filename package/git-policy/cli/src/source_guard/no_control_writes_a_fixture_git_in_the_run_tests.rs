@@ -12,7 +12,7 @@
 //!  so a child another test forked inside that window inherits the write descriptor
 //!  and holds it until its own exec closes the close-on-exec descriptor.
 //!  Measured on 2026-11-26 (issue 6517):
-//!  eight threaded runs of `invocation::git_version_cache::` failed two of them,
+//!  eight threaded runs of `waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::` failed two of them,
 //!  one control each,
 //!  with `Text file busy (os error 26)`,
 //!  and a traced failing run showed the holder:
@@ -36,7 +36,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // every control of invocation/git_version_cache_tests.rs that names copy_git(, std::fs::copy(,
+//! // every control of waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs that names copy_git(, std::fs::copy(,
 //! // std::fs::write( or OpenOptions::new(), and every control of
 //! // repo_read/git_system_config_tests.rs that names copy_git(,
 //! // must also name run_the_body_in_a_child_of_its_own(.
@@ -100,10 +100,10 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_VERSION_CACHE_FILE = 'invocation/git_version_cache_tests.rs';
+/// const THE_VERSION_CACHE_FILE = 'waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs';
 /// const THE_SYSTEM_CONFIG_FILE = 'repo_read/git_system_config_tests.rs';
 /// ```
-const THE_VERSION_CACHE_FILE: &str = "invocation/git_version_cache_tests.rs";
+const THE_VERSION_CACHE_FILE: &str = "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs";
 const THE_SYSTEM_CONFIG_FILE: &str = "repo_read/git_system_config_tests.rs";
 
 /// What:

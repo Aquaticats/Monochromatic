@@ -33,7 +33,7 @@
 //! const [inherited, overlay] = pushEnvironment(extra, programs);
 //! ```
 
-use crate::invocation::child_environment::service_child_overlay;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::service_child_overlay;
 use crate::lfs::lfs_program_search::PUSH_FROM_SERVICE;
 use crate::service::service_protocol_programs_of_a_request::{
     CARRIED,

@@ -26,8 +26,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::messages_of_the_commit_only_rule::ALL_FLAG_MESSAGE;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
-use crate::invocation::effective_target::ToolCacheDirectory;
-use crate::invocation::wrapper_controls::{
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     Controls,
     no_controls,
 };

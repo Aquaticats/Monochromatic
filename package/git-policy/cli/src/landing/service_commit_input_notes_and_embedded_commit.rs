@@ -26,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::invocation::child_environment::non_empty_path_variable;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::non_empty_path_variable;
 use crate::landing::service_amend::{
     AmendSource,
     amended_author,

@@ -8,6 +8,7 @@
 //!   its arguments and the environment it runs with.
 //! - `git_report_answers.rs`:
 //!   the answers of one `git rev-parse` report the invocation capture reads.
+//! - `starting_git_with_the_callers_arguments.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,3 +20,7 @@ pub mod a_command_to_run_next;
 
 /// The answers of one `git rev-parse` report the invocation capture reads.
 pub mod git_report_answers;
+
+/// Starting real Git with unchanged arguments,
+///  streams and exit status.
+pub mod starting_git_with_the_callers_arguments;

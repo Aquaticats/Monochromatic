@@ -15,12 +15,12 @@
 //! }
 //! ```
 
-use crate::invocation::forwarding::{
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{
     ChildStarted,
     run_real_git_naming,
     run_real_git_until,
 };
-use crate::invocation::hooks_off::StartOwner;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::worktree::checkout_workers::{
     insert_parallel_checkout,
@@ -141,16 +141,16 @@ impl ForwardedGit<'_> {
         // const relayed = relayWhenSshCarries(self.realGit, argv, env, owner);
         // return relayed && ('ran' in relayed ? { exited: relayed.ran } : { signaled: relayed.signalled });
         // ```
-        return match crate::invocation::typed_network_command_relay::relay_when_ssh_carries(
+        return match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_ssh_carries(
             self.real_git,
             arguments,
             overlay,
             owner,
         ) {
-            Some(Ok(crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Ran(code))) => {
+            Some(Ok(crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::TypedNetworkCommandEnding::Ran(code))) => {
                 Some(Ok(ChildOutcome::Exited(code)))
             }
-            Some(Ok(crate::invocation::typed_network_command_relay::TypedNetworkCommandEnding::Signalled(
+            Some(Ok(crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::TypedNetworkCommandEnding::Signalled(
                 signal,
             ))) => Some(Ok(ChildOutcome::Signaled(signal))),
             Some(Err(error)) => Some(Err(error)),

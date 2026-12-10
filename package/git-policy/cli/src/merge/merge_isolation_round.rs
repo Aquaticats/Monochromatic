@@ -25,7 +25,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_t
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Reading an environment value.
-use crate::invocation::child_environment::environment_value;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The directory a merge would replace with a file,
 /// and the sentence that stops the merge instead.
 use crate::merge::merge_isolation_a_directory_the_merge_replaces::{
@@ -344,7 +344,7 @@ pub(crate) fn attempt_round(
     // const repository = ofIdentity(input.identity);
     // ```
     let repository: Vec<OsString> =
-        crate::invocation::repository_selection::of_identity(input.identity);
+        crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity(input.identity);
     // The paths whose own work the merge would write over: everything Git's status reports, untracked files included, because
     //  a merge that adds a path an untracked file stands at is refused by Git too, and the ignored untracked files of the
     //  person's, which no status lists and which the merge overwrites without a word. They are read once here, before the merge

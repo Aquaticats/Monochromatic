@@ -20,7 +20,7 @@
 //! ```
 
 /// Reading an environment value.
-use crate::invocation::child_environment::environment_with_overlay;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 /// The questions an isolated merge asks Git.
 use crate::merge::merge_isolation_git_reads::Session;
 /// The refusal findings.

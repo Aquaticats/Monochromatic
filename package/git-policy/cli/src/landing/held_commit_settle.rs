@@ -163,7 +163,7 @@ fn context_of(
     held: &Held,
 ) -> GitContext {
     let mut prefix: Vec<std::ffi::OsString> = git.global_prefix.clone();
-    prefix.extend(crate::invocation::repository_selection::of_paths(
+    prefix.extend(crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
         held.git_dir.as_path(),
         held.repository.as_path(),
     ));

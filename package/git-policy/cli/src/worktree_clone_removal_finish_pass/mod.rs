@@ -21,7 +21,7 @@
 //!  proves the clone gone by its name and by no child of the pinned parent carrying its GUID,
 //!  and writes nothing into any plan.
 //!  A forwarded command runs it before its own work
-//!  (`invocation/wrapped_command_notices_snapshots_and_manual_push.rs`),
+//!  (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs`),
 //!  and no `git` command's own behaviour,
 //! `doctor`,
 //! mount handler or boot unit reaches it.

@@ -19,7 +19,7 @@
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The resolved command.
-use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// The merge another command left open in this checkout.
 use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The person's own work in the paths the merge changes.

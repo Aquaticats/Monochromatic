@@ -34,13 +34,13 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The invocation's environment values,
 /// merged with the overlay its children run under.
-use crate::invocation::child_environment::{
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
     environment_value,
     environment_with_overlay,
 };
 /// How a child ended,
 /// as a status.
-use crate::invocation::forwarding::exit_code;
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::exit_code;
 use crate::lfs::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
 use crate::lfs::lfs_output_mask_url_parts::hosts_in;

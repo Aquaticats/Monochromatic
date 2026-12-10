@@ -216,7 +216,7 @@ fn ended_attempt(
     let outcome: monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome =
         monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::outcome_of(status);
     return PushAttempt {
-        exit_code: i64::from(crate::invocation::forwarding::exit_code(outcome)),
+        exit_code: i64::from(crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::exit_code(outcome)),
         signal: match outcome {
             monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome::Signaled(signal) => Some(signal),
             monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome::Exited(_) => None,

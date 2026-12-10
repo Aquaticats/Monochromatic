@@ -193,7 +193,7 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
 ///   and the cadence is the start's own (`GREETING_POLL`),
 ///   so nothing here adds a number to the waits the package already keeps.
 ///   Round A4's own stop asks the same question the same way,
-///   in `invocation/management_service_stop.rs` `free_within`;
+///   in `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_stop.rs` `free_within`;
 ///   a service's own folder cannot use that file,
 ///   whose place is above this one.
 ///

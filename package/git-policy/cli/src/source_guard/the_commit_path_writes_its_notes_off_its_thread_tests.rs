@@ -187,7 +187,7 @@ const THE_SHARED_HANDLE_BY_PATH: &[&str] = &["/dev/stderr", "/dev/fd/2", "/proc/
 /// ```
 const THE_NOTE_FILES: &[&str] = &[
     "the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs",
-    "invocation/wrapped_command_notices_snapshots_and_manual_push.rs",
+    "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs",
     "landing/service_commit_input_notes_and_embedded_commit.rs",
     "landing/service_commit_rebuild_ceiling.rs",
     "landing/service_commit_requests_and_landing_report.rs",

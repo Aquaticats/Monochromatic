@@ -13,7 +13,7 @@ import type { PlantedControl } from './native-planted-controls.ts';
 export const plantedEntryControls: readonly PlantedControl[] = [
   {
     name: 'self-exclusion by identity and content',
-    file: 'src/invocation/real_git_candidate.rs',
+    file: 'src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/deciding_if_a_path_is_real_git.rs',
     // The guard also tests for a launcher record; keeping that test leaves only the identity and content checks removed.
     from: '    if same_file(candidate, own_executable)\n        || is_wrapper_launcher(candidate, Some(own_executable))\n        || identical_content(candidate, own_executable)\n    {',
     to: '    if is_wrapper_launcher(candidate, Some(own_executable)) {',
@@ -21,14 +21,14 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'forward-target marker check',
-    file: 'src/invocation/entry.rs',
+    file: 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs',
     from: '&& same_file(Path::new(&target), inputs.own_executable.as_path())',
     to: '&& false',
-    failing: 'invocation::entry::stop_tests::forward_target_naming_this_executable_stops',
+    failing: 'what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::stop_tests::forward_target_naming_this_executable_stops',
   },
   {
     name: 'dry-run commit classification',
-    file: 'src/invocation/wrapped_command.rs',
+    file: 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs',
     from: 'if region.dry_run {',
     to: 'if false {',
     failing: 'commit::a_dry_run_commits_nothing',
@@ -49,10 +49,10 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'git version minimum',
-    file: 'src/invocation/git_version.rs',
+    file: 'src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs',
     from: 'if release >= MINIMUM_GIT_VERSION {',
     to: 'if true {',
-    failing: 'invocation::git_version::tests::an_older_release_draws_a_warning_that_names_both_releases',
+    failing: 'running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::tests::an_older_release_draws_a_warning_that_names_both_releases',
   },
   {
     name: 'PID file proof skips the holder scan',
@@ -79,10 +79,10 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'the hooks-off start switches the event hooks on',
-    file: 'src/invocation/hooks_off.rs',
+    file: 'src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs',
     from: '        result.push(OsString::from(format!("hook.{event}.enabled=false")));',
     to: '        result.push(OsString::from(format!("hook.{event}.enabled=true")));',
-    failing: 'invocation::hooks_off::tests::the_options_follow_the_global_options_of_the_caller',
+    failing: 'waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::tests::the_options_follow_the_global_options_of_the_caller',
   },
   {
     name: 'the shadow config leaves a hook event on',

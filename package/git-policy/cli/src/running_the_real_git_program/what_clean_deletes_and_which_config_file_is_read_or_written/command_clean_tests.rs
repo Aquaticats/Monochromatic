@@ -41,7 +41,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     os_arguments,
     repository_with_tracked_file,
 };
-use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;

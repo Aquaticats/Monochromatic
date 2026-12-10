@@ -132,7 +132,7 @@ pub fn inspect(path: &Path) -> Result<Candidate, String> {
             recorded.as_slice(),
         ),
     );
-    if !crate::invocation::real_git_candidate::same_file(
+    if !crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file(
         recorded_path.as_path(),
         git_path.as_path(),
     ) {

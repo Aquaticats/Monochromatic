@@ -15,7 +15,7 @@
 //! ```
 
 /// The attribute tree a merge from objects reads.
-use crate::invocation::child_environment::environment_with_overlay;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 /// The conflicts of a merge tree,
 /// with their stages,
 /// for the word-level second pass.
@@ -136,7 +136,7 @@ pub fn merge_replay_tree(
     let variables =
         environment_with_overlay(process_environment.as_slice(), context.overlay.as_slice());
     // The attribute read keeps none of the caller's other options, and the repository the line named is carried here.
-    let repository = crate::invocation::repository_selection::from_global_options(
+    let repository = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
         worktree_root,
         context.global_prefix.as_slice(),
     );
