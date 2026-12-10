@@ -211,7 +211,7 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 /// The caller reports a start failure with the right exit code,
 /// and the two shapes a start fails in have to survive that answer:
 /// a check's refusal rides inside the `std::io::Error` as its own type
-/// (`crate::real_binary::CheckRefusal`),
+/// (`crate::shadow_identity::VetRefusal`),
 /// so the caller prints the check's words and its repair for that state,
 /// while the kernel's own answer keeps its family for the sentence chosen by it.
 /// A sentence turned into an `std::io::Error` as text was printed as the kernel's refusal,
@@ -237,11 +237,12 @@ pub fn run_program(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const vetted = vet(program, SHADOWED_NAME);  // throws CheckRefusal
+    // const vetted = vet(program, SHADOWED_NAME);  // throws VetRefusal
     // ```
-    let vetted = crate::real_binary::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
-        .map_err(std::io::Error::other)?;
-    let mut command: Command = vetted.command().map_err(std::io::Error::other)?;
+    let vetted: crate::shadow_identity::Vetted =
+        crate::shadow_identity::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
+            .map_err(std::io::Error::other)?;
+    let mut command: Command = vetted.command();
     command.args(arguments);
     if let Some(value) = guard_value {
         command.env(GUARD_VARIABLE, value);
@@ -450,22 +451,20 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     if will_exec {
         // The vetted program owns the open file that a compiled program is started through (`/proc/self/fd/<n>`): it must stay open
         // until `exec` has replaced this process, so it is a binding of this block and is not taken apart into the command.
-        let vetted: crate::real_binary::Vetted =
-            match crate::real_binary::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
+        let vetted: crate::shadow_identity::Vetted =
+            match crate::shadow_identity::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
                 Ok(vetted) => vetted,
-                Err(refusal) => return refused_by_the_check(&refusal),
+                // What:     The check refused the program, which is a state of its own.
+                // Why:      The value says which state it found, so the sentence about what to do is the one for that
+                //           state, and the print names the program the lookup chose.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case 'the check refused': return refusedByTheCheck(program, refusal);
+                // ```
+                Err(refusal) => return refused_by_the_check(&program, &refusal),
             };
-        let mut command: Command = match vetted.command() {
-            Ok(started) => started,
-            // What:     The check refused the program when the command was built, which is a state of its own.
-            // Why:      The value says which state it found, so the sentence about what to do is the one for that state.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // catch (refusal) { return refusedByTheCheck(refusal); }
-            // ```
-            Err(refusal) => return refused_by_the_check(&refusal),
-        };
+        let mut command: Command = vetted.command();
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
         crate::lean_keyed_folder::apply_keyed_build_dir(

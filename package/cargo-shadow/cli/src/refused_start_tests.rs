@@ -103,9 +103,9 @@ use crate::refused_start::RefusedStart;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CheckRefusal } from './real_binary';
+/// import { VetRefusal } from './shadow_identity';
 /// ```
-use crate::real_binary::CheckRefusal;
+use crate::shadow_identity::VetRefusal;
 
 /// Imports the exit code the print explains.
 /// Why:
@@ -486,16 +486,16 @@ fn a_file_this_account_may_not_search() -> (tempfile::TempDir, PathBuf) {
 #[test]
 fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status() {
     let (_folder, program): (tempfile::TempDir, PathBuf) = a_copy_of_this_test_program();
-    // What:     `crate::real_binary::vet(&program, OsStr::new("cargo"))` is the check the shadow makes right before
+    // What:     `crate::shadow_identity::vet(&program, OsStr::new("cargo"))` is the check the shadow makes right before
     //           it starts a chosen program; `.err().expect(..)` keeps its refusal, which is what the print is built from.
     // Why:      The print's first line for this shape is that refusal,
     //           so the control reads it from the check rather than copying its words here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refusal: CheckRefusal = vet(program, 'cargo').error;
+    // const refusal: VetRefusal = vet(program, 'cargo').error;
     // ```
-    let refusal: CheckRefusal = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
+    let refusal: VetRefusal = crate::shadow_identity::vet(&program, std::ffi::OsStr::new("cargo"))
         .err()
         .expect("a program that is a shadow is refused");
     // What:     `printed` is the text every site prints for this shape.
@@ -506,6 +506,7 @@ fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status()
     // const printed: string = RefusedStart.printed({ kind: 'the check refused', refusal });
     // ```
     let printed: String = RefusedStart::RefusedByTheCheck {
+        program: &program,
         refusal: &refusal,
     }
     .printed();
@@ -524,7 +525,7 @@ fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status()
         THE_PARTS_OF_A_REFUSED_START,
         "a refused start prints its three parts: {printed}"
     );
-    assert!(matches!(refusal, CheckRefusal::LeadsToShadow { .. }));
+    assert!(matches!(refusal, VetRefusal::LeadsToShadow { .. }));
     assert_eq!(
         lines[0],
         format!("cargo-shadow: {refusal}"),
@@ -543,27 +544,29 @@ fn a_refused_start_of_a_shadow_prints_the_cause_the_repair_and_the_exit_status()
 }
 
 /// What:
-/// `aRefusedStartOfAProgramThatNamesThisProgramPrintsTheCauseTheRepairAndTheExitStatus` reads the three lines printed for
-/// the running image itself.
+/// `aRefusedStartOfAProgramThatCarriesThisShadowsIdentityPrintsTheCauseTheRepairAndTheExitStatus` reads the three lines
+/// printed for the running image itself.
 /// Why:
-/// The check refuses the running image before it refuses a shadow,
-/// so this is the shape an install that swapped a hard link of the shadow into the chosen path meets,
-/// and its repair is the same way out of a shadow on PATH.
+/// Every program of this crate carries the shadow identity in its own file (`src/shadow_identity/identity_text.rs`),
+/// so the running image is refused as a shadow of the tool,
+/// which is the shape an install that swapped a hard link of the shadow into the chosen path meets;
+/// its repair is the way out of a shadow on PATH.
 #[test]
-fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_repair_and_the_exit_status()
+fn a_refused_start_of_a_program_that_carries_this_shadows_identity_prints_the_cause_the_repair_and_the_exit_status()
  {
-    // What:     `std::env::current_exe()` is this test program, which the check recognizes as the running image.
-    // Why:      That recognition is the second shape of the check's refusal.
+    // What:     `std::env::current_exe()` is this test program, which carries the identity text of a shadow.
+    // Why:      That text is what the check reads from the open file, and reading it is the shape this control holds.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const program: string = process.execPath;
     // ```
     let program: PathBuf = std::env::current_exe().expect("this test program's own path");
-    let refusal: CheckRefusal = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
+    let refusal: VetRefusal = crate::shadow_identity::vet(&program, std::ffi::OsStr::new("cargo"))
         .err()
         .expect("the running image is refused");
     let printed: String = RefusedStart::RefusedByTheCheck {
+        program: &program,
         refusal: &refusal,
     }
     .printed();
@@ -574,7 +577,7 @@ fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_rep
         THE_PARTS_OF_A_REFUSED_START,
         "a refused start prints its three parts: {printed}"
     );
-    assert!(matches!(refusal, CheckRefusal::ThisProgramItself { .. }));
+    assert!(matches!(refusal, VetRefusal::LeadsToShadow { .. }));
     assert_eq!(
         lines[0],
         format!("cargo-shadow: {refusal}"),
@@ -596,7 +599,7 @@ fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_the_rep
 /// `aRefusedStartOfAProgramThatCannotBeOpenedPrintsTheCauseTheRepairAndTheExitStatus` reads the three lines printed for a
 /// path nothing stands at.
 /// Why:
-/// This is the third shape of the check's refusal:
+/// This is the other shape the check's refusal comes in:
 /// the file the lookup found a moment earlier is gone,
 /// the print has to keep the system's own words for it,
 /// and the repair is the one for a file that went.
@@ -612,10 +615,11 @@ fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_the_repai
     // const program: string = path.join(folder.path, 'no-such-cargo');
     // ```
     let program: PathBuf = folder.path().join("no-such-cargo");
-    let refusal: CheckRefusal = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
+    let refusal: VetRefusal = crate::shadow_identity::vet(&program, std::ffi::OsStr::new("cargo"))
         .err()
         .expect("a path nothing stands at is refused");
     let printed: String = RefusedStart::RefusedByTheCheck {
+        program: &program,
         refusal: &refusal,
     }
     .printed();
@@ -632,8 +636,11 @@ fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_the_repai
     );
     assert_eq!(
         lines[0],
-        format!("cargo-shadow: {refusal}"),
-        "the first line is the check's own sentence: {printed}"
+        format!(
+            "cargo-shadow: the check could not open {}: {refusal}",
+            program.display()
+        ),
+        "the first line names the program the lookup chose and the check's own answer: {printed}"
     );
     assert_eq!(
         the_repair_of(&printed),
@@ -881,10 +888,11 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     // ```ts
     // const byTheCheck = describeRefusedStart(vet(gone, 'cargo').error);
     // ```
-    let refusal: CheckRefusal = crate::real_binary::vet(&gone, std::ffi::OsStr::new("cargo"))
+    let refusal: VetRefusal = crate::shadow_identity::vet(&gone, std::ffi::OsStr::new("cargo"))
         .err()
         .expect("a path nothing stands at is refused");
     let by_the_check: String = RefusedStart::RefusedByTheCheck {
+        program: &gone,
         refusal: &refusal,
     }
     .printed();
@@ -902,10 +910,12 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     // const [held, denied] = aFileThisAccountMayNotSearch();
     // ```
     let (held, denied): (tempfile::TempDir, PathBuf) = a_file_this_account_may_not_search();
-    let unopenable: CheckRefusal = crate::real_binary::vet(&denied, std::ffi::OsStr::new("cargo"))
-        .err()
-        .expect("a file behind a folder that denies the search is refused");
+    let unopenable: VetRefusal =
+        crate::shadow_identity::vet(&denied, std::ffi::OsStr::new("cargo"))
+            .err()
+            .expect("a file behind a folder that denies the search is refused");
     let may_not_open: String = RefusedStart::RefusedByTheCheck {
+        program: &denied,
         refusal: &unopenable,
     }
     .printed();
@@ -1109,30 +1119,31 @@ fn every_answer_of_the_system_prints_the_program_the_repair_and_the_exit_status(
 /// and a script would then act on a status nothing explained.
 #[test]
 fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
-    // What:     `std::env::current_exe()` is a program the check recognizes as the running image, which is one of the
-    //           two shapes the check's refusal comes in and needs no fixture of its own.
+    // What:     `std::env::current_exe()` is a program the check recognizes as a shadow, because it carries this
+    //           crate's identity text, which is one of the two shapes the check's refusal comes in and needs no
+    //           fixture of its own.
     // Why:      `refused_by_the_check` is given that refusal itself now, not a sentence, and this is the refusal a
     //           control has without making a file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refusal: CheckRefusal = vet(process.execPath, 'cargo').error;
+    // const runningImage: string = process.execPath;
+    // const refusal: VetRefusal = vet(runningImage, 'cargo').error;
     // ```
-    let refusal: CheckRefusal = crate::real_binary::vet(
-        &std::env::current_exe().expect("this test program's own path"),
-        std::ffi::OsStr::new("cargo"),
-    )
-    .err()
-    .expect("the running image is refused");
+    let running_image: PathBuf = std::env::current_exe().expect("this test program's own path");
+    let refusal: VetRefusal =
+        crate::shadow_identity::vet(&running_image, std::ffi::OsStr::new("cargo"))
+            .err()
+            .expect("the running image is refused");
     // What:     `refused_by_the_check` prints the whole text for a start the check refused and answers its status.
     // Why:      Three of the sites call it, and each returns what it answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert.equal(refusedByTheCheck(refusal), EXEC_FAILED_EXIT_CODE);
+    // assert.equal(refusedByTheCheck(runningImage, refusal), EXEC_FAILED_EXIT_CODE);
     // ```
     assert_eq!(
-        crate::refused_start::refused_by_the_check(&refusal),
+        crate::refused_start::refused_by_the_check(&running_image, &refusal),
         EXEC_FAILED_EXIT_CODE,
         "the check's arm answers the status its last line explains"
     );
@@ -1168,15 +1179,14 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // refusedByTheCheck(vet(process.execPath, 'cargo').error); refusedByTheSystem('cargo', new Error('ENOENT'));
+        // refusedByTheCheck(process.execPath, vet(process.execPath, 'cargo').error); refusedByTheSystem('cargo', new Error('ENOENT'));
         // ```
-        let refusal: CheckRefusal = crate::real_binary::vet(
-            &std::env::current_exe().expect("this test program's own path"),
-            std::ffi::OsStr::new("cargo"),
-        )
-        .err()
-        .expect("the running image is refused");
-        crate::refused_start::refused_by_the_check(&refusal);
+        let running_image: PathBuf = std::env::current_exe().expect("this test program's own path");
+        let refusal: VetRefusal =
+            crate::shadow_identity::vet(&running_image, std::ffi::OsStr::new("cargo"))
+                .err()
+                .expect("the running image is refused");
+        crate::refused_start::refused_by_the_check(&running_image, &refusal);
         let folder: tempfile::TempDir = scratch();
         let program: PathBuf = folder.path().join("cargo");
         let error: Error = Error::from_raw_os_error(NO_SUCH_FILE);
@@ -1213,7 +1223,8 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
     );
     assert!(
         lines[0].starts_with("cargo-shadow: ")
-            && lines[0].contains("names this program itself at the moment of the start"),
+            && lines[0].contains("is or leads to")
+            && lines[0].contains("a shadow, so it was not started"),
         "the check's cause is printed, and it names what the check found: {heard}"
     );
     assert_eq!(
@@ -1303,14 +1314,16 @@ fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const printed = error.cause instanceof CheckRefusal ? printed({ kind: 'the check refused', refusal: error.cause }) : printed({ kind: 'the system refused', program, error });
+    // const printed = error.cause instanceof VetRefusal ? printed({ kind: 'the check refused', program, refusal: error.cause }) : printed({ kind: 'the system refused', program, error });
     // assert(countOf(printed, program) === 1);
     // ```
     let printed: String =
         match crate::refused_start::the_start_a_system_error_carries(&program, &error) {
             RefusedStart::RefusedByTheCheck {
+                program: chosen,
                 refusal,
             } => RefusedStart::RefusedByTheCheck {
+                program: chosen,
                 refusal,
             }
             .printed(),

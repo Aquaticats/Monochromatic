@@ -169,6 +169,9 @@ mode and busy states through the built program.
 - L-1 (a check's refusal on the spawn path printed as the kernel's) is mended in code.
   `CheckRefusal` rides inside the error (`src/refused_start.rs` lines 561 to 654),
   so the print resolves it.
+  Since 2026-12-10 the refusal is the shared `VetRefusal` (`src/shadow_identity/vetted_program.rs`,
+  issue 6761),
+  and `impl std::error::Error for VetRefusal` in `src/refused_start.rs` is what lets the same error carry it.
   Its control is weaker than its doc says (L-4 of this page).
 - L-8 (two README sentences said more than the code holds) is mended in the README:
   the fragment "a mode,"
@@ -406,6 +409,10 @@ the step looks for the relative path from the crate folder it runs in.
 When the step's check refuses the program instead,
 the sentence travels through `From<CheckRefusal> for String` (`src/cargo_run.rs` lines 182 to 187) with neither "could not start" nor a lead,
 so the README's quoted form holds for the `RunError::Io` arm only.
+Since 2026-12-10 (`From<CheckRefusal> for String` is gone with issue 6761)
+the step words the check's two answers itself in `src/cargo_run.rs`:
+`could not start <the program>: <the system's answer>` for an open failure,
+and the check's own sentence for a shadow.
 The control asserts only the opening words `could not start bin/cargo` (line 413).
 
 The state needs a relative `PATH` entry,

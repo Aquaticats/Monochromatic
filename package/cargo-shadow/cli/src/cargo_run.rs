@@ -179,12 +179,45 @@ impl CargoRunner for RealCargo {
         cwd: &Path,
         args: &[String],
     ) -> Result<CargoOutcome, String> {
-        let vetted = crate::real_binary::vet(
+        // What:     `crate::shadow_identity::vet` is the one check every shadow crate opens the chosen program and
+        //           judges it by (`src/shadow_identity/vetted_program.rs`).
+        // Why:      A file the check refuses is a start that did not happen, and the two states it answers need two
+        //           different sentences: one names the program already, and the system's own words name no file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const vetted: Vetted = vet(program, SHADOWED_NAME);
+        // ```
+        let vetted: crate::shadow_identity::Vetted = match crate::shadow_identity::vet(
             &self.program,
             std::ffi::OsStr::new(crate::constants::SHADOWED_NAME),
-        )?;
-        // The runner below puts the program inside a scope whose launcher starts it from its own process, so only a path names it there.
-        let mut command: Command = vetted.command_by_path()?;
+        ) {
+            Ok(checked) => checked,
+            Err(crate::shadow_identity::VetRefusal::NotOpened {
+                error,
+            }) => {
+                return Err(format!(
+                    "could not start {}: {error}",
+                    self.program.display()
+                ));
+            }
+            Err(crate::shadow_identity::VetRefusal::LeadsToShadow {
+                sentence,
+            }) => return Err(sentence),
+        };
+        // What:     the runner below puts the program inside a scope whose launcher starts it from a process of its own.
+        // Why:      That launcher is given a path, so a descriptor of this process would name nothing there, and the path
+        //           the program was chosen under is the one thing it can be given.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(vetted.spelled()); command.arg0(vetted.named());
+        // ```
+        /// The trait that adds `arg0` to a command,
+        /// which keeps the real cargo's own messages naming the tool the way a person typed it (issue 6779).
+        use std::os::unix::process::CommandExt;
+        let mut command: Command = Command::new(vetted.spelled());
+        command.arg0(vetted.named());
         command.args(args).current_dir(cwd);
         // The loop guard (`guard.rs`): the candidate's resolved path joins the skip list of the instance it may start, so a
         // `cargo` that is a launcher leading back to the shadow is skipped there and the next `cargo` on PATH runs instead.
