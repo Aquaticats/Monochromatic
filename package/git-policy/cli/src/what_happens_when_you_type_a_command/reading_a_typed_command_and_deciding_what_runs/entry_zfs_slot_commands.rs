@@ -193,7 +193,7 @@ struct UnreadGlobal<'a> {
 ///  Git reads these globals before any command,
 ///  so one of them after the option the scan could not read names a repository
 ///  the wrapper never read,
-///  and the set is the separated spellings `global_arguments::VALUE_OPTIONS`
+///  and the set is the separated spellings `global_arguments_the_option_tables::VALUE_OPTIONS`
 ///  holds plus their attached `=` forms.
 ///
 /// What:
