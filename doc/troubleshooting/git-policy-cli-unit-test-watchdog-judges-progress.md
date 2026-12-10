@@ -1647,6 +1647,16 @@ lines 1240 to 1244 of upstream commit `8d7fe9885c62fc9a95bf55d9db244d9672a8aadc`
 quoted with the two other rules in `doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md`).
 Nothing of that signal is left to deliver when the middle process dies,
 so the `sleep` child outlives it.
+
+Correction 2026-12-10T12:24:45-05:00:
+the exec this part measured is not a secure exec,
+and `begin_new_exec()` is not what zeroes the signal for it.
+AppArmor's own `apparmor_bprm_committing_creds()` zeroes it on any exec that moves a task into a confined label,
+which leaves `AT_SECURE` at 0 where a secure exec leaves it at 1,
+and the part "Why a profiled child keeps no parent-death signal" below measures both and quotes the code.
+The arms,
+the profiles and the group kill this part records stand as measured,
+and that part answers the two items under its "What is not established" here.
 Every arm that outlives the middle ran under a profile and nothing else did:
 
 - `/usr/bin/sleep` is profiled,
@@ -1905,3 +1915,231 @@ which is a process with nothing waiting for its end.
   and this round's `/usr/bin/git` arm was not run:
   this repository's Git guard refuses that spelling of `hash-object`,
   and a profiled program that waits and can be started here through the wrapper was not found.
+
+## Why a profiled child keeps no parent-death signal (2026-12-10T12:24:45-05:00)
+
+UNAPPROVED and NON-FINAL:
+this part states what one round measured and read,
+and only the project's owner approves it.
+
+### The rule the two parts above named wrongly
+
+Two records name the right effect with the wrong rule:
+the part "Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)",
+and the page `doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md`.
+an `exec` that enters an AppArmor profile is measured here to leave `AT_SECURE` at 0,
+so it is not a secure `exec`,
+and `begin_new_exec()` never clears the signal for it.
+AppArmor zeroes the signal itself,
+in its own exec hook.
+What those pages say about the arms,
+the profiles and the group kill stands.
+
+### The answer
+
+`security/apparmor/lsm.c`,
+`apparmor_bprm_committing_creds()`,
+lines 953 to 973 of upstream commit `15e8f9651c2027eaee7a0db01a8a219876f47287`,
+read on 2026-12-10:
+
+```c
+static void apparmor_bprm_committing_creds(const struct linux_binprm *bprm)
+{
+	struct aa_label *label = aa_current_raw_label();
+	struct aa_label *new_label = cred_label(bprm->cred);
+
+	/* bail out if unconfined or not changing profile */
+	if ((new_label->proxy == label->proxy) ||
+	    (unconfined(new_label)))
+		return;
+
+	aa_inherit_files(bprm->cred, current->files);
+
+	current->pdeath_signal = 0;
+```
+
+So the rule is the label's:
+an `exec` that moves a task into a confined label of a security module zeroes the parent-death signal,
+while an `exec` that keeps the label the task had,
+or that ends in the unconfined label,
+keeps it.
+SELinux clears it by the same rule and for the same reason
+(`security/selinux/hooks.c`,
+`selinux_bprm_committing_creds()`,
+"Always clear parent death signal on SID transitions",
+line 2549 of the same commit).
+
+A secure `exec` is a different clearing with a marker of its own:
+`fs/exec.c` clears the signal under `if (bprm->secureexec)`
+(lines 1240 to 1242 of the same commit),
+and `fs/binfmt_elf.c` hands that same flag to the program as `AT_SECURE`
+(line 262 of the same commit),
+so a child can say which of the two clearings happened.
+
+An attachment from an unconfined parent never sets that flag:
+The attachment is decided by `profile_transition()`,
+in `security/apparmor/domain.c`,
+which returns the attached label at the branch for an unconfined parent,
+before the `*secure_exec = true;` at line 783.
+So the exec of `/bin/sleep` is not a secure exec,
+its `AT_SECURE` is 0,
+and `apparmor_bprm_committing_creds()` zeroes the signal anyway.
+
+### What was measured on this host
+
+Kernel `7.3.8-1-cachyos`,
+`/bin/sleep` a link to `/usr/bin/sleep`,
+device 32 and inode 20484,
+59704 bytes of GNU coreutils 9.12 with mode `100755` and no file capability,
+`/proc/sys/fs/suid_dumpable` 2,
+`/etc/apparmor.d/sleep` attaching the profile to `/{,usr/}bin/sleep`,
+and `/sys/kernel/security/apparmor/profiles` naming `sleep (enforce)` and `git (enforce)`.
+
+The probe is `pdeath_arms.py` with `pdeath_reader.c` in this round's scratch folder,
+`${HOME}/temp/agent/git-policy-cli-explain-and-fix-why-bin-sleep-outlives-pr-set-pdeathsig-scratch/keep/`
+(scratch under `${HOME}/temp` expires a day after its last change,
+so the arms are restated here).
+Every arm starts a middle process of its own,
+which forks a child that sets `PR_SET_PDEATHSIG` to the arm's signal,
+leads a process group of its own,
+and `exec`s the arm's program;
+the probe reads the child's profile and state,
+kills only the middle with `SIGKILL`,
+and looks at the child every 5 ms for two seconds.
+
+```text
+arm                             signal   profile of the child   after the middle was killed
+this-test-binary-shape-python   SIGKILL  unconfined             gone before the second look (5087 us)
+tail                            SIGKILL  unconfined             gone before the second look (5092 us)
+sleep                           SIGKILL  sleep (enforce)        still running 2 s later
+sleep-copy                      SIGKILL  unconfined             gone before the second look (5093 us)
+sleep-link                      SIGKILL  sleep (enforce)        still running 2 s later
+sleep-term                      SIGTERM  sleep (enforce)        still running 2 s later
+sleep-copy-term                 SIGTERM  unconfined             gone before the second look (5088 us)
+sleep-usr1                      SIGUSR1  sleep (enforce)        still running 2 s later
+sleep-copy-usr1                 SIGUSR1  unconfined             gone before the second look (5086 us)
+no-signal                       none     sleep (enforce)        still running 2 s later
+stopped-before-exec             SIGKILL  unconfined, no exec    gone before the second look (5096 us)
+sh-exec-sleep                   SIGKILL  sleep (enforce)        still running 2 s later
+git-hash-object                 SIGKILL  git (enforce)          still running 2 s later
+git-copy-hash-object            SIGKILL  unconfined             gone before the second look (5091 us)
+reader-bare                     SIGKILL  unconfined             gone before the second look (5094 us)
+reader-file-capability          SIGKILL  unconfined             still running 2 s later
+reader-under-sleep-profile      SIGKILL  sleep (enforce)        still running 2 s later
+reader-under-unconfined-profile SIGKILL  unconfined             gone before the second look (5095 us)
+reader-under-git-profile        SIGKILL  git (enforce)          still running 2 s later
+sleep-via-aa-exec-unconfined    SIGKILL  unconfined             gone before the second look (5085 us)
+sleep-via-aa-exec-sleep         SIGKILL  sleep (enforce)        still running 2 s later
+```
+
+The reader arms are the round's own program:
+it prints what its own `prctl(PR_GET_PDEATHSIG)` answers after its `exec`,
+and `getauxval(AT_SECURE)` beside it,
+then pauses.
+The same task prints both,
+so the value and the flag belong to one exec:
+
+```text
+arm                              what the child printed after its exec
+reader-bare                      pdeath=9  getauxval_at_secure=0  profile=unconfined
+reader-file-capability           pdeath=0  getauxval_at_secure=1  profile=unconfined
+reader-under-sleep-profile       pdeath=0  getauxval_at_secure=0  profile=unreadable
+reader-under-unconfined-profile  pdeath=9  getauxval_at_secure=0  profile=unconfined
+reader-under-git-profile         pdeath=0  getauxval_at_secure=0  profile=unreadable
+```
+
+What the arms say,
+one at a time:
+
+- The program is not the difference.
+  `sleep-copy` holds the same bytes as `/usr/bin/sleep` at a path no profile attaches to,
+  and it died with the middle,
+  while `/usr/bin/sleep` and a link to it that still resolves under the profile outlived it.
+- The signal is not what AppArmor refuses.
+  The profiled child outlived a parent-death `SIGKILL`,
+  `SIGTERM` and `SIGUSR1`,
+  and `/var/log/audit/audit.log` holds no AppArmor signal denial at all,
+  while it does hold the file opens that these profiles deny,
+  so a refusal at delivery is not what happened and the reader reading 0 is.
+  A `SIGKILL` from this account to the group a survivor led did end every survivor,
+  in 1053 to 1112 us.
+- The signal was set before the exec and the watch sees it delivered.
+  The arm that stops the child before its `exec` kept the signal and died with the middle,
+  and the arm that asks for no signal at all outlived it.
+- `aa-exec` is not the cause and the label is.
+  The same `aa-exec -p unconfined` route kept the signal where it landed unconfined,
+  while `-p sleep` and `-p git` lost it,
+  and that route's bytes are the same in both.
+- The value the kernel holds agrees with the outcome on the same task:
+  the reader under either profile reads 0 and outlives its middle,
+  and the reader on the plain route reads 9 and dies with it.
+- A secure exec is the other clearing and it is marked.
+  A copy of the reader given `cap_net_raw+ep` by `setcap` read 0 with `AT_SECURE` at 1,
+  and the `/proc/<number>/auxv` of that child was unreadable to this account,
+  which is what a secure exec leaves behind,
+  where the profiled reader kept `AT_SECURE` at 0 and a readable `auxv`.
+
+### The host's own kernel, read as code
+
+This machine ships headers and a `vmlinux`,
+not the kernel's sources,
+so the round read the running kernel's code out of its binary,
+using the types the kernel publishes in `/sys/kernel/btf/vmlinux`:
+
+- `pahole -C linux_binprm /sys/kernel/btf/vmlinux` reports `secureexec:1` at byte 56,
+  bit 2,
+  and `pahole -C task_struct` reports `pdeath_signal` at byte 2844.
+- In `begin_new_exec`,
+  the store of zero to `pdeath_signal` is guarded by `testb $0x4, 0x38(%rbx)`,
+  which is that bit of `bprm->secureexec`,
+  so the binary reads the condition exactly as `fs/exec.c` does.
+- `apparmor_bprm_committing_creds` in the same binary compares the two labels' `proxy`,
+  tests the new label's unconfined flag,
+  and then stores zero to the task's `pdeath_signal`,
+  which is the clear this part measured.
+- `commit_creds` stores zero to `pdeath_signal` only after comparing the effective and filesystem ids,
+  the user namespace and the permitted capabilities,
+  so it cannot be the clear here:
+  the arms change none of them,
+  and the child's `CapEff` and `CapPrm` read `0000000000000000` before and after.
+
+The commands that find each line are `pahole -C <type> /sys/kernel/btf/vmlinux`,
+and `objdump -d --no-show-raw-insn` over the address `System.map` gives `<function>`.
+
+### What a stand-in may trust
+
+- The group kill `spawn_owned` makes and `ThreadFixtures::drop` runs is the guard,
+  and a stand-in must be in that group,
+  whoever started it and whatever it runs.
+- The parent-death signal does reach a child whose `exec` keeps its label:
+  this crate's test binary,
+  `/usr/bin/tail`,
+  and a copy of any program at a path no profile attaches to.
+- It does not reach a child whose `exec` enters a confined label,
+  which on this machine is `/bin/sleep`,
+  `git`,
+  and every other program with a profile,
+  and nothing this library starts ends such a child when the test process itself is killed outright.
+- Nothing may rest on the parent-death signal alone for a profiled stand-in,
+  and the clearing belongs to the `exec`:
+  a child keeps no signal when its own `exec` changed its label,
+  and a child that only inherited a label keeps the signal it set.
+
+### What is not established
+
+- The host's kernel sources are not installed,
+  so the C text above is upstream's at the commit named,
+  and the host applying it is read from its own `vmlinux` as disassembly,
+  never from its C.
+- No program that both waits and prints what the kernel holds is on this machine:
+  `/bin/sleep` prints nothing,
+  and the profile denies a program it confines the read of `/proc/self/attr/current`.
+  The reader is the round's own program started under the same label through `aa-exec -p sleep`,
+  so the label is what carries its answer to `/bin/sleep`.
+- Only AppArmor is loaded on this machine;
+  the SELinux rule is read here,
+  not measured.
+- The arms were measured on this host alone,
+  kernel `7.3.8-1-cachyos`,
+  and a "gone" time is when the probe's look found the child gone,
+  never a delivery time.
