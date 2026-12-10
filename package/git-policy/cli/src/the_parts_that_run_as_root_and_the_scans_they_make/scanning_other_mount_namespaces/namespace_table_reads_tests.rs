@@ -27,7 +27,7 @@ use super::{
     TaskTableAttempt,
     read_one_namespace,
 };
-use crate::mount_namespace_scan::mount_namespace_tasks::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     MountNamespaceTasks,
     RootAt,
     RootIdentity,

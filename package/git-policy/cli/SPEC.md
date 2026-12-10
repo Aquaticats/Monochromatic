@@ -7614,7 +7614,7 @@ with no root handler in the path
 so another account's task and a system unit's task are signalled by an unprivileged caller,
 which the kernel answers `EPERM` for,
 and a task whose mount-namespace link this account cannot read is never named as a holder at all
-(`src/mount_namespace_scan/mount_namespace_tasks.rs`).
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_other_mount_namespaces/mount_namespace_tasks.rs`).
 The two kinds are ended where the caller may signal them,
 which a task of this account's own is and a task of another account's is not.
 
@@ -7647,7 +7647,7 @@ which stops the whole act before any signal
 (`src/worktree_clone_forced_removal/the_live_process_table.rs`,
 `the_processes_of_one_namespace` and `why_this_task_holds`),
 and the kernel shows that link only to a caller that may ptrace the thread
-(`src/mount_namespace_scan/mount_namespace_tasks.rs`),
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_other_mount_namespaces/mount_namespace_tasks.rs`),
 and a removal run as root may ptrace another account's task,
 so such a removal is shown a task of another account holding the clone,
 where a removal without that privilege is shown no such thing.
@@ -11568,7 +11568,7 @@ and step 18 reports its holders.
 The code is `package/git-policy/cli/src/clone_holder_scan/`;
 the task grouping,
 the one mount table per namespace and the exact source match are
-`package/git-policy/cli/src/mount_namespace_scan/`,
+`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_other_mount_namespaces/`,
 which the start probe's namespace arm reads as well,
 so the two cannot disagree about what a mount of one dataset is.
 The unmount,

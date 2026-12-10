@@ -873,7 +873,7 @@ fn the_held(fixture: &LivePoolFixture) {
 /// as the kernel prints it,
 /// so the arm tells its own mounts from another namespace's.
 fn a_namespace_of_this_process() -> String {
-    return crate::mount_namespace_scan::namespace_target(Path::new("/proc/self/ns/mnt"))
+    return crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target(Path::new("/proc/self/ns/mnt"))
         .unwrap_or_else(|| return String::from("mnt:[self]"));
 }
 

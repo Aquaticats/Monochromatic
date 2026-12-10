@@ -518,7 +518,7 @@ fn holders_of(clone: &str) -> HolderFacts {
     .expect("the GUID is canonical");
     let nonce: RequestNonce = RequestNonce::parse(NONCE).expect("the arm's nonce");
     let own_namespace: Option<String> =
-        crate::mount_namespace_scan::namespace_target(Path::new("/proc/self/ns/mnt"));
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target(Path::new("/proc/self/ns/mnt"));
     let scan =
         crate::clone_holder_scan::scan_holders(&crate::clone_holder_scan::HolderScanRequest {
             proc_root: Path::new("/proc"),

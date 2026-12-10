@@ -16,7 +16,7 @@
 //!  a thread chrooted away from the clone renders a table without it and
 //!  answers no error,
 //!  so the threads at the reader's own root are tried first
-//!  (`crate::mount_namespace_scan::mount_namespace_tasks`).
+//!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks`).
 //!  The two failures are kept apart because they mean different things to a
 //!  caller:
 //!  a thread that ended leaves no doubt about the namespace once a sibling
@@ -35,7 +35,7 @@
 //! const read = readOneNamespace(group, readersRoot); // { namespace, attempts: [{ thread, mounts? , ended?, reason? }] }
 //! ```
 
-use crate::mount_namespace_scan::mount_namespace_tasks::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     MountNamespaceTasks,
     RootIdentity,
     is_a_thread_that_ended,

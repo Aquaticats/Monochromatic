@@ -51,7 +51,7 @@ use crate::clone_holder_scan::incomplete_reads::{
     REFUSED_LINKS_PAST_THE_BOUND_WORD,
 };
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::mount_namespace_scan::mount_namespace_tasks::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     RootIdentity,
     THREADS_FOLDER,
 };

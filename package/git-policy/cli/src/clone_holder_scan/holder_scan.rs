@@ -51,12 +51,12 @@ use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan_detail_budget::DetailBudget;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::mount_namespace_scan::mount_namespace_tasks::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::{
     NamespaceListing,
     NamespaceRoot,
     RootIdentity,
 };
-use crate::mount_namespace_scan::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::{
     ListingRequest,
     MountNamespaceTasks,
     TaskTableAttempt,
@@ -500,7 +500,7 @@ fn scan_one_namespace(
 ///  and otherwise a single "no live member" entry,
 ///  so a reader never counts one namespace as two unknowns.
 fn causes_of(
-    read: &crate::mount_namespace_scan::NamespaceTableRead,
+    read: &crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::NamespaceTableRead,
     namespace: &str,
 ) -> Vec<IncompleteRead> {
     let mut causes: Vec<IncompleteRead> = Vec::with_capacity(read.attempts.len());

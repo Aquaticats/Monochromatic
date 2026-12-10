@@ -54,8 +54,8 @@ use crate::clone_holder_scan::holder_scan::{
     scan_holders,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-use crate::mount_namespace_scan::mount_namespace_tasks::RootIdentity;
-use crate::mount_namespace_scan::namespace_target;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::RootIdentity;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target;
 use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HolderScanInvocation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
@@ -137,7 +137,7 @@ fn summary_of(
 ///  The namespace says which rows are the reader's own,
 ///  and the root is the one a namespace made after the reader's inherits,
 ///  so the scan reads each namespace's table through a task at its own root
-///  (`crate::mount_namespace_scan::mount_namespace_tasks::NamespaceRoot`).
+///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::NamespaceRoot`).
 fn readers_place(self_task: &Path) -> (Option<String>, Option<RootIdentity>) {
     let namespace: Option<String> = namespace_target(self_task.join("ns").join("mnt").as_path());
     let root: Option<RootIdentity> = RootIdentity::of(self_task.join("root").as_path());
