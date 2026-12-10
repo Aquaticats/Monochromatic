@@ -251,7 +251,6 @@ export function prepareManifestForPnpr(
     bin,
     ...rest
   } = manifest;
-  void _private;
   /**
    Root entry fields kept because they name something Node can load from `node_modules`.
    */

@@ -58,7 +58,7 @@ async function buildInTempDir({
   /**
    Removes the temp directory when the scope exits, error paths included.
    */
-  await using tempDirGuard = {
+  await using _tempDirGuard = {
     [Symbol.asyncDispose]: async function removeTempDir(): Promise<void> {
       await rm(
         dir,
@@ -69,8 +69,6 @@ async function buildInTempDir({
       );
     },
   };
-  // The guard binding exists solely for its dispose hook.
-  void tempDirGuard;
 
   await Promise.all(
     Object.entries(files,).map(
