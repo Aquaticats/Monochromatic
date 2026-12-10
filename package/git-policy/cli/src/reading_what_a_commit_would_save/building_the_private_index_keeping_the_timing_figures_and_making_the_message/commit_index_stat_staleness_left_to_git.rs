@@ -26,7 +26,7 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 };
 /// An entry of the whole index,
 ///  and the flags that say Git's refresh skips it.
-use crate::index::index_full::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
     ASSUME_VALID,
     FullEntry,
     SKIP_WORKTREE,

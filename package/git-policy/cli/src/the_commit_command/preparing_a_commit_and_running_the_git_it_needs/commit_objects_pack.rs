@@ -26,7 +26,7 @@
 //! ```
 
 /// The whole index file reader and writer this pack's entries are described by, and the checksum of its bytes.
-use crate::index::index_full_write::checksum_of;
+use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::checksum_of;
 /// The number of object-name bytes the format takes.
 use crate::repo_read::repo_read_object::name_length;
 /// The repository's object format, which decides the object-name length and the checksum.
@@ -249,7 +249,7 @@ fn deflate_in_parallel(
 ) -> Option<Vec<Entry>> {
     let mut names: Vec<Vec<u8>> = Vec::with_capacity(contents.len());
     for content in contents {
-        names.push(crate::index::index_reset_worktree_stat_proofs::blob_name(
+        names.push(crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(
             content.as_slice(),
             format,
         ));

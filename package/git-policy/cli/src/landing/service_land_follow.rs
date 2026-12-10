@@ -406,7 +406,7 @@ fn reset_in_process(
     (lock, copy): (&IndexLock, &PrivateCopy),
     staging: Option<&Path>,
 ) -> Option<Vec<Vec<u8>>> {
-    return crate::index::index_reset_file::reset_index_file(
+    return crate::the_background_commit_helper::landing_commits::index_reset_file::reset_index_file(
         git, repository, new, paths, lock, copy, staging,
     );
 }

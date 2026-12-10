@@ -379,7 +379,7 @@ fn stage_from_the_pack(
     let format = pack.format();
     let mut blobs: Vec<String> = Vec::with_capacity(corrections.len());
     for correction in corrections {
-        let name: Vec<u8> = crate::index::index_reset_worktree_stat_proofs::blob_name(
+        let name: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(
             correction.after.as_ref(),
             format,
         );

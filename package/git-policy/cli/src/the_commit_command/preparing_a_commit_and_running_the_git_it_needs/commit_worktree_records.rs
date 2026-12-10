@@ -98,7 +98,7 @@ fn blob_id(
     format: ObjectFormat,
 ) -> String {
     // The object name in the repository's own format, written the way the crate's one blob-naming reader writes it.
-    let digest: Vec<u8> = crate::index::index_reset_worktree_stat_proofs::blob_name(bytes, format);
+    let digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(bytes, format);
     // The object name as Git spells it, in hexadecimal.
     return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
 }

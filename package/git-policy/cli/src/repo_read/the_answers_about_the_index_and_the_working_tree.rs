@@ -19,7 +19,7 @@
 
 #![cfg(unix)]
 
-use crate::index::index_cache_tree::CacheTree;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::cache_tree_extension::CacheTree;
 use crate::repo_read::repo_read_diff::{
     PathFilter,
     diff_sorted,

@@ -23,9 +23,9 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// The whole index file's entry,
 /// which is what one named file is written as.
-use crate::index::index_full::FullEntry;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullEntry;
 /// The nine stat fields one index entry records.
-use crate::index::index_stat::StatData;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
 /// The permissions and times of a file,
 /// read from the metadata the read used.
 use std::os::unix::fs::MetadataExt as _;

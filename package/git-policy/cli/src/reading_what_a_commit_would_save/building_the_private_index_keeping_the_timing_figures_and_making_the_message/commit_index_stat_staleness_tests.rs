@@ -251,10 +251,10 @@ fn many_files_repository(
 /// and the walk of all of them.
 fn slice_of(repo: &Path) -> EntrySlice<'static> {
     let bytes: Vec<u8> = std::fs::read(real_index(repo)).expect("index");
-    let parsed: crate::index::index_full::FullIndex =
-        crate::index::index_full::parse_full_index(bytes.as_slice(), 20).expect("parsed");
+    let parsed: crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullIndex =
+        crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index(bytes.as_slice(), 20).expect("parsed");
     // The control holds them for the length of its walk, and leaking them names that once.
-    let index: &'static crate::index::index_full::FullIndex = Box::leak(Box::new(parsed));
+    let index: &'static crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullIndex = Box::leak(Box::new(parsed));
     return EntrySlice {
         entries: index.entries.as_slice(),
         worktree_root: Box::leak(repo.to_path_buf().into_boxed_path()),

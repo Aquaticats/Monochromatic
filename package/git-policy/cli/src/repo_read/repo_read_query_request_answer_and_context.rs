@@ -22,7 +22,7 @@
 //! type Answer = { stdout: Uint8Array; stderr: Uint8Array; code: number };
 //! ```
 
-use crate::index::index_cache_tree::CacheTree;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::cache_tree_extension::CacheTree;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_index::{
     INTENT_TO_ADD,

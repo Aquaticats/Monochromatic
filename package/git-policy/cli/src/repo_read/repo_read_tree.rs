@@ -21,7 +21,7 @@
 
 #![cfg(unix)]
 
-use crate::index::index_byte_search::first_index_of_byte;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::finding_bytes_in_a_slice::first_index_of_byte;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     name_length,

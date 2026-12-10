@@ -56,7 +56,7 @@ function parentOf({ file, }: {
 
  @example
  ```ts
- const stem = stemOf({ file: 'native/index/index_reset_support.rs' });
+ const stem = stemOf({ file: 'native/the_background_commit_helper/landing_commits/index_reset_support.rs' });
  ```
  */
 function stemOf({ file, }: {

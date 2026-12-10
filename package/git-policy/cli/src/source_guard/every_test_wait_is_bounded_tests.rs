@@ -335,7 +335,7 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
               helper above",
     },
     Harness {
-        file: "index/index_reset_support_git.rs",
+        file: "the_background_commit_helper/landing_commits/index_reset_support_git.rs",
         item: "git_with",
         call: ".wait_with_output(",
         why: "the index folder's fixture Git run, which item 35's survey named at line 58 of `index_reset_support.rs` \

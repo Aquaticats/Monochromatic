@@ -1084,7 +1084,7 @@ fn the_index_extensions_git_reads_silently_are_answered() {
     with_index_extension(
         repo.join(".git/index").as_path(),
         b"FSMN",
-        crate::index::index_fsmonitor::write_fsmonitor(b"token", &[]).as_slice(),
+        crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::file_system_monitor_extension::write_fsmonitor(b"token", &[]).as_slice(),
     );
     assert_eq!(
         git_output(repo.as_path(), &["ls-files", "--stage", "-z"]).stderr,

@@ -46,13 +46,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// read into entries and written back:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
-use crate::index::index_full::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
     FullEntry,
     parse_full_index,
 };
 /// The write that reproduces what Git's own `do_write_index` writes,
 /// with the trailer the format's own checksum is.
-use crate::index::index_full_write::{
+use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::{
     Trailer,
     checksum_of,
     write_full_index,
@@ -63,10 +63,10 @@ use crate::index::index_full_write::{
 /// the rename over the private one,
 /// and no flush,
 /// because the private index is this commit's scratch copy.
-use crate::index::index_reset_publish::publish_unsynced;
+use crate::the_background_commit_helper::landing_commits::index_reset_publish::publish_unsynced;
 /// The nine stat fields one index entry records,
 /// which is what a carried entry takes from the real index.
-use crate::index::index_stat::StatData;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
 /// The index reader whose refusals are this write's:
 /// a split index,
 /// a sparse index,

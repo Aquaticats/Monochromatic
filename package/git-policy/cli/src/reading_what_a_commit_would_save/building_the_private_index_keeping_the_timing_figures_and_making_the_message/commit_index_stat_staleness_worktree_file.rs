@@ -17,10 +17,10 @@
 
 /// An entry of the whole index,
 ///  whose mode and stat data an entry records.
-use crate::index::index_full::FullEntry;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullEntry;
 /// The nine 32-bit stat fields an entry stores,
 ///  which the comparison below reads.
-use crate::index::index_stat::StatData;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
 /// `MetadataExt` is the trait whose `dev` and `ino` the file's own data is read with.
 use std::os::unix::fs::MetadataExt;
 /// `Path` is a borrowed filesystem path.

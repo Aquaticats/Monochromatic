@@ -31,15 +31,15 @@
 //! const bytes = indexOfTheTree({ tree, stats, hashLength }); // throws the reason a tree path cannot be an entry
 //! ```
 
-use crate::index::index_full::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
     FullEntry,
     FullIndex,
 };
-use crate::index::index_full_write::{
+use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::{
     Trailer,
     write_full_index,
 };
-use crate::index::index_stat::StatData;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
 use crate::repo_read::repo_read_tree::FlatEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,

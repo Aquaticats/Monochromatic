@@ -15,7 +15,7 @@
 //! const verdict = metadataVerdict(entry, metadata, indexSeconds); // 'agrees' | { unproven } | { differs }
 //! ```
 
-use crate::index::index_full::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };

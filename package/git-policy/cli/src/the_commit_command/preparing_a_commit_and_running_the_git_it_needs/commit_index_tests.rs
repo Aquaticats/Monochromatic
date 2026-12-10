@@ -1503,7 +1503,7 @@ fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
 ///  A SHA-256 repository's carried addition reaches the private index the commit is made through,
 ///  and real Git reads that index.
 /// Why:
-///  `checksum_of` (`src/index/index_full_write.rs:72`) answers one digest per object format,
+///  `checksum_of` (`src/reading_what_git_saved_on_disk/writing_the_whole_index_file_as_git_writes_it/index_full_write.rs:72`) answers one digest per object format,
 ///  and only a commit that carries a staged addition in a SHA-256 repository reaches its second arm:
 ///  a wrong digest there makes Git refuse the index the commit is made through,
 ///  and with it the staged paths the commit did not name.
@@ -1698,7 +1698,7 @@ fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
 ///  The index the carry writes in a SHA-256 repository ends with the SHA-256 digest of its own bytes,
 ///  read where the carry wrote it.
 /// Why:
-///  `checksum_of` (`src/index/index_full_write.rs:72`) chooses the trailer by object format,
+///  `checksum_of` (`src/reading_what_git_saved_on_disk/writing_the_whole_index_file_as_git_writes_it/index_full_write.rs:72`) chooses the trailer by object format,
 ///  and a commit-level control cannot see the choice:
 ///  the `git add` that stages the selection after the carry reads a wrong trailer without complaint,
 ///  and writes the index back with the right one.

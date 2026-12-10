@@ -24,7 +24,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The request built against a private index.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 /// What marks an index carries.
-use crate::index::index_flags::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::per_entry_flags::{
     IndexFlags,
     read_index_flags,
 };

@@ -60,7 +60,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// The whole index file reader,
 ///  whose entries carry the stat data a carried addition takes.
-use crate::index::index_full::{
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
     FullEntry,
     parse_full_index,
 };

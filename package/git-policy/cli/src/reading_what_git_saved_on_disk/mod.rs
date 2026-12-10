@@ -2,3 +2,5 @@
 
 pub mod reading_and_writing_the_index_file_of_git;
 pub mod reading_branches_tags_and_markers;
+pub mod settings_that_decide_how_the_index_is_read;
+pub mod writing_the_whole_index_file_as_git_writes_it;

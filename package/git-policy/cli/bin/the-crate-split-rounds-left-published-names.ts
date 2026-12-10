@@ -149,7 +149,7 @@ export function moduleRootOf({
 
  @example
  ```ts
- const names = moduleNamesOf({ sources, sourceRoot: '/repo/package/git-policy/cli/src', source: '/repo/package/git-policy/cli/src/native/index/index_byte_search.rs' });
+ const names = moduleNamesOf({ sources, sourceRoot: '/repo/package/git-policy/cli/src', source: '/repo/package/git-policy/cli/src/native/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/finding_bytes_in_a_slice.rs' });
  ```
  */
 export function moduleNamesOf({
@@ -214,7 +214,7 @@ export function moduleNamesOf({
 
  @example
  ```ts
- const chain = modulePathOf({ sources, sourceRoot: '/repo/package/git-policy/cli/src', source: '/repo/package/git-policy/cli/src/native/index/index_byte_search.rs' });
+ const chain = modulePathOf({ sources, sourceRoot: '/repo/package/git-policy/cli/src', source: '/repo/package/git-policy/cli/src/native/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/finding_bytes_in_a_slice.rs' });
  ```
  */
 export function modulePathOf({
@@ -253,7 +253,7 @@ export function modulePathOf({
 
  @example
  ```ts
- const line = publishedKeyOf({ sources, sourceRoot: '/repo/package/git-policy/cli/src', source: '/repo/package/git-policy/cli/src/native/index/index_byte_search.rs', name: 'is_slash' });
+ const line = publishedKeyOf({ sources, sourceRoot: '/repo/package/git-policy/cli/src', source: '/repo/package/git-policy/cli/src/native/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/finding_bytes_in_a_slice.rs', name: 'is_slash' });
  ```
  */
 export function publishedKeyOf({

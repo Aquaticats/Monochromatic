@@ -391,3 +391,14 @@ The commit `refactor(cli): the source folder 'health' moves into the folders the
 //!  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
 //!  "Building later pieces ahead of the plan's order").
 ````
+
+### `index/mod.rs`
+
+The commit `refactor(cli): the source folder 'index' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  In-process reading and writing of the Git index file and its extensions.
+//! Why:
+//!  The index format is one specification with many parts.
+````

@@ -66,7 +66,7 @@ const THE_EIGHT_NAMES: &[&str] = &[
 ///  The first is the shared home of the four answers;
 ///  the three after it are the published names,
 ///  which each keep one line that calls the shared answer
-///  (`index::index_byte_search`,
+///  (`reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::finding_bytes_in_a_slice`,
 ///  `merge::merge_second_pass_conflicts` and `worktree::worktree_add_plan_path_questions`);
 ///  the last is a file the placement data gives a library the plan lifts,
 ///  which keeps its own line because a library cannot call a file of the program
@@ -80,7 +80,10 @@ const THE_END_STATE: &[(&str, usize)] = &[
         "waits_logs_names_and_checksums_used_everywhere/answering_the_byte_questions_a_scan_of_git_output_asks/the_bytes_that_separate_lines_paths_and_words.rs",
         4,
     ),
-    ("index/index_byte_search.rs", 1),
+    (
+        "reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/finding_bytes_in_a_slice.rs",
+        1,
+    ),
     ("merge/merge_second_pass_conflicts.rs", 1),
     ("worktree/worktree_add_plan_path_questions.rs", 1),
 ];

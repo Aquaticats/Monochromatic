@@ -34,7 +34,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_all_side_by_side;
 /// An entry of the whole index,
 ///  and what one slice of the walk needs.
-use crate::index::index_full::FullEntry;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullEntry;
 /// `OsStr` borrows operating-system text without copying it,
 /// and `OsStrExt` is the trait whose `from_bytes` names one index path.
 use std::ffi::OsStr;
