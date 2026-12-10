@@ -114,7 +114,10 @@ pub fn glob_matches(
 /// The version is the release tag without its `v` or `name-v` prefix;
 /// each Linux platform's asset is chosen by name;
 /// a platform with no matching asset is left out (and fails at `install` with a message naming it),
-/// but a release that matches no platform at all is an error.
+/// and a release that matches no platform at all is an error,
+/// which says whether the release lists no asset at all
+/// or lists assets none of which names a platform:
+/// a release published before its binaries and one that renames them are different defects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,10 +179,16 @@ pub fn resolve_github(
         }
     }
     if artifacts.is_empty() {
-        return Err(ResolveError::Failed(format!(
-            "github.com/{repo} {tag} has no Linux asset (platforms looked for: {})",
-            missing.join(", ")
-        )));
+        let platforms: String = missing.join(", ");
+        let reason: String = match assets.is_empty() {
+            true => format!(
+                "github.com/{repo} {tag} lists no release asset at all, so no platform can have one (platforms looked for: {platforms})"
+            ),
+            false => format!(
+                "github.com/{repo} {tag} has no Linux asset (platforms looked for: {platforms})"
+            ),
+        };
+        return Err(ResolveError::Failed(reason));
     }
     let version: String = match tag_prefix {
         Some(start) => match version_after_prefix(tag, start) {

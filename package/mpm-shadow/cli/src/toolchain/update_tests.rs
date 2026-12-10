@@ -794,10 +794,17 @@ const NODE_PLAN: &str = r#"{
 }
 "#;
 
-/// The failure issue 6917's journal holds for each night from 2026-12-01 to 2026-12-04,
-/// as the `node` lookup reported it (`toolchain-daily-update.service`).
-const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str =
-    "SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz";
+/// What:
+/// The sentence this run reports where issue 6917's journal recorded
+/// `SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz`
+/// on each night from 2026-12-01 to 2026-12-04.
+/// Why:
+/// Two publishers serve a `SHASUMS256.txt` for one Node.js release,
+/// so the night's line named neither the file that was read nor the host it came from,
+/// and a reader had to establish which of the two lacked the archive by hand
+/// (issue 6919's first comment).
+/// The sentence now names that file.
+const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str = "the SHASUMS256.txt of Node.js 26.14.0 at https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt has no row for node-v26.14.0-linux-arm64-musl.tar.gz";
 
 /// What:
 /// One Node.js release as the network answers it:

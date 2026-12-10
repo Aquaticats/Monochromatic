@@ -492,6 +492,14 @@ or a Java major line such as `21`).
 - Two equally good assets are an error that names both.
   `options.asset` (a glob with `*`) settles it,
   for example `"asset": "harper-cli-*"` for a release that ships two programs.
+- A release that matches no platform at all fails the lookup,
+  and the sentence says whether the release carries no asset at all
+  or carries assets none of which names a platform:
+  the first is a release published before its binaries
+  (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`),
+  and the second is a release whose names this resolver cannot read.
+  The tool is held either way
+  (see "A tool whose lookup fails is held").
 - A platform with no matching asset is left out of the lock
   and fails at `install` with a refusal naming the platform,
   the rule that left the row out,
@@ -600,6 +608,28 @@ or a Java major line such as `21`).
   `.`,
   `_`
   and `-` are refused.
+
+#### The `node` resolver
+
+- The `node` request asks `https://nodejs.org/dist/index.json` for the first release whose version
+  is exactly `v<major>.<minor>.<patch>`,
+  so a pre-release listed ahead of it is skipped,
+  and takes the version the request names instead of reading the index.
+- The four Linux rows come from two publishers,
+  and each row's digest is read from the checksum file of the host its URL names:
+  `https://nodejs.org/dist/v<version>/` for `linux-x64` and `linux-arm64`,
+  and `https://unofficial-builds.nodejs.org/download/release/v<version>/` for the two `musl` platforms.
+  A row's archive is `node-v<version>-linux-<x64|arm64>[-musl].tar.gz`.
+- The two files list different bytes under one file name
+  (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`),
+  so a `musl` row never carries the official file's digest
+  or a `glibc` row the unofficial file's:
+  the name is looked up in the file of the host the row's URL names,
+  and the URL is built from that same file.
+- An archive a read checksum file does not list fails the lookup naming that file and the archive.
+  A file that could not be read fails it saying whether the archive is listed is unknown,
+  and naming the reason the fetch gave,
+  so a night with no network is not reported as a release that lacks the archive.
 
 #### Lock rows
 
