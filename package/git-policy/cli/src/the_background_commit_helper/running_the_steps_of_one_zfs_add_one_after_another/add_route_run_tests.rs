@@ -62,7 +62,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::worktree_clone_slot_state::slot_state_test_records::record_at;
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::ffi::OsString;
 use std::path::PathBuf;

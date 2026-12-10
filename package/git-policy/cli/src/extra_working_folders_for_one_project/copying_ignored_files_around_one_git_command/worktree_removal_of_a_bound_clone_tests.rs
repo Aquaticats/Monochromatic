@@ -62,7 +62,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     an_object,
     the_stats,
 };
-use crate::worktree_clone_slot_state::slot_state_live_read::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
     CloneIntentReads,
     SlotReadingSources,
 };

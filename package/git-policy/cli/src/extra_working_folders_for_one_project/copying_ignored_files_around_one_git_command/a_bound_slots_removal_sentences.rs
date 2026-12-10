@@ -21,7 +21,7 @@
 //! const sentence = unprovedSlotSentence('one', 'no record is filed ...', 'a-mount-no-record-names');
 //! ```
 
-use crate::worktree_clone_slot_state::slot_state_classification::ProofStoppedBy;
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::ProofStoppedBy;
 
 /// What:
 ///  The way forward the unreadable record's sentence names,

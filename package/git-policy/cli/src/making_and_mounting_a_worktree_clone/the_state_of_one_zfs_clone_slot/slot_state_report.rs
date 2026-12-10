@@ -23,13 +23,13 @@
 //! for (const line of report.lines()) console.log(line);
 //! ```
 
-use crate::worktree_clone_slot_state::slot_state_classification::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     SlotRouteState,
     classify_slot,
 };
-use crate::worktree_clone_slot_state::slot_state_evidence::evidence;
-use crate::worktree_clone_slot_state::slot_state_next_actions::next_safe_action;
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_evidence::evidence;
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_next_actions::next_safe_action;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     SlotReadings,
 };

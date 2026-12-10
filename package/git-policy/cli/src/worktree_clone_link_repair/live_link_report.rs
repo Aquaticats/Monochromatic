@@ -43,25 +43,25 @@ use crate::worktree_clone_prune_pointer::link_facts::{
     link_facts_of,
     recorded_link_of,
 };
-use crate::worktree_clone_slot_state::slot_state_classification::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     SlotRouteState,
     classify_slot,
 };
-use crate::worktree_clone_slot_state::slot_state_live_read::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
     CloneIntentReads,
     GatedCloneIntentReads,
     SlotReadingSources,
     read_slot,
 };
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     CloneMount,
     MountRows,
     clone_mount_of,
     read_mount_rows,
     slot_mount_of,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::SlotReadings;
-use crate::worktree_clone_slot_state::slot_state_report::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::SlotReadings;
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_report::{
     SlotStateReport,
     report_of as slot_report_of,
 };

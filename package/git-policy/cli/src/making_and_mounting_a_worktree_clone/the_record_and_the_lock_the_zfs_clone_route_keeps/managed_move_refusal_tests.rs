@@ -18,7 +18,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     ManagedMoveRefusalCause,
     refuse_move_of_a_bound_slot,
 };
-use crate::worktree_clone_slot_state::slot_state_test_records::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::{
     publish,
     record_at,
 };

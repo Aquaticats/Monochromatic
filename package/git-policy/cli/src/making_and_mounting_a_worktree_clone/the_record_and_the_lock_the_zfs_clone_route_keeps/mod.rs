@@ -68,10 +68,6 @@
 //!   the four name forms and the plan folder.
 //! - `add_state_commands.rs`:
 //!   the command each state names.
-//! - `managed_move_refusal.rs`:
-//!   the refusal of one `git worktree move` that would rename a managed clone's slot,
-//!   mounted or not,
-//!   and the sentence that says why the slot is fixed.
 //! - `plan_folder_read.rs`:
 //!   the plan that names the add's clone,
 //!   and the fields its stop reads.
@@ -90,6 +86,19 @@
 //!   and the question the folder above asks before the first step.
 //! - `registration_resume.rs`:
 //!   what the resume does with each row and with a listing that holds none.
+//! - `slot_state_mounts.rs`:
+//!   the mount table's rows,
+//!   the slot's own mount,
+//!   and where the clone dataset is mounted.
+//! - `slot_state_readings.rs`:
+//!   the binding record's reading,
+//!   the removal plan's reading,
+//!   the clone's intent facts,
+//!   and the one value the classification and the report share.
+//! - `managed_move_refusal.rs`:
+//!   the refusal of one `git worktree move` that would rename a managed clone's slot,
+//!   mounted or not,
+//!   and the sentence that says why the slot is fixed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -269,4 +278,27 @@ pub use registration_resume::{
     ListingDecision,
     decide,
     find_registrations,
+};
+
+pub mod slot_state_mounts;
+
+pub mod slot_state_readings;
+
+pub use slot_state_mounts::{
+    CloneMount,
+    MountRows,
+    SlotMount,
+    clone_mount_of,
+    read_mount_rows,
+    slot_mount_of,
+};
+
+pub use slot_state_readings::{
+    BindingReading,
+    IntentFacts,
+    PlanReading,
+    SlotReadings,
+    intent_facts_of,
+    read_binding_reading,
+    read_plan,
 };

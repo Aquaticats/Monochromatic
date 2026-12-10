@@ -17,19 +17,19 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     MountIntent,
     MountOperation,
 };
-use crate::worktree_clone_slot_state::slot_state_classification::classify_slot;
-use crate::worktree_clone_slot_state::slot_state_live_read::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::classify_slot;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
     CloneIntentReads,
     SlotReadingSources,
     read_slot,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     IntentFacts,
     SlotReadings,
 };
-use crate::worktree_clone_slot_state::slot_state_report::report_of;
-use crate::worktree_clone_slot_state::slot_state_test_records::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_report::report_of;
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::{
     CLONE_DATASET,
     publish,
     record_at,
@@ -111,7 +111,7 @@ fn a_filled_record_with_no_mount_is_a_known_unmounted_clone() {
     assert_eq!(readings.slot_path, slot_path());
     assert_eq!(readings.intent, IntentFacts::Absent);
     assert_eq!(readings.registration_stands, Some(false));
-    assert_eq!(classify_slot(&readings), crate::worktree_clone_slot_state::slot_state_classification::SlotRouteState::KnownUnmountedClone { clone_dataset: String::from(CLONE_DATASET) });
+    assert_eq!(classify_slot(&readings), crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::SlotRouteState::KnownUnmountedClone { clone_dataset: String::from(CLONE_DATASET) });
     let report = report_of(&readings);
     assert!(
         report
@@ -154,7 +154,7 @@ fn a_filled_record_with_the_clone_row_is_mounted() {
         answer: Ok(IntentReading::Absent),
     };
     let readings: SlotReadings = read(common.as_path(), &table, &intent);
-    assert_eq!(classify_slot(&readings), crate::worktree_clone_slot_state::slot_state_classification::SlotRouteState::MountedManagedClone { clone_dataset: String::from(CLONE_DATASET) });
+    assert_eq!(classify_slot(&readings), crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::SlotRouteState::MountedManagedClone { clone_dataset: String::from(CLONE_DATASET) });
 }
 
 /// The mount request standing on the clone is read for a filled record.
@@ -246,7 +246,7 @@ fn an_unfinished_add_does_not_ask_the_intent() {
     assert_eq!(readings.intent, IntentFacts::Unasked);
     assert_eq!(
         classify_slot(&readings),
-        crate::worktree_clone_slot_state::slot_state_classification::SlotRouteState::PendingAdd {
+        crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::SlotRouteState::PendingAdd {
             phase: Phase::Snapshotted,
             clone_dataset: String::from(CLONE_DATASET)
         }
@@ -307,7 +307,7 @@ fn no_record_is_read_as_the_absent_arm() {
     assert_eq!(readings.binding, BindingReading::Absent);
     assert_eq!(
         readings.plan,
-        crate::worktree_clone_slot_state::slot_state_readings::PlanReading::NotAsked
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::PlanReading::NotAsked
     );
     assert_eq!(readings.intent, IntentFacts::Unasked);
     assert_eq!(readings.registration_stands, None);

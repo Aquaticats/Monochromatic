@@ -46,11 +46,11 @@ use crate::worktree_clone_prune_pointer::pointer_restore::{
     restore_the_slot_pointer,
 };
 use crate::worktree_clone_prune_pointer::pointer_state::PointerState;
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     CloneMount,
     MountRows,
 };
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     clone_mount_of,
     read_mount_rows,
     slot_mount_of,

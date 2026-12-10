@@ -579,7 +579,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-program-refuses-the-mark",
     ),
     (
-        "worktree_clone_slot_state/slot_state_next_actions.rs",
+        "making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/slot_state_next_actions.rs",
         21,
         "a-folder-the-layout-rule-closes",
     ),

@@ -1462,7 +1462,7 @@ fn clone_facts(
         whole_inventory,
     };
     use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
-    use git_policy_cli::worktree_clone_slot_state::slot_state_live_read::{
+    use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
         GatedCloneIntentReads,
         SlotReadingSources,
         read_slot,
@@ -1473,7 +1473,7 @@ fn clone_facts(
         GatedCloneIntentReads::new(&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate);
     let mounts: git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets =
         git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-    let readings: git_policy_cli::worktree_clone_slot_state::slot_state_readings::SlotReadings =
+    let readings: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::SlotReadings =
         read_slot(
             common.as_path(),
             "one",

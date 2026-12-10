@@ -1,6 +1,7 @@
 //! The parts of the program that run as the machine's administrator (root) for the clone route, the start probe and the kernel gate they begin with, the requests a mount handler reads and the live state of one clone slot, the origin mark a removal checks, and the scans of this machine's mounts and other mount namespaces they make.
 
 pub mod checking_the_origin_mark_and_where_a_process_stands;
+pub mod reading_the_live_state_of_one_clone_slot;
 pub mod scanning_for_holders_and_reading_the_answer_back;
 pub mod scanning_other_mount_namespaces;
 pub mod the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan;

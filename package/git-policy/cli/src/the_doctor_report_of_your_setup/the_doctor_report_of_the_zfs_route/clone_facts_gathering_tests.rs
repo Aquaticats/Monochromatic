@@ -81,11 +81,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// The record,
 /// plan,
 /// intent and mounts step 12 read.
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     SlotReadings,
 };
-use crate::worktree_clone_slot_state::slot_state_test_records::record_at;
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 /// The state of one origin snapshot's mark,
 /// and the count of user holds it carries.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{

@@ -7,22 +7,22 @@
 //!  plus the lines a command prints.
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     MountRows,
     SlotMount,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     IntentFacts,
     PlanReading,
     SlotReadings,
 };
-use crate::worktree_clone_slot_state::slot_state_report::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_report::{
     NO_DATASET,
     SlotStateReport,
     report_of,
 };
-use crate::worktree_clone_slot_state::slot_state_test_records::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::{
     CLONE_DATASET,
     POOL,
     record_at,

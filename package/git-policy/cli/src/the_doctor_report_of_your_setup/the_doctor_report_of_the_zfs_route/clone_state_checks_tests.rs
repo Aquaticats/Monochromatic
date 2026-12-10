@@ -25,17 +25,17 @@ use super::{
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingBind;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     MountRows,
     SlotMount,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     IntentFacts,
     PlanReading,
     SlotReadings,
 };
-use crate::worktree_clone_slot_state::slot_state_test_records::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::{
     CLONE_DATASET,
     POOL,
     record_at,
@@ -373,8 +373,8 @@ fn the_line_is_the_report_described() {
         IntentFacts::Absent,
         PlanReading::NoPlan,
     );
-    let report: crate::worktree_clone_slot_state::slot_state_report::SlotStateReport =
-        crate::worktree_clone_slot_state::slot_state_report::report_of(&held);
+    let report: crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_report::SlotStateReport =
+        crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_report::report_of(&held);
     assert_eq!(
         described(&report),
         match check_clone_state(&facts(held, Vec::new())) {

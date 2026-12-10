@@ -91,15 +91,15 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     LiveRemovalReads,
     RemovalPoolReads,
 };
-use crate::worktree_clone_slot_state::slot_state_classification::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     ProofStoppedBy,
     SlotRouteState,
 };
-use crate::worktree_clone_slot_state::slot_state_live_read::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
     GatedCloneIntentReads,
     SlotReadingSources,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     read_binding_reading,
 };

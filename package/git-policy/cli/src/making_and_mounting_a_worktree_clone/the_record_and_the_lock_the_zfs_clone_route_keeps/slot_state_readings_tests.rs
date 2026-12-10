@@ -21,7 +21,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     MountIntent,
     MountOperation,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     IntentFacts,
     PlanReading,
@@ -30,7 +30,7 @@ use crate::worktree_clone_slot_state::slot_state_readings::{
     read_binding_reading,
     read_plan,
 };
-use crate::worktree_clone_slot_state::slot_state_test_records::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::{
     publish,
     record_at,
 };
@@ -103,18 +103,18 @@ fn a_record_no_reader_may_act_on_names_why() {
 fn a_plan_under_the_clone_guid_names_it() {
     let root: PathBuf = fixture("slot-state-plan-names");
     let guid =
-        crate::worktree_clone_slot_state::slot_state_test_records::guid("4821193048571903102");
+        crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::guid("4821193048571903102");
     let planted_plan: APlanAControlPlants =
         APlanAControlPlants::a_removals_first_write(ACloneAPlanNames::a_fixture_clone(
             root.as_path(),
-            crate::worktree_clone_slot_state::slot_state_test_records::CLONE_DATASET,
+            crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::CLONE_DATASET,
             guid,
         ));
     let planted: PathBuf = plant(&planted_plan);
     let reading: PlanReading = read_plan(
         root.as_path(),
         Some(guid),
-        crate::worktree_clone_slot_state::slot_state_test_records::CLONE_DATASET,
+        crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::CLONE_DATASET,
     );
     match &reading {
         PlanReading::NamesTheClone {
@@ -136,7 +136,7 @@ fn an_unreadable_plan_names_the_file() {
     let reading: PlanReading = read_plan(
         root.as_path(),
         None,
-        crate::worktree_clone_slot_state::slot_state_test_records::CLONE_DATASET,
+        crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::CLONE_DATASET,
     );
     match &reading {
         PlanReading::Unreadable {
@@ -155,7 +155,7 @@ fn an_absent_plan_folder_is_no_plan() {
         read_plan(
             root.as_path(),
             None,
-            crate::worktree_clone_slot_state::slot_state_test_records::CLONE_DATASET
+            crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::CLONE_DATASET
         ),
         PlanReading::NoPlan
     );
@@ -213,8 +213,8 @@ fn a_reading_without_a_record_names_no_registration() {
         binding: BindingReading::Absent,
         plan: PlanReading::NoPlan,
         intent: IntentFacts::Unasked,
-        mounts: crate::worktree_clone_slot_state::slot_state_mounts::MountRows::Rows(Vec::new()),
-        slot_mount: crate::worktree_clone_slot_state::slot_state_mounts::SlotMount::Nothing,
+        mounts: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::MountRows::Rows(Vec::new()),
+        slot_mount: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::SlotMount::Nothing,
         registration_stands: None,
     };
     assert_eq!(readings.registration_stands, None);

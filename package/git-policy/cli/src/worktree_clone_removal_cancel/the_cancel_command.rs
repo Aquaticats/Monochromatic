@@ -73,7 +73,7 @@ use crate::worktree_clone_removal_cancel::the_staged_state::{
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
-use crate::worktree_clone_slot_state::slot_state_mounts::CloneMount;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
 use std::path::Path;
 
 /// The exit code of a reversal,

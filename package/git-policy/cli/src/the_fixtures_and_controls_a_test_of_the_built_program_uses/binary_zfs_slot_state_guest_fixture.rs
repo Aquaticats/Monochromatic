@@ -41,13 +41,13 @@ use git_policy_cli::worktree_clone_mount_protocol::{
     DatasetGuid,
     RequestNonce,
 };
-use git_policy_cli::worktree_clone_slot_state::slot_state_classification::SlotRouteState;
-use git_policy_cli::worktree_clone_slot_state::slot_state_live_read::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::SlotRouteState;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
     GatedCloneIntentReads,
     SlotReadingSources,
     read_slot,
 };
-use git_policy_cli::worktree_clone_slot_state::slot_state_readings::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     IntentFacts,
     SlotReadings,
 };

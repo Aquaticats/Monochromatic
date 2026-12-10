@@ -117,7 +117,7 @@ pub fn run_the_pass(request: &ShutdownUnmountRequest<'_>) -> Result<PassOutcome,
 /// Why:
 ///   The table is read once and every candidate comes from those rows,
 ///  so two mounts' turns can never disagree about what the kernel listed
-///  (`crate::worktree_clone_slot_state::slot_state_mounts`:
+///  (`crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts`:
 /// the rows are one process's own table,
 ///  in mount order).
 ///

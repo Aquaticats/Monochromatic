@@ -869,3 +869,44 @@ The commit `refactor(cli): the source folder 'worktree_clone_removal_proof_and_p
 //!  over the live seams `removal_command_path.rs` hands in,
 //!  and `doctor` reads its records without calling any of it.
 ````
+
+### `worktree_clone_slot_state/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_slot_state' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  What one worktree-clone slot is,
+//!  read without changing anything:
+//!  a known unmounted clone,
+//!  a pending add,
+//!  a pending removal,
+//!  a mounted managed clone,
+//!  a slot the route holds nothing in,
+//!  or a state no reading proves;
+//!  the report of the slot,
+//!  its dataset and the one next safe action;
+//!  and the live reads those two are made from.
+//! Why:
+//!  Plan step 12 builds the read-only distinction between a known unmounted
+//!  clone and a pending add or removal,
+//!  and the report of slot,
+//!  dataset and next safe action,
+//!  so no reader treats an unmounted clone's absent files as deleted tracked
+//!  files and none offers an ordinary add over a pending slot
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Unmounted,
+//! pruned or moved worktrees";
+//!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 12).
+//!  The sources are the add's binding record,
+//!  the removal's plan folder,
+//!  the clone's mount intent and this process's mount table,
+//!  and each source keeps its own refusal,
+//!  so a state nothing proves is reported as that rather than as either
+//!  neighbour.
+//!  Nothing here writes a record,
+//!  changes an intent or touches a mount:
+//!  the arms that act are other steps',
+//!  and this folder's own step wires it in.
+````

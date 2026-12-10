@@ -56,7 +56,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// which step 12 already decides from the record,
 /// the plan folder,
 /// the intent and the mount table.
-use crate::worktree_clone_slot_state::slot_state_readings::SlotReadings;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::SlotReadings;
 /// The state of one origin snapshot's deferred-destroy mark,
 /// as step 15's own read answers it.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::OriginMark;

@@ -36,7 +36,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::POINTER_BOUND;
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     CloneMount,
     MountRows,
     clone_mount_of,

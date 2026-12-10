@@ -7,23 +7,23 @@
 //!  and each shape no reading proves.
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::worktree_clone_slot_state::slot_state_classification::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     ProofStoppedBy,
     SlotRouteState,
     classify_slot,
 };
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     CloneMount,
     MountRows,
     SlotMount,
 };
-use crate::worktree_clone_slot_state::slot_state_readings::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     IntentFacts,
     PlanReading,
     SlotReadings,
 };
-use crate::worktree_clone_slot_state::slot_state_test_records::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::{
     CLONE_DATASET,
     POOL,
     record_at,
@@ -468,7 +468,7 @@ fn the_state_names_the_records_clone_dataset() {
 /// and a path no record can be keyed by says why.
 #[test]
 fn a_paths_slot_name_is_its_last_component() {
-    use crate::worktree_clone_slot_state::slot_state_classification::slot_name_of;
+    use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::slot_name_of;
     assert_eq!(
         slot_name_of(Path::new("/repo/.claude/worktrees/topic")).expect("the slot name reads"),
         "topic"

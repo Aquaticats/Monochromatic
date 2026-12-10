@@ -6076,7 +6076,7 @@ Design and plan:
 pruned or moved worktrees",
 and "Prune protection while unmounted" under "Project decisions";
 plan step 12.
-The states and the report are in `src/worktree_clone_slot_state/`,
+The states and the report are in `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/, src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/, src/the_parts_that_run_as_root_and_the_scans_they_make/reading_the_live_state_of_one_clone_slot/`,
 the refusal in `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/`,
 the pointer and its pass before a prune in
 `src/worktree_clone_prune_pointer/`,

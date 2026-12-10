@@ -267,24 +267,6 @@ pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_record_settling;
 
-/// What one worktree-clone slot is,
-///  read without changing anything:
-///  a known unmounted clone,
-///  a pending add,
-///  a pending removal,
-///  a mounted managed clone,
-///  a slot the route holds nothing in,
-///  or a state no reading proves,
-///  and the report of the slot,
-///  its dataset and the one next safe action.
-/// It reads the add's binding record,
-///  the removal's plan folder,
-///  the clone's mount intent and this process's mount table,
-///  and it is Linux only,
-///  like the mount table it reads.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_slot_state;
-
 /// The refusal of `git worktree move` for a slot a managed clone is bound to,
 ///  mounted or not,
 ///  and the sentence that says why the slot is fixed.

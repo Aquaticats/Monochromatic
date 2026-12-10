@@ -22,7 +22,7 @@
 //!  The rows are values,
 //!  so this decision is a value test and the live table is read once by the
 //!  pass
-//!  (`crate::worktree_clone_slot_state::slot_state_mounts`).
+//!  (`crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

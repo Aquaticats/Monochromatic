@@ -38,7 +38,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     IntentReading,
     MountOperation,
 };
-use crate::worktree_clone_slot_state::slot_state_mounts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     MountRows,
     SlotMount,
 };

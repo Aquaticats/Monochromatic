@@ -96,9 +96,9 @@ use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::provi
     LiveRemovalStagingFolder,
     RemovalStagingFolder,
 };
-use git_policy_cli::worktree_clone_slot_state::slot_state_classification::classify_slot;
-use git_policy_cli::worktree_clone_slot_state::slot_state_readings::SlotReadings;
-use git_policy_cli::worktree_clone_slot_state::slot_state_report::report_of;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::classify_slot;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::SlotReadings;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_report::report_of;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::write_pin;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
