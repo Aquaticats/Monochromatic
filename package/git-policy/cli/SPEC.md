@@ -6079,7 +6079,7 @@ plan step 12.
 The states and the report are in `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/, src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/, src/the_parts_that_run_as_root_and_the_scans_they_make/reading_the_live_state_of_one_clone_slot/`,
 the refusal in `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/`,
 the pointer and its pass before a prune in
-`src/worktree_clone_prune_pointer/`,
+`src/the_link_between_a_worktree_and_its_git_registration/the_pointer_a_prune_keeps/`,
 and the repair report in `src/worktree_clone_link_repair/`.
 
 A managed clone is one worktree in more than one visible state,

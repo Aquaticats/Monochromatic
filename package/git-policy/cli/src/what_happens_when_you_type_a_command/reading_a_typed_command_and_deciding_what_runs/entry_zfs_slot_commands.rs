@@ -45,7 +45,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     ManagedMoveRefusal,
     refuse_move_of_a_bound_slot,
 };
-use crate::worktree_clone_prune_pointer::prune_guard::{
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::prune_guard::{
     PruneGuard,
     PruneRefusal,
     guard_the_prune,
@@ -98,14 +98,14 @@ pub(super) fn worktree_subcommand(command: &ResolvedCommand) -> Option<&[u8]> {
 ///  Git accepts abbreviations of `--dry-run` and `--no-dry-run` and the short
 ///  `-n`,
 ///  and only its parser decides which of them stands last
-///  (`worktree_clone_prune_pointer::prune_removes_nothing`).
+///  (`the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::prune_removes_nothing`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const dry = pruneRemovesNothing(['prune', '-nv']);
 /// ```
 fn prune_removes_nothing(command: &ResolvedCommand) -> bool {
-    return crate::worktree_clone_prune_pointer::a_prune_that_removes_nothing(command.region());
+    return crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::a_prune_that_removes_nothing(command.region());
 }
 
 /// What:

@@ -38,7 +38,7 @@ use crate::worktree_clone_link_repair::repair_report::{
     class_of,
     link_report_of,
 };
-use crate::worktree_clone_prune_pointer::link_facts::{
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::{
     LinkFacts,
     link_facts_of,
     recorded_link_of,

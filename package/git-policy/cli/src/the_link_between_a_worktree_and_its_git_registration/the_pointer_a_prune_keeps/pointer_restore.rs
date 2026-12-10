@@ -33,7 +33,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
-use crate::worktree_clone_prune_pointer::pointer_state::PointerSite;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::PointerSite;
 use std::ffi::OsStr;
 use std::path::Path;
 

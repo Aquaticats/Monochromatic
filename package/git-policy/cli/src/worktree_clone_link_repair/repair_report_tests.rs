@@ -13,9 +13,9 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     git,
     git_output,
 };
-use crate::worktree_clone_prune_pointer::link_facts::RecordedLink;
-use crate::worktree_clone_prune_pointer::pointer_restore::restore_the_slot_pointer;
-use crate::worktree_clone_prune_pointer::pointer_state::{
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::RecordedLink;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_restore::restore_the_slot_pointer;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::{
     PointerSite,
     read_pointer_state_at,
 };
@@ -78,14 +78,14 @@ fn link(name: &str) -> Link {
 fn facts_of(
     link: &Link,
     backup: Option<&[u8]>,
-) -> crate::worktree_clone_prune_pointer::link_facts::LinkFacts {
+) -> crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::LinkFacts{
     let recorded: RecordedLink<'_> = RecordedLink {
         slot_path: link.slot.clone(),
         registration: Some(link.registration.clone()),
         pointer: backup,
         clone_dataset: "tank/clones/one",
     };
-    return crate::worktree_clone_prune_pointer::link_facts::link_facts_of(
+    return crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::link_facts_of(
         "one",
         &recorded,
         &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount::Nowhere,
@@ -130,7 +130,7 @@ fn a_standing_registration_with_a_backup_is_restorable() {
             &PointerSite::Underlay,
             Some(link.pointer.as_slice())
         ),
-        crate::worktree_clone_prune_pointer::pointer_restore::RestoreOutcome::Written { .. }
+        crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_restore::RestoreOutcome::Written { .. }
     ));
     let repaired: std::process::Output = git(
         link.repository.as_path(),
@@ -289,16 +289,16 @@ fn a_registration_that_names_another_path_is_unprovable() {
     // The same slot's pointer is still the record's, which the report says nothing about: the link is not this slot's.
     assert_eq!(
         read_pointer_state_at(link.slot.as_path(), Some(link.pointer.as_slice())),
-        crate::worktree_clone_prune_pointer::pointer_state::PointerState::Intact
+        crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::PointerState::Intact
     );
-    let unnamed = crate::worktree_clone_prune_pointer::link_facts::LinkFacts {
+    let unnamed = crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::LinkFacts {
         slot: String::from("one"),
         slot_path: link.slot.clone(),
         clone_dataset: String::from("tank/clones/one"),
         registration: None,
         registration_stands: false,
         registration_names_the_slot: None,
-        pointer: crate::worktree_clone_prune_pointer::pointer_state::PointerState::Intact,
+        pointer: crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::PointerState::Intact,
         backup: true,
         site: PointerSite::Underlay,
     };

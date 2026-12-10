@@ -166,15 +166,10 @@ pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 /// Makes a worktree as a ZFS clone of the checkout, mounts and unmounts the clone's folder, and keeps the slot records, receipts and mount-table reads every step of that route goes through.
 pub mod making_and_mounting_a_worktree_clone;
 
-/// The underlay pointer the add keeps for `git worktree prune`,
-///  independent of the clone's own pointer:
-///  what it says against the bytes the record holds,
-///  the one write that puts it back,
-///  and the pass a prune runs before Git starts.
-/// It is Linux only,
-///  like the record and the mount table it reads.
+/// The link that joins a worktree to its Git registration: the underlay pointer a prune reads before it goes,
+/// and the report of a link that broke.
 #[cfg(target_os = "linux")]
-pub mod worktree_clone_prune_pointer;
+pub mod the_link_between_a_worktree_and_its_git_registration;
 
 /// The report of a damaged link between a worktree and its Git registration:
 ///  what was found,

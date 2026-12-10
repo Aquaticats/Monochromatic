@@ -28,8 +28,8 @@
 //! const report = reportOf(linkFactsOf('one', record, cloneMount)); // lines() names the slot, the state and the next command
 //! ```
 
-use crate::worktree_clone_prune_pointer::link_facts::LinkFacts;
-use crate::worktree_clone_prune_pointer::pointer_state::PointerState;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::LinkFacts;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::PointerState;
 
 /// What:
 ///  Which of the four states one link is in.

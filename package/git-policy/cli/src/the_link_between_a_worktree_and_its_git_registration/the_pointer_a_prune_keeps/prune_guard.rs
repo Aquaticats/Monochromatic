@@ -36,16 +36,16 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     record_name_of,
     slot_of,
 };
-use crate::worktree_clone_prune_pointer::link_facts::{
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::link_facts::{
     LinkFacts,
     link_facts_of,
     recorded_link_of,
 };
-use crate::worktree_clone_prune_pointer::pointer_restore::{
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_restore::{
     RestoreOutcome,
     restore_the_slot_pointer,
 };
-use crate::worktree_clone_prune_pointer::pointer_state::PointerState;
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::PointerState;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     CloneMount,
     MountRows,

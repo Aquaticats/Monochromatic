@@ -361,7 +361,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "worktree_clone_prune_pointer/pointer_restore.rs",
+        "the_link_between_a_worktree_and_its_git_registration/the_pointer_a_prune_keeps/pointer_restore.rs",
         1,
         "own-record",
     ),

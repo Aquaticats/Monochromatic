@@ -38,7 +38,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     GITDIR_FILE_NAME,
     REGISTRATION_RECORD_MAXIMUM_BYTES,
 };
-use crate::worktree_clone_prune_pointer::pointer_state::{
+use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::pointer_state::{
     PointerSite,
     PointerState,
     pointer_site_of,
