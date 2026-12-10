@@ -14,6 +14,7 @@
 use super::{
     EffectiveTarget,
     ToolCacheDirectory,
+    UvCacheDirectoryPlatform,
     cargo_build_dir,
     cargo_build_script_output_dir,
     classify_effective_target,
@@ -21,7 +22,9 @@ use super::{
     matching_allowed_worktree_dir,
     matching_allowed_worktree_dir_for_repository,
     mise_data_dir,
+    platform_this_build_runs_on,
     uv_cache_dir,
+    uv_cache_dir_on_platform,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -67,7 +70,9 @@ fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
 ///  explicit directory,
 ///  then XDG cache,
 ///  then the home cache;
-///  empty is unset.
+///  empty is unset,
+///  and a relative XDG cache home names nothing,
+///  as uv's own reader ignores it.
 #[test]
 fn uv_cache_directory_follows_uv_precedence() {
     let home: Option<&Path> = Some(Path::new("/home/fixture"));
@@ -89,6 +94,11 @@ fn uv_cache_directory_follows_uv_precedence() {
             named("/home/fixture/.cache/uv", "HOME"),
         ),
         (vec![], named("/home/fixture/.cache/uv", "HOME")),
+        // A relative `XDG_CACHE_HOME` is not a cache home uv reads, so the home cache answers instead.
+        (
+            vec![("XDG_CACHE_HOME", "cache")],
+            named("/home/fixture/.cache/uv", "HOME"),
+        ),
     ] {
         assert_eq!(
             uv_cache_dir(environment(pairs.as_slice()).as_slice(), home),
@@ -96,6 +106,11 @@ fn uv_cache_directory_follows_uv_precedence() {
             "{pairs:?}"
         );
     }
+    // The public entry hands this build's own platform to the shared resolver.
+    assert_eq!(
+        uv_cache_dir(&[], home),
+        uv_cache_dir_on_platform(&[], home, platform_this_build_runs_on())
+    );
     assert_eq!(uv_cache_dir(&[], None), None);
     assert_eq!(
         uv_cache_dir(
@@ -121,6 +136,99 @@ fn uv_cache_directory_follows_uv_precedence() {
         default_allowed_worktree_dirs(&[], None),
         Vec::<ToolCacheDirectory>::new()
     );
+}
+
+/// uv answers macOS with the directory it wrote before it moved to the XDG convention
+///  (`HOME/Library/Caches/uv`),
+///  and only where that directory already exists:
+///  every other macOS machine gets the XDG answer Linux gets too,
+///  no other Unix system reads the library directory,
+///  and `UV_CACHE_DIR` wins on both.
+///  The platform is named rather than read from the build,
+///  so this control on Linux proves both answers
+///  (`crates/uv-cache/src/cli.rs`,
+///  `Cache::from_settings`,
+///  and `crates/uv-dirs/src/lib.rs`,
+///  `legacy_user_cache_dir`).
+#[test]
+fn uv_cache_directory_follows_uv_on_macos() {
+    let root: PathBuf = fixture("uv-macos-cache");
+    let home: PathBuf = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("home layout");
+    let home_option: Option<&Path> = Some(home.as_path());
+    let library_cache: PathBuf = home.join("Library/Caches/uv");
+    let home_cache: Option<ToolCacheDirectory> = Some(ToolCacheDirectory {
+        path: home.join(".cache/uv"),
+        named_by: "HOME",
+    });
+    let explicit_and_xdg: Vec<(OsString, OsString)> =
+        environment(&[("UV_CACHE_DIR", "/explicit"), ("XDG_CACHE_HOME", "/xdg")]);
+    let xdg_only: Vec<(OsString, OsString)> = environment(&[("XDG_CACHE_HOME", "/xdg")]);
+    let no_variables: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
+    // A machine without the directory uv wrote before XDG is answered as Linux is.
+    for (pairs, expected) in [
+        (
+            explicit_and_xdg.as_slice(),
+            named("/explicit", "UV_CACHE_DIR"),
+        ),
+        (xdg_only.as_slice(), named("/xdg/uv", "XDG_CACHE_HOME")),
+        (no_variables.as_slice(), home_cache.clone()),
+    ] {
+        assert_eq!(
+            uv_cache_dir_on_platform(pairs, home_option, UvCacheDirectoryPlatform::MacOs),
+            expected,
+            "{pairs:?}"
+        );
+    }
+    // A directory uv already wrote is kept, even where the XDG variable names another one.
+    std::fs::create_dir_all(library_cache.as_path()).expect("library cache layout");
+    let kept_library_cache: Option<ToolCacheDirectory> = Some(ToolCacheDirectory {
+        path: library_cache.clone(),
+        named_by: "HOME",
+    });
+    for (pairs, expected) in [
+        (
+            explicit_and_xdg.as_slice(),
+            named("/explicit", "UV_CACHE_DIR"),
+        ),
+        (xdg_only.as_slice(), kept_library_cache.clone()),
+        (no_variables.as_slice(), kept_library_cache.clone()),
+    ] {
+        assert_eq!(
+            uv_cache_dir_on_platform(pairs, home_option, UvCacheDirectoryPlatform::MacOs),
+            expected,
+            "{pairs:?}"
+        );
+    }
+    // No other Unix system reads that directory, whatever it holds.
+    for (pairs, expected) in [
+        (
+            explicit_and_xdg.as_slice(),
+            named("/explicit", "UV_CACHE_DIR"),
+        ),
+        (xdg_only.as_slice(), named("/xdg/uv", "XDG_CACHE_HOME")),
+        (no_variables.as_slice(), home_cache.clone()),
+    ] {
+        assert_eq!(
+            uv_cache_dir_on_platform(pairs, home_option, UvCacheDirectoryPlatform::Unix),
+            expected,
+            "{pairs:?}"
+        );
+    }
+    // Without a home directory macOS has no library directory to read, and the XDG answer needs none.
+    assert_eq!(
+        uv_cache_dir_on_platform(
+            no_variables.as_slice(),
+            None,
+            UvCacheDirectoryPlatform::MacOs
+        ),
+        None
+    );
+    assert_eq!(
+        uv_cache_dir_on_platform(xdg_only.as_slice(), None, UvCacheDirectoryPlatform::MacOs),
+        named("/xdg/uv", "XDG_CACHE_HOME")
+    );
+    remove(root.as_path());
 }
 
 /// mise's own precedence applies:

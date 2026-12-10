@@ -4962,8 +4962,8 @@ The rule is:
   as the owner decided on 2026-11-13 ("Same rule everywhere").
 - Repositories under an allowlisted tool directory are exempt:
   uv's cache (`UV_CACHE_DIR`,
-  else
-   `XDG_CACHE_HOME/uv`,
+  else on macOS `~/Library/Caches/uv` when that directory already exists,
+  else `XDG_CACHE_HOME/uv` for an absolute value,
   else `~/.cache/uv`) and mise's data directory (`MISE_DATA_DIR`,
   else `XDG_DATA_HOME/mise`,
    else `~/.local/share/mise`),

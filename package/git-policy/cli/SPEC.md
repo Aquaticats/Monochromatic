@@ -28542,13 +28542,18 @@ never a clean worktree.
 Repositories under an allowlisted tool cache are exempt.
 The list is chosen by the invocation's own environment:
 uv's cache (`UV_CACHE_DIR`,
-else `XDG_CACHE_HOME/uv`,
+else `HOME/Library/Caches/uv` on macOS when that directory already exists,
+else `XDG_CACHE_HOME/uv` for an absolute `XDG_CACHE_HOME`,
 else `HOME/.cache/uv`),
 mise's data directory (`MISE_DATA_DIR`,
 else `XDG_DATA_HOME/mise`,
 else `HOME/.local/share/mise`),
 and Cargo's build-script output directory (`OUT_DIR`,
 which Cargo sets for every build script and passes on to what it starts).
+uv's macOS step keeps that directory only where it already stands,
+and a relative `XDG_CACHE_HOME` names nothing,
+as uv's own reader ignores it;
+`doc/troubleshooting/uv-cache-directory-per-platform.md` records uv's order and the measurements behind it.
 The third is where a crate that vendors another project clones that project
 (`libghostty-vt-sys` cloned Ghostty into it) and runs Git in that clone,
 so the clone is the build step's checkout and not the person's work.
