@@ -12,10 +12,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_note_format::watch_name;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_watched_repositories::named_repositories;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_writing_a_note::note_for_the_next_service;
-use crate::service::service_files_of_a_stopped_instance_journal_entries::WatchedRepositories;
-use crate::service::service_files_of_a_stopped_instance_journal_entries::watched_repositories;
-use crate::service::service_timing_log_entry::capture::Captured;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::WatchedRepositories;
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::watched_repositories;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -74,7 +74,7 @@ fn restored_within(store: &Path) -> Option<(ClaimWatch, Vec<Captured>)> {
     return answered_within(PATIENCE, move || {
         let mut held: Option<ClaimWatch> = None;
         let entries: Vec<Captured> =
-            crate::service::service_timing_log_entry::capture::entries_of(|| {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
                 held = Some(ClaimWatch::restored(asked.as_path(), None));
             });
         return (held.expect("the read answered"), entries);
@@ -91,7 +91,7 @@ fn warnings_about(
         .iter()
         .filter(|entry| {
             return entry.priority
-                == crate::service::journald_native_the_words_of_one_entry::Priority::Warning
+                == crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning
                 && entry.message.contains(named.as_str());
         })
         .map(|entry| {

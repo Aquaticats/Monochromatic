@@ -322,7 +322,7 @@ pub fn start_object_reader_within(
         terms,
     )
     .kept_as("git cat-file --batch")
-    .within(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    .within(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING);
     return Ok(ObjectReader {
         child,
         pipes: Some(ReaderPipes {

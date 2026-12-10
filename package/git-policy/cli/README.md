@@ -1215,7 +1215,7 @@ Read-only commands,
      then the ignored-state copy.
   The `git read-tree` of a rung and the fallback `git reset --hard` are Git steps the wrapper starts itself,
      and each has a ceiling of its class (`LADDER_READ_TREE_CEILING`,
-     `LADDER_CHECKOUT_CEILING` in `src/service/wait_ceilings.rs`):
+     `LADDER_CHECKOUT_CEILING` in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`):
      a smudge filter,
      a Git LFS process or a filesystem that never answers must not hold the add.
      The person's own command has no ceiling.
@@ -2594,7 +2594,7 @@ before it removes the journal that service writes,
 because a stop answers when the job is queued:
 a service that is still going keeps its journal and the files that name the instance,
 and the next sweep finishes when it is gone.
-The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `src/service/wait_ceilings.rs`);
+The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`);
 a service that outlasts it costs the removal no more than the kept journal.
 
 `git monochromatic-git-policy-cli doctor` takes no options.
@@ -6923,7 +6923,7 @@ none is waited out or retried on the moved head yet:
   and a later interval's words are written when that read answers,
   before that interval's beat
   (`HEARTBEAT_EVERY`,
-   `src/service/service_protocol.rs`),
+   `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/service_protocol.rs`),
    and the removals of a trash leave one thread of the service's blocking pool free,
    which is where the work that answers you runs.
    One round of upkeep,
@@ -6944,7 +6944,7 @@ none is waited out or retried on the moved head yet:
   request),
   the greeting at the start wait the command was given,
   and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`
-  (`src/service/wait_ceilings.rs` has the measurement beside each).
+  (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the measurement beside each).
   A request is a JSON object and a framing newline,
   and the service takes it only when the whole line arrived:
   a line that ends with the connection instead of its newline is refused and never queued.
@@ -6985,7 +6985,7 @@ none is waited out or retried on the moved head yet:
    `BranchKeepsChanging`,
   and a commit built on a moved branch is built again for as long as the time since its first build is under
   `MOVED_BRANCH_REBUILD_CEILING` (20 minutes,
-  `src/service/wait_ceilings.rs`).
+  `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`).
 - A commit that concludes a merge,
   an amend or a revert cannot replay onto a branch that moved (`concurrent-commit/head-moved`).
 - `index.lock` is held by a program that does not let go within `LANDING_LOCK_CEILING` (1 minute;
@@ -7546,7 +7546,7 @@ saying so once and again while that wait lasts
 (owner,
 2026-11-10,
 "Keep waiting and say so").
-Every bound is in `src/service/wait_ceilings.rs` with its measurement,
+Every bound is in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` with its measurement,
 and the list of
 every wait is `doc/planning/cli-git-no-unbounded-waits.md`.
 A process that works is waited for until its ceiling;
@@ -7715,7 +7715,7 @@ fractional or non-numeric value is ignored.
    (`REVIEW_CEILING`,
   with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
-   (`src/service/wait_ceilings.rs` has the figures and the method).
+   (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the figures and the method).
   The ceilings are not variables you can set.
 - `CLI_GIT_WAIT_NOTICE_SECONDS`,
    default `10`.
@@ -8111,7 +8111,7 @@ Each line names what the command waits for,
    and a line the writer could not take is said again as soon as it can be.
    A commit that opens the person's editor prints nothing and has no ceiling.
 - A commit whose answer takes longer than `WAITING_NOTICE_AFTER` (10 seconds,
-  `src/service/wait_ceilings.rs`;
+  `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`;
   twice the owner's bound of 5 s on what a commit may add to native Git,
   and reached by 26 of the 909 answer waits in this host's commit timing log of 2026-11-09):
   one line says where the commit stands,
@@ -8167,7 +8167,7 @@ Each line names what the command waits for,
    or one with a template or clean-up mode) is built again on the new tip,
    and a captured change is merged onto it again,
    for as long as the time since the first build is under `MOVED_BRANCH_REBUILD_CEILING` (20 minutes,
-   `src/service/wait_ceilings.rs`);
+   `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`);
    there is no count of builds,
    because a count ended a commit on 2026-11-08 that conflicted with nothing,
    with the change left uncommitted.
@@ -10821,7 +10821,7 @@ because a release waits on that gate and its suite is what the CPUs shorten
   so the fixture root's tmpfs held nothing at the peak.
   Of that anonymous memory,
   892.2 MiB was one control,
-  `service::service_main::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`,
+  `what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`,
   holding it for 25.4 s beside three `source_guard::` controls of 28.2 to 29.1 MiB each
   and nextest's own 82.2 MiB,
   which is why the peak is not nextest's concurrency.
@@ -11464,7 +11464,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   the shadow repository it prepares on and replays
   onto,
   and the durable transaction records with their recovery.
-- `src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/, src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/, src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs/, src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/, src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/, src/pushing_after_a_commit_and_pushing_by_hand/the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/reading_what_git_saved_on_disk/finding_the_git_folders/, src/running_the_real_git_program/the_repository_locations_and_worktree_command_plans_of_one_command/, src/the_background_commit_helper/after_commit_work_of_the_service/, src/the_background_commit_helper/landing_commits/, src/the_background_commit_helper/sending_the_commit_request_and_settling_what_landed/, src/the_background_commit_helper/settling_the_batches_an_earlier_service_left_open/, src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/, src/waiting_your_turn_to_change_git_files/asking_git_what_the_object_reader_would_not_answer/, src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/, src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/, src/waiting_your_turn_to_change_git_files/keeping_one_commit_on_the_wrappers_own_side_reference/, src/waiting_your_turn_to_change_git_files/the_state_a_landing_carries_with_its_task/, src/waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/, src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/, src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/, src/waits_logs_names_and_checksums_used_everywhere/what_a_wait_for_the_index_lock_found_and_where_its_time_went/, src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/making_a_commits_records_reach_the_disk_in_the_background/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/` and `src/service/`:
+- `src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/, src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/, src/names_kept_from_the_earlier_release/telling_whether_an_earlier_commit_service_still_runs/, src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/, src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/, src/pushing_after_a_commit_and_pushing_by_hand/the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/reading_what_git_saved_on_disk/finding_the_git_folders/, src/running_the_real_git_program/the_repository_locations_and_worktree_command_plans_of_one_command/, src/the_background_commit_helper/after_commit_work_of_the_service/, src/the_background_commit_helper/landing_commits/, src/the_background_commit_helper/sending_the_commit_request_and_settling_what_landed/, src/the_background_commit_helper/settling_the_batches_an_earlier_service_left_open/, src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/, src/waiting_your_turn_to_change_git_files/asking_git_what_the_object_reader_would_not_answer/, src/waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/, src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/, src/waiting_your_turn_to_change_git_files/keeping_one_commit_on_the_wrappers_own_side_reference/, src/waiting_your_turn_to_change_git_files/the_state_a_landing_carries_with_its_task/, src/waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/, src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/, src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/, src/waits_logs_names_and_checksums_used_everywhere/what_a_wait_for_the_index_lock_found_and_where_its_time_went/, src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/making_a_commits_records_reach_the_disk_in_the_background/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/` and `src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/, src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/, src/names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/, src/pushing_after_a_commit_and_pushing_by_hand/finding_which_worktree_each_commit_service_instance_belongs_to/, src/the_background_commit_helper/after_commit_work_of_the_service/, src/the_background_commit_helper/landing_commits/, src/the_background_commit_helper/settling_the_batches_an_earlier_service_left_open/, src/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/, src/the_background_commit_helper/talking_to_the_systemd_user_manager/, src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/reading_the_line_a_client_sent_as_a_message/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/naming_the_commit_service_of_each_worktree_from_its_git_folder/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_review_credential_that_hides_its_value/, src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/, src/waits_logs_names_and_checksums_used_everywhere/keeping_a_line_the_wrapper_printed_in_the_journal/, src/waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/, src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/, src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/, src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/, src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/, src/waits_logs_names_and_checksums_used_everywhere/which_release_is_newer_and_whether_a_writer_holds_a_file_open/, src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/how_a_control_ends_or_holds_the_background_commit_helper/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_socket_paths_and_unit_names_of_one_service_instance/`:
   what the resident commit service does to land a commit,
   and the service mode's
   code around
@@ -11474,7 +11474,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   client,
   journal,
   and the start,
-  address and note of the service in `src/service/`.
+  address and note of the service in `src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/, src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/, src/names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/, src/pushing_after_a_commit_and_pushing_by_hand/finding_which_worktree_each_commit_service_instance_belongs_to/, src/the_background_commit_helper/after_commit_work_of_the_service/, src/the_background_commit_helper/landing_commits/, src/the_background_commit_helper/settling_the_batches_an_earlier_service_left_open/, src/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/, src/the_background_commit_helper/talking_to_the_systemd_user_manager/, src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/reading_the_line_a_client_sent_as_a_message/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/naming_the_commit_service_of_each_worktree_from_its_git_folder/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_review_credential_that_hides_its_value/, src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/, src/waits_logs_names_and_checksums_used_everywhere/keeping_a_line_the_wrapper_printed_in_the_journal/, src/waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/, src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/, src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/, src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/, src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/, src/waits_logs_names_and_checksums_used_everywhere/which_release_is_newer_and_whether_a_writer_holds_a_file_open/, src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/how_a_control_ends_or_holds_the_background_commit_helper/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_protocol_lines_and_the_sentence_of_each_failure/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_socket_paths_and_unit_names_of_one_service_instance/`.
 - `src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/, src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/, src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/, src/relaying_what_git_writes_while_a_typed_command_runs/the_scope_of_each_update_of_one_typed_push/, src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/, src/running_the_real_git_program/clearing_leftover_reference_locks/, src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/, src/starting_our_own_push_and_clearing_the_locks_before_it/, src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
   `src/the_commit_command/running_the_typed_push_upload_on_the_persons_own_terminal/, src/uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/, src/uploading_large_files/reading_the_configuration_a_push_carries/, src/uploading_large_files/reading_what_a_push_would_upload/, src/uploading_large_files/running_the_large_file_upload_before_a_push/, src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/`,
   `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/, src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/, src/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/, src/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/, src/merging_without_touching_your_files/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands/, src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/, src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/, src/running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
@@ -11523,7 +11523,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `main.rs` (`monochromatic-git-policy-cli`,
   installed as `git`;
   with the words `monochromatic-git-policy-cli service run` first it is the commit service,
-  `src/service/service_main.rs`).
+  `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs`).
 
 #### Where new files go
 
@@ -11774,7 +11774,7 @@ and a commit that ends there names the journal command.
 - The first command that needs the service starts it,
   and every later one finds the same service or starts a fresh one:
   a command that finds nothing answering at the worktree's address binds it and starts the server
-  (`src/service/service_server_start_by_the_wrapper.rs`),
+  (`src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_server_start_by_the_wrapper.rs`),
   which writes the note that names its process and its birth identity.
   Two commands of one worktree never both start one:
   the address admits one binder,
@@ -12542,7 +12542,7 @@ An instance is a one-way 128-bit FNV-1a hash of the worktree's real Git director
 (note added 2026-12-08:
 the instance-name items of that file,
 which this round moved,
-now stand in `src/service/the_name_a_worktrees_service_instance_answers_to.rs`),
+now stand in `src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/naming_the_commit_service_of_each_worktree_from_its_git_folder/the_name_a_worktrees_service_instance_answers_to.rs`),
 and neither the unit file nor the running process names that directory,
 so nothing can map one of them back;
 the three answers open to the owner,

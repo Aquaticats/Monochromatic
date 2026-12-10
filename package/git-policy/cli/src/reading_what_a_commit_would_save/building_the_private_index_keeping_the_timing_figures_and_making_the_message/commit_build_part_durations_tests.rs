@@ -30,7 +30,7 @@ use super::{
     drain_build_parts,
     note_build_part,
 };
-use crate::service::service_timing_records::PreparePart;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::PreparePart;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::note_step;
 use std::time::{
     Duration,

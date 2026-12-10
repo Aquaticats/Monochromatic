@@ -221,7 +221,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             ));
         }
         return match tokio::time::timeout(
-            crate::service::wait_ceilings::OBJECT_STEP_CEILING,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
             receiver,
         )
         .await
@@ -235,7 +235,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             Err(_expired) => Verdict::Retry(format!(
                 "the removal of {} gave no answer within {:?}",
                 item.repository.display(),
-                crate::service::wait_ceilings::OBJECT_STEP_CEILING
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
             )),
         };
     });

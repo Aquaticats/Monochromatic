@@ -16,7 +16,7 @@
 //! const isForeign = (instance, gitDir) => instance !== undefined && instanceOf(gitDir) !== instance;
 //! ```
 
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::Path;
 
 /// Whether `git_dir` belongs to an instance other than `instance`.

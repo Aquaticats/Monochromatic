@@ -16,13 +16,13 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
-use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
-use crate::service::service_shadow_draw::DrawnShadows;
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows;
 use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
 use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
@@ -389,7 +389,7 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
             scratch.as_path(),
             false,
             &mut clock,
-            &crate::service::service_server_socket_binding::Bind::Path(socket),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket),
         )
         .expect("the commit's shadow, built where the service said");
     assert_eq!(
@@ -777,7 +777,7 @@ fn a_stand_in_a_drawn_tree(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
                 version:
-                    crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );
@@ -935,7 +935,7 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
             scratch.as_path(),
             false,
             &mut clock,
-            &crate::service::service_server_socket_binding::Bind::Path(socket),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket),
         )
         .expect("a shadow");
     assert_eq!(

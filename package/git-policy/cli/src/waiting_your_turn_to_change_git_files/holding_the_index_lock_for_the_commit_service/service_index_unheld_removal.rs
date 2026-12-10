@@ -322,7 +322,7 @@ fn remove_when(
         return Unheld::Kept;
     }
     // A control reaches here to act as another program would after the scan.
-    crate::service::service_fault::reach("unheld-scanned");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("unheld-scanned");
     // A Git that writes the index into this lock while the scan runs and closes its descriptor is the editor-phase holder the
     // module measured, and the scan sees no holder of it then: the file is judged again here, through the descriptor it was
     // opened with and as late as the removal can be decided, so the emptiness the removal rests on is the file's at the moment

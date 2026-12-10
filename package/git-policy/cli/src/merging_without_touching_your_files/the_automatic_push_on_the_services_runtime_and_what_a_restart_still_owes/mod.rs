@@ -12,15 +12,18 @@
 //! - `auto_push_reconcile_awaiting.rs`:
 //!   the reconcile run and its merge push,
 //!   awaited by a task of the runtime.
-//! - `auto_push_reconcile.rs`:
-//!   publishing a landed commit that a moved remote branch rejected:
-//!   the merge is made from objects alone and pushed.
 //! - `auto_push_awaiting.rs`:
 //!   the same automatic push as a task of the runtime,
 //!   and the plain-thread face that enters the runtime for it.
+//! - `auto_push_reconcile.rs`:
+//!   publishing a landed commit that a moved remote branch rejected:
+//!   the merge is made from objects alone and pushed.
 //! - `push_without_its_transport.rs`:
 //!   the words a service push stops with when the transport settings of the command that asked for it are gone,
 //!   with the one command that pushes the branch instead.
+//! - `service_journal_restored_at_start.rs`:
+//!   the plan of the pushes waiting for a new try and the repositories an earlier service was woken for,
+//!   read at a service's start on a thread of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,3 +52,7 @@ pub mod auto_push_awaiting;
 /// The words a service push stops with when the transport settings of the command that asked for it are gone,
 /// with the one command that pushes the branch instead.
 pub mod push_without_its_transport;
+
+/// The plan of the pushes waiting for a new try and the repositories an earlier service was woken for,
+/// read at a service's start on a thread of its own.
+pub mod service_journal_restored_at_start;

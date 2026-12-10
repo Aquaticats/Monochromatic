@@ -6,7 +6,7 @@
 use super::*;
 /// The facts' line as the record states it,
 /// which stands beside the service's record shape now.
-use crate::service::service_timing_records::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::{
     MAX_BELOW_NAMES,
     SeenProgram,
     scratch_steps_json,

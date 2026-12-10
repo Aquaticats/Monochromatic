@@ -16,9 +16,9 @@
 //! const built: WhatTheBatchBuilt = buildTheBatch(the);
 //! ```
 
-use crate::service::service_fault::reach;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_values::TheAttempt;
 use crate::the_background_commit_helper::landing_commits::service_land_objects_of_batch::objects_of_batch;
 use crate::the_background_commit_helper::landing_commits::service_land_record_the_batch::{

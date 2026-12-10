@@ -79,9 +79,9 @@ use crate::names_kept_from_the_earlier_release::reading_one_process_command_line
     ServiceLook,
 };
 /// The instance a Git directory belongs to.
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// The ceiling on a look at the process table.
-use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
 /// Writing a line to standard error.
 use std::io::Write;
 /// Paths of the Git directory,

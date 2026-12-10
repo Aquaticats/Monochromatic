@@ -105,7 +105,7 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
             ),
             (
                 "nested/standards_review_run.rs",
-                "use crate::service::service_review::run;\n",
+                "use crate::the_background_commit_helper::after_commit_work_of_the_service::service_review::run;\n",
             ),
         ],
     )

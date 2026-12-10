@@ -36,7 +36,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// and the stop the wait that owns the child answered.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::TheStall;
-use crate::service::service_timing_records::ScratchStepFacts;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ScratchStepFacts;
 /// Time spans,
 /// for the usual ceiling a stop names.
 use std::time::Duration;

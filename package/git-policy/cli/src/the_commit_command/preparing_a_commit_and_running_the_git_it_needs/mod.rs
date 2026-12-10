@@ -186,6 +186,10 @@
 //!   what a commit does when the service answers that the branch moved under it.
 //! - `service_commit_saved_message.rs`:
 //!   the file a typed message is kept in when the commit it belonged to cannot be made.
+//! - `service_commit_starts_the_server.rs`:
+//!   the first thing a commit does about the service:
+//!   start the server itself when nothing answers,
+//!   and say why when it does not come up.
 //! - `service_commit_tree_ownership.rs`:
 //!   which end of a commit's scratch tree a submitted request leaves it to.
 //! - `service_commit_waiting_notices.rs`:
@@ -598,3 +602,8 @@ pub mod service_commit_rebuild_ceiling;
 
 /// The submission of a prepared commit whose waiting notices are written away from the thread that waits.
 pub mod service_commit_waiting_notices;
+
+/// The first thing a commit does about the service:
+/// start the server itself when nothing answers,
+/// and say why when it does not come up.
+pub mod service_commit_starts_the_server;

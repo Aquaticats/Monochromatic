@@ -11,15 +11,15 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::process_resolution_inputs;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route_what_the_status_answers::StatusReport;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route_what_the_status_answers::service_status;
-use crate::service::service_address_of_a_worktree::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
 /// What one command knows about a worktree's service,
 /// which a route names where the wrapper starts the server itself.
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_instance::socket_for;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -73,7 +73,7 @@ fn session_runtime_directory() -> PathBuf {
     std::fs::create_dir_all(&runtime).expect("the runtime directory");
     assert!(
         runtime.as_os_str().len()
-            < crate::service::service_instance::longest_runtime_directory(
+            < crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::longest_runtime_directory(
                 "0123456789abcdef0123456789abcdef"
             ),
         "a session's runtime directory leaves room for a socket path: {} is {} bytes",
@@ -556,7 +556,7 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
         host.instance,
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             machine.git_dir.as_path()
         ),
         "and serves the instance of this worktree"
@@ -628,7 +628,7 @@ fn a_runtime_directory_too_long_for_a_path(tag: &str) -> PathBuf {
     let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&holder).expect("the holder of the runtime directory");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(holder.as_path());
-    let longest: usize = crate::service::service_instance::longest_runtime_directory(&instance_of(
+    let longest: usize = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::longest_runtime_directory(&instance_of(
         Path::new("/nonexistent/instance-vector"),
     ));
     let room: usize = (longest + 1).saturating_sub(holder.as_os_str().len() + 1);
@@ -693,9 +693,9 @@ fn greeting_at_an_abstract_address(
         let _back_to_blocking = stream.set_nonblocking(false);
         let _timeout = stream.set_read_timeout(Some(Duration::from_secs(10)));
         let mut welcome: String =
-            crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+                &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: None,
                 },
             );

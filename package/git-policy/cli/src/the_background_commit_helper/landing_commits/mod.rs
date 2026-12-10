@@ -3,21 +3,12 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `conclusion_state_copy.rs`:
-//!   the copy the service keeps of the conclusion state a landed commit removes.
 //! - `held_commit_replay.rs`:
 //!   the change of a held commit put onto the branch as it is now,
 //!   when that branch moved while the lock stood.
 //! - `held_commit_settle_outcomes.rs`:
 //!   what became of one held commit when a settlement looked at it,
 //!   and the journal line the service writes about it.
-//! - `held_commit_settle_carrying_the_change.rs`:
-//!   the change of a held batch carried onto the branch as it is now.
-//! - `held_commit_settle_the_intent_of_a_batch.rs`:
-//!   the records a settlement reads before it decides anything:
-//!   the batch's intent,
-//!   the finished record of a batch whose intent is gone,
-//!   and whether the branch already holds the commit the batch made.
 //! - `housekeeping_of_one_round.rs`:
 //!   how long one round may go on starting housekeeping,
 //!   and what it leaves for a later round.
@@ -83,11 +74,25 @@
 //! - `service_built_checks.rs`:
 //!   what a commit Git built adds to the branch,
 //!   answered from the object store without starting Git.
+//! - `service_busy_answers_and_name_checks.rs`:
+//!   the answers the landing board gives and the checks on the names it keeps.
 //! - `service_captures.rs`:
 //!   the service's memory of when the bytes of the commits it landed were captured,
 //!   per worktree.
 //! - `service_head.rs`:
 //!   whether a worktree's head still names the branch a commit was prepared on.
+//! - `service_journal_file_names.rs`:
+//!   what the files of the commit service's journal are called.
+//! - `conclusion_state_copy.rs`:
+//!   the copy the service keeps of the conclusion state a landed commit removes.
+//! - `held_commit_settle_the_intent_of_a_batch.rs`:
+//!   the records a settlement reads before it decides anything:
+//!   the batch's intent,
+//!   the finished record of a batch whose intent is gone,
+//!   and whether the branch already holds the commit the batch made.
+//! - `service_journal_record_age.rs`:
+//!   how old a finished batch's record is,
+//!   read from the clocks the record itself carries.
 //! - `service_land_batch_import_stream_and_overlaps.rs`:
 //!   the `fast-import` stream that makes one commit per request of a batch,
 //!   the marks it exports,
@@ -100,8 +105,6 @@
 //! - `service_land_copy.rs`:
 //!   what the commit service's landing does once the branch has moved:
 //!   index entries and conclusion state.
-//! - `service_land_finish_branch_questions.rs`:
-//!   the answers service land finish branch questions holds.
 //! - `service_land_follow_index_reset_git_questions.rs`:
 //!   how one step of the index reset asks Git,
 //!   on a thread and on the runtime,
@@ -138,6 +141,23 @@
 //!   the witness of the live index file as the landing found it under the index lock,
 //!   recorded in the journal,
 //!   and the comparison a replay makes with it.
+//! - `service_journal_records_read_from_the_journal.rs`:
+//!   what the records in the journal say,
+//!   and which of them a journal may forget.
+//! - `service_busy.rs`:
+//!   what the one landing thread is doing,
+//!   shared with the threads that talk to waiting clients.
+//! - `service_busy_withdrawals_beside_a_stuck_write.rs`:
+//!   a withdrawal answered on the connection thread while the landing thread is stuck,
+//!   and the ceiling that bounds what the record remembers.
+//! - `service_busy_words_of_a_stuck_write.rs`:
+//!   the words a waiting client reads about the write the landing thread is inside.
+//! - `service_journal.rs`:
+//!   the commit service's journal and its restart decisions.
+//! - `held_commit_settle_carrying_the_change.rs`:
+//!   the change of a held batch carried onto the branch as it is now.
+//! - `service_land_finish_branch_questions.rs`:
+//!   the answers service land finish branch questions holds.
 //! - `service_rules_precompile.rs`:
 //!   the service's warm of the compiled forbidden-strings rules,
 //!   off the commit's path.
@@ -185,9 +205,6 @@
 //!   the parents an amend replaces,
 //!   the places that still want their commit,
 //!   and whether their content is still there.
-//! - `service_land_hold_a_batch.rs`:
-//!   what a landing does when a reference lock keeps its branch where it is,
-//!   and what it gives back when a batch will never land.
 //! - `service_land_objects_of_batch.rs`:
 //!   the objects a batch lands:
 //!   the commit Git built,
@@ -200,29 +217,11 @@
 //!   the commit its branch is about to name,
 //!   the row its move writes in the reflog,
 //!   and the record the journal holds of it.
-//! - `service_land_attempt_branch_move.rs`:
-//!   the one branch write of an attempt:
-//!   the scratch reference's removal,
-//!   the transaction,
-//!   and the words that say what the write is doing.
-//! - `service_land_attempt_owed_and_witness.rs`:
-//!   what one attempt's batch owes,
-//!   and the index file the landing saw,
-//!   recorded under the lock before the branch moves.
 //! - `service_land_take_index_lock.rs`:
 //!   takes the index lock for a batch that is ready to land,
 //!   notes the wait in the timing and the log,
 //!   starts making the markers of the two batches after it,
 //!   and cleans up when the lock is refused.
-//! - `service_land_attempt_index_lock.rs`:
-//!   the index lock of one attempt,
-//!   the checked-out branch read again under it,
-//!   and the places whose client went away while the lock was awaited.
-//! - `service_land_attempt_refused_move.rs`:
-//!   what an attempt does when its branch write did not happen:
-//!   wait out the lock that refused it,
-//!   hold the commit behind that lock,
-//!   or build the batch again because the branch moved.
 //! - `the_record_of_an_owed_index_update.rs`:
 //!   the index update one landed batch still owes:
 //!   its shape,
@@ -270,6 +269,24 @@
 //!   the head read again,
 //!   the index installed,
 //!   and the answer every landed place gets.
+//! - `service_land_attempt_branch_move.rs`:
+//!   the one branch write of an attempt:
+//!   the scratch reference's removal,
+//!   the transaction,
+//!   and the words that say what the write is doing.
+//! - `service_land_attempt_index_lock.rs`:
+//!   the index lock of one attempt,
+//!   the checked-out branch read again under it,
+//!   and the places whose client went away while the lock was awaited.
+//! - `service_land_attempt_owed_and_witness.rs`:
+//!   what one attempt's batch owes,
+//!   and the index file the landing saw,
+//!   recorded under the lock before the branch moves.
+//! - `service_land_attempt_refused_move.rs`:
+//!   what an attempt does when its branch write did not happen:
+//!   wait out the lock that refused it,
+//!   hold the commit behind that lock,
+//!   or build the batch again because the branch moved.
 //! - `service_land_batch_body.rs`:
 //!   the landing itself:
 //!   one batch written,
@@ -282,6 +299,12 @@
 //!   and the two words a settlement comes to.
 //! - `service_land_follow.rs`:
 //!   the answers service land follow holds.
+//! - `service_land_hold_a_batch.rs`:
+//!   what a landing does when a reference lock keeps its branch where it is,
+//!   and what it gives back when a batch will never land.
+//! - `service_server_land_group_owed_pushes.rs`:
+//!   what a batch of landings owes,
+//!   and takes before its branch moves.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -616,3 +639,35 @@ pub mod service_land_hold_a_batch;
 /// The commit of a batch a recovery drops,
 /// kept on `refs/cli-git/kept/<number>`.
 pub mod service_land_kept_commit;
+
+/// What the one landing thread is doing,
+/// shared with the threads that talk to waiting clients.
+pub mod service_busy;
+
+/// The words a waiting client reads about the write the landing thread is inside.
+pub mod service_busy_words_of_a_stuck_write;
+
+/// A withdrawal answered on the connection thread while the landing thread is stuck,
+/// and the ceiling that bounds what the record remembers.
+pub mod service_busy_withdrawals_beside_a_stuck_write;
+
+/// The answers the landing board gives and the checks on the names it keeps.
+pub mod service_busy_answers_and_name_checks;
+
+/// What the files of the commit service's journal are called.
+pub mod service_journal_file_names;
+
+/// What the records in the journal say,
+/// and which of them a journal may forget.
+pub mod service_journal_records_read_from_the_journal;
+
+/// The commit service's journal and its restart decisions.
+pub mod service_journal;
+
+/// How old a finished batch's record is,
+/// read from the clocks the record itself carries.
+pub mod service_journal_record_age;
+
+/// What a batch of landings owes,
+/// and takes before its branch moves.
+pub mod service_server_land_group_owed_pushes;

@@ -68,12 +68,12 @@ use crate::names_kept_from_the_earlier_release::reading_one_process_command_line
 };
 use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_unsure_program::UnsureProgram;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::Handled;
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
     earlier_service_unit_instance,
     earlier_socket_unit_instance,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use crate::service::wait_ceilings::SETTLE_LOCK_CEILING;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SETTLE_LOCK_CEILING;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{

@@ -6,6 +6,9 @@
 //! - `file_open_for_write_by_any_process.rs`:
 //!   whether any process has a file open for writing,
 //!   found with a read lease that is taken and given back at once.
+//! - `service_release_order.rs`:
+//!   which of two release texts of this program is the newer one,
+//!   so a client keeps a service at least as new as its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,3 +17,6 @@
 /// Whether any process has a file open for writing,
 /// found with a read lease that is taken and given back at once.
 pub mod file_open_for_write_by_any_process;
+
+/// Which of two release texts of this program is the newer one.
+pub mod service_release_order;

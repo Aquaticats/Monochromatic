@@ -116,7 +116,7 @@ fn ceiling_of(
         // ```
         ceilings: Ceilings::of(
             the_ceiling,
-            crate::service::wait_ceilings::stall_ceiling_of(the_ceiling),
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::stall_ceiling_of(the_ceiling),
         ),
         told: WhatTheCeilingIsTold {
             look: &crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::scratch_step_look_below::THE_LOOK_AT_THE_STEPS_KERNEL,

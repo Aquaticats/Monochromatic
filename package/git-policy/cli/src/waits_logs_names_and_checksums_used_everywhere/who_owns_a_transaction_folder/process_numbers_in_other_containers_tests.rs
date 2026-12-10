@@ -324,7 +324,7 @@ fn the_patience_boundary_is_exclusive() {
 fn the_patience_is_twice_the_merge_ceiling() {
     assert_eq!(
         FOREIGN_OWNER_PATIENCE,
-        2 * crate::service::wait_ceilings::MERGE_LOCK_CEILING
+        2 * crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING
     );
     assert_eq!(
         FOREIGN_OWNER_PATIENCE,

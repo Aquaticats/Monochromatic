@@ -43,18 +43,18 @@ use super::service_landing_selection::base_repository;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::service::service_client_send_and_wait::submit;
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_send_and_wait::submit;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -184,7 +184,7 @@ fn config_for(
     answer_ceiling: Duration,
 ) -> ClientConfig {
     let git_dir: PathBuf = fixture.root.join("repo/.git");
-    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
+    let socket: PathBuf = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for(
         runtime_for(name).as_path(),
         git_dir.as_path(),
     );
@@ -198,7 +198,7 @@ fn config_for(
         answer_ceiling,
         withdraw_ceiling: PATIENCE,
         waiting_notice_after: PATIENCE,
-        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
         start_ceiling: PATIENCE,
     };
 }

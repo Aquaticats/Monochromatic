@@ -282,9 +282,9 @@ fn a_refresh_that_meets_another_programs_lock_does_not_wait_for_it() {
         "the real index is as it was"
     );
     assert!(
-        spent < crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        spent < crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
         "the refresh waited {spent:?} for a lock it never gets, where the longest a landing waits for one is {:?}",
-        crate::service::wait_ceilings::LANDING_LOCK_CEILING
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING
     );
     remove(root.as_path());
 }

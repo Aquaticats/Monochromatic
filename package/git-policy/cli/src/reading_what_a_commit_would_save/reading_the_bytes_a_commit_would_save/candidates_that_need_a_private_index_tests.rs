@@ -803,7 +803,7 @@ fn a_chunk_of_arguments_stays_under_half_the_argument_limit() {
     assert!(limit > 0, "the argument limit is known");
     let half: usize = usize::try_from(limit).expect("a positive limit") / 2;
     let paths: usize = crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::paths_per_git_command::PATHSPEC_CHUNK_SIZE
-        * (crate::service::service_protocol_messages_and_name_checks::P99_CHANGED_PATH_CHARACTERS
+        * (crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::P99_CHANGED_PATH_CHARACTERS
             + 1);
     let names: usize = crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::paths_per_git_command::PATHSPEC_CHUNK_SIZE
         * (LONGEST_OBJECT_NAME_CHARACTERS + 1);

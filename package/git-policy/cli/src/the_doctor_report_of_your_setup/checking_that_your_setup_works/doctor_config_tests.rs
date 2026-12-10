@@ -89,7 +89,7 @@ fn the_inert_index_lock_and_landing_keys_are_named_with_the_remedy() {
             && lock_notes.contains("does nothing"),
         "{lock_notes}"
     );
-    let service_wait_seconds: u64 = crate::service::wait_ceilings::LANDING_LOCK_CEILING.as_secs();
+    let service_wait_seconds: u64 = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING.as_secs();
     assert!(
         lock_notes.contains(format!("for at most {service_wait_seconds} seconds").as_str())
             && lock_notes.contains("Remove the key"),

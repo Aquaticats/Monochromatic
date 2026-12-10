@@ -28,7 +28,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The crate's one way to wait for a child within a ceiling of its own.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::wait_ceilings::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     LANDING_LOCK_CEILING,
     PLUMBING_STEP_CEILING,
     WAITING_NOTICE_VARIABLE,
@@ -58,7 +58,7 @@ use std::time::Duration;
 /// which is the commit's own ending,
 ///  so what is left is one `wait` on a child the kernel has already finished;
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
-///  (`git_policy_cli::service::wait_ceilings`,
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`,
 /// twelve times the slowest read step measured),
 ///  and it is the backstop that makes a child which does not end fail this control rather than hold the run.
 ///

@@ -50,7 +50,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     Ready,
 };
 /// The commit's request shape.
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use std::ffi::OsString;
 
 /// What:
@@ -91,7 +91,7 @@ pub(crate) struct RequestOf<'a> {
     pub clock: &'a mut BuildPartClock,
     /// Where the service of this worktree listens,
     /// which the commit asks for a finished shadow before it builds anything.
-    pub service: &'a crate::service::service_server_socket_binding::Bind,
+    pub service: &'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind,
     /// Where the drawn shadow this attempt was handed is kept:
     /// the arm that answers the service releases it,
     /// or leaves its removal to the service.

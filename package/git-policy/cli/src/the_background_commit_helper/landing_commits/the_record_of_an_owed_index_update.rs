@@ -15,7 +15,7 @@
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY;
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use serde_json::{
     Map,
     Value,

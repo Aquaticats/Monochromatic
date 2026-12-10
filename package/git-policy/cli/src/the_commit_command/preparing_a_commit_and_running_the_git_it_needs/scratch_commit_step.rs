@@ -49,7 +49,7 @@
 
 /// The shape of what one build of the scratch commit saw,
 /// which this file keeps a list of.
-use crate::service::service_timing_records::ScratchStepFacts;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ScratchStepFacts;
 /// A lock around the shared list.
 use std::sync::Mutex;
 

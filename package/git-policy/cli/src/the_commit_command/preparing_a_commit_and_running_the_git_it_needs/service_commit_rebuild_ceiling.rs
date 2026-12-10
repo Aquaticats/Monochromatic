@@ -4,7 +4,7 @@
 //! Why:
 //!  A count of builds ended a commit on 2026-11-08 that conflicted with nothing,
 //! so the bound is the time since the first build (`MOVED_BRANCH_REBUILD_CEILING`,
-//! `service/wait_ceilings.rs`),
+//! `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 //! and every rebuild tells the person what it is for and when it stops.
 //! The decision is split from `service_commit.rs`,
 //! which holds the loop that uses it and is at its line limit.
@@ -20,7 +20,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     StandardErrorOffTheCallingThread,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::rebuild_notice;
-use crate::service::wait_ceilings::MOVED_BRANCH_REBUILD_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MOVED_BRANCH_REBUILD_CEILING;
 
 /// The environment variable that sets the ceiling of the rebuilding in whole seconds,
 /// for a control that must watch the ceiling end a branch that never stops moving without waiting the measured twenty minutes.
@@ -138,7 +138,7 @@ pub(crate) fn after_a_prepare_again(
     amend: bool,
     ready: &crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::Ready,
     invocation: &crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::CommitInvocation<'_>,
-    landed: Vec<crate::service::service_protocol_messages_and_name_checks::LandedCapture>,
+    landed: Vec<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture>,
     attempt: usize,
     first_build_began: std::time::Instant,
 ) -> AfterAPrepareAgain {

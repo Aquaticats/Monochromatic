@@ -36,9 +36,9 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     WhereTheActWasMade,
 };
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::testing::a_journal_socket_of_a_control::{
     THE_PROTOCOLS_OWN_FIELDS,
     a_socket_name,

@@ -74,7 +74,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
         crate::service_error!(
             "batch {} {}: the record of its owed index update cannot be made in {} ({error})",
             owed.seq,
-            crate::service::service_timing_life_lines::in_the_repository_at(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                 owed.repository.as_path()
             ),
             folder.display()
@@ -99,7 +99,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
             crate::service_error!(
                 "batch {} {}: the record of its owed index update cannot be written in {} ({error})",
                 owed.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     owed.repository.as_path()
                 ),
                 path.display()

@@ -23,7 +23,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
@@ -48,7 +48,7 @@ pub(crate) fn move_the_branch(
     the: &mut TheAttempt<'_>,
     built: &WhatTheBatchBuilt,
 ) -> Result<GitOutput, FailureCode> {
-    crate::service::service_fault::reach("before-ref");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("before-ref");
     // Every batch holds its commits on the scratch branch until this move, a commit Git built included: the branch write
     //  removes it in the same transaction (`service_land_objects_of_batch.rs`). A reference this attempt did not prove is not
     //  this landing's to remove: the name may hold another command's commit, so the delete is left out and the branch move

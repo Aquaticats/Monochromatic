@@ -591,7 +591,7 @@ impl Drop for HandedShadow {
         if self.the_service_removes_it {
             return;
         }
-        crate::service::service_scratch_release_removal::start(self.path.clone());
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_scratch_release_removal::start(self.path.clone());
     }
 }
 

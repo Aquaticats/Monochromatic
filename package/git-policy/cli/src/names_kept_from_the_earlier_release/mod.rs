@@ -2,5 +2,6 @@
 
 pub mod moving_kept_files_to_the_new_names;
 pub mod reading_one_process_command_line_to_find_the_earlier_service;
+pub mod talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left;
 pub mod telling_whether_an_earlier_commit_service_still_runs;
 pub mod the_provider_that_asks_real_git_for_a_repository_fact;

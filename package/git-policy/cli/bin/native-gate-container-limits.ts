@@ -90,7 +90,7 @@ export const gateClippyMemory = '8g';
  Not the repository default, which the mutation campaigns and the planted controls keep. The suite runs the crate's whole
  test run at four test threads inside the gate's image: measured 2026-11-27T08:21:45-05:00 in a gate whose suite bound
  no step met, it peaked at 1,486.0 MiB, and 892 MiB of that was one control holding its own memory for 25 seconds
- (`service::service_main::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`), 469.3 MiB was the
+ (`what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`), 469.3 MiB was the
  page cache of what the suite read, and the four tests beside that control held about 170 MiB between them; the fixture
  root's tmpfs held nothing at the peak. The same morning's gates read 1,149.3 to 1,516.5 MiB of the 2 GiB they shared
  with Clippy (issue 6583).

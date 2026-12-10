@@ -47,8 +47,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     Due,
     RetryChange,
 };
-use crate::service::service_server_work_loop::work_loop;
-use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop::work_loop;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -2436,7 +2436,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _wake = round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
     });
     let record: String = notice_text(&stage);
@@ -2501,7 +2501,7 @@ fn an_offline_push_is_still_tried_again() {
 /// so the line names that commit and the branch it goes to.
 #[test]
 fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal() {
-    use crate::service::journald_native_the_words_of_one_entry::Priority;
+    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     let stage: Stage = stage("push-retry-unknown-rejection");
     // The stage's hook stalls the first push; this control is about the answer of the server, so the hook goes.
     std::fs::remove_file(stage.remote.join("hooks").join("pre-receive"))
@@ -2524,7 +2524,7 @@ fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal
     let handlers: Arc<GitHandlers> =
         Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
     let mut verdict: Option<Verdict> = None;
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         verdict = Some(handlers.push(std::slice::from_ref(&item)));
     });
     assert!(matches!(verdict, Some(Verdict::Retry(_))), "{verdict:?}");
@@ -4027,7 +4027,7 @@ fn a_due_push_ending_with(
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service::service_protocol_programs_of_a_request::of(&[(
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("GIT_SSH_COMMAND"),
             std::ffi::OsString::from("ssh -i /nowhere/control-fake"),
         )]),
@@ -4181,7 +4181,7 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::service::service_protocol_programs_of_a_request::of(&[(
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/gone/bin:/usr/bin"),
         )]),

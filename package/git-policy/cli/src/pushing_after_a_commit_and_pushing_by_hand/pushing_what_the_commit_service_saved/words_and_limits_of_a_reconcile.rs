@@ -49,8 +49,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
     SingleFlightError,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
-use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_text;
 use std::ffi::OsString;
 /// Tag used for diagnostics from this module.

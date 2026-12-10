@@ -42,7 +42,7 @@ use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::chec
     conversion_command,
 };
 /// The ceiling of a read of the host's facts.
-use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPORT_SCAN_CEILING;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     FilesystemKind,
     filesystem_kind,

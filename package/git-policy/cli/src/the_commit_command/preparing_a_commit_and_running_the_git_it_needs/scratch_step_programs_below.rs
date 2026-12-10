@@ -26,7 +26,7 @@
 /// state and processor time of one process.
 use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::ProcessUse;
 /// What the record keeps of the programs below the step.
-use crate::service::service_timing_records::ScratchStepFacts;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ScratchStepFacts;
 /// Time spans,
 /// for the interval one look credits.
 use std::time::Duration;

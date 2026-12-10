@@ -108,11 +108,11 @@ const A_PID_NO_PROCESS_CAN_HAVE: i64 = 9_000_001;
 /// How long the wrapper's own answer is waited for.
 /// Why the wrapper's own answer ceiling:
 ///  the wrapper files one request and waits for the handler's receipt,
-///  so its own promise is `service::wait_ceilings::ANSWER_CEILING`
-///  (`package/git-policy/cli/src/service/wait_ceilings.rs:34`),
+///  so its own promise is `waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING`
+///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs:34`),
 ///  twenty minutes.
 ///  A control that waited less than the program's own promise would fail work the program still allows.
-const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceilings::ANSWER_CEILING;
+const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING;
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {

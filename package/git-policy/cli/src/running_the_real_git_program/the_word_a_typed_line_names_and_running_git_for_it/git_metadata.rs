@@ -40,7 +40,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_metadata;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.
-use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -78,7 +78,7 @@ use std::time::Duration;
 ///  so the person is told what blocked the check
 ///       before the commit service's own bound would speak.
 ///  Measured figures:
-///  `src/service/wait_ceilings.rs`.
+///  `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`.
 ///  Owner,
 ///  2026-11-03:
 ///  "nothing should ever wait forever or indefinitely".

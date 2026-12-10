@@ -79,7 +79,7 @@ use std::time::Duration;
 /// How long one stand-in `cargo` this file runs may take before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
-///  (`git_policy_cli::service::wait_ceilings`),
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and a stand-in cargo is one such command.
 ///
@@ -87,7 +87,7 @@ use std::time::Duration;
 /// ```ts
 /// const A_TOOL_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
-const A_TOOL_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_TOOL_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 /// What:
 ///  How long a control's wait is given when its subject is what the wait says as its patience runs out.
 /// Why:

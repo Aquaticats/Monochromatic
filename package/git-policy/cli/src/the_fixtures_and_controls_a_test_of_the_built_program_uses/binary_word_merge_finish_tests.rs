@@ -241,11 +241,11 @@ fn a_finish_that_cannot_reach_the_commit_service_names_what_changed() {
     let runtime: PathBuf = super::service_commit::runtime_for("finish-no-service");
     std::fs::create_dir_all(&runtime).expect("runtime directory");
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             repo.join(".git").as_path(),
         );
     std::fs::create_dir_all(
-        git_policy_cli::service::service_instance::socket_path(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path(
             runtime.as_path(),
             instance.as_str(),
         )

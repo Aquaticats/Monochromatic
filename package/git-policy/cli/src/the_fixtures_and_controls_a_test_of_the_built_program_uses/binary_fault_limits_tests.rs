@@ -116,7 +116,7 @@ const SERVICE_END_BOUND: std::time::Duration = std::time::Duration::from_secs(10
 /// How long the shell this file starts to measure a process limit may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
-///  (`git_policy_cli::service::wait_ceilings`),
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and the probe is `sh -c '/bin/true && echo started'`,
 /// one such command.
@@ -126,7 +126,7 @@ const SERVICE_END_BOUND: std::time::Duration = std::time::Duration::from_secs(10
 /// const A_PROBE_CEILING: std::time::Duration = PLUMBING_STEP_CEILING;
 /// ```
 const A_PROBE_CEILING: std::time::Duration =
-    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// The largest descriptor limit the searches for the smallest landing limit try,
 /// so that a machine on which no commit lands at any limit the control examines is told apart from one whose flip is
@@ -1141,7 +1141,7 @@ const TWO_WAITS: usize = 2;
 ///  the other side is a thread this control has already started,
 ///  so the wait ends on that thread's arrival and only a thread that died spends this window;
 ///  it is the patience a race elsewhere in this crate gives its own barrier for that same reason
-///  (`service/service_busy_tests.rs`'s `A_BARRIER_IS_MET_WITHIN`),
+///  (`the_background_commit_helper/landing_commits/service_busy_tests.rs`'s `A_BARRIER_IS_MET_WITHIN`),
 ///  and it is well inside the five minutes the test runner takes to end a test.
 ///
 /// In TS you'd write (pseudocode):
@@ -1774,7 +1774,7 @@ fn a_service_that_ends_before_it_listens_leaves_a_recoverable_repository() {
     match case.service_end {
         Some(ServiceEnd::Ended(status)) => assert_eq!(
             status.code(),
-            Some(git_policy_cli::service::service_runtime_build_report::EXIT_NO_WORKER),
+            Some(git_policy_cli::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_runtime_build_report::EXIT_NO_WORKER),
             "the service at {below} MiB must end by itself with the status the program gives a service that cannot run a task it cannot serve without, and it ended with {status}; what it wrote explains it: {}",
             case.limited_log
         ),
@@ -2022,4 +2022,4 @@ fn a_service_whose_work_thread_is_refused_says_which_limit_refused_it() {
 //  a program that loads for the command and not for its service.
 //  Nothing is lost by the control's going, because
 //  `a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log`
-//  (`service/service_commit_starts_the_server_tests.rs`) holds both facts the sentence gives.
+//  (`the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_starts_the_server_tests.rs`) holds both facts the sentence gives.

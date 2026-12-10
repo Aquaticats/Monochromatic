@@ -23,9 +23,9 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::the_background_commit_helper::landing_commits::service_land_follow::build_index;
 use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
-use crate::service::service_journal::mark_indexed;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::the_background_commit_helper::landing_commits::service_journal::mark_indexed;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
@@ -86,7 +86,7 @@ pub fn follow_up(
         crate::the_background_commit_helper::landing_commits::service_land_follow::cleanup_done(
             git, repository, intent, journal,
         );
-    if crate::service::service_fault::fails("build-index") {
+    if crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::fails("build-index") {
         return false;
     }
     // The new index is built beside the real one and installed by the release of the lock the landing holds.
@@ -174,7 +174,7 @@ pub fn finish_after_move(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
             );
             false
         }

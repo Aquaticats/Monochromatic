@@ -31,8 +31,8 @@ use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::ope
     path_message_text,
     quoted_path_text,
 };
-use crate::service::client_journal::record_entry_as;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry_as;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "wordMergeReport";

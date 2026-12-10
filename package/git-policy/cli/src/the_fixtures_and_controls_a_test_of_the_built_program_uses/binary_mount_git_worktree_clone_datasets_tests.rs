@@ -39,7 +39,7 @@ use std::time::Duration;
 /// How long one program this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
-///  (`git_policy_cli::service::wait_ceilings`),
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and each start below is one such command:
 /// a dynamic-linker listing and one root-mode answer.
@@ -48,7 +48,7 @@ use std::time::Duration;
 /// ```ts
 /// const A_START_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_START_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_START_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// The names of OpenZFS's CDDL libraries,
 /// as a dynamic linker prints them with their `.so` suffix.

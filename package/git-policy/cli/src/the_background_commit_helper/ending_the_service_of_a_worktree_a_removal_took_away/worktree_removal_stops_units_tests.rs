@@ -6,12 +6,12 @@
 //! so the controls hold addresses rather than a manager.
 
 use super::*;
-use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::{
     note_path,
     record_worktree,
 };
-use crate::service::service_instance::socket_path;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -38,7 +38,7 @@ fn fixture_with_units(name: &str) -> Fixture {
     );
     // The runtime directory, short enough that a control can bind an address in it.
     let runtime: PathBuf =
-        crate::service::service_instance_fixture_test_support::a_short_runtime_directory();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::a_short_runtime_directory();
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");
     let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
@@ -80,13 +80,13 @@ impl Fixture {
         let wrapper_state: PathBuf = self
             .state
             .join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
-        let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
+        let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
             wrapper_state.as_path(),
             instance,
         );
         std::fs::create_dir_all(journal.join("busy")).expect("journal folder");
         std::fs::write(journal.join("1.done"), b"seq=1\n").expect("a finished batch");
-        crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
         return journal;
     }
 }
@@ -333,7 +333,7 @@ fn a_removal_takes_the_journal_of_landed_batches_and_the_remembered_repository()
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
-    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -374,11 +374,11 @@ fn a_removal_takes_the_journal_of_a_claim_watch_that_names_only_that_worktree() 
     )
     .expect("socket file");
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
-    crate::service::service_instance_fixture_test_support::write_a_claim_watch_note(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::write_a_claim_watch_note(
         journal.as_path(),
         about.git_dir.as_path(),
     );
-    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -425,11 +425,11 @@ fn a_removal_keeps_the_journal_of_a_batch_that_did_not_land_beside_what_it_would
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
-    crate::service::service_instance_fixture_test_support::write_a_claim_watch_note(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::write_a_claim_watch_note(
         journal.as_path(),
         about.git_dir.as_path(),
     );
-    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -498,7 +498,7 @@ fn a_removal_left_to_git_still_stops_the_units_of_the_removed_worktree() {
     let topic: PathBuf = std::fs::canonicalize(root.join("topic")).expect("canonical");
     // The runtime directory, short enough that a control can bind an address in it.
     let runtime: PathBuf =
-        crate::service::service_instance_fixture_test_support::a_short_runtime_directory();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::a_short_runtime_directory();
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");
     let plan: RemovePlan = RemovePlan {

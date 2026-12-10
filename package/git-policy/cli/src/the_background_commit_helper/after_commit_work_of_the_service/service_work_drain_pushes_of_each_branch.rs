@@ -38,8 +38,8 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     Claimed,
     WorkItem,
 };
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_timing_log_entry::log_entry;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 use std::future::Future;
 use std::path::{
     Path,

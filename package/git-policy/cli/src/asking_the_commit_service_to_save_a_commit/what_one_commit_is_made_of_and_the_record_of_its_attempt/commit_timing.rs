@@ -45,11 +45,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file
 /// What the command paid outside its phases.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
-use crate::service::service_timing_records::PreparePart;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::PreparePart;
 /// What the notice of the scratch `git commit` saw while the step ran,
 /// one entry per build.
-use crate::service::service_timing_records::ScratchStepFacts;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ScratchStepFacts;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::StepFigure;
 /// `Path` is a borrowed filesystem path;
 /// `Duration` is an elapsed stretch and `Instant` a monotonic reading.

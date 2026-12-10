@@ -51,8 +51,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::service::service_fault::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
     QUEUED_DIRECTORY_VARIABLE,
@@ -60,11 +60,11 @@ use crate::service::service_fault::{
     queued,
     reach,
 };
-use crate::service::service_warm_request_control_window::{
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_warm_request_control_window::{
     PARK_VARIABLE,
     the_answer_waits_where_a_control_says,
 };
-use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::TestSwitch;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_test_switch::{
     KEEP_DESCRIPTOR_VARIABLE,
@@ -193,7 +193,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     // The address an entry goes to: a released run reaches nothing here, because a unit-test build that was given no
     // switch names no socket at all, and a build that read the switch would name the one this run was given.
     assert_eq!(
-        crate::service::client_journal::target(),
+        crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::target(),
         None,
         "a release build read {TEST_SOCKET_VARIABLE}"
     );

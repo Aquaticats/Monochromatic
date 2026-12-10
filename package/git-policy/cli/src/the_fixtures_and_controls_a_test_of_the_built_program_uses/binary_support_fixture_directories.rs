@@ -286,7 +286,7 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 /// Why `PLUMBING_STEP_CEILING`:
 ///  the crate's ceiling for one quick command step is two minutes,
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms)
-///  (`service/wait_ceilings.rs`),
+///  (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 ///  and a data copy of the wrapper's bytes is one such plumbing step.
 ///  It is below the five minutes the test runner takes to end a test,
 ///  so a `cp` that never returns fails this control by name before the runner ends the control,
@@ -297,7 +297,7 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 /// const A_FIXTURE_COPY_IS_GIVEN_UP_AT = PLUMBING_STEP_CEILING;
 /// ```
 const A_FIXTURE_COPY_IS_GIVEN_UP_AT: Duration =
-    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  Copy an executable through a child `cp` process,

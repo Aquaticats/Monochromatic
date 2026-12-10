@@ -59,7 +59,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::test_proofs;
 /// Whether a request the service holds still names a tree,
 /// which a tree is spared by.
-use crate::service::service_scratch_trees_of_queued_requests::is_held;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held;
 /// The folder's path and the path of one entry in it,
 /// and the clock their ages are measured on.
 use std::path::{

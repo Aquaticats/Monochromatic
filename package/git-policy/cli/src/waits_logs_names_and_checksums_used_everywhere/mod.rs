@@ -15,6 +15,7 @@ pub mod reading_the_pathnames_git_prints_and_the_hook_paths_it_configures;
 pub mod recording_the_write_the_program_is_stuck_in;
 pub mod recording_where_worktree_add_spent_its_time;
 pub mod saving_files_so_a_crash_leaves_no_half_file;
+pub mod sending_log_entries_to_the_system_journal;
 pub mod sha_1_and_sha_256_of_bytes;
 pub mod stopping_the_program_at_a_named_step_for_tests;
 pub mod text_time_and_records_written_like_javascript;

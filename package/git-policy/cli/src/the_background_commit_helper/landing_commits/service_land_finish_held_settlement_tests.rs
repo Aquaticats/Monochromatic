@@ -36,17 +36,17 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     RecoveryReport,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::service::service_fault::hooks;
-use crate::service::service_journal::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     Recovery,
     write_intent,
     write_start,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::{
     Intent,
     parse_intent,
 };
@@ -116,7 +116,7 @@ fn world(name: &str) -> World {
         },
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     return World {
         root,

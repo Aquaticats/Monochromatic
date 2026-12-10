@@ -34,15 +34,15 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     Route,
     route_from_environment,
 };
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use crate::service::service_client_wake::wake;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
-use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
-use crate::service::wait_ceilings::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     ANSWER_CEILING,
     HAND_OVER_GREETING_WAIT,
     SHORT_EXTRA_WAIT,
@@ -160,14 +160,14 @@ fn forget_programs_through(
         return;
     }
     let config: ClientConfig = client_config(route);
-    if !crate::service::service_client_wake::a_service_is_running(&config) {
+    if !crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::a_service_is_running(&config) {
         return;
     }
     // The service asked above is the one told, so nothing here waits for a start or reports one.
     let _forgotten: Result<
         (),
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > = crate::service::service_client_wake::forget_programs(&config, git_dir, records);
+    > = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::forget_programs(&config, git_dir, records);
 }
 
 impl WakeTheService for AskTheService<'_> {

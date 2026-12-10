@@ -75,7 +75,7 @@ fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     // What: `output_of_within_bound` waits for `mkfifo` and ends it at the crate's ceiling for one quick command.
     // Why:  `.status()` waits with no end, and this control plants a pipe precisely because a wait on one can hang;
     //  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git step
-    //  (`git_policy_cli::service::wait_ceilings`, twelve times the slowest read step measured), and a plant is quicker.
+    //  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`, twelve times the slowest read step measured), and a plant is quicker.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -83,7 +83,7 @@ fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     // ```
     let planted: std::process::ExitStatus = output_of_within_bound(
         &mut mkfifo,
-        git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
     )
     .expect("mkfifo answers within the crate's ceiling for one command")
     .status;

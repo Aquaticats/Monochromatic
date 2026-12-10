@@ -837,7 +837,7 @@ fn require_budget(
     version_command.arg("--version");
     let asked: Output = output_of_within_bound(
         &mut version_command,
-        git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
     )
     .expect("git --version answers within the crate's ceiling for one query");
     let version: String = String::from_utf8_lossy(asked.stdout.as_slice())

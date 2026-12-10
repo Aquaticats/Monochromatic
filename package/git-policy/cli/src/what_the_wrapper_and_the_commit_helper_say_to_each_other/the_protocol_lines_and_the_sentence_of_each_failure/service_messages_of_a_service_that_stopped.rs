@@ -29,8 +29,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     STATUS_COMMAND,
     STOP_THE_SERVICE_COMMAND,
 };
-use crate::service::wait_ceilings::HEARTBEAT_SILENCE;
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     REQUEST_WRITE_CEILING,
     REQUEST_WRITE_SILENCE,
 };

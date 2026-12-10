@@ -32,7 +32,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::notice_every;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::service_fault::hooks;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -725,7 +725,7 @@ fn a_landing_waits_for_the_reclaimer_that_holds_a_claim() {
 #[test]
 fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
     let (root, index, lock) = index_in("claim-landing-wakes");
-    let ceiling: std::time::Duration = crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+    let ceiling: std::time::Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let (placed_tx, placed_rx) = std::sync::mpsc::channel::<()>();
     let (first_tx, first_rx) = std::sync::mpsc::channel::<()>();
     let other = spawn_other_claimer(claim_at(&lock, 0), placed_tx, first_rx, CLAIMER_GIVE_UP);
@@ -785,7 +785,7 @@ fn a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped() {
 #[test]
 fn a_wait_while_a_claim_stands_asks_for_the_poll_pace() {
     let notice: Duration = notice_every();
-    let ceiling: Duration = crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+    let ceiling: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     assert!(
         notice > crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE,
         "the notice interval and the poll pace are told apart: {notice:?}"

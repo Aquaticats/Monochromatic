@@ -31,7 +31,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::REPAIR_TOOL_CEILING;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::TOOL_QUIET_WINDOW;
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     REPAIR_NOTICE_WRITE_CEILING,
     REPAIR_TOOL_NOTICE_AFTER,
     REPAIR_TOOL_START_CEILING,

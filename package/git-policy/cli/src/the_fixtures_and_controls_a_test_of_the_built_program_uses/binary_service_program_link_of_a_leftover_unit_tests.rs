@@ -64,12 +64,12 @@ use crate::support_observation::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_timing::TIMING_FILE;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
     SOCKET_DIRECTORY,
     program_link,
     socket_path,
 };
-use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{
@@ -283,10 +283,10 @@ fn start_the_units_program(
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
-        .env_remove(git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE)
+        .env_remove(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         // What: a copy of the stream this control gave the service, so every attempt says its lines where the control reads them.

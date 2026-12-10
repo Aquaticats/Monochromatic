@@ -48,13 +48,13 @@ pub fn queued_push_line(
     waited: std::time::Duration,
 ) -> String {
     let bound: String = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(
-        crate::service::wait_ceilings::LOOK_AGAIN_AFTER,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
     );
     let from: String = match reference.is_empty() {
         true => String::new(),
         false => format!(" from {reference}"),
     };
-    if waited > crate::service::wait_ceilings::LOOK_AGAIN_AFTER {
+    if waited > crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER {
         return format!(
             "the commit {commit} is queued for its push{from}: the push has not been made yet, and this record has waited {}, longer than the {bound} in \
              which a running commit service looks at this repository's records by itself, so no service has looked at this repository since the \

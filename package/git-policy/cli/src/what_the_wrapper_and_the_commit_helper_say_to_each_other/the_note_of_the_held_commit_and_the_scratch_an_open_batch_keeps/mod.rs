@@ -3,14 +3,17 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `scan_awaited_under_a_ceiling.rs`:
+//!   a scan of the processes run on the blocking pool and awaited under a ceiling.
+//! - `service_journal_intent_text_and_parse.rs`:
+//!   the text form of a batch intent:
+//!   written and parsed.
 //! - `held_commit_record.rs`:
 //!   the record of a commit a reference lock keeps off its branch:
 //!   what the branch was,
 //!   what it goes to,
 //!   the locks that held the write off,
 //!   and when the commit was held.
-//! - `scan_awaited_under_a_ceiling.rs`:
-//!   a scan of the processes run on the blocking pool and awaited under a ceiling.
 //! - `service_scratch_ref_names_and_values.rs`:
 //!   the names of a landing's side references,
 //!   how a reference's value is read,
@@ -51,3 +54,7 @@ pub mod held_commit_record;
 
 /// What the wrapper says about a commit that a reference lock keeps off its branch.
 pub mod held_commit_words;
+
+/// The text form of a batch intent:
+/// written and parsed.
+pub mod service_journal_intent_text_and_parse;

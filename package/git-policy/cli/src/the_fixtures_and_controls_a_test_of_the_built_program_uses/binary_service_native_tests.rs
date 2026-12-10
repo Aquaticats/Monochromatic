@@ -35,7 +35,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_BUILD_PAUSE_VARIABLE;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
     Path,

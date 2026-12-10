@@ -55,7 +55,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     state_directory,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_fault::AFTER_THE_VERDICT;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT;
 use std::ffi::{
     OsStr,
     OsString,
@@ -551,7 +551,7 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     );
     committing.env("GIT_SSH_COMMAND", FAKE_TRANSPORT_ONE);
     committing.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
         AFTER_THE_VERDICT,
     );
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the

@@ -20,7 +20,7 @@ use super::{
     path_of,
     write,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,

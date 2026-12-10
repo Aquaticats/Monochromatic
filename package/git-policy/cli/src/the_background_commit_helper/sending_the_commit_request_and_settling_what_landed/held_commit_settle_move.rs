@@ -15,7 +15,7 @@
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -108,10 +108,10 @@ pub(crate) fn move_the_branch(
 ) -> Result<bool, String> {
     // A restart has no request in memory, so it holds the pushes of the batch and no programs: each record keeps the flag it was
     //  written with, and a push whose command chose a transport stops rather than speaking another (`push_without_its_transport`).
-    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(written, &[]);
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::what_a_batch_owes(written, &[]);
     let moved: Result<bool, String> = move_branch(git, held, written, commit, current);
     if matches!(moved, Ok(false) | Err(_)) {
-        crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(written);
+        crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes(written);
     }
     return moved;
 }

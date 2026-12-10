@@ -60,7 +60,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_reports::record_push_report;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
-use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,
     PathBuf,
@@ -429,15 +429,15 @@ pub(crate) async fn instance_of_awaiting(
     git_dir: &Path
 ) -> Result<
     String,
-    crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable,
-> {
+    crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable,
+>{
     let directory: PathBuf = git_dir.to_path_buf();
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the look for this directory's instance record",
         "it is not read",
         move || {
-            return crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of(directory.as_path());
+            return crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of(directory.as_path());
         },
     )
     .await
@@ -445,7 +445,7 @@ pub(crate) async fn instance_of_awaiting(
         Ok(answer) => answer,
         Err(said) => {
             refused(said.as_str());
-            Err(crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable {
+            Err(crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable {
                 path: git_dir.to_path_buf(),
                 reason: said,
             })

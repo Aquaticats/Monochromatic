@@ -94,14 +94,6 @@ pub mod pushing_after_a_commit_and_pushing_by_hand;
 /// and decides whether a commit's writes wait for the disk.
 pub mod waiting_your_turn_to_change_git_files;
 
-/// The resident commit service:
-///  protocol,
-///  server,
-///  client,
-///  journal,
-///  provisioning and logging.
-pub mod service;
-
 //endregion
 
 //region Pushes, merges and conflicts

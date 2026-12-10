@@ -41,41 +41,41 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     Selection,
     status_git_dir,
 };
-use crate::service::service_address_of_a_worktree::socket_address_of;
-use crate::service::service_client_listen_and_ask_to_retire::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::{
     START_WAIT,
     ask_to_retire,
 };
-use crate::service::service_ended_through_a_pinned_handle::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_ended_through_a_pinned_handle::{
     Ended,
     end_the_service,
 };
-use crate::service::service_host_of_a_worktree::runtime_directory;
-use crate::service::service_instance::socket_path;
-use crate::service::service_server_pid_note_of_an_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::{
     ServerProcess,
     path as pid_note,
     read as read_note,
 };
-use crate::service::service_server_socket_binding::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::{
     Bind,
     address_text,
 };
-use crate::service::service_server_start_greeting::{
+use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::{
     GREETING_POLL,
     accepts,
     answered,
 };
 /// The clauses a note this command could not prove is given,
 /// and the cause that chooses one.
-use crate::service::service_stop_clauses_of_a_note_it_could_not_prove::{
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_stop_clauses_of_a_note_it_could_not_prove::{
     ANOTHER_BOOT,
     NO_LIVING_PROCESS,
     NO_NOTE,
     NOT_OURS,
     the_clause_of,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 use std::ffi::OsString;
 use std::path::{
     Path,

@@ -39,7 +39,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::said_of;
-use crate::service::systemd_dbus::Bus;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus::Bus;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -367,7 +367,7 @@ pub fn stop_the_unit(
     // ```ts
     // if (isTheSystemBus(busSocket)) throw new UnitNotStopped('the-bus-refused', ...);
     // ```
-    if crate::service::systemd_dbus_session_address::is_the_system_bus(bus_socket) {
+    if crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_session_address::is_the_system_bus(bus_socket) {
         return Err(UnitNotStopped::TheBusRefused {
             said: format!(
                 "the socket {} is the machine's system manager's and not this account's own, so no stop was sent; this stop asks the person's own manager and never the system one",
@@ -672,7 +672,7 @@ pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
     // ```ts
     // return sessionBusPath(address, runtime);
     // ```
-    return crate::service::systemd_dbus_session_address::session_bus_path(
+    return crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_session_address::session_bus_path(
         address.as_deref(),
         Some(runtime.as_path()),
     );

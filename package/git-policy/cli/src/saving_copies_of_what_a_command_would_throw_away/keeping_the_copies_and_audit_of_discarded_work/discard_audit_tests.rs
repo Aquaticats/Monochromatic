@@ -79,7 +79,7 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
     );
     assert_eq!(
         value["release"],
-        crate::service::service_protocol_messages_and_name_checks::RELEASE
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE
     );
     assert_eq!(
         value["gitDir"], "/r/.git/worktrees/w",

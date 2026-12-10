@@ -83,7 +83,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// Import the six bounds a tool of a repair runs under;
 /// this module reads four of them from here,
 /// the window a silent open connection is stopped at among them.
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     CONNECTED_PUSH_QUIET_WINDOW,
     REPAIR_NOTICE_WRITE_CEILING,
     REPAIR_TOOL_NOTICE_AFTER,

@@ -17,7 +17,7 @@
 //!  The window is the one that bounds silence in the state the run is in:
 //! the connected window
 //! (`CONNECTED_PUSH_QUIET_WINDOW`,
-//! `service/wait_ceilings.rs`) while a connection is open,
+//! `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`) while a connection is open,
 //! and the stall window
 //!  (`CLI_GIT_PUSH_DEADLINE_SECONDS`) while none is,
 //! because a phase of a push that carries no bytes at all is already

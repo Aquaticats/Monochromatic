@@ -257,7 +257,7 @@ pub(crate) async fn may_remove_the_copy_awaiting(
         return CopyRemoval::HeldBy(scanned.holders);
     }
     // A control reaches here to write as a program that kept its descriptor would, after the scan and before the last look.
-    crate::service::service_fault::reach("copy-scanned");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("copy-scanned");
     // The proof is taken before the last looks, so what they read cannot change before the name goes. It is a read lease the
     //  kernel grants on an opened file, so a job of the blocking pool asks for it.
     let named: PathBuf = aside.to_path_buf();

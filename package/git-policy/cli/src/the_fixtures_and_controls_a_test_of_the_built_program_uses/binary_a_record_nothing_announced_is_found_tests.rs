@@ -54,8 +54,8 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 };
 /// The crate's command wait that keeps a ceiling.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_fault::AFTER_PROMOTE;
-use git_policy_cli::service::wait_ceilings::LOOK_AGAIN_AFTER;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -102,7 +102,7 @@ fn a_commit_ceiling() -> Duration {
 
 /// How long one real-Git query this file makes may run before the control ends it.
 /// Why this value:
-///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`git_policy_cli::service::wait_ceilings`),
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `git cat-file -e` is one such query.
 ///
@@ -110,7 +110,7 @@ fn a_commit_ceiling() -> Duration {
 /// ```ts
 /// const A_QUERY_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_QUERY_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_QUERY_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// A repository with one tracked file,
 /// a bare remote that has the branch,
@@ -213,10 +213,10 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     let service: FixtureService = start_fixture_service(&fixture);
     let real: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             real.as_path(),
         );
-    git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
         service.runtime.as_path(),
         instance.as_str(),
         real.as_path(),
@@ -337,7 +337,7 @@ fn commit_and_die_after_promote(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     command.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
         AFTER_PROMOTE,
     );
     // What: `output_of_within_bound` waits for the wrapped commit and ends it at `a_commit_ceiling()`.

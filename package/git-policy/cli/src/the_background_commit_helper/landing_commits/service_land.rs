@@ -48,14 +48,14 @@ use crate::the_background_commit_helper::landing_commits::service_land_settings:
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
 #[cfg(test)]
 #[cfg(test)]
-use crate::service::service_journal::Recovery;
+use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 #[cfg(test)]
-use crate::service::service_journal_file_names::OPEN_EXTENSION;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
 #[cfg(test)]
 #[cfg(test)]
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 #[cfg(test)]
-use crate::service::service_journal_records_read_from_the_journal::list_intents;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 #[cfg(test)]
 #[cfg(test)]
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -67,11 +67,11 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
     read_config_snapshot,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announcer;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing_records::LandTiming;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
 use std::time::Instant;
 
 /// What:

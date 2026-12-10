@@ -45,7 +45,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     state_directory,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_fault::FAULT_VARIABLE;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{

@@ -42,11 +42,11 @@ use crate::the_background_commit_helper::landing_commits::service_land_copy::Pri
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_within;
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     Cleanup,
     FailureCode,
 };
-use crate::service::wait_ceilings::RECONCILE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::RECONCILE_LOCK_CEILING;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 use std::ffi::OsString;
@@ -428,7 +428,7 @@ fn reset_in_process(
 pub(crate) fn cleanup_done(
     git: &GitContext,
     repository: &Path,
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
+    intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
     journal: &Path,
 ) -> bool {
     let Some(cleanup) = intent.cleanup.as_ref() else {

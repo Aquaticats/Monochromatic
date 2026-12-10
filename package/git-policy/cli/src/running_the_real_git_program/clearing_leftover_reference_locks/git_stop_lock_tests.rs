@@ -41,7 +41,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     hold_limit_for_an_ordering,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
@@ -967,7 +967,7 @@ fn watched_step(
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
@@ -1218,7 +1218,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };

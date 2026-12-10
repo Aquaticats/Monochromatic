@@ -17,9 +17,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// The names of the syncs a closure's landing queued or waited for,
 /// from the events of this thread.
 fn events_of(run: impl FnOnce()) -> Vec<String> {
-    crate::service::service_fault::hooks::take_events();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
     run();
-    return crate::service::service_fault::hooks::take_events();
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
 }
 
 /// A record file to flush.

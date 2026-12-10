@@ -37,13 +37,13 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     hold,
 };
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::Handled;
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::service::service_journal_records_read_from_the_journal::list_intents;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::parse_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::git_text;
 use std::time::Duration;
@@ -201,7 +201,7 @@ fn an_open_batch_is_finished_when_asked_and_each_batch_is_logged() {
     );
     let proc_root: PathBuf = empty_proc(&world);
     let mut settled: Option<RequestedSettlement> = None;
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         settled = Some(settle(&world, state.as_path(), proc_root.as_path()));
     });
     let Some(RequestedSettlement::Settled {
@@ -592,7 +592,7 @@ fn the_log_line_of_a_held_settling_names_the_program_and_folder_and_no_other_arg
         ],
     );
     let mut settled: Option<RequestedSettlement> = None;
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         settled = Some(settle(&world, state.as_path(), proc_root.as_path()));
     });
     assert!(

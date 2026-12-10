@@ -18,8 +18,8 @@ use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_decode_service_answers::decode_service;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
@@ -202,7 +202,7 @@ fn an_idle_service_has_at_most_the_threads_of_its_cap() {
             .id(),
     );
     let most: usize =
-        git_policy_cli::service::service_main::SERVICE_WORKER_CAP * 2 + SERVICE_OWN_THREADS;
+        git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORKER_CAP * 2 + SERVICE_OWN_THREADS;
     assert!(
         threads <= most,
         "an idle service has {threads} threads, above its cap's {most}"

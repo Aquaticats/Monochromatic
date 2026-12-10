@@ -52,7 +52,7 @@ const WRITER_THREAD_NAME: &str = "notice-lines";
 /// and writing one line to a pipe whose
 ///  reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200,
 ///  the measurement the program's ceiling for one warning line rests on
-///  (`service/wait_ceilings.rs`,
+///  (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 /// measured on this host,
 /// 2026-11-09),
 /// so four lines are 14.4 ms of the

@@ -135,10 +135,10 @@ fn write_record(
     git: &Path,
 ) {
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             repo.join(".git").as_path(),
         );
-    let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
+    let folder: PathBuf = runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(&folder).expect("the instance's own folder");
     let record: PathBuf = folder.join(format!("{instance}.git"));
     // What: the file's whole text: the Git's absolute path and one line feed.
@@ -607,10 +607,10 @@ fn the_record_beside(
     repo: &Path,
 ) -> PathBuf {
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             repo.join(".git").as_path(),
         );
-    let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
+    let folder: PathBuf = runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY);
     let mut found: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
         .expect("the folder this worktree's service files sit in")
         .flatten()
@@ -701,7 +701,7 @@ fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_com
         text.contains(record.to_string_lossy().as_ref()),
         "the notice names the file it read: {text}"
     );
-    let address: git_policy_cli::service::service_server_socket_binding::Bind =
+    let address: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind =
         super::service_starts::address_of(runtime.as_path(), repo.as_path());
     super::service_starts::leave(&address, runtime.as_path(), &fixture);
 }

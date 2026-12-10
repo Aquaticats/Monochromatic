@@ -26,14 +26,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
 use crate::the_background_commit_helper::landing_commits::service_branch_shows::what_the_branch_shows;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
-use crate::service::service_journal_file_names::OPEN_EXTENSION;
-use crate::service::service_journal_folder_of_an_instance::journal_of;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_records_read_from_the_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::{
     list_intents_read_only,
     newest_finished_batches_read_only,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
@@ -137,7 +137,7 @@ pub(crate) fn looking_for_what_landed(look: LookForWhatLanded<'_>) -> Option<Str
 /// ```
 pub(crate) fn journal_of_request(request: &CommitRequest) -> Option<PathBuf> {
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of(
             request.git_dir.as_path(),
         )
         .ok()?;

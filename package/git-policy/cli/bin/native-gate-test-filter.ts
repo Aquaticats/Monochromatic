@@ -114,16 +114,16 @@ function optionPairsOf({ options }: { readonly options: readonly string[]; },): 
 
  @example
  ```ts
- const filter = filterValueOf({ pair: { option: '--test-filter', value: 'service::tests::one_control' } });
+ const filter = filterValueOf({ pair: { option: '--test-filter', value: 'waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control' } });
  ```
  */
 function filterValueOf({ pair }: { readonly pair: OptionPair; },): string {
   if (pair.value === undefined)
-    throw new NativeVerificationError(`${testFilterOption} needs a test name filter as the argument after it, as in ${testFilterOption} service::tests::one_control.`);
+    throw new NativeVerificationError(`${testFilterOption} needs a test name filter as the argument after it, as in ${testFilterOption} waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control.`);
   // nextest reads an empty filter as one that matches every test, so a run given one would look filtered while running
   // the whole suite; refusing it here is what keeps a green filtered run a run of the test it names.
   if (pair.value === '')
-    throw new NativeVerificationError(`${testFilterOption} was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in ${testFilterOption} service::tests::one_control.`);
+    throw new NativeVerificationError(`${testFilterOption} was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in ${testFilterOption} waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control.`);
   return pair.value;
 }
 
@@ -157,7 +157,7 @@ export function unknownOptionRefusal({ unknown }: { readonly unknown: readonly s
 
  @example
  ```ts
- const { filter, unknown } = gateTestFilterOf({ options: ['--test-filter', 'service::tests::one_control'] });
+ const { filter, unknown } = gateTestFilterOf({ options: ['--test-filter', 'waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control'] });
  ```
  */
 export function gateTestFilterOf({ options }: { readonly options: readonly string[]; },): GateTestFilter {
@@ -219,8 +219,8 @@ export function gateTestFilterOf({ options }: { readonly options: readonly strin
 
  @example
  ```ts
- const words = suiteCommandOf({ filter: 'service::tests::one_control' });
- // [...runArguments, 'service::tests::one_control']
+ const words = suiteCommandOf({ filter: 'waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control' });
+ // [...runArguments, 'waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control']
  ```
  */
 export function suiteCommandOf(choice: { readonly filter?: string; },): readonly string[] {

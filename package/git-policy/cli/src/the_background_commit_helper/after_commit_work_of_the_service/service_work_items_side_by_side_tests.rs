@@ -40,7 +40,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
-use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -685,10 +685,10 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
         module_path!(),
         "side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind_it",
         || {
-            // The service's own bounds, which are what its queue drains under (`service/service_main.rs`).
-            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
+            // The service's own bounds, which are what its queue drains under (`what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs`).
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORKER_CAP);
             monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
-                crate::service::service_main::SERVICE_WORKER_CAP,
+                crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORKER_CAP,
             );
             let staged: Stage = stage("side-by-side-measure");
             let git_dir: PathBuf = staged.repo.join(".git");
@@ -784,9 +784,9 @@ fn side_by_side_measure_the_push_behind_a_queue_that_is_already_running() {
         module_path!(),
         "side_by_side_measure_the_push_behind_a_queue_that_is_already_running",
         || {
-            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(crate::service::service_main::SERVICE_WORKER_CAP);
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORKER_CAP);
             monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(
-                crate::service::service_main::SERVICE_WORKER_CAP,
+                crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORKER_CAP,
             );
             let staged: Stage = stage("side-by-side-measure-push");
             let git_dir: PathBuf = staged.repo.join(".git");

@@ -20,7 +20,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Announcer,
 };
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::service_journal_file_names::OPEN_EXTENSION;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::git_text;
@@ -185,7 +185,7 @@ fn a_commit_whose_client_is_gone_is_not_made() {
         "the worktree is as it was"
     );
     assert!(
-        !crate::service::service_journal_file_names::batch_path(
+        !crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
             world.context.journal.as_path(),
             1,
             OPEN_EXTENSION
@@ -238,7 +238,7 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
         "the worktree is as it was"
     );
     assert!(
-        !crate::service::service_journal_file_names::batch_path(
+        !crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
             world.context.journal.as_path(),
             1,
             OPEN_EXTENSION
@@ -314,9 +314,9 @@ fn the_rest_of_a_batch_lands_when_one_of_its_clients_is_gone() {
 ///  and the sweep takes it by age otherwise.
 #[test]
 fn a_batch_whose_client_is_gone_makes_no_commit() {
-    use crate::service::service_reply::Reply;
-    use crate::service::service_server_land_group::land_group;
-    use crate::service::service_timing_records::Arrival;
+    use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_reply::Reply;
+    use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_land_group::land_group;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::Arrival;
     use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
     let world: World = world("land-group-client-gone");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
@@ -324,7 +324,7 @@ fn a_batch_whose_client_is_gone_makes_no_commit() {
     let (reply, messages) = Reply::new();
     // The client is gone: the task that writes its connection ended, so nothing reads what the landing would answer.
     drop(messages);
-    let group: Vec<crate::service::service_server_queue_types_and_send::Queued> = vec![(
+    let group: Vec<crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Queued> = vec![(
         Box::new(asked),
         reply,
         Arrival {
@@ -343,10 +343,10 @@ fn a_batch_whose_client_is_gone_makes_no_commit() {
         group,
         &mut landed,
         &mut captures,
-        crate::service::wait_ceilings::WAITING_NOTICE_AFTER,
-        crate::service::wait_ceilings::LANDING_WATCH_NOTE_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_WATCH_NOTE_CEILING,
         &mut handed_back,
-        &crate::service::service_shadow_draw::DrawnShadows::none_yet(),
+        &crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows::none_yet(),
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),

@@ -29,7 +29,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 };
 /// The record of the trees this service's requests hold,
 /// and its two ends.
-use crate::service::service_scratch_trees_of_queued_requests::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::{
     note,
     release,
 };

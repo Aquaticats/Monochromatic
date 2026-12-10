@@ -119,7 +119,7 @@ fn the_duty_hands_the_rule_s_figure_and_no_after_stop_value() {
     );
     assert_eq!(
         ceiling.ceilings.while_the_kernel_holds_it,
-        crate::service::wait_ceilings::stall_ceiling_of(applied),
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::stall_ceiling_of(applied),
         "the wait is given the figure this package's rule makes of that ceiling"
     );
     assert!(
@@ -140,7 +140,7 @@ fn the_duty_hands_the_rule_s_figure_and_no_after_stop_value() {
         named.ceilings,
         Ceilings::of(
             the_ceiling,
-            crate::service::wait_ceilings::stall_ceiling_of(the_ceiling)
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::stall_ceiling_of(the_ceiling)
         ),
         "a ceiling named by a caller is handed with the figure this package's rule makes of it"
     );

@@ -56,13 +56,13 @@ use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the
     ORPHAN_NOTICE_DIRECTORY,
     notice_directory,
 };
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use git_policy_cli::service::service_client_wake::wake;
-use git_policy_cli::service::service_instance::socket_for;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
@@ -471,10 +471,10 @@ fn wake_service(setup: &Setup) {
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
     wake(

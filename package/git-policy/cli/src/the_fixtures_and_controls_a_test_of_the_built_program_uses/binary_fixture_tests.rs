@@ -25,7 +25,7 @@ use crate::support_running_a_command_and_reading_the_answer::repository;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The crate's command wait that keeps a ceiling.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -42,7 +42,7 @@ use std::time::{
 /// How long one program this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
-///  (`git_policy_cli::service::wait_ceilings`),
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and each start below is one such command:
 /// `/usr/bin/false` and one `sh -c` asking the shell's own limit.
@@ -51,7 +51,7 @@ use std::time::{
 /// ```ts
 /// const A_START_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_START_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_START_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What the report of a vanished fixture root says:
 /// that the root does not exist,
@@ -336,7 +336,7 @@ fn a_fixture_service_outlives_the_thread_that_started_it() {
             .join()
             .expect("the thread that starts the service ends");
     });
-    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
+    let socket: PathBuf = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for(
         service.runtime.as_path(),
         std::fs::canonicalize(&git_dir)
             .expect("canonical")
@@ -505,7 +505,7 @@ fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
     let created: Fixture = fixture("service-after-dying");
     let services: FixtureService = start_fixture_service(&created);
     let git_dir: PathBuf = created.root.join("repo").join(".git");
-    let socket: PathBuf = git_policy_cli::service::service_instance::socket_for(
+    let socket: PathBuf = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for(
         services.runtime.as_path(),
         git_dir.as_path(),
     );
@@ -527,8 +527,8 @@ fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
         .expect("the service greets");
     assert!(
         matches!(
-            git_policy_cli::service::service_protocol_decode_service_answers::decode_service(greeting.trim_end()),
-            Ok(git_policy_cli::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. })
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_decode_service_answers::decode_service(greeting.trim_end()),
+            Ok(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. })
         ),
         "the new service must greet, said {greeting:?}"
     );
@@ -766,24 +766,24 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     let git_dir: PathBuf = held.root.join("repo").join(".git");
     let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&held);
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             git_dir.as_path(),
         );
-    let address: Bind = git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
+    let address: Bind = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of(
         runtime.as_path(),
         instance.as_str(),
     );
     assert!(
         matches!(address, Bind::Path(_)),
         "this control gives its stand-in a socket file to bind, and the fixture's runtime directory answered {} instead",
-        git_policy_cli::service::service_server_socket_binding::address_text(&address)
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&address)
     );
     let greeted_token: PathBuf = held.root.join("greeted-after-listening");
-    let greeting: String = git_policy_cli::service::service_protocol_encode_service_messages::encode_service(
-        &git_policy_cli::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-            version: git_policy_cli::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+    let greeting: String = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+        &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+            version: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
             release: Some(String::from(
-                git_policy_cli::service::service_protocol_messages_and_name_checks::RELEASE,
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
             )),
         },
     );

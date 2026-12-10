@@ -40,19 +40,19 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::service::service_files_a_gone_instance_left::forget_stopped_instance;
-use crate::service::service_files_of_a_stopped_instance::{
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_files_a_gone_instance_left::forget_stopped_instance;
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance::{
     journal_of_the_instance,
     remove_journal_of_a_stopped_instance,
 };
-use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
-use crate::service::service_instances_with_units_and_their_survey::has_units;
-use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_instances_with_units_and_their_survey::has_units;
+use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     worktree_is_gone,
 };
-use crate::service::service_units_of_removed_worktrees::stop_units;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_units_of_removed_worktrees::stop_units;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
@@ -164,7 +164,7 @@ pub fn stop_units_after_removal(
     stop_units(folders, about.instance.as_str())?;
     // The ending is a signal the process has not acted on yet, so one question more says the service is gone,
     //  and only then may the journal it writes be removed.
-    let quiet: bool = crate::service::service_is_gone_after_a_stop::service_is_gone(
+    let quiet: bool = crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_is_gone_after_a_stop::service_is_gone(
         folders.runtime_dir,
         about.instance.as_str(),
     );

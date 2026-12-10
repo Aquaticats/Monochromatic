@@ -25,7 +25,7 @@
 use super::*;
 /// The program's own ceiling for one warning line,
 ///  which these controls read the queue's wait against.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 
 /// What:
 ///  The words and the bound a control's own process states,

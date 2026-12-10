@@ -208,11 +208,11 @@ const THE_LIBRARY_THIS_ROUND_LIFTS: &str = "fix-packages-after-copying-a-folder"
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_PROGRAMS_OWN: readonly string[] = ['crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory', 'crate::service::wait_ceilings'];
+/// const THE_PROGRAMS_OWN: readonly string[] = ['crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory', 'crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits'];
 /// ```
 const THE_PROGRAMS_OWN: &[&str] = &[
     "crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory",
-    "crate::service::wait_ceilings",
+    "crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits",
 ];
 
 /// What:
@@ -381,7 +381,7 @@ fn the_reading_finds_a_planted_use_in_a_library_file() {
     ];
     let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
         .expect("the planted documents");
-    let planted: &str = "use crate::service::wait_ceilings::REPAIR_TOOL_CEILING;\n";
+    let planted: &str = "use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_CEILING;\n";
     // What: the fourth file's own text, which is one comment line naming a path and no code at all.
     // Why:  the scan skips a line that starts with `//`, so a file of comments alone is a file of no finding.
     let a_comment_only: &str = "// a comment naming crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory is no use of it\n";

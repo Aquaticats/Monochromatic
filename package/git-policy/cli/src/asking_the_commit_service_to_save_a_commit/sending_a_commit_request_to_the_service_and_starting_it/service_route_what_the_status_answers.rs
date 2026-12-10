@@ -20,12 +20,12 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
-use crate::service::service_address_of_a_worktree::socket_address_of;
-use crate::service::service_client_listen_and_ask_to_retire::Reached;
-use crate::service::service_instance::SOCKET_DIRECTORY;
-use crate::service::service_server_socket_binding::Bind;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
-use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Reached;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 use std::path::{
     Path,
     PathBuf,
@@ -83,7 +83,7 @@ enum Answered {
 /// ```
 fn asking(address: &Bind) -> Answered {
     let Reached::Ours(stream) =
-        crate::service::service_client_listen_and_ask_to_retire::reach(address)
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::reach(address)
     else {
         // Nothing took the connection, or a process of another account did, which is no service of this command.
         return Answered::Nothing;
@@ -91,14 +91,14 @@ fn asking(address: &Bind) -> Answered {
     let _timeout = stream.set_read_timeout(Some(HAND_OVER_GREETING_WAIT));
     let mut reader: std::io::BufReader<std::os::unix::net::UnixStream> =
         std::io::BufReader::new(stream);
-    return match crate::service::service_client_listen_and_ask_to_retire::listen(&mut reader) {
-        crate::service::service_client_listen_and_ask_to_retire::Heard::Message(_) => {
+    return match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::listen(&mut reader) {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Message(_) => {
             Answered::Greeted
         }
-        crate::service::service_client_listen_and_ask_to_retire::Heard::Silent => {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Silent => {
             Answered::SaidNothing
         }
-        crate::service::service_client_listen_and_ask_to_retire::Heard::Closed => Answered::Nothing,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Closed => Answered::Nothing,
     };
 }
 
@@ -147,7 +147,7 @@ fn any_service_greets(runtime_dir: &Path) -> bool {
     //       `listening_names_of` reads only the names whose account and place are this runtime directory's, so a service of
     //       another account, or of another runtime directory, is never counted. A path-form instance is the socket file
     //       asked above and is not in that list.
-    for name in crate::service::service_address_of_a_worktree::listening_names_of(
+    for name in crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::listening_names_of(
         runtime_dir,
         Path::new("/proc"),
     ) {
@@ -224,7 +224,7 @@ pub fn service_status(
     let where_it_listens: String = match (runtime_dir, instance.as_deref()) {
         (Some(runtime), Some(found)) => format!(
             " Its address is {}.",
-            crate::service::service_server_socket_binding::address_text(&socket_address_of(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&socket_address_of(
                 runtime, found
             ))
         ),

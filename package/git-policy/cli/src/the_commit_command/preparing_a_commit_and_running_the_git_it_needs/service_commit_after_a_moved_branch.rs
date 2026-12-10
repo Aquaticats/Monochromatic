@@ -36,7 +36,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     Captured,
     retry_of,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Base;
 use std::ffi::OsString;
 use std::path::PathBuf;

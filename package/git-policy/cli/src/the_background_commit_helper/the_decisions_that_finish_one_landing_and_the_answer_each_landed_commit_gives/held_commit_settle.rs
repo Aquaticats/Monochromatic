@@ -58,7 +58,7 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_wha
     finish_a_moved_branch,
     index_lock_of,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
@@ -204,7 +204,7 @@ fn one_for(
         index_lock_of(held, &intent);
     // A control settles the same record from inside this instant, which is where two commands that read the record and
     //  decide at once are (`held_commit_settle_tests.rs`).
-    crate::service::service_fault::reach("held-before-a-settlement-decides");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-before-a-settlement-decides");
     for _attempt in 0..ATTEMPTS {
         let Some(current) = value_now(git, held) else {
             return Settled::Cannot {
@@ -229,7 +229,7 @@ fn one_for(
             return finish_a_moved_branch(git, held, &intent, current.as_str(), lock.take());
         }
         let unborn: bool = current.is_empty()
-            && crate::service::service_protocol_messages_and_name_checks::is_zero_object(
+            && crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object(
                 intent.old.as_str(),
             );
         let (written, commit): (Intent, String) = if current == intent.old || unborn {

@@ -33,7 +33,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     Captured,
     MergeSite,
 };
-use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::shadow::replay_capture_order::CaptureOrderDecision;
 use crate::shadow::replay_shared_paths::SharedPath;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;

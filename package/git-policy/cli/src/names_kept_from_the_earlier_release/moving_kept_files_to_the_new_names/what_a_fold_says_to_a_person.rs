@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look_answers::Hold;
 /// The instance a Git directory belongs to,
 /// which the commands the waiting line names carry.
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// The Git directory the lines are about.
 use std::path::Path;
 /// The switches that say each line once in a process.

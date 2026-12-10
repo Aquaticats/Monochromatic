@@ -12,7 +12,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directori
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_writing_a_note::next_service_note_point;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WORK_DIRECTORY;
-use crate::service::service_fault::hooks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };

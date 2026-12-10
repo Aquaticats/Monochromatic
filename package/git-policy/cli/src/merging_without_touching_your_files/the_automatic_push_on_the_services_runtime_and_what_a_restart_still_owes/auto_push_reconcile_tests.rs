@@ -2791,7 +2791,7 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
     let s = scenario("ar-words");
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let (result, err) = run(&s, &landed);
         assert_eq!(
             (result.outcome, result.exit_code),
@@ -2800,7 +2800,7 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
         );
     });
     let said =
-        |command: &str| -> Vec<&crate::service::service_timing_log_entry::capture::Captured> {
+        |command: &str| -> Vec<&crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured> {
             return entries
                 .iter()
                 .filter(|entry| {

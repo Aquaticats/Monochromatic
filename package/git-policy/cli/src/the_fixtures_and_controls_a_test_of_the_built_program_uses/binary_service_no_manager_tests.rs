@@ -43,12 +43,12 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_address_of_a_worktree::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
-use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
@@ -176,7 +176,7 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
         "no lock is left behind"
     );
     // The service this command started is the control's to end, and it ends the way the product ends one.
-    git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
     let began = std::time::Instant::now();
     while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
         std::thread::sleep(std::time::Duration::from_millis(20));

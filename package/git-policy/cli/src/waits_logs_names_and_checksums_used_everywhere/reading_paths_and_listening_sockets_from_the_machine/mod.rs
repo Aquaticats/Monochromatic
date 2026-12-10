@@ -8,6 +8,9 @@
 //!   the bytes that spell a path,
 //!   the part of a path the file system knows,
 //!   and the identity of each earlier journal that exists.
+//! - `earlier_unix_sockets_that_listen.rs`:
+//!   whether a socket of an earlier release's unit listens,
+//!   read from the table of unix sockets.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,3 +21,7 @@
 /// the part of a path the file system knows,
 /// and the identity of each earlier journal that exists.
 pub mod earlier_service_look_paths;
+
+/// Whether a socket of an earlier release's unit listens,
+/// read from the table of unix sockets.
+pub mod earlier_unix_sockets_that_listen;

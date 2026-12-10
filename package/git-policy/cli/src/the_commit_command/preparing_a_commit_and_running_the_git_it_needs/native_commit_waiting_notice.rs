@@ -22,7 +22,7 @@
 //! a ceiling when the message came with the command,
 //! none when an editor may open,
 //! where the person is the wait and a stop would lose what they typed.
-//! The ceiling is `SCRATCH_COMMIT_STEP_CEILING` (`service/wait_ceilings.rs`),
+//! The ceiling is `SCRATCH_COMMIT_STEP_CEILING` (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 //! with its measurement.
 //!  A step that reaches its ceiling while the kernel holds it in a disk wait is slow and not stuck,
 //!  and ending it there failed two commits on 2026-11-11,
@@ -243,7 +243,7 @@ pub struct NoticeStart<'a> {
 
 /// What the notice saw while the step ran,
 /// and the ledger the commit's timing record takes it from.
-use crate::service::service_timing_records::ScratchStepFacts;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ScratchStepFacts;
 
 /// The running notice:
 /// the thread that watches the step,
@@ -408,7 +408,7 @@ impl NativeCommitNotice {
             snapshot,
             commit_arguments,
             cadence,
-            ceiling: crate::service::wait_ceilings::SCRATCH_COMMIT_STEP_CEILING,
+            ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SCRATCH_COMMIT_STEP_CEILING,
             sink,
         });
     }

@@ -48,7 +48,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SERVICE_HOLD_CEILING;
 use std::ffi::OsString;
 use std::io::{
     Read,

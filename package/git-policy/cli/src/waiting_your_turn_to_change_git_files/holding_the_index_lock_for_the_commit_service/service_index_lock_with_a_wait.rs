@@ -47,7 +47,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     LockFailure,
     lock_path_of,
 };
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::{
     Path,
     PathBuf,

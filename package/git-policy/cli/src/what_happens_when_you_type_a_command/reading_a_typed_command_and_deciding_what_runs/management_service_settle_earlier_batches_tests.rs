@@ -14,16 +14,16 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 };
 use crate::the_background_commit_helper::landing_commits::owed_index_update;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::service::service_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,
     write_start,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -946,7 +946,7 @@ fn a_condition_that_cannot_be_delivered_stops_the_command_before_it_acts() {
     for fail_flush_only in [false, true] {
         let world: Setup = setup("settle-command-writer");
         world.leave_open_batches(1);
-        let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+        let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
             let action: Action = settle_earlier_batches_action(
                 &world.request(),
                 &mut FailingWriter {

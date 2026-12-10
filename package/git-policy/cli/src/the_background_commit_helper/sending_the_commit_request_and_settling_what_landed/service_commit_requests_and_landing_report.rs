@@ -49,7 +49,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     NativeInputs,
     Ready,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;

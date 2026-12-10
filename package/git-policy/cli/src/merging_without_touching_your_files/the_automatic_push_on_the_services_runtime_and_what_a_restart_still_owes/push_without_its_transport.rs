@@ -77,7 +77,7 @@ pub enum TransportGone {
 /// const gone = (held, transport) => !transport ? undefined : held === undefined ? 'theServiceWasStartedAgain' : held.notText.some(isTransportName) ? 'theValueCouldNotTravel' : undefined;
 /// ```
 pub fn gone(
-    held: Option<&crate::service::service_protocol_programs_of_a_request::PushPrograms>,
+    held: Option<&crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>,
     transport: bool,
 ) -> Option<TransportGone> {
     if !transport {
@@ -87,7 +87,7 @@ pub fn gone(
         return Some(TransportGone::TheServiceWasStartedAgain);
     };
     let unspellable: bool = programs.not_text.iter().any(|name| {
-        return crate::service::service_protocol_programs_of_a_request::TRANSPORT
+        return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::TRANSPORT
             .contains(&name.as_str());
     });
     return if unspellable {

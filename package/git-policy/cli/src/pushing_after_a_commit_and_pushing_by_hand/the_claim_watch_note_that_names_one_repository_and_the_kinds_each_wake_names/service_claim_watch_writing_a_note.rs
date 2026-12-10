@@ -83,7 +83,7 @@ pub fn note_for_the_next_service(
     #[cfg(test)]
     {
         let held_point: String = next_service_note_point(git_dir);
-        crate::service::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
     }
     if of_another_instance(instance, git_dir) {
         return;

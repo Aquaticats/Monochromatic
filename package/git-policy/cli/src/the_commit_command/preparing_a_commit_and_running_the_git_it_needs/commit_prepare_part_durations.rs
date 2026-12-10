@@ -36,7 +36,7 @@
 
 /// The shape of one stretch of a preparation,
 /// which this file keeps a list of.
-use crate::service::service_timing_records::PreparePart;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::PreparePart;
 /// The Git steps a stretch holds,
 /// whose time is recorded apart from the stretch.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::step_time_between;

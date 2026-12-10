@@ -13,7 +13,7 @@
 //! ```
 
 use super::*;
-use crate::service::service_timing_log_entry::capture::entries_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of;
 
 /// Standard output comes first,
 /// standard error second,

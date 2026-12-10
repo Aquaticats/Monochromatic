@@ -77,7 +77,7 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         // ```ts
         // serviceUnit: undefined
         // ```
-        record_folder: Some(root.join(crate::service::service_instance::SOCKET_DIRECTORY)),
+        record_folder: Some(root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY)),
     };
 }
 
@@ -134,10 +134,10 @@ fn write_the_record(
 /// ```
 fn the_record_of(root: &Path) -> PathBuf {
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             root.join(".git").as_path(),
         );
-    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
+    let folder: PathBuf = root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY);
     return crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_record::record_file(folder.as_path(), instance.as_str());
 }
 
@@ -192,10 +192,10 @@ fn the_record_beside_the_worktrees_socket_is_the_git_the_fallback_is_given() {
     std::fs::create_dir(root.join("beside")).expect("directory");
     executable(root.join("beside/git").as_path(), b"\x7fELF beside");
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             worktree.join(".git").as_path(),
         );
-    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
+    let folder: PathBuf = root.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
     let record: PathBuf =
         crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_record::record_file(folder.as_path(), instance.as_str());

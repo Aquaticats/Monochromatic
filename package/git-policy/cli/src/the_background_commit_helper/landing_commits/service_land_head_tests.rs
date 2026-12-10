@@ -16,13 +16,13 @@ use super::tests::{
 use super::*;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::recover;
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
-use crate::service::service_fault::hooks;
-use crate::service::service_journal_file_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::parse_intent;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -190,7 +190,7 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     .expect("a torn record");
     let mut mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     mine.cleanup = Some(
-        crate::service::service_protocol_messages_and_name_checks::Cleanup {
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
             git_dir: world.root.join("no-such-git-dir"),
             scratch,
             reftable: false,

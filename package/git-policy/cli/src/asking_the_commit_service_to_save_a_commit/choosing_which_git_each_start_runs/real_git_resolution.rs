@@ -116,7 +116,7 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
         && let Some(git_dir) =
             crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_record::worktree_git_dir_above(&inputs.current_directory)
         && let Ok(instance) =
-            crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of(
+            crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of(
                 git_dir.as_path(),
             )
     {

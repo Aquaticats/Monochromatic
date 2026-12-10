@@ -48,8 +48,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     Tool,
     render,
 };
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -87,7 +87,7 @@ fn no_service(
 
 /// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service::service_host_of_a_worktree::ServiceHost
+    _host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure>{
     return Ok(());
 }
@@ -424,8 +424,8 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     )
     .expect("a service took the record");
     let heard: Vec<String> = service.finish();
-    let work: String = crate::service::service_protocol_encode_client_messages::encode_client(
-        &crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
+    let work: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client(
+        &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
             git_dir: common.clone(),
             review_key: None,
             push_programs: Vec::new(),
@@ -572,7 +572,7 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
     // The claim a service makes: the record leaves `pending` before the add takes it back.
     let claimed_from: PathBuf = pending.clone();
     let claiming_pending =
-        move |_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
+        move |_host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost| {
             for name in pending_names(claimed_from.as_path()) {
                 std::fs::remove_file(claimed_from.join(name)).expect("the record leaves pending");
             }
@@ -660,8 +660,8 @@ fn reach<'a>(
 
 /// A host nothing listens at,
 /// so a route that names one still fails its start.
-fn unreachable_host() -> crate::service::service_host_of_a_worktree::ServiceHost {
-    return crate::service::service_host_of_a_worktree::ServiceHost {
+fn unreachable_host() -> crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost{
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
         state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),
@@ -718,10 +718,10 @@ fn serve_this_release(name: &str) -> FixtureService {
                 continue;
             };
             stream.set_nonblocking(false).expect("blocking");
-            let mut greeting: String = crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service::service_protocol_messages_and_name_checks::RELEASE)),
+            let mut greeting: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+                &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
                 },
             );
             greeting.push('\n');

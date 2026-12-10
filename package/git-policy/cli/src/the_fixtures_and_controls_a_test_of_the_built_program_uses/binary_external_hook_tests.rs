@@ -46,7 +46,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// How long one command this file starts may run before the control ends it.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git step the wrapper runs for a person
-///  (`git_policy_cli::service::wait_ceilings`),
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and the fixture Git this control starts is the same one-step shape.
 ///
@@ -54,7 +54,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// ```ts
 /// const A_COMMAND_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_COMMAND_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_COMMAND_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// A repository with `a.txt` committed and edited in the worktree.
 fn edited_repository(

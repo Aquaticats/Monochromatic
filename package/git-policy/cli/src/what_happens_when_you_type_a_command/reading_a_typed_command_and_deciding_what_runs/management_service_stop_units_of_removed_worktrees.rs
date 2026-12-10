@@ -44,14 +44,14 @@
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_settle_earlier_batches::state_dir_of;
-use crate::service::service_instances_with_units_and_their_survey::survey;
-use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::journals_folder_in_words;
-use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_instances_with_units_and_their_survey::survey;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_own_worktree_gone_and_the_stop_of_its_socket::journals_folder_in_words;
+use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
     worktree_of,
 };
-use crate::service::service_units_of_removed_worktrees::{
+use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_units_of_removed_worktrees::{
     SweepOutcome,
     stop_units_of_gone_worktrees,
 };

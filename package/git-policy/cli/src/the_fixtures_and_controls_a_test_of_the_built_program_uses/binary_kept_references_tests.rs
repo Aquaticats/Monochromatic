@@ -54,7 +54,7 @@ use std::time::{
 /// Why this value:
 ///  the pass is one command through the wrapper,
 ///  whose own step ceiling is the crate's `PLUMBING_STEP_CEILING`
-///  (`git_policy_cli::service::wait_ceilings`,
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`,
 /// twelve times the slowest read step measured),
 ///  so the control waits the bound the command itself already carries.
 ///
@@ -62,7 +62,7 @@ use std::time::{
 /// ```ts
 /// const A_COMMAND_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_COMMAND_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const A_COMMAND_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// The variable that sets the age limit,
 /// in whole seconds.

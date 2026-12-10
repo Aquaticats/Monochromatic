@@ -452,7 +452,7 @@ fn finish_one(
     // What the snapshot kept is promoted now; a failure leaves it for the settle of the next command, which sees the Git
     // directory gone.
     let snapshot: PathBuf = common_dir.join(SNAPSHOT_DIRECTORY).join(
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             admin.as_path(),
         ),
     );

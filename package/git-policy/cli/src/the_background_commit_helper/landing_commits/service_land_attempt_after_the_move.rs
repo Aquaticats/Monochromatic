@@ -17,8 +17,8 @@
 //! return finishTheAttempt(the, built, held);
 //! ```
 
-use crate::service::service_fault::reach;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::the_background_commit_helper::landing_commits::service_head::follows_move;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::the_background_commit_helper::landing_commits::service_land_attempt_index_lock::Held;
@@ -75,7 +75,10 @@ pub(crate) fn finish_the_attempt(
     if settled {
         reach("after-index");
         let _marked =
-            crate::service::service_journal::mark_done(the.context.journal.as_path(), the.seq);
+            crate::the_background_commit_helper::landing_commits::service_journal::mark_done(
+                the.context.journal.as_path(),
+                the.seq,
+            );
     }
     for (slot, (index, _request)) in the.landing.iter().enumerate() {
         the.outcomes[*index] = Outcome::Landed {

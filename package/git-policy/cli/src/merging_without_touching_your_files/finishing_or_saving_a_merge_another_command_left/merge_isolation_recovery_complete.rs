@@ -109,7 +109,7 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
         ))));
     }
     // A control reaches this instant to switch the worktree as another command would, between the last look and the write.
-    crate::service::service_fault::reach("before-the-branch-write");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("before-the-branch-write");
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
     let message: String = String::from(
         "merge: Merge made by the 'ort' strategy. (completed by monochromatic-git-policy-cli recovery)",

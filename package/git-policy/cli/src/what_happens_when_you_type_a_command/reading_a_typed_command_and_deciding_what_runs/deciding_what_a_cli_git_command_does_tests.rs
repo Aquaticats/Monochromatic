@@ -39,7 +39,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     no_controls,
 };
 use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
     SOCKET_DIRECTORY,
     socket_for,
 };
@@ -934,12 +934,12 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
     );
     let git_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("git directory");
     let journal: PathBuf = state.join("cli-git/service").join(
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             git_dir.as_path(),
         ),
     );
     std::fs::create_dir_all(&journal).expect("the earlier journal");
-    let intent = crate::service::service_journal_intent_text_and_parse::Intent {
+    let intent = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent {
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
@@ -957,8 +957,11 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         transports: Vec::new(),
         staging_index: None,
     };
-    crate::service::service_journal::write_intent(journal.as_path(), &intent)
-        .expect("an open batch");
+    crate::the_background_commit_helper::landing_commits::service_journal::write_intent(
+        journal.as_path(),
+        &intent,
+    )
+    .expect("an open batch");
     let (code, stdout, stderr) = doctor();
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(
@@ -967,10 +970,10 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{stderr}"
     );
     assert!(
-        crate::service::service_journal_file_names::batch_path(
+        crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
             journal.as_path(),
             1,
-            crate::service::service_journal_file_names::OPEN_EXTENSION
+            crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "the doctor changed nothing"
@@ -1202,9 +1205,9 @@ impl GreetingService {
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let seen: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stopped);
         let serving: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-            let mut greeting: String = crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+            let mut greeting: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+                &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: Some(String::from("the release this control stands in for")),
                 },
             );

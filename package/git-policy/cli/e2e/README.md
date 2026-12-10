@@ -133,7 +133,7 @@ The instruments that replace them add nothing to the release executables:
   or of the service,
   at a seeded offset or at an observable instant.
 - The fault points of the release service (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
-  `src/service/service_fault.rs`):
+  `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/how_a_control_ends_or_holds_the_background_commit_helper/service_fault.rs`):
   `after-objects`,
   `after-intent`,
   `after-ref`,
@@ -511,7 +511,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   because a service that is still running renews its claims
   and a claim's holder is never told by process ID.
   The restarted service looks at the repository again when the lease is over (`work_loop`,
-  `src/service/service_server.rs`),
+  `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server.rs`),
   requeues the claims and runs them.
   The scenario therefore waits the lease plus a margin (`CLAIM_RECOVERY_BUDGET_MS`,
   counted from the kill)

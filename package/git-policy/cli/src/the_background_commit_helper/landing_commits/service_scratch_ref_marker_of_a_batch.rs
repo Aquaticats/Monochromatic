@@ -41,16 +41,16 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_of
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     SCRATCH_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use serde_json::{
     Map,
@@ -168,7 +168,7 @@ pub(crate) fn record_scratch_ref(
         Err(error) => crate::service_warn!(
             "batch {seq} {}: the record of its scratch reference could not be written to {} ({error}), so a kill before its intent would leave \
 that reference with nothing to find it by",
-            crate::service::service_timing_life_lines::in_the_repository_at(repository),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
             path.display()
         ),
     }

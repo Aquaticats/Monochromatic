@@ -214,7 +214,7 @@ fn run_timed<F: RepositoryFacts>(
     //  push, the upkeep and the notice of them) is written after this point (`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
     //  finding 3). A release build holds no read of `CLI_GIT_TEST_ONLY_SERVICE_FAULT`, so a command that is not a control
     //  reaches nothing, and a build made for a control reaches it only when its variable names this point.
-    crate::service::service_fault::reach("after-answer");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("after-answer");
     // What: A commit that landed reports the bytes it holds, not the index the pass read before it.
     // Why:  the pass ran before the commit was made, so a sentence about the index is stale the moment those bytes
     //       are in a commit; the gate below names the landed bytes and the step they need, once.
@@ -335,7 +335,7 @@ fn post_commit(
     //  only through the note the landing wrote (`service_claim_watch.rs`), and the person only through the line the next command
     //  reads from the record (`held_push_notices`). A release build holds no read of `CLI_GIT_TEST_ONLY_SERVICE_FAULT`, so only
     //  a build made for a control reaches this point with its variable naming it.
-    crate::service::service_fault::reach(crate::service::service_fault::AFTER_PROMOTE);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE);
     let handing_over: Instant = Instant::now();
     let handed = hand_over(handoff, landed, &mut stderr);
     timing.handoff += handing_over.elapsed();

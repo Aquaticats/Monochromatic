@@ -54,12 +54,12 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     promote_the_push,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_what_a_request_came_to::Submitted;
-use crate::service::service_fault::hooks::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };
-use crate::service::service_server_serve_settings::ServeSettings;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_serve_settings::ServeSettings;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::git_text;
 use std::time::{

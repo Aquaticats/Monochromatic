@@ -34,9 +34,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory;
-use crate::service::service_client_settings_and_watches::ClientConfig;
-use crate::service::service_client_wake::wake;
-use crate::service::service_review_key::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::{
     ReviewKey,
     key_from_environment,
 };
@@ -207,7 +207,7 @@ pub fn promote_the_push(
             work_dir.as_path(),
             name.as_str(),
         ) {
-            crate::service::service_fault::reach(crate::service::service_fault::AFTER_THE_VERDICT);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT);
         }
         if crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::promote(
             work_dir.as_path(),
@@ -262,7 +262,7 @@ pub fn forget_the_push(
             name.as_str(),
             reason,
         ) {
-            crate::service::service_fault::reach(crate::service::service_fault::AFTER_THE_VERDICT);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT);
         }
     }
     // The verdict is durable: a later recovery of the same batch must not hold the push again, and the next push of the branch
@@ -348,7 +348,7 @@ fn push_item(
         tries: 0,
         // The record a landing held already says whether the request's command chose a transport; this one is written only when
         //  nothing was held, and then this command is what asked for the push, so its own environment answers.
-        transport: crate::service::service_protocol_programs_of_a_request::of_this_process()
+        transport: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process()
             .transport,
     };
 }

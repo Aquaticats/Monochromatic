@@ -36,7 +36,7 @@ use crate::support_resource_limits::{
     ServiceLaunch,
     restrict_to_one_cpu,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -76,8 +76,8 @@ fn address_of_a_worktree(
     key: &Path,
 ) -> Bind {
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(key);
-    return git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(key);
+    return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of(
         runtime,
         instance.as_str(),
     );
@@ -132,11 +132,11 @@ impl FixtureService {
             return;
         }
         let instance: String =
-            git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
                 key.as_path(),
             );
         let address: Bind =
-            git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of(
                 self.runtime.as_path(),
                 instance.as_str(),
             );
@@ -145,9 +145,9 @@ impl FixtureService {
         wait_until_nothing_listens(&address);
         // A helper that an older program started has the earlier command word in its unit file.
         let words: &[&str] = if launch.earlier_command_word {
-            git_policy_cli::service::service_main::EARLIER_SERVICE_WORDS
+            git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::EARLIER_SERVICE_WORDS
         } else {
-            git_policy_cli::service::service_main::SERVICE_WORDS
+            git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORDS
         };
         let mut command: Command = match launch.prefix.split_first() {
             Some((program, rest)) => {
@@ -200,7 +200,7 @@ impl FixtureService {
             // The road of the service's own entries to the journal's native socket, which is this machine's path and
             //  not the fixture's: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -259,7 +259,7 @@ impl FixtureService {
                 children.remove(&key);
                 panic!(
                     "the fixture's commit service ended ({status}) before it listened at {}; what it wrote to its log is in this test's output",
-                    git_policy_cli::service::service_server_socket_binding::address_text(&address)
+                    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&address)
                 );
             }
             // A service that is starting on a loaded host is working: it reads its configuration, opens its log and binds
@@ -272,7 +272,7 @@ impl FixtureService {
             assert!(
                 last_change.elapsed() < SERVICE_QUIET_WINDOW,
                 "the fixture's commit service at {} showed no sign of work for {:?} while it was starting",
-                git_policy_cli::service::service_server_socket_binding::address_text(&address),
+                git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&address),
                 SERVICE_QUIET_WINDOW
             );
             std::thread::sleep(std::time::Duration::from_millis(5));

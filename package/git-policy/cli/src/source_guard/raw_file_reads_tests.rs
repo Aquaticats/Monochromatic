@@ -240,13 +240,21 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "person-path",
     ),
-    ("service/earlier_unix_sockets_that_listen.rs", 2, "system"),
     (
-        "service/service_journal_records_read_from_the_journal.rs",
+        "waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/earlier_unix_sockets_that_listen.rs",
+        2,
+        "system",
+    ),
+    (
+        "the_background_commit_helper/landing_commits/service_journal_records_read_from_the_journal.rs",
         4,
         "own-record",
     ),
-    ("service/service_journal_record_age.rs", 1, "own-record"),
+    (
+        "the_background_commit_helper/landing_commits/service_journal_record_age.rs",
+        1,
+        "own-record",
+    ),
     ("shadow/shadow_pool_member.rs", 1, "person-path"),
     (
         "standards_review/standards_review_append.rs",

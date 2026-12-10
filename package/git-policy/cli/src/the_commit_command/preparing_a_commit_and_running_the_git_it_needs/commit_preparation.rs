@@ -334,7 +334,7 @@ pub fn run_native_commit_within(
         began,
         began.elapsed(),
     );
-    let mut facts: crate::service::service_timing_records::ScratchStepFacts = notice.finish();
+    let mut facts: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ScratchStepFacts = notice.finish();
     // One record of a stop, whoever ended the step first: the notice's own thread, or the wait that owns the child.
     if let Ok((_outcome, Some(stop))) = &finished
         && facts.stopped_after.is_none()

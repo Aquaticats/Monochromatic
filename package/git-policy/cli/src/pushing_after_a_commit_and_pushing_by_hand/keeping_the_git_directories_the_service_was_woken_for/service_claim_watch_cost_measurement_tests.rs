@@ -51,7 +51,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     note_for_the_next_service_within,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_claim_watch_writing_a_note::note_for_the_next_service;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::time::Instant;
 
 /// How many notes each arm writes,

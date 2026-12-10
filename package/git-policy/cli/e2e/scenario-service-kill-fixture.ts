@@ -81,7 +81,7 @@ export const CLAIM_LEASE_MS = 120_000;
 
 /**
  What the recovery of a killed service's claims may take beyond the lease, in milliseconds:
- the service looks at the repository again when the lease is over (`work_loop` in `src/service/service_server.rs`),
+ the service looks at the repository again when the lease is over (`work_loop` in `src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server.rs`),
  requeues the claims, and then runs the push and the upkeep.
  A passing run took one second beyond the lease (2026-11-04, seed 1, container of two CPUs).
  */

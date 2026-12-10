@@ -49,6 +49,9 @@
 //! - `scratch_entry_removal.rs`:
 //!   how one scratch entry is removed within its ceiling,
 //!   and which commit scratch trees a later command takes for abandoned.
+//! - `service_scratch_trees_of_queued_requests.rs`:
+//!   the commit scratch trees the requests this service holds still name,
+//!   which a collection is not to remove by age.
 //! - `why_a_file_step_failed.rs`:
 //!   the fail-closed failure of reading or recovering durable transaction state.
 //! - `file_steps_that_report_why_they_failed.rs`:
@@ -151,3 +154,7 @@ pub mod why_a_file_step_failed;
 
 /// No-follow file operations recovery and landing share.
 pub mod file_steps_that_report_why_they_failed;
+
+/// The commit scratch trees the requests this service holds still name,
+/// which a collection is not to remove by age.
+pub mod service_scratch_trees_of_queued_requests;

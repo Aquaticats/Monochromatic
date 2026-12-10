@@ -91,14 +91,14 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::StageRequest;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
-use crate::service::service_client_settings_and_watches::ClientConfig;
-use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
 /// Provisioning the service before the first submission.
-use crate::service::service_commit_starts_the_server::{
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_commit_starts_the_server::{
     make_the_service_exist,
     replace_the_stopped_service,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 use std::path::PathBuf;
 use std::time::Instant;

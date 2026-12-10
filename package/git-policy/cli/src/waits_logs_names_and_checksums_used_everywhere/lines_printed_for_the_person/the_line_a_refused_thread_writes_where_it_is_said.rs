@@ -132,7 +132,7 @@ pub(crate) fn write_where_it_is_said(
 ///  So every write on the thread that says a line is bounded by this figure,
 ///  and a line that does not fit costs its tail rather than the caller.
 ///  The service's journal writes are bounded by the same figure for the same reason,
-///  the `PIPE_CHUNK` of `service/journald_native.rs`.
+///  the `PIPE_CHUNK` of `waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/writing_to_the_system_journal.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

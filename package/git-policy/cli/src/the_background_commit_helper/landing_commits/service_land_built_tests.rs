@@ -181,7 +181,7 @@ fn every_object_a_built_commit_adds_must_be_there_as_rev_list_demands() {
         ],
     );
     let repo: PathBuf = world.repo.clone();
-    crate::service::service_fault::hooks::set(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
         "before-connectivity",
         std::rc::Rc::new(move || {
             std::fs::remove_file(repo.join(".git/objects").join(&blob[..2]).join(&blob[2..]))
@@ -509,7 +509,7 @@ fn sha256_world(name: &str) -> (World, PathBuf) {
         git: crate::testing::test_support::git_context(),
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let trace: PathBuf = root.join("trace.json");
     context.git.overlay.push((
@@ -606,7 +606,7 @@ fn a_built_commit_removed_between_the_checks_is_refused() {
     let built: CommitRequest = built_request(&world, "typed", "typed.txt", &[base.as_str()]);
     let commit: String = built.commit.clone().unwrap_or_default();
     let repo: PathBuf = world.repo.clone();
-    crate::service::service_fault::hooks::set(
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
         "before-connectivity",
         std::rc::Rc::new(move || {
             std::fs::remove_file(

@@ -122,7 +122,7 @@ fn a_wrapped_command_bound() -> Duration {
 /// the crate's ceiling for one quick command.
 /// Why this value:
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
-///  (`git_policy_cli::service::wait_ceilings`),
+///  (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `pnpm --version`,
 /// `rustc --print sysroot`,
@@ -133,7 +133,7 @@ fn a_wrapped_command_bound() -> Duration {
 /// const A_TOOL_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// ```
 const A_TOOL_QUERY_CEILING: Duration =
-    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// Whether a real tool is available;
 /// where it is not,

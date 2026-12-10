@@ -17,10 +17,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     PENDING,
     state_directory,
 };
-use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
-use crate::service::service_reply::Reply;
-use crate::service::service_server_land_group::land_group;
-use crate::service::service_timing_records::Arrival;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_reply::Reply;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_land_group::land_group;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::Arrival;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::git_text;
 use std::collections::HashMap;
@@ -63,10 +63,10 @@ fn a_landed_commit_holds_its_push_where_no_round_runs_it() {
         group,
         &mut landed,
         &mut captures,
-        crate::service::wait_ceilings::WAITING_NOTICE_AFTER,
-        crate::service::wait_ceilings::LANDING_WATCH_NOTE_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_WATCH_NOTE_CEILING,
         &mut handed_back,
-        &crate::service::service_shadow_draw::DrawnShadows::none_yet(),
+        &crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows::none_yet(),
     );
     let Some(ServiceMessage::Landed {
         commit,
@@ -286,8 +286,8 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
-        crate::service::service_journal_intent_text_and_parse::Intent {
+    let intent: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent {
             seq: 1,
             repository: repo.clone(),
             common_dir: git_dir.clone(),
@@ -305,12 +305,12 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             git_dir: git_dir.clone(),
             staging_index: None,
         };
-    let programs: crate::service::service_protocol_programs_of_a_request::PushPrograms =
-        crate::service::service_protocol_programs_of_a_request::of(&[(
+    let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             OsString::from("PATH"),
             OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]);
-    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::what_a_batch_owes(
         &intent,
         &[Some(programs.clone())],
     );
@@ -357,8 +357,8 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     let holder: String = String::from("11520000/4242/linux:1700000000");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
-        crate::service::service_journal_intent_text_and_parse::Intent {
+    let intent: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent {
             seq: 1,
             repository: repo.clone(),
             common_dir: git_dir.clone(),
@@ -376,7 +376,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
             transports: Vec::new(),
             staging_index: None,
         };
-    crate::service::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
     let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
             kind: WorkKind::Push,
@@ -429,8 +429,8 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
-        crate::service::service_journal_intent_text_and_parse::Intent {
+    let intent: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent {
             seq: 1,
             repository: repo.clone(),
             common_dir: git_dir.clone(),
@@ -448,12 +448,12 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             git_dir: git_dir.clone(),
             staging_index: None,
         };
-    let programs: crate::service::service_protocol_programs_of_a_request::PushPrograms =
-        crate::service::service_protocol_programs_of_a_request::of(&[(
+    let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             OsString::from("GIT_SSH_COMMAND"),
             OsString::from("ssh -i /nowhere/control-fake"),
         )]);
-    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::what_a_batch_owes(
         &intent,
         &[Some(programs)],
     );
@@ -474,7 +474,7 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             .is_some(),
         "the positive control: the values are held while the batch can still land"
     );
-    crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&intent);
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&intent);
     assert_eq!(
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::held(git_dir.as_path(), id.as_str()),
         None,

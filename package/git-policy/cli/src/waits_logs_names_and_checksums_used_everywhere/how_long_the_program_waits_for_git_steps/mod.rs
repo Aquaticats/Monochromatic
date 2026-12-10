@@ -12,6 +12,9 @@
 //! - `kinds_of_git_step.rs`:
 //!   the classes of Git step a commit starts for itself,
 //!   with the bound and the notice grace of each.
+//! - `longest_waits.rs`:
+//!   the longest the wrapper waits for each thing it waits for,
+//!   with the measurement beside each number.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,3 +37,7 @@ pub mod kinds_of_git_step;
 /// its default and the patience a push runs under,
 ///  which the program reads and hands to the clock above.
 pub mod how_long_a_push_may_show_nothing;
+
+/// The longest the wrapper waits for each thing it waits for,
+/// with the measurement beside each number.
+pub mod longest_waits;

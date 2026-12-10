@@ -271,7 +271,7 @@ pub(crate) async fn may_remove_the_aside_awaiting(
     if !scanned.holders.is_empty() {
         return None;
     }
-    crate::service::service_fault::reach("aside-scanned");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("aside-scanned");
     // The proof is a read lease the kernel grants on an opened file, and opening a user's file can wait on a disk, so a job of the
     //  blocking pool asks for it.
     let named: PathBuf = aside.to_path_buf();

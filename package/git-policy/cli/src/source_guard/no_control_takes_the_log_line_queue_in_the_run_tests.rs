@@ -12,7 +12,7 @@
 //!  so a control that gives the queue a stream replaces the stream a control beside it just gave it,
 //!  and a control that reads the queue's figures reads another control's lines:
 //!  measured on 2026-11-26 on `main` at `4674e5b44a`,
-//!  a threaded run of `service::service_log_lines_off_the_calling_thread::tests` failed 5 of its 6 controls,
+//!  a threaded run of `what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_log_lines_off_the_calling_thread::tests` failed 5 of its 6 controls,
 //!  the same run with `--test-threads=1` failed 2,
 //!  and each of the six passed alone in a process of its own (issue 6521).
 //!  A probe of that run logged four controls giving the one queue a stream in one process,
@@ -123,7 +123,7 @@ const THE_LOG_LINE_QUEUE: Requirement = Requirement {
             "the controls that ask how the one queue of the process takes, drops and waits for lines",
         ),
         (
-            "service/service_log_lines_off_the_calling_thread_tests.rs",
+            "what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_log_lines_off_the_calling_thread_tests.rs",
             "six controls ask how the service's queue takes, drops and waits for lines",
         ),
     ],

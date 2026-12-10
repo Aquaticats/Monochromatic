@@ -190,7 +190,7 @@ impl Replanning {
         {
             crate::service_warn!(
                 "the retry plan file of {branch} {} could not be removed, so the next start reads it again: {reason}",
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     repository.as_path()
                 )
             );
@@ -256,7 +256,7 @@ impl Replanning {
                 crate::service_warn!(
                     "the plan to push {:?} again {} could not be kept for a restart: {reason}",
                     item.branch_ref,
-                    crate::service::service_timing_life_lines::in_the_repository_at(
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         item.repository.as_path()
                     )
                 );

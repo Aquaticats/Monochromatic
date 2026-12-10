@@ -581,7 +581,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),
-        crate::service::service_protocol_programs_of_a_request::of(&[(
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]),

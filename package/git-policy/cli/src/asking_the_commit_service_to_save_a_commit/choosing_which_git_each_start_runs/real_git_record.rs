@@ -73,7 +73,7 @@
 /// ```
 use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::MAX_SCRIPT_INSPECTION_BYTES;
 /// `SOCKET_DIRECTORY` is the folder an instance's own files sit in.
-use crate::service::service_instance::SOCKET_DIRECTORY;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY;
 /// `Read` supplies `read_to_end` and `take`,
 /// the bounded read below.
 use std::io::Read;
@@ -143,7 +143,7 @@ pub(crate) fn record_folder_below(
     home: Option<&Path>,
 ) -> Option<PathBuf> {
     let named: PathBuf =
-        crate::service::service_host_of_a_worktree::runtime_directory(runtime, home)?;
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory(runtime, home)?;
     if !named.is_absolute() {
         // `None` says there is no folder a record could be looked for in.
         return None;

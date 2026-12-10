@@ -23,7 +23,7 @@ import {
  sign and a newline. A suite has no test whose name holds these, so nothing runs it; the words are what the tests below
  hand the module under test.
  */
-const filterWithShellSyntax = 'service::tests::a control\'s "name"; $HOME\nsecond line';
+const filterWithShellSyntax = 'waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::a control\'s "name"; $HOME\nsecond line';
 
 await describe({
   name: '',

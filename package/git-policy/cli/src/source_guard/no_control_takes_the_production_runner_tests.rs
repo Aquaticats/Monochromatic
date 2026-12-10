@@ -8,7 +8,7 @@
 //!  and `cargo test` runs a crate's tests as threads of one process,
 //!  so a module whose controls all review through it fails whichever of them ask while another holds it:
 //!  measured on 2026-11-26,
-//!  `service::service_review::tests` failed 7 of its 16 controls that way,
+//!  `the_background_commit_helper::after_commit_work_of_the_service::service_review::tests` failed 7 of its 16 controls that way,
 //!  a varying set of them from run to run,
 //!  and passed all 16 with `--test-threads=1` (issue 6499).
 //!  The container gate starts each test in a process of its own,

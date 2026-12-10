@@ -2127,12 +2127,12 @@ fn a_slow_hand_over_is_named_by_the_wait_that_reads_the_record() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-slow-hand-over");
     super::support::give_service_environment(
         &scene.fixture,
-        git_policy_cli::service::service_fault::STALL_VARIABLE,
-        git_policy_cli::service::service_fault::WORKTREE_REMOVAL_CLAIMED,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_VARIABLE,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED,
     );
     super::support::give_service_environment(
         &scene.fixture,
-        git_policy_cli::service::service_fault::STALL_MILLISECONDS_VARIABLE,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_MILLISECONDS_VARIABLE,
         STALLED_REMOVAL_MILLISECONDS,
     );
     let pending: PathBuf = a_removal_record_waiting_for_the_service(&scene);

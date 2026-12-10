@@ -11,7 +11,7 @@
 //! and the person's command is not
 //!  waiting on a terminal for them,
 //! so the owner's "nothing should ever wait forever or indefinitely" applies to them
-//! (`service/wait_ceilings.rs` holds each number with its measurement).
+//! (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` holds each number with its measurement).
 //! The person's own command is never one of them:
 //! native Git has no ceiling and the wrapper adds none to what
 //!  the person typed.
@@ -24,7 +24,7 @@
 //! The ceilings themselves:
 //!  `wait_ceilings.rs`.
 
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     LADDER_CHECKOUT_CEILING,
     LADDER_READ_TREE_CEILING,
 };

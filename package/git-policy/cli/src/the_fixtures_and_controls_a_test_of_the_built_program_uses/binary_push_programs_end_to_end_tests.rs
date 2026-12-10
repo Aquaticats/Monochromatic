@@ -73,7 +73,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     state_directory,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_fault::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
     AFTER_THE_VERDICT,
     FAULT_VARIABLE,
 };
@@ -254,7 +254,7 @@ fn world_with(
     let journal: Arc<Mutex<Vec<u8>>> = capture_journal(journal_name.as_str());
     give_service_environment(
         &fixture,
-        git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@{journal_name}").as_str(),
     );
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
@@ -436,7 +436,7 @@ fn shell(
     let mut command: Command = wrapped_commit(&world.fixture, world.repo.as_path(), arguments);
     command.env("PATH", shell_path(world, with_stand_in));
     command.env(
-        git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
         format!("@{}", world.journal_name),
     );
     command.env("GIT_EXEC_PATH", world.exec_alias.as_path());

@@ -277,7 +277,7 @@ pub(crate) fn runtime_directory_under(
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
         let mut digest: String =
-            crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(
+            crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(
                 tag.as_bytes(),
             );
         digest.truncate(room);

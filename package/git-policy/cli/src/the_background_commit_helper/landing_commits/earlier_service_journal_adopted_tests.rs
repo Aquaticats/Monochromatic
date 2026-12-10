@@ -31,19 +31,19 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::Handled;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::RecoveryReport;
-use crate::service::service_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     mark_indexed,
     write_intent,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     INDEXED_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::service::service_journal_records_read_from_the_journal::list_intents;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::parse_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::git_text;
 use std::time::Duration;
@@ -97,7 +97,7 @@ const AWKWARD_STATE: &str = "state with 'quotes' and \"more\"\nand a break";
 /// so each flush is queued for the background thread instead of being waited for on the disk this host shares.
 fn write_as_a_landing_in_progress(
     journal: &Path,
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
+    intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
     indexed: Option<&str>,
 ) {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
@@ -470,10 +470,10 @@ fn a_command_line_that_cannot_be_read_in_time_counts_as_may_be_running() {
 #[test]
 fn the_batch_these_controls_leave_open_is_landed_without_waiting_for_a_flush() {
     let (world, _state) = world_with_earlier_journal("adopt-quiet-landing", "state");
-    crate::service::service_fault::hooks::take_events();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
     let landed: CommitRequest = request(&world, "quiet", "quiet.txt", "quiet\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let events: Vec<String> = crate::service::service_fault::hooks::take_events();
+    let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
     let waited: Vec<&String> = events
         .iter()
         .filter(|event| {
@@ -527,7 +527,7 @@ fn an_open_batch_of_the_earlier_helper_is_finished_by_the_new_service() {
                     return (report.seq, report.decision);
                 })
                 .collect::<Vec<_>>(),
-            vec![(1, crate::service::service_journal::Recovery::Finish)]
+            vec![(1, crate::the_background_commit_helper::landing_commits::service_journal::Recovery::Finish)]
         );
         assert!(
             reports.iter().all(|report| {
@@ -727,7 +727,7 @@ fn the_intent_of_a_landing_that_has_not_moved_the_branch_yet_is_left_on_disk() {
         reports.contains(&RecoveryReport {
             seq: 2,
             repository: world.repo.clone(),
-            decision: crate::service::service_journal::Recovery::Drop,
+            decision: crate::the_background_commit_helper::landing_commits::service_journal::Recovery::Drop,
             handled: Handled::Left
         }),
         "and it is reported as left: {reports:?}"
@@ -935,7 +935,7 @@ fn reading_the_earlier_journals_removes_no_file_of_the_earlier_helper() {
     let landed: CommitRequest = request(&world, "readonly", "readonly.txt", "readonly\n");
     land_with_failed_index(&world, 1, &[landed]);
     let long_ago: std::time::SystemTime = std::time::SystemTime::now()
-        - crate::service::service_journal_records_read_from_the_journal::TEMPORARY_GRACE
+        - crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::TEMPORARY_GRACE
         - Duration::from_secs(60);
     let shared: PathBuf = world
         .context
@@ -1005,7 +1005,7 @@ fn the_adoption_says_what_it_did_with_each_batch() {
     let context: LandContext = new_context(&world, state.as_path());
     let instance: String = instance_for(&world);
     let held = try_acquire(intent.index.as_path(), 1).expect("a lock that keeps batch 1 open");
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _reports =
             adopt_open_batches(&context, instance.as_str(), empty_proc(&world).as_path());
     });
@@ -1036,7 +1036,7 @@ fn the_adoption_says_what_it_did_with_each_batch() {
         "{entries:?}"
     );
     drop(held);
-    let finished = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let finished = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _reports =
             adopt_open_batches(&context, instance.as_str(), empty_proc(&world).as_path());
     });
@@ -1063,7 +1063,7 @@ fn the_adoption_says_what_it_did_with_each_batch() {
             instance.as_str(),
         ],
     );
-    let skipped = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let skipped = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _reports = adopt_open_batches(&context, instance.as_str(), proc_root.as_path());
     });
     assert!(
@@ -1176,7 +1176,7 @@ fn an_earlier_socket_that_listens_keeps_the_adoption_away() {
 #[test]
 fn a_socket_that_cannot_start_the_earlier_helper_does_not_hold_the_adoption() {
     let other_instance: String = "f"
-        .repeat(crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH);
+        .repeat(crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH);
     assert!(
         adoption_takes_the_batch_with_sockets("adopt-socket-other-instance", |_instance| {
             return Some(vec![unix_table_line(
@@ -1404,11 +1404,12 @@ fn a_batch_the_earlier_service_kept_behind_a_lock_is_reported_as_held() {
     let reports: Vec<RecoveryReport> = vec![RecoveryReport {
         seq: 3,
         repository: world.repo.clone(),
-        decision: crate::service::service_journal::Recovery::Hold,
+        decision:
+            crate::the_background_commit_helper::landing_commits::service_journal::Recovery::Hold,
         handled: Handled::Held,
     }];
-    let entries: Vec<crate::service::service_timing_log_entry::capture::Captured> =
-        crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries: Vec<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured> =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
             crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::earlier_service_journal_adopted::log_adopted_batches(
                 reports.as_slice(),
                 state.as_path(),

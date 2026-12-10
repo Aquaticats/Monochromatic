@@ -175,10 +175,10 @@ pub(crate) fn range_error(
 
 /// The longest one of these read-only queries runs before it is ended:
 /// the ceiling of a quick Git step of the wrapper
-/// (`src/service/wait_ceilings.rs`),
+/// (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 /// because each of them reads the object store or the refs and answers at once.
 /// A query that is slower than that is reported rather than waited for longer.
-const RANGE_QUERY_CEILING: Duration = crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+const RANGE_QUERY_CEILING: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  Run a Git query with stdin text and return its exact stdout bytes.

@@ -30,7 +30,7 @@ use super::{
 };
 /// The stretch the record states and the line it is written as,
 /// which both stand beside the service's record shape now.
-use crate::service::service_timing_records::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::{
     PreparePart,
     prepare_parts_json,
 };

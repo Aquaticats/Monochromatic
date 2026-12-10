@@ -26,7 +26,7 @@
 use super::*;
 /// The program's own ceiling for one diagnostic line,
 ///  which is the bound each child body of this file hands the wait at its end.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 /// Reading the child's stream of lines from a thread of this control's own,
 ///  which is what lets it drain while the child is still there to write.
 use std::io::Read as _;

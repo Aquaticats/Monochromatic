@@ -54,7 +54,7 @@ fn the_stop_word_asks_the_worktrees_service_to_leave_and_then_finds_nothing() {
     // const instance = instanceOf(join(repo, '.git'));
     // ```
     let instance: String =
-        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
             repo.join(".git").as_path(),
         );
     // What: `run_wrapped` runs the built executable as `git monochromatic-git-policy-cli` inside the fixture, under

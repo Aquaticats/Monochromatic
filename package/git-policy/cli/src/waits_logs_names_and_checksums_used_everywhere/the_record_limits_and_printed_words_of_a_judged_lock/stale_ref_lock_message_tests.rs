@@ -37,7 +37,7 @@ use std::process::Command;
 /// const QUOTED_CLEAR_BOUND = PLUMBING_STEP_CEILING;
 /// ```
 const QUOTED_CLEAR_BOUND: std::time::Duration =
-    crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// A finding with the facts the notice words,
 /// and none that vary between runs.

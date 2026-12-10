@@ -290,7 +290,7 @@ fn write_marker_and_sync(
 ) -> std::io::Result<()> {
     std::io::Write::write_all(file, marker.as_bytes())?;
     // A kill here leaves a lock with its marker, not yet flushed.
-    crate::service::service_fault::reach(crate::service::service_fault::LOCK_MARKED_UNSYNCED);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::LOCK_MARKED_UNSYNCED);
     return (platform.sync)(file);
 }
 
@@ -339,7 +339,7 @@ pub fn place_lock(
         lock.display()
     );
     // A kill here leaves a lock without its marker.
-    crate::service::service_fault::reach(crate::service::service_fault::LOCK_CREATED_UNMARKED);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::LOCK_CREATED_UNMARKED);
     let marked: std::io::Result<()> = write_marker_and_sync(platform, &mut file, marker);
     if let Err(error) = marked {
         drop(file);

@@ -31,7 +31,7 @@ include = [
   "/Cargo.lock",
   "/README.md",
   # Two controls read these from the crate root at run time, so a `cargo test` of the packaged crate needs them here:
-  # `source_guard/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `service::service_instance_tests` and
+  # `source_guard/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests` and
   # `making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_tests` read `SPEC.md`.
   "/clippy.toml",
   "/SPEC.md",
@@ -165,7 +165,7 @@ bytes = { workspace = true }
 tower-service = { workspace = true }
 webpki-roots = { workspace = true }
 rustls = { workspace = true, default-features = false, features = ["ring", "std", "tls12"] }
-# The user manager's D-Bus client (`service/systemd_dbus.rs`), on the process's tokio runtime, as the owner chose (2026-11-07: "zbus 6,
+# The user manager's D-Bus client (`the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`), on the process's tokio runtime, as the owner chose (2026-11-07: "zbus 6,
 # and I suppose the lack of a blocking api can be worked around."). Its own `tokio` feature picks the runtime that is current.
 zbus = { workspace = true, default-features = false, features = ["tokio"] }
 # Git stores every loose object and every packed entry as a zlib stream; the in-process repository reads

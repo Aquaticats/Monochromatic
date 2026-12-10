@@ -67,7 +67,7 @@ use std::pin::Pin;
 /// The most items of one batch of slow work that run at once in one work directory:
 /// 4,
 /// which is the number of places the service's blocking pool has and the number of its runtime's workers
-/// (`service/service_main.rs`,
+/// (`what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs`,
 /// `SERVICE_WORKER_CAP`).
 /// Measured on `2026-11-11T16:45:00-05:00` on this host,
 /// under its own load (average 68 to 100,

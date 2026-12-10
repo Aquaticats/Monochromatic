@@ -11,8 +11,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::service_client_settings_and_watches::Activation;
-use crate::service::service_server_socket_binding::Bind;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::Activation;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -54,10 +54,10 @@ fn handoff(
             heartbeat_silence: Duration::from_secs(1),
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
-            withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
-            extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
-            start_ceiling: crate::service::wait_ceilings::START_CEILING,
+            answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+            withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+            extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+            start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
             waiting_notice_after: Duration::from_secs(60),
         },
         repository: root.join("worktree"),
@@ -269,7 +269,7 @@ fn the_wake_message_carries_the_key_to_the_service() {
     );
     config.config.address = Bind::Abstract(name.clone());
     let listener: std::os::unix::net::UnixListener =
-        crate::service::service_server_socket_binding::bind(&Bind::Abstract(name))
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::bind(&Bind::Abstract(name))
             .expect("fake service socket");
     let received: std::sync::Arc<std::sync::Mutex<Vec<String>>> =
         std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -283,10 +283,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
             let Ok((mut stream, _)) = listener.accept() else {
                 return;
             };
-            let welcome: String = crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
-                    release: Some(String::from(crate::service::service_protocol_messages_and_name_checks::RELEASE)),
+            let welcome: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service(
+                &crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    release: Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE)),
                 },
             );
             let _written = writeln!(stream, "{welcome}");
@@ -307,10 +307,10 @@ fn the_wake_message_carries_the_key_to_the_service() {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     assert_eq!(lines.len(), 2);
-    match crate::service::service_protocol_decode_lines_to_messages::decode_client(
+    match crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client(
         lines[0].trim_end(),
     ) {
-        Ok(crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
+        Ok(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
             review_key,
             git_dir,
             push_programs,
@@ -327,11 +327,11 @@ fn the_wake_message_carries_the_key_to_the_service() {
         other => panic!("not a work message: {other:?}"),
     }
     assert!(matches!(
-        crate::service::service_protocol_decode_lines_to_messages::decode_client(
+        crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client(
             lines[1].trim_end()
         ),
         Ok(
-            crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
+            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
                 review_key: None,
                 ..
             }

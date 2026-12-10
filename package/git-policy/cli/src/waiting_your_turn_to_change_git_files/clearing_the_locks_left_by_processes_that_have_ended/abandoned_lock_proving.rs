@@ -342,7 +342,7 @@ pub(crate) fn clear_one_against(
         pid_file_metadata(pid_file.as_path());
     std::fs::remove_file(lock).ok()?;
     // A control reaches here to act as a Git that takes the freed name at this instant.
-    crate::service::service_fault::reach(UNLINKED_THE_LOCK);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(UNLINKED_THE_LOCK);
     // The contents are read again here, after the lock's name has gone, because the device, the inode and the change time
     //  are not enough on their own: a program that takes the freed lock and writes over the judged PID file truncates that
     //  very file, so its device, inode and millisecond change time can all be the judged ones and only the contents tell it

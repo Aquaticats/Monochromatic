@@ -15,12 +15,12 @@
 //! const serving = (socket: string) => connect(socket).then(readLine).then((line) => line.length > 0).catch(() => false)
 //! ```
 
-use git_policy_cli::service::service_client_listen_and_ask_to_retire::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::{
     Reached,
     ask_to_retire,
     reach,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 
 /// How long the fixture's service may show no sign of work before the fixture fails the control,
 /// so a service that never listens still ends the control instead of holding it.
@@ -198,7 +198,7 @@ pub fn wait_until_nothing_listens(address: &Bind) {
         assert!(
             began.elapsed() < SOCKET_RELEASE_PATIENCE,
             "something still answers at {} although the fixture ended its service",
-            git_policy_cli::service::service_server_socket_binding::address_text(address)
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(address)
         );
         std::thread::sleep(ADDRESS_LOOK_PAUSE);
     }
@@ -246,7 +246,7 @@ pub fn end_what_answers(address: &Bind) {
         assert!(
             began.elapsed() < SOCKET_RELEASE_PATIENCE,
             "something still answers at {} although the fixture ended its service and asked the service there to retire {asks} times",
-            git_policy_cli::service::service_server_socket_binding::address_text(address)
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(address)
         );
         if ask_now {
             asked = Some(std::time::Instant::now());

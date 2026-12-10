@@ -58,7 +58,7 @@ pub fn hermetic(
         // No run reaches the host's journal: the entries the wrapper sends go to an abstract name nobody listens at, unless a
         //  control binds the name it passes itself.
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             "@cli-git-test-journal-nobody-hermetic",
         )
         .current_dir(&fixture.root);
@@ -130,7 +130,7 @@ pub fn bounded_for(
     // The place a waiting commit is told is a line a healthy commit must not print, so it is set past the bound that
     //  ends this command: a control that checks the line itself sets its own.
     command.env(
-        git_policy_cli::service::wait_ceilings::WAITING_NOTICE_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
         seconds,
     );
     return command;

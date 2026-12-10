@@ -49,8 +49,8 @@ pub(crate) const WORK: &str = "fenceSizesBesideTheCheck";
 /// this deadline only catches a read whose task died or is held outside it,
 /// and the numbers are that step's own,
 /// not a new limit.
-const THE_JOIN_DEADLINE: Duration = crate::service::wait_ceilings::PLUMBING_STEP_CEILING
-    .saturating_add(crate::service::wait_ceilings::SHORT_EXTRA_WAIT);
+const THE_JOIN_DEADLINE: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING
+    .saturating_add(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT);
 
 /// What the read's job answers:
 /// how long it took,
