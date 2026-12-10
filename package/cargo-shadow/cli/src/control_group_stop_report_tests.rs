@@ -62,11 +62,25 @@ use crate::bounded_run::{
 use crate::cgroup_test_support::{
     STATE_WAIT,
     assert_scope_record,
+    delegated_route,
     scope_directory_of,
     this_test_needs_a_delegated_scope,
     wait_until,
     wait_up_to,
 };
+/// The route of this host,
+/// whose `systemctl` field names the manager a scope's unit is stopped through.
+use crate::control_group::Route;
+/// The manager's answer to a request to stop a unit,
+/// the bound that request is given,
+/// and the package's own retirement of a unit.
+use crate::control_group::retire::{
+    RETIRE_BOUND,
+    StopAnswer,
+    retire_unit,
+};
+/// The short program runner that asks the manager a question under a bound.
+use crate::control_group_route_child_runs::run_asking;
 /// The report's own words,
 /// and the listing it is built from.
 use crate::control_group_stop::report::{
@@ -374,20 +388,42 @@ fn bound(limit: Duration) -> Bound {
     };
 }
 
-/// Asks the manager to stop the scope unit a test's run made,
-/// through the package's own retirement,
-/// so no unit of this test stays loaded once its members are gone.
-fn retire(scope: &Path) {
-    let route = crate::cgroup_test_support::delegated_route();
-    let unit: String = scope
+/// What:
+/// `fn unit_of(scope: &Path) -> String` is the name of the unit a scope's directory belongs to.
+/// Why:
+/// The manager names a scope by its unit,
+/// and a test holds only the scope's path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unitOf(scope: string): string   // basename(scope)
+/// ```
+fn unit_of(scope: &Path) -> String {
+    return scope
         .file_name()
         .map(|name| return name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let _ = crate::control_group::retire::retire_unit(
-        &route.systemctl,
-        &unit,
-        crate::control_group::retire::RETIRE_BOUND,
-    );
+}
+
+/// What:
+/// `fn retire(scope: &Path, systemctl: &str) -> Result<StopAnswer, String>` asks the manager to stop the scope
+/// unit a test's run made,
+/// through the package's own retirement,
+/// and answers what the manager said.
+/// Why:
+/// A stop a manager refused is the one state in which the scope's directory stays,
+/// so the answer is kept and named by the wait that follows,
+/// and no unit of this test stays loaded once its members are gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function retire(scope: string, systemctl: string): 'stopped' | 'already-not-loaded'   // throws the reason
+/// ```
+fn retire(
+    scope: &Path,
+    systemctl: &str,
+) -> Result<StopAnswer, String> {
+    return retire_unit(systemctl, &unit_of(scope), RETIRE_BOUND);
 }
 
 /// Stops a scope a test left behind,
@@ -401,7 +437,8 @@ fn clean_up(scope: &Path) {
                 return text.contains("populated 0");
             });
     });
-    retire(scope);
+    let route: Route = delegated_route();
+    let _ = retire(scope, &route.systemctl);
 }
 
 /// What:
@@ -426,7 +463,8 @@ fn empty_the_nested_group(
     bound: Duration,
 ) {
     // What:     `killed` is what the kernel answered the write that kills the scope's members.
-    // Why:      A write the kernel refused and a write it took leave the same group behind, and only this record tells them apart.
+    // Why:      A write the kernel refused and a write it took leave the same group behind, and only this record
+    //           tells them apart.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -442,8 +480,9 @@ fn empty_the_nested_group(
     // const emptied = waitUpTo(bound, () => readFileSync(path.join(nested, 'cgroup.procs'), 'utf8').trim() === '')
     // ```
     // What:     `wait_up_to(bound, ...)` waits for the group below the scope to list no process.
-    // Why:      A group the kernel has already taken away lists nothing either, and that is the state this wait must read as empty:
-    //           `ENOENT` is a name that is gone with the group, and `ENODEV` is what a read of a removed group's file answers.
+    // Why:      A group the kernel has already taken away lists nothing either, and that is the state this wait must
+    //           read as empty: `ENOENT` is a name that is gone with the group, and `ENODEV` is what a read of a removed
+    //           group's file answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -471,10 +510,56 @@ fn empty_the_nested_group(
 }
 
 /// What:
+/// `fn what_a_group_says(group: &Path) -> String` is a group's own two records as text:
+/// the kernel's `populated` and `frozen` words in its `cgroup.events`,
+/// and the process ids its `cgroup.procs` lists,
+/// each as the file answered it or as the error that kept it from being read.
+/// Why:
+/// A group a clean-up is still waiting on is a group whose own files are the state a reader needs,
+/// and a read that failed is a fact about the group as well:
+/// a removed group's file answers `ENODEV` and a directory that is gone answers `ENOENT`,
+/// which is the race issue 6650 met.
+/// The ids alone would not say whether the kernel still counts a group as populated,
+/// and the words alone would not say whether a process is listed in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatAGroupSays(group: string): string
+/// ```
+fn what_a_group_says(group: &Path) -> String {
+    // What:     `events` is the kernel's own record of the group, quoted so its two lines stay one field of the
+    //           message.
+    // Why:      The `populated` word is what tells a group the kernel still counts from one it has freed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const events = quote(readOrError(path.join(group, 'cgroup.events')))
+    // ```
+    let events: String = match fs::read_to_string(group.join("cgroup.events")) {
+        Ok(text) => format!("{text:?}"),
+        Err(error) => format!("unreadable ({error})"),
+    };
+    // What:     `listed` is the process ids the group lists, quoted for the same reason.
+    // Why:      A group whose events still count something and whose list is empty is not the same state as one that
+    //           lists a member, and the message has to be able to show either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = quote(readOrError(path.join(group, 'cgroup.procs')))
+    // ```
+    let listed: String = match fs::read_to_string(group.join("cgroup.procs")) {
+        Ok(text) => format!("{text:?}"),
+        Err(error) => format!("unreadable ({error})"),
+    };
+    return format!("cgroup.events: {events}, cgroup.procs: {listed}");
+}
+
+/// What:
 /// `fn a_nested_group_that_did_not_empty(scope: &Path, nested: &Path, bound: Duration, killed: &std::io::Result<()>) -> String` is
 /// the sentence a clean-up fails with when the group below the scope still lists a process at its bound:
 /// what the `cgroup.kill` write answered,
 /// every process the group lists with its state,
+/// and the group's own `cgroup.events` and `cgroup.procs`,
 /// and how to read the two cases apart.
 /// Why:
 /// The control of issue 6650 failed at its twenty-second bound in four of the ten whole-suite runs on record,
@@ -482,6 +567,11 @@ fn empty_the_nested_group(
 /// so a reader could not tell a kill that never arrived from a member that was slow to leave
 /// (a same-vendor second read of `0.1.5-alpha.18`,
 /// 2026-11-28).
+/// The group's own records were added last:
+/// they are the state a reader of a failed clean-up reads the two cases out of,
+/// and a failure that only listed processes could not show a group the kernel had already freed
+/// (`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+/// "Low 6").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -510,8 +600,8 @@ fn a_nested_group_that_did_not_empty(
             scope.display()
         ),
     };
-    // What:     `listed` is every process the group below the scope still lists, each with its state, or the words that say why none
-    //           could be read.
+    // What:     `listed` is every process the group below the scope still lists, each with its state, or the words
+    //           that say why none could be read.
     // Why:      The state is the whole difference between a member that was leaving and one the kill never reached.
     //
     // In TS you'd write (pseudocode):
@@ -519,15 +609,24 @@ fn a_nested_group_that_did_not_empty(
     // const listed = whatAGroupStillLists(nested)
     // ```
     let listed: String = what_a_group_still_lists(nested);
+    // What:     `records` is the group's own two files as they answered this look.
+    // Why:      A member list that has not caught up and a group the kernel has freed are told apart by these two
+    //           reads and by nothing in the process states.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const records = whatAGroupSays(nested)
+    // ```
+    let records: String = what_a_group_says(nested);
     return format!(
-        "the nested group {} still listed a process at the bound of {bound:?}: {written}, and every process it lists: {listed}. A member that has exited or is no longer there was slow to leave; one alive in any other state is a member the kill did not take",
+        "the nested group {} still listed a process at the bound of {bound:?}: {written}, every process it lists: {listed}, and its own records: {records}. A member that has exited or is no longer there was slow to leave; one alive in any other state is a member the kill did not take",
         nested.display()
     );
 }
 
 /// What:
-/// `fn what_a_group_still_lists(group: &Path) -> String` reads a group's `cgroup.procs` and names every process it lists with the state
-/// of that process.
+/// `fn what_a_group_still_lists(group: &Path) -> String` reads a group's `cgroup.procs` and names every process it
+/// lists with the state of that process.
 /// Why:
 /// A count would not say whether the members were leaving or were never killed,
 /// and the ids alone would send a reader to `/proc` by hand while the state is one read away.
@@ -578,9 +677,10 @@ fn what_a_group_still_lists(group: &Path) -> String {
 /// function whatAProcessShows(pid: string): string
 /// ```
 fn what_a_process_shows(pid: &str) -> String {
-    // What:     `stat` is that process's stat file, whose second field is its command name in brackets and whose third is its state
-    //           letter.
-    // Why:      A read that fails is the kernel saying no process has that id any more, which is the slow-to-leave case.
+    // What:     `stat` is that process's stat file, whose second field is its command name in brackets and whose
+    //           third is its state letter.
+    // Why:      A read that fails is the kernel saying no process has that id any more, which is the slow-to-leave
+    //           case.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -596,7 +696,8 @@ fn what_a_process_shows(pid: &str) -> String {
         }
     };
     // What:     `after_name` is that file from its closing bracket on, whose first word is the state letter.
-    // Why:      A command name may hold a bracket and spaces (`(a) b`), so the split is taken at the last closing bracket.
+    // Why:      A command name may hold a bracket and spaces (`(a) b`), so the split is taken at the last closing
+    //           bracket.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -608,8 +709,8 @@ fn what_a_process_shows(pid: &str) -> String {
             return format!("{pid} is listed and its stat file has no command name: {stat:?}");
         }
     };
-    // What:     `state` is the letter the kernel gives that process: `R` running, `S` sleeping, `D` in an uninterruptible sleep, `T`
-    //           stopped, `Z` exited and waiting to be reaped, `I` idle.
+    // What:     `state` is the letter the kernel gives that process: `R` running, `S` sleeping, `D` in an uninterruptible
+    //           sleep, `T` stopped, `Z` exited and waiting to be reaped, `I` idle.
     // Why:      The message reads the state, so the letter is the fact it is built from.
     //
     // In TS you'd write (pseudocode):
@@ -618,7 +719,8 @@ fn what_a_process_shows(pid: &str) -> String {
     // ```
     let state: &str = after_name.split_whitespace().next().unwrap_or("");
     // What:     `reading` is what that letter means for a reader of the failure.
-    // Why:      A zombie can write nothing and is only waiting for its parent, where any other state is a process still able to write.
+    // Why:      A zombie can write nothing and is only waiting for its parent, where any other state is a process
+    //           still able to write.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -633,6 +735,292 @@ fn what_a_process_shows(pid: &str) -> String {
     return format!("{pid} {reading} (state {state:?} of /proc/{pid}/stat: {stat})");
 }
 
+/// How long each step of `clean_up_a_nested_scope` is given before the step is a failure.
+/// Why:
+/// Measured on this host as found on 2026-12-10,
+/// eight runs of
+/// `control_group_stop::report_tests::a_member_in_a_group_below_the_scope_is_named_where_it_stands_and_as_one_that_may_still_write`,
+/// split by the step each run waited on:
+/// `empty_the_nested_group` took 0.015 ms to 0.039 ms,
+/// the removal of the group below the scope 0.024 ms to 0.038 ms,
+/// the retirement of the scope's unit,
+/// which is the host's route discovery and the manager's own question together,
+/// 101.8 ms to 132.6 ms,
+/// the wait for the scope's directory to go 0.005 ms to 0.024 ms,
+/// and the whole test 307 ms to 356 ms
+/// (the raw rows of both arms are in `doc/what-a-nested-scopes-clean-up-waits-on-measured-2026-12-10.tsv`;
+/// the manager's question alone took 50.8 ms to 56.1 ms in the arm that resolved the route once before that step,
+/// and its whole test took 307 ms to 337 ms in ten runs there).
+/// The slowest step measured is the retirement,
+/// so this bound is at least 150 times it,
+/// and no healthy run reaches it:
+/// the group below the scope was empty at the first look in 8 of 8 runs,
+/// because the write of `cgroup.kill` had already taken its member by the time the wait began.
+/// A kernel event cannot replace these waits:
+/// a group the kernel takes away wakes no `poll` on its `cgroup.events`,
+/// which is the state issue 6650 met,
+/// so an event wait alone would sit out its whole bound on exactly the case that used to fail
+/// (probed 2026-12-10,
+/// in `doc/what-a-nested-scopes-clean-up-waits-on-measured-2026-12-10.md`:
+/// the poll returned only at its own three-second timeout,
+/// and the read of the removed group's `cgroup.events` answered `ENODEV`).
+/// The number itself is the one every wait for a state in these tests uses (`STATE_WAIT`),
+/// not a second patience typed here.
+const CLEAN_UP_STEP: Duration = STATE_WAIT;
+
+/// What:
+/// `fn remove_a_nested_group(nested: &Path, bound: Duration)` removes the group a test made below the scope,
+/// and fails with the last removal's refusal and the group's own records.
+/// Why:
+/// The kernel removes a cgroup's directory only once it has freed the group,
+/// so a removal that is still refused is a group the kernel still holds,
+/// and the removal's own answer is the fact a reader needs.
+/// Retrying is the whole wait:
+/// the removal was taken at its first attempt in 8 of 8 measured runs (0.024 ms to 0.038 ms),
+/// so the bound only ends a group the kernel never frees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeANestedGroup(nested: string, boundMs: number): void   // throws the last refusal and the group's state
+/// ```
+fn remove_a_nested_group(
+    nested: &Path,
+    bound: Duration,
+) {
+    // What:     `refusal` is the last answer the removal gave, kept so the failure can quote it.
+    // Why:      Every attempt of the wait may be refused for the same reason, and the failure that names only the
+    //           bound would send a reader to `strace` for a refusal one word long.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let refusal: unknown
+    // ```
+    let refusal: std::cell::Cell<Option<std::io::Error>> = std::cell::Cell::new(None);
+    // What:     `removed` says whether the group's directory went before the bound passed.
+    // Why:      A group that is not there is removed, whoever removed it, so that answer is taken as the removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = waitUpTo(bound, () => { try { rmdirSync(nested); return true } catch (error) { refusal = error; return false } })
+    // ```
+    let removed: bool = wait_up_to(bound, &|| {
+        if !nested.exists() {
+            return true;
+        }
+        return match fs::remove_dir(nested) {
+            Ok(()) => true,
+            Err(error) => {
+                refusal.set(Some(error));
+                false
+            }
+        };
+    });
+    assert!(
+        removed,
+        "{}",
+        a_nested_group_that_could_not_be_removed(nested, bound, &refusal)
+    );
+}
+
+/// What:
+/// `fn a_nested_group_that_could_not_be_removed(nested: &Path, bound: Duration, refusal: &std::cell::Cell<Option<std::io::Error>>) -> String` is
+/// the sentence a clean-up fails with when the group below the scope is still there at its bound.
+/// Why:
+/// The wait for the removal used to fail with the group's path and nothing else,
+/// which said neither why the removal was refused nor what the kernel counted in the group,
+/// so a reader had to reproduce the run to learn either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aNestedGroupThatCouldNotBeRemoved(nested: string, bound: number, refusal: unknown): string
+/// ```
+fn a_nested_group_that_could_not_be_removed(
+    nested: &Path,
+    bound: Duration,
+    refusal: &std::cell::Cell<Option<std::io::Error>>,
+) -> String {
+    // What:     `answered` is the last removal's refusal, or the word that the wait saw the group gone and still
+    //           did not end.
+    // Why:      The refusal is the first fact a reader needs, and the group's records are the second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = refusal ?? 'no removal was attempted'
+    // ```
+    let answered: String = match refusal.take() {
+        Some(error) => format!("the last attempt was refused ({error})"),
+        None => {
+            "no attempt was refused, and the group's directory was there at the bound".to_string()
+        }
+    };
+    // What:     `records` is the group's own two files as this look read them.
+    // Why:      A group whose `cgroup.events` still counts something in it is one the kernel has not freed, which is
+    //           the state that makes a removal wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const records = whatAGroupSays(nested)
+    // ```
+    let records: String = what_a_group_says(nested);
+    return format!(
+        "the nested group {} could not be removed at the bound of {bound:?}: {answered}, and its own records: {records}. The kernel removes a cgroup's directory once it has freed the group, so a group whose records still count something in it is one the kernel has not freed",
+        nested.display()
+    );
+}
+
+/// What:
+/// `fn wait_for_the_scope_to_be_gone(scope: &Path, systemctl: &str, retired: &Result<StopAnswer, String>, bound:
+/// Duration)` waits
+/// for the scope's own directory to go,
+/// and fails with what the manager answered the stop and what the unit and the group say now.
+/// Why:
+/// The manager removes a scope's directory when its stop job ends the unit,
+/// so a directory that stays is a unit the manager has not freed,
+/// and the failure used to name the path and the bound alone.
+/// The stop's own answer is the fact that tells a manager that refused the stop from one whose stop job is still
+/// running.
+/// The wait itself is measured at 0.005 ms to 0.024 ms in 8 of 8 runs after the stop question returned,
+/// so it is a guard and never a wait a healthy run spends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForTheScopeToBeGone(scope: string, systemctl: string, retired: unknown, boundMs: number): void
+/// ```
+fn wait_for_the_scope_to_be_gone(
+    scope: &Path,
+    systemctl: &str,
+    retired: &Result<StopAnswer, String>,
+    bound: Duration,
+) {
+    // What:     `gone` says whether the directory went before the bound passed.
+    // Why:      The directory is the one thing whose absence says the manager freed the scope.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = waitUpTo(bound, () => !existsSync(scope))
+    // ```
+    let gone: bool = wait_up_to(bound, &|| {
+        return !scope.exists();
+    });
+    assert!(
+        gone,
+        "{}",
+        a_scope_that_did_not_go(scope, systemctl, retired, bound)
+    );
+}
+
+/// What:
+/// `fn a_scope_that_did_not_go(scope: &Path, systemctl: &str, retired: &Result<StopAnswer, String>, bound: Duration) -> String` is
+/// the sentence a clean-up fails with when the scope's directory is still there at its bound.
+/// Why:
+/// A scope's directory that stays is either a unit the manager still loads,
+/// a stop job it has not finished,
+/// or a group the kernel has not freed,
+/// and the three are told apart by the manager's own words about the unit and the group's own records.
+/// A failure that named only the path left a reader to ask the manager by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aScopeThatDidNotGo(scope: string, systemctl: string, retired: unknown, boundMs: number): string
+/// ```
+fn a_scope_that_did_not_go(
+    scope: &Path,
+    systemctl: &str,
+    retired: &Result<StopAnswer, String>,
+    bound: Duration,
+) -> String {
+    // What:     `unit` is the name the manager knows the scope by.
+    // Why:      Every question the sentence reports is asked of that unit, so a reader can copy it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unit = unitOf(scope)
+    // ```
+    let unit: String = unit_of(scope);
+    // What:     `answered` is what the manager said when it was asked to stop the unit.
+    // Why:      A refusal is the first case a reader has to be able to rule out, and its own words rule it out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = retired.ok ? retired.value : `the question failed (${retired.error})`
+    // ```
+    let answered: String = match retired {
+        Ok(StopAnswer::Stopped) => "it carried the stop out".to_string(),
+        Ok(StopAnswer::AlreadyNotLoaded) => {
+            "it did not load the unit, so the unit had already been collected".to_string()
+        }
+        Err(reason) => format!("the question could not be answered ({reason})"),
+    };
+    // What:     `reports` is the state the unit is in now, read from the manager.
+    // Why:      The manager is the only thing that can say whether the unit is still loaded, so its own answer is
+    //           quoted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reports = whatTheUnitReports(systemctl, unit)
+    // ```
+    let reports: String = what_the_unit_reports(systemctl, &unit);
+    // What:     `records` is the directory's own two files as this look read them.
+    // Why:      A group whose records still count something in it is one the kernel has not freed, which no question
+    //           to the manager can show.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const records = whatAGroupSays(scope)
+    // ```
+    let records: String = what_a_group_says(scope);
+    return format!(
+        "the scope's directory {} was still there at the bound of {bound:?}: the manager was asked to stop the unit {unit} and {answered}, the unit reports {reports}, and the scope's own records: {records}. A directory that stays is a scope the manager has not freed, so the manager's state of the unit and the kernel's record of the group are the two facts that tell a scope still loaded from one whose group the kernel still counts",
+        scope.display()
+    );
+}
+
+/// What:
+/// `fn what_the_unit_reports(systemctl: &str, unit: &str) -> String` asks the user manager what state a unit is in,
+/// under the bound the stop question is given,
+/// and answers its words or the reason the question could not be answered.
+/// Why:
+/// Only the manager knows whether a unit is still loaded and whether its stop job has run,
+/// and a failure a reader cannot act on is worse than no failure at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheUnitReports(systemctl: string, unit: string): string
+/// ```
+fn what_the_unit_reports(
+    systemctl: &str,
+    unit: &str,
+) -> String {
+    // What:     `arguments` is the one question a reader would ask by hand: the unit's load state, its active state
+    //           and its sub-state, which `systemctl show` prints one per line.
+    // Why:      The flags are the machine's rules for every `systemctl` call: `--user` keeps it on this account's
+    //           manager, and `--no-ask-password` never opens a password dialog on a desktop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments = ['--user', '--no-ask-password', 'show', '--property=LoadState', '--property=ActiveState', '--property=SubState', unit]
+    // ```
+    let arguments: [&str; 7] = [
+        "--user",
+        "--no-ask-password",
+        "show",
+        "--property=LoadState",
+        "--property=ActiveState",
+        "--property=SubState",
+        unit,
+    ];
+    return match run_asking(systemctl, &arguments, &[], RETIRE_BOUND) {
+        Ok(answered) => format!(
+            "`systemctl --user show {unit}` (status {:?}): {}",
+            answered.status.code(),
+            String::from_utf8_lossy(&answered.out).trim()
+        ),
+        Err(reason) => {
+            format!("`systemctl --user show {unit}` could not be answered ({reason})")
+        }
+    };
+}
+
 /// Stops a scope a test left behind whose `nested` group this test made,
 /// removes that group,
 /// stops the scope's unit,
@@ -643,27 +1031,26 @@ fn what_a_process_shows(pid: &str) -> String {
 /// and a scope whose directory the test removed first stays an active unit,
 /// so the unit is stopped after the group is gone,
 /// when there is nothing left for its own removal to fail on.
+/// Why each step keeps its answer:
+/// the three waits of this clean-up are guards,
+/// not waits a healthy run spends
+/// (measured 2026-12-10:
+/// 0.015 ms to 132.6 ms for a step,
+/// 307 ms to 356 ms for the whole test),
+/// so a run that reaches a bound is a broken host state,
+/// and every step's failure names what it waited on and the state it found.
 fn clean_up_a_nested_scope(
     scope: &Path,
     nested: &Path,
 ) {
-    empty_the_nested_group(scope, nested, STATE_WAIT);
+    empty_the_nested_group(scope, nested, CLEAN_UP_STEP);
     // The group is empty now, so the directory below the scope can be removed; a removal that is still refused is retried.
-    let removed: bool = wait_up_to(Duration::from_secs(20), &|| {
-        return !nested.exists() || fs::remove_dir(nested).is_ok();
-    });
-    assert!(
-        removed,
-        "the nested group {} could not be removed",
-        nested.display()
-    );
+    remove_a_nested_group(nested, CLEAN_UP_STEP);
     // The manager removes a scope it could not remove while the group was below it only when it is asked to end the unit, so the
     // package's own retirement is asked last.
-    retire(scope);
-    let gone: bool = wait_up_to(Duration::from_secs(20), &|| {
-        return !scope.exists();
-    });
-    assert!(gone, "the scope {} could not be removed", scope.display());
+    let route: Route = delegated_route();
+    let retired: Result<StopAnswer, String> = retire(scope, &route.systemctl);
+    wait_for_the_scope_to_be_gone(scope, &route.systemctl, &retired, CLEAN_UP_STEP);
 }
 
 /// The control issue 6528 asks for first:
@@ -957,8 +1344,10 @@ fn a_refusal_whose_members_could_not_be_read_says_nothing_about_what_they_can_do
         said.contains("the scope's members could not be read"),
         "the refusal does not say that the members could not be read: {said}"
     );
-    // What:     `.matches("members could not be read")` counts the times the message says the members could not be read.
-    // Why:      The opening clause and the sentence are one message, so the fact is said once (issue 6528's second review, Low 1).
+    // What:     `.matches("members could not be read")` counts the times the message says the members could not be
+    //           read.
+    // Why:      The opening clause and the sentence are one message, so the fact is said once (issue 6528's second
+    //           review, Low 1).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1025,7 +1414,8 @@ fn a_refusal_of_a_scope_that_was_gone_when_its_members_were_read_says_so() {
         "the refusal does not say the scope was gone when its members were read: {said}"
     );
     // What:     `.matches("directory was gone")` counts the times the message says the directory was gone.
-    // Why:      The opening clause and the sentence are one message a person reads, so the fact is said once (issue 6528's
+    // Why:      The opening clause and the sentence are one message a person reads, so the fact is said once (issue
+    //           6528's
     //           second review, Low 1).
     //
     // In TS you'd write (pseudocode):
@@ -1271,7 +1661,8 @@ fn a_refusal_that_listed_no_member_says_so() {
         "every group of the scope was read, and none of them listed a member"
     );
     // What:     `said` is the sentence that follows that opening clause, and it may not say the same thing again.
-    // Why:      The two clauses are one message, so the listing that found no member is said once (issue 6528's second review, Low 1).
+    // Why:      The two clauses are one message, so the listing that found no member is said once (issue 6528's
+    //           second review, Low 1).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1368,8 +1759,10 @@ fn a_scope_proved_absent_is_worded_as_gone_and_not_as_the_kernel_speaking() {
 fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_left() {
     // The fixture directory of this control.
     let directory = scratch();
-    // What:     `group` is the directory that stands for the group below a scope: it holds a `cgroup.procs` file and no `cgroup.kill`.
-    // Why:      A plain directory is what makes the kill's write fail, and the failure's own words are part of the message.
+    // What:     `group` is the directory that stands for the group below a scope: it holds a `cgroup.procs` file and
+    //           no `cgroup.kill`.
+    // Why:      A plain directory is what makes the kill's write fail, and the failure's own words are part of the
+    //           message.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1386,7 +1779,8 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // ```
     fs::create_dir(group.join("cgroup.kill"))
         .expect("make a directory where the kernel's kill file would be");
-    // What:     `live` is a member that is alive: this test's own process, whose state the message must read as able to write.
+    // What:     `live` is a member that is alive: this test's own process, whose state the message must read as able
+    //           to write.
     // Why:      A kill that did not take a member is the case the message exists for.
     //
     // In TS you'd write (pseudocode):
@@ -1394,9 +1788,11 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // const live = process.pid
     // ```
     let live: u32 = std::process::id();
-    // What:     `exited` is a child that ends at once and is not reaped until this control has read the message, so it is a zombie
+    // What:     `exited` is a child that ends at once and is not reaped until this control has read the message, so
+    //           it is a zombie
     //           of this test while the message is built, and nothing is left behind afterwards.
-    // Why:      A member that has exited and waits to be reaped is the "slow to leave" case the old message could not name,
+    // Why:      A member that has exited and waits to be reaped is the "slow to leave" case the old message could
+    //           not name,
     //           and only a parent that has not waited yet can show it.
     //
     // In TS you'd write (pseudocode):
@@ -1409,7 +1805,8 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // The id the kernel gave that child.
     let exited_id: u32 = exited.id();
     // What:     `gone` is an id no process of this machine can have, because the kernel hands out no id that wide.
-    // Why:      A group's listing can lag behind a member that has left, and the message must say so rather than print an id alone.
+    // Why:      A group's listing can lag behind a member that has left, and the message must say so rather than
+    //           print an id alone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1417,7 +1814,8 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // ```
     let gone: u32 = u32::MAX;
     // What:     `format!` is the listing the kernel would write: one process id per line.
-    // Why:      The read under control takes the file as the kernel's own list, so the fixture writes exactly that shape.
+    // Why:      The read under control takes the file as the kernel's own list, so the fixture writes exactly that
+    //           shape.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1425,8 +1823,20 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // ```
     let listing: String = format!("{live}\n{exited_id}\n{gone}\n");
     fs::write(group.join("cgroup.procs"), listing).expect("write the group's listing");
+    // What:     `events` is the kernel's own record of the group: a group it counts a member in reads `populated 1`.
+    // Why:      The message must quote the word the kernel gives the group, and a group whose listing is not empty
+    //           is the state the
+    //           kernel writes `populated 1` for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(path.join(group, 'cgroup.events'), 'populated 1\nfrozen 0\n')
+    // ```
+    let events: &str = "populated 1\nfrozen 0\n";
+    fs::write(group.join("cgroup.events"), events).expect("write the group's own events");
     // What:     `showed` says whether the child has really become a zombie before the message is built.
-    // Why:      A child that is still running would be read as alive, and the control would then say nothing about a zombie.
+    // Why:      A child that is still running would be read as alive, and the control would then say nothing about a
+    //           zombie.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1452,7 +1862,8 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
         empty_the_nested_group(&group, &group, Duration::from_millis(50));
     }));
     // What:     `failed` is that panic's payload, which a group that still lists a live process must leave.
-    // Why:      A clean-up that returned here would have waited out a listing it could read, which the fixture never writes.
+    // Why:      A clean-up that returned here would have waited out a listing it could read, which the fixture never
+    //           writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1495,6 +1906,23 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
         said.contains(&group.display().to_string()),
         "the message does not name the group that did not empty: {said}"
     );
+    // What:     `records` is the clause of the message that quotes the group's own two files.
+    // Why:      A reader has to be able to see the kernel's `populated` word and the ids the group listed, because
+    //           those two are what tell a group the kernel still counts from one a member left (issue 6650).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(said.includes(`its own records: cgroup.events: ${JSON.stringify(events)}`))
+    // ```
+    let records: String = format!("its own records: cgroup.events: {events:?}");
+    assert!(
+        said.contains(&records),
+        "the message does not quote the kernel's own word about the group: {said}"
+    );
+    assert!(
+        said.contains("cgroup.procs: "),
+        "the message does not quote the ids the group listed: {said}"
+    );
     println!("the clean-up failed with: {said}");
     // What:     `wait()` reaps the member that had exited, so the zombie this control read is gone when it ends.
     // Why:      A zombie is the state under control, not something a test may leave behind.
@@ -1506,12 +1934,305 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     exited.wait().expect("reap the member that had exited");
 }
 
+/// The control of the read issue 6650's own failure was in (commit `15e117cae0`):
+/// a group the kernel has taken away answers the read of its `cgroup.procs` with the error a removed group answers,
+/// and the wait reads that as emptied instead of as a member that is still there.
+/// Why it is a control and not a comment:
+/// that one condition is the whole difference between this control returning at once and it spending the whole bound,
+/// so a condition that reads a failed read as a member still there fails this control at its fifty-millisecond bound.
+/// The group here is a path below a directory that exists,
+/// so its listing answers `ENOENT`,
+/// which is the answer the removal race gives when the directory has gone;
+/// the other answer of that race,
+/// `ENODEV` from a removed group's own file,
+/// needs a real group and was probed on one
+/// (`doc/what-a-nested-scopes-clean-up-waits-on-measured-2026-12-10.md`).
+#[test]
+fn a_group_the_kernel_took_away_reads_as_emptied() {
+    // The fixture directory of this control.
+    let directory = scratch();
+    // What:     `scope` is a directory that stands for the scope, and no `nested` below it is ever made.
+    // Why:      The read under control has to fail with the error of a group that is gone, and a path that was never made
+    //           answers exactly that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = path.join(dir, 'a-scope-whose-group-is-gone.scope')
+    // ```
+    let scope: PathBuf = directory.path().join("a-scope-whose-group-is-gone.scope");
+    fs::create_dir(&scope).expect("make the scope's directory");
+    let nested: PathBuf = scope.join("nested");
+    // What:     `refusal` is what the read of the gone group's listing answers.
+    // Why:      The control shows nothing unless the case is the failing read it exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = readFileSync(path.join(nested, 'cgroup.procs'), 'utf8')   // throws
+    // ```
+    let refusal: std::io::Error =
+        fs::read_to_string(nested.join("cgroup.procs")).expect_err("the group is gone");
+    assert_eq!(
+        refusal.kind(),
+        std::io::ErrorKind::NotFound,
+        "the read does not answer the error a group that is gone answers: {refusal}"
+    );
+    // What:     `empty_the_nested_group` is the wait this control judges, and it returns at once when the failed read is
+    //           read as emptied.
+    // Why:      A wait that reads the failure as a member still there panics at this bound, which is the red state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emptyTheNestedGroup(scope, nested, 50)
+    // ```
+    empty_the_nested_group(&scope, &nested, Duration::from_millis(50));
+}
+
+/// The control of the sentence a clean-up fails with when the group below the scope could not be removed (issue 6650):
+/// it names the last refusal the removal gave,
+/// the bound it hit,
+/// and the group's own `cgroup.events` and `cgroup.procs`.
+/// Why it is a control and not a comment:
+/// the removal wait used to fail with the group's path alone,
+/// which said neither why the kernel refused the removal nor whether it still counted anything in the group.
+/// The group here is a plain directory holding a subdirectory,
+/// because a removal is refused on exactly that state in a real cgroup as well:
+/// the kernel removes a group's directory only once nothing is below it,
+/// and the bound is fifty milliseconds because the subject is the message and not the wait.
+#[test]
+fn a_nested_group_that_could_not_be_removed_names_the_refusal_and_the_group_s_state() {
+    // The fixture directory of this control.
+    let directory = scratch();
+    // What:     `group` is the directory that stands for the group below a scope: it holds the two records a real
+    //           group holds.
+    // Why:      The read under control is a read of those two files, so the fixture writes the shape the kernel writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const group = path.join(dir, 'a-group-that-could-not-be-removed')
+    // ```
+    let group: PathBuf = directory.path().join("a-group-that-could-not-be-removed");
+    fs::create_dir(&group).expect("make the group");
+    // What:     `below` is the directory that keeps the removal from going through.
+    // Why:      A removal the kernel takes is the state that must not reach the message, so the fixture makes one it
+    //           refuses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(path.join(group, 'a-group-below-it'))
+    // ```
+    fs::create_dir(group.join("a-group-below-it")).expect("make a group below it");
+    // What:     `events` is the kernel's record of a group it counts a member in.
+    // Why:      The message has to quote it, and the state that makes a removal wait is a group the kernel has not
+    //           freed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(path.join(group, 'cgroup.events'), 'populated 1\nfrozen 0\n')
+    // ```
+    let events: &str = "populated 1\nfrozen 0\n";
+    fs::write(group.join("cgroup.events"), events).expect("write the group's own events");
+    // What:     `listing` is a listing the kernel would write for a group that holds this test's process.
+    // Why:      A group the kernel counts a member in lists one, and the message quotes the ids it read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(path.join(group, 'cgroup.procs'), `${process.pid}\n`)
+    // ```
+    let listing: String = format!("{}\n", std::process::id());
+    fs::write(group.join("cgroup.procs"), listing).expect("write the group's listing");
+    // What:     `outcome` is the clean-up's failure, caught so the message it leaves can be read.
+    // Why:      The message is the subject, and a test that failed on it would not print it to a reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let outcome: unknown
+    // try { removeANestedGroup(group, 50) } catch (error) { outcome = error }
+    // ```
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        remove_a_nested_group(&group, Duration::from_millis(50));
+    }));
+    // What:     `failed` is that panic's payload, which a group that holds a directory must leave.
+    // Why:      A clean-up that returned here would have removed a directory the kernel refuses to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failed = outcome ?? panic('the clean-up removed a group that holds a directory')
+    // ```
+    let failed = outcome.expect_err("the clean-up removed a group that holds a directory");
+    // What:     `said` is the message that payload carries.
+    // Why:      Every assertion below is about the words a reader of a failing run would see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = String(failed)
+    // ```
+    let said: String = match failed.downcast_ref::<String>() {
+        Some(text) => text.to_string(),
+        None => panic!("the failure is not a message this control can read"),
+    };
+    assert!(
+        said.contains("could not be removed at the bound of 50ms"),
+        "the message does not state the bound the removal hit: {said}"
+    );
+    assert!(
+        said.contains(&group.display().to_string()),
+        "the message does not name the group that could not be removed: {said}"
+    );
+    assert!(
+        said.contains("the last attempt was refused") && said.contains("os error"),
+        "the message does not quote the removal's own refusal: {said}"
+    );
+    // What:     `records` is the clause of the message that quotes the group's own two files.
+    // Why:      The kernel's `populated` word is what says whether the group is one it has not freed, which is the
+    //           state that makes a
+    //           removal wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(said.includes(`its own records: cgroup.events: ${JSON.stringify(events)}`))
+    // ```
+    let records: String = format!("its own records: cgroup.events: {events:?}");
+    assert!(
+        said.contains(&records) && said.contains("cgroup.procs: "),
+        "the message does not quote the group's own records: {said}"
+    );
+    println!("the removal failed with: {said}");
+}
+
+/// The control of the sentence a clean-up fails with when the scope's directory did not go (issue 6650):
+/// it states the bound it hit,
+/// names the unit,
+/// quotes what the manager answered the stop it asked for,
+/// quotes the state the manager reports the unit in,
+/// and quotes the directory's own `cgroup.events` and `cgroup.procs`.
+/// Why it is a control and not a comment:
+/// the wait for the scope used to fail with the directory's path alone,
+/// so a reader could not tell a stop the manager refused from a stop job it had not finished,
+/// and had to ask the manager by hand.
+/// The directory here is a plain one that nothing removes,
+/// and the unit named is one no test made,
+/// so the manager's own answer is a real answer about an absent unit.
+/// The bound is fifty milliseconds because the subject is the message and not the wait.
+#[test]
+fn a_scope_that_did_not_go_names_the_manager_s_answer_and_the_scope_s_state() {
+    this_test_needs_a_delegated_scope();
+    // What:     `route` names the manager the question is asked of.
+    // Why:      The message quotes the manager's own words, and only the host's route names the program that has them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const route = delegatedRoute()
+    // ```
+    let route: Route = delegated_route();
+    // The fixture directory of this control.
+    let directory = scratch();
+    // What:     `scope` is the directory that stands for a scope the manager has not freed.
+    // Why:      The wait under control is a wait for that directory, so the fixture makes one nothing removes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = path.join(dir, 'a-scope-that-did-not-go.scope')
+    // ```
+    let scope: PathBuf = directory.path().join("a-scope-that-did-not-go.scope");
+    fs::create_dir(&scope).expect("make the scope's directory");
+    // What:     `events` is the kernel's record of a group that holds nothing.
+    // Why:      A scope whose members are gone reads `populated 0`, and the message must quote it beside the
+    //           manager's words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(path.join(scope, 'cgroup.events'), 'populated 0\nfrozen 0\n')
+    // ```
+    let events: &str = "populated 0\nfrozen 0\n";
+    fs::write(scope.join("cgroup.events"), events).expect("write the scope's own events");
+    fs::write(scope.join("cgroup.procs"), "").expect("write the scope's empty listing");
+    // What:     `retired` is what the manager answered the stop of a unit no test made: it does not load it, so
+    //           nothing was stopped.
+    // Why:      That is a real answer the message has to quote, and a test that passed another would judge words no
+    //           manager said.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const retired = 'already-not-loaded'
+    // ```
+    let retired: Result<StopAnswer, String> = Ok(StopAnswer::AlreadyNotLoaded);
+    // What:     `outcome` is the clean-up's failure, caught so the message it leaves can be read.
+    // Why:      The message is the subject, and a test that failed on it would not print it to a reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let outcome: unknown
+    // try { waitForTheScopeToBeGone(scope, route.systemctl, retired, 50) } catch (error) { outcome = error }
+    // ```
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        wait_for_the_scope_to_be_gone(
+            &scope,
+            &route.systemctl,
+            &retired,
+            Duration::from_millis(50),
+        );
+    }));
+    // What:     `failed` is that panic's payload, which a directory that stays must leave.
+    // Why:      A clean-up that returned here would have found a scope gone that nothing removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failed = outcome ?? panic('the clean-up found a scope gone that nothing removed')
+    // ```
+    let failed = outcome.expect_err("the clean-up found a scope gone that nothing removed");
+    // What:     `said` is the message that payload carries.
+    // Why:      Every assertion below is about the words a reader of a failing run would see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = String(failed)
+    // ```
+    let said: String = match failed.downcast_ref::<String>() {
+        Some(text) => text.to_string(),
+        None => panic!("the failure is not a message this control can read"),
+    };
+    assert!(
+        said.contains("was still there at the bound of 50ms"),
+        "the message does not state the bound the scope hit: {said}"
+    );
+    assert!(
+        said.contains("a-scope-that-did-not-go.scope"),
+        "the message does not name the unit the manager was asked about: {said}"
+    );
+    assert!(
+        said.contains("the unit had already been collected"),
+        "the message does not quote what the manager answered the stop: {said}"
+    );
+    assert!(
+        said.contains("systemctl --user show a-scope-that-did-not-go.scope"),
+        "the message does not name the question it asked the manager: {said}"
+    );
+    assert!(
+        said.contains("the unit reports"),
+        "the message does not quote the state the manager reports the unit in: {said}"
+    );
+    // What:     `records` is the clause of the message that quotes the directory's own two files.
+    // Why:      The kernel's `populated` word is the one fact no question to the manager can show.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(said.includes(`its own records: cgroup.events: ${JSON.stringify(events)}`))
+    // ```
+    let records: String = format!("the scope's own records: cgroup.events: {events:?}");
+    assert!(
+        said.contains(&records) && said.contains("cgroup.procs: "),
+        "the message does not quote the scope's own records: {said}"
+    );
+    println!("the scope's wait failed with: {said}");
+}
+
 /// What the pending-signal masks of one thread's record decide:
-/// a member is held only when `SIGKILL` is in the thread's own mask (`SigPnd`) or in the process's shared one (`ShdPnd`),
+/// a member is held only when `SIGKILL` is in the thread's own mask (`SigPnd`) or in the process's shared one
+/// (`ShdPnd`),
 /// and a mask that is not there or not hexadecimal is an unreadable record and never a stop that is not pending.
 /// Why:
-/// The two facts that tell a member the kernel is holding from one that will act on the stop are the state letter and these
-/// masks,
+/// The two facts that tell a member the kernel is holding from one that will act on the stop are the state letter
+/// and these masks,
 /// and only the second can be stated without a stalled disk:
 /// the kernel puts a signal in `ShdPnd` when it is sent to the process and in `SigPnd` when it is sent to the thread.
 /// The two lines below were read from this machine on 2026-11-30,
