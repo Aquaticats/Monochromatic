@@ -45,10 +45,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 /// The renewal that keeps a tree a command holds from aging out.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The reading a renewal writes beside a tree,
 /// and the rule that judges a tree by it.
-use crate::shadow::shadow_drawn_renewal_reading::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_renewal_reading::{
     DRAWN_RENEWED_SUFFIX,
     mark_a_held_tree,
     nothing_holds_after,
@@ -61,16 +61,16 @@ use crate::shadow::shadow_drawn_renewal_reading::{
 };
 /// The entries a shadow of a worktree shares,
 /// and whether the worktree keeps its own `info`.
-use crate::shadow::shadow_links::keeps_its_own_info;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::keeps_its_own_info;
 /// The pool a member is drawn out of.
-use crate::shadow::shadow_pool::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
     members,
     pool_root,
 };
 /// What a tree must be for this invocation,
 /// which is the question a claim asks and a draw asks the same way.
-use crate::shadow::shadow_pool_member::refusal;
-use crate::shadow::shadow_pool_sweeps::pool_key;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::pool_key;
 /// One Git start.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,

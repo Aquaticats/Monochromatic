@@ -29,7 +29,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     attribute_tree_variables_on_the_runtime,
 };
 /// Shadow runs and the raw runner for a merge whose exit status matters.
-use crate::shadow::shadow_git::shadow_request;
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,

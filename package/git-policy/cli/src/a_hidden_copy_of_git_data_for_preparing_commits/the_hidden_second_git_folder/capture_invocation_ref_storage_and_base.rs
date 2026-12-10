@@ -31,7 +31,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The empty tree's name per object format,
 /// known without a Git process.
-use crate::shadow::empty_tree::empty_tree_name;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::empty_tree::empty_tree_name;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,

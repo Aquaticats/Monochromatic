@@ -29,10 +29,10 @@ use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::ope
 /// One shadow Git start,
 /// one real Git start,
 /// and their failure text.
-use crate::shadow::shadow_git::shadow_request;
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
 /// The refs the store is written from,
 /// and how a symbolic ref's chain ends.
-use crate::shadow::shadow_refs::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_refs::{
     RefSnapshotEntry,
     SYMBOLIC_REF_CHAIN_LIMIT,
     SnapshotSources,

@@ -81,9 +81,6 @@ pub mod asking_the_commit_service_to_save_a_commit;
 /// reads the line a client sent, and runs the Git LFS step a typed push needs.
 pub mod the_commit_command;
 
-/// The shadow repository and the replay of captured changes onto it.
-pub mod shadow;
-
 /// The push the wrapper makes after each commit, the push you type, and what happens when someone else pushed first,
 /// with the note that tells the helper which repositories still owe after-commit work,
 /// the Git directories a woken helper keeps, and the worktree each helper instance belongs to.

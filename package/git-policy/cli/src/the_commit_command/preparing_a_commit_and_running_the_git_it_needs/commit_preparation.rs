@@ -34,7 +34,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
 /// The shadow request every shadow command of the wrapper is made of.
-use crate::shadow::shadow_git::{
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
     git_dir_option,
     shadow_request,
 };

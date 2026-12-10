@@ -34,16 +34,16 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_capture_order::capture_order_of_each;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay_line_text::is_not_empty_line;
 use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
-use crate::shadow::replay_capture_order::CaptureOrderDecision;
-use crate::shadow::replay_merge::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_merge::{
     ReplayMerge,
     merge_replay_tree,
 };
-use crate::shadow::replay_shared_paths::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::{
     SharedPath,
     list_shared_paths,
 };
-use crate::shadow::replay_subsumption::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption::{
     SubsumptionBase,
     subsume_landed_changes,
 };

@@ -23,15 +23,15 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows;
-use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
-use crate::shadow::shadow_create_template::ShadowTemplate;
-use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
-use crate::shadow::shadow_pool::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_for_one_commit::may_be_handed_a_tree;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
     fill,
     members,
     pool_root,
 };
-use crate::shadow::shadow_pool_member::refusal;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -380,8 +380,8 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
     std::fs::create_dir(scratch.as_path()).expect("the commit's scratch tree");
     let shadow: PathBuf = scratch.join("shadow");
     let mut clock: BuildPartClock = BuildPartClock::begin("test");
-    let taken: crate::shadow::shadow_create::ShadowTree =
-        crate::shadow::shadow_create::take_or_create_shadow(
+    let taken: crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::ShadowTree =
+        crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::take_or_create_shadow(
             &context,
             repo.as_path(),
             &capture,
@@ -926,8 +926,8 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
     std::fs::create_dir(scratch.as_path()).expect("the commit's scratch tree");
     let shadow: PathBuf = scratch.join("shadow");
     let mut clock: BuildPartClock = BuildPartClock::begin("test");
-    let taken: crate::shadow::shadow_create::ShadowTree =
-        crate::shadow::shadow_create::take_or_create_shadow(
+    let taken: crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::ShadowTree =
+        crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::take_or_create_shadow(
             &context,
             repo.as_path(),
             &capture,

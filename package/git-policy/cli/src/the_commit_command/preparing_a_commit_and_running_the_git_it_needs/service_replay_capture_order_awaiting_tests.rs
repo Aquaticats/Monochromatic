@@ -18,8 +18,8 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     Captured,
     MergeSite,
 };
-use crate::shadow::replay_capture_order::CaptureOrderDecision;
-use crate::shadow::replay_shared_paths::SharedPath;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::SharedPath;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::{
     git_context,

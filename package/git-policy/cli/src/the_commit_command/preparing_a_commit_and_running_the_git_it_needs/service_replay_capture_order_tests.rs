@@ -6,7 +6,7 @@ use super::*;
 /// The service's record of one landed capture.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture;
 /// One shared path with the entries a decision does not read.
-use crate::shadow::replay_shared_paths::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::{
     SharedPath,
     TreeEntry,
 };

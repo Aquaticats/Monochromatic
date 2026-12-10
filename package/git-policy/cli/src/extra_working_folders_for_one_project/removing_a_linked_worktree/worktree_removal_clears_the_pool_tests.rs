@@ -40,7 +40,7 @@ fn fixture_with_a_pooled_worktree(name: &str) -> Fixture {
     let admin: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("the administrative directory");
     let pool: PathBuf =
-        crate::shadow::shadow_pool::pool_root_for(common.as_path(), admin.as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for(common.as_path(), admin.as_path());
     let member: PathBuf = pool.join("member-finished-ahead");
     std::fs::create_dir_all(member.as_path()).expect("a finished member");
     return Fixture {
@@ -111,7 +111,7 @@ fn a_pool_folder_that_is_a_link_is_not_removed_through() {
 #[test]
 fn a_removal_takes_the_drawn_shadows_nothing_renewed_and_leaves_the_one_a_commit_holds() {
     let fixture: Fixture = fixture_with_a_pooled_worktree("removal-drawn-shadows");
-    let drawn_root: PathBuf = crate::shadow::shadow_drawn::drawn_root_for(
+    let drawn_root: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::drawn_root_for(
         fixture.common.as_path(),
         fixture.admin.as_path(),
     );
@@ -163,7 +163,7 @@ fn the_pool_of_the_main_checkout_is_never_taken() {
     let common: PathBuf =
         std::fs::canonicalize(main.join(".git")).expect("canonical common directory");
     let pool: PathBuf =
-        crate::shadow::shadow_pool::pool_root_for(common.as_path(), common.as_path());
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for(common.as_path(), common.as_path());
     let member: PathBuf = pool.join("member-finished-ahead");
     std::fs::create_dir_all(member.as_path()).expect("a finished member");
     clear_the_pool_of_a_removed_worktree(common.as_path(), common.as_path());

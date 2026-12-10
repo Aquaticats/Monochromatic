@@ -8,6 +8,7 @@ pub mod how_long_the_program_waits_for_git_steps;
 pub mod keeping_a_line_the_wrapper_printed_in_the_journal;
 pub mod lines_about_worktrees_and_large_files;
 pub mod lines_printed_for_the_person;
+pub mod naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it;
 pub mod opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path;
 pub mod parsing_the_words_of_a_git_step;
 pub mod reading_paths_and_listening_sockets_from_the_machine;

@@ -14,13 +14,13 @@
 //! ```
 
 /// Capture order's per-path decision.
-use crate::shadow::replay_capture_order::CaptureOrderDecision;
-use crate::shadow::replay_shadow::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shadow::{
     replay_base_index,
     run_shadow_checked,
 };
 /// Shared paths and their entries.
-use crate::shadow::replay_shared_paths::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::{
     SharedPath,
     SharedPathError,
     TreeEntry,
@@ -29,7 +29,7 @@ use crate::shadow::replay_shared_paths::{
     same_entry,
 };
 /// The text half of the check.
-use crate::shadow::replay_subsumption_text::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption_text::{
     TextSubsumptionError,
     subsumed_text_paths,
 };

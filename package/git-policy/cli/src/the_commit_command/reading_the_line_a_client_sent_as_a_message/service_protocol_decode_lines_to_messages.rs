@@ -343,7 +343,7 @@ fn is_a_drawn_tree_of_the_request(
     tree: &Path,
     request: &CommitRequest,
 ) -> bool {
-    return crate::shadow::shadow_drawn::is_a_drawn_tree(
+    return crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::is_a_drawn_tree(
         tree,
         request.common_dir.as_path(),
         request.git_dir.as_path(),

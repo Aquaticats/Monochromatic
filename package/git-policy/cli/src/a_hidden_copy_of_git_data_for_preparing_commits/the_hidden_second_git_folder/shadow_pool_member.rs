@@ -29,21 +29,21 @@
 //! ```
 
 /// The facts a creation is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The entries a creation links,
 /// the names a member may hold as links,
 /// and the per-worktree file it copies.
-use crate::shadow::shadow_links::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::{
     has_worktree_config,
     is_shared_shadow_entry,
     shared_entries_of,
 };
 /// The creation's own `HEAD`,
 /// before any commit names its branch.
-use crate::shadow::shadow_skeleton::PLACEHOLDER_HEAD;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_skeleton::PLACEHOLDER_HEAD;
 /// The creation's skeleton,
 /// which a member must hold whole.
-use crate::shadow::shadow_skeleton::SKELETON_DIRECTORIES;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_skeleton::SKELETON_DIRECTORIES;
 /// The directories of a shadow that stay the creation's own,
 /// and the path each check names.
 use std::path::{

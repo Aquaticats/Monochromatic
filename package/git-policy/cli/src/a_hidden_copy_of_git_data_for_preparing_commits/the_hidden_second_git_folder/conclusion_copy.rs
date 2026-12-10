@@ -35,7 +35,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     write_private_file_unsynced,
 };
 /// The shadow ref helper and the process context.
-use crate::shadow::shadow_git::shadow_request;
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
 /// The error of a recovery-file read,
 /// whose text becomes a Git failure.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;

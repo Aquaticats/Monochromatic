@@ -42,13 +42,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
 /// What a commit request names,
 /// and the facts a shadow is made from.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::shadow::shadow_config::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::{
     RepositoryFormat,
     read_repository_format,
 };
-use crate::shadow::shadow_create_template::ShadowTemplate;
-use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
-use crate::shadow::shadow_pool::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
     POOL_LIMIT,
     fill,
     members,

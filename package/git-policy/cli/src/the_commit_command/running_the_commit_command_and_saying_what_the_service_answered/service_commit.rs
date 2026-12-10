@@ -257,7 +257,7 @@ pub fn service_commit<F: RepositoryFacts>(
         clock.next("request");
         // The finished shadow this attempt was handed, when the service drew one: the arm that answers the service decides
         //  whether the service removes it, and every other way out of this attempt releases it beside the command.
-        let mut handed: Option<crate::shadow::shadow_drawn::HandedShadow> = None;
+        let mut handed: Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow> = None;
         let (sent, first_parent, typed): (CommitRequest, String, Option<String>) =
             the_request_of(RequestOf {
                 amendment,

@@ -25,11 +25,11 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 /// The conclusion state the commit copies into its shadow.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_copy::copy_conclusion_state;
 /// The facts a shadow is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The shadow ref store's writer,
 /// and the refs it is written from.
-use crate::shadow::shadow_ref_write::write_shadow_refs;
-use crate::shadow::shadow_refs::SnapshotSources;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::write_shadow_refs;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_refs::SnapshotSources;
 /// Process context and the failure of a step.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -54,7 +54,7 @@ use std::path::Path;
 /// ```ts
 /// const conclusionStatePresent = (gitDir) => REMOVED_CONCLUSION_FILES.some((name) => exists(join(gitDir, name)));
 /// ```
-pub(super) fn conclusion_state_present(git_dir: &Path) -> bool {
+pub(crate) fn conclusion_state_present(git_dir: &Path) -> bool {
     for name in crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::REMOVED_CONCLUSION_FILES {
         if git_dir.join(name).exists() {
             return true;
@@ -92,7 +92,7 @@ pub(crate) fn may_be_handed_a_tree(
     if template.ref_format == crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat::Reftable {
         return false;
     }
-    return !crate::shadow::shadow_links::keeps_its_own_info(
+    return !crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::keeps_its_own_info(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     )
@@ -110,7 +110,7 @@ pub(crate) fn may_be_handed_a_tree(
 /// ```ts
 /// await carryTheCommitParts({ context, cwd, capture, shadow, transactionDirectory, carryConclusion, clock });
 /// ```
-pub(super) fn carry_the_commit_parts(
+pub(crate) fn carry_the_commit_parts(
     context: &GitContext,
     cwd: &Path,
     capture: &InvocationCapture,

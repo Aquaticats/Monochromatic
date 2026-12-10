@@ -48,7 +48,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// Reaching the marker a control can take the private index away at,
 /// before Git's own read of it.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_pruned::reach_service_phase;
-use crate::shadow::shadow_create::take_or_create_shadow;
+use crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::take_or_create_shadow;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 /// The phases a commit reaches,
@@ -163,7 +163,7 @@ pub struct BuildInput<'a> {
     /// Where the drawn shadow this commit was handed is put,
     /// so the value that renews and releases it outlives the build:
     /// a commit in an editor holds it for as long as the person leaves the editor open.
-    pub handed: &'a mut Option<crate::shadow::shadow_drawn::HandedShadow>,
+    pub handed: &'a mut Option<crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::HandedShadow>,
 }
 
 /// The parents named by a stored commit's header block.
@@ -243,7 +243,7 @@ pub fn build_with_git(input: &mut BuildInput<'_>) -> Result<GitBuilt, Transactio
     let carry_conclusion: bool =
         !(input.mode == TransactionMode::ExplicitPath && has_conclusion_state);
     // The creation names each of its own stretches, so the shadow is named here only as the surface they run on.
-    let tree: crate::shadow::shadow_create::ShadowTree = take_or_create_shadow(
+    let tree: crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::ShadowTree = take_or_create_shadow(
         input.context,
         input.cwd,
         input.capture,

@@ -16,15 +16,15 @@
 /// Blob batch reader and the index-named tree writer's shadow runs.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::blob_batch::load_blob_batch;
 /// The one-sided extension and the strict reverse check.
-use crate::shadow::replay_containment::contains_landed_change;
-use crate::shadow::replay_patch::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_containment::contains_landed_change;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::{
     PatchHunk,
     parse_indexed_patch,
     split_keeping_newlines,
 };
-use crate::shadow::replay_reverse_apply::reverse_applies;
-use crate::shadow::replay_shadow::run_shadow_checked;
-use crate::shadow::replay_shared_paths::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_reverse_apply::reverse_applies;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shadow::run_shadow_checked;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::{
     SharedPath,
     TreeEntry,
 };

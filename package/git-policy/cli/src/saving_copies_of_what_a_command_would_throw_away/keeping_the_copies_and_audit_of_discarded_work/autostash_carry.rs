@@ -45,7 +45,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The record of the commit's scratch directory.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
 /// Scratch repository commands.
-use crate::shadow::shadow_git::shadow_request;
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
 /// The fail-closed recovery failure,
 /// for the listing that cannot be read.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::read_optional;

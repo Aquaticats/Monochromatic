@@ -23,18 +23,18 @@
 /// which the creation marks as it goes.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// The `git init` a reftable shadow is made by.
-use crate::shadow::shadow_create_init::init_with_git;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_init::init_with_git;
 /// The private mode of the shadow's own directory and files.
-use crate::shadow::shadow_create_private_storage::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_private_storage::{
     overwrite_private,
     set_private_directory_mode,
 };
 /// The facts the entries are made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The entry links.
-use crate::shadow::shadow_links::link_shadow_entries;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::link_shadow_entries;
 /// The in-process entries of an empty bare repository.
-use crate::shadow::shadow_skeleton::create_shadow_skeleton;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_skeleton::create_shadow_skeleton;
 /// Process context and the failure of a step.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,

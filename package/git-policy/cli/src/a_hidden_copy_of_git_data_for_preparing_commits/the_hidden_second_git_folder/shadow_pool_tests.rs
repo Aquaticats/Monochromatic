@@ -27,11 +27,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
     SERVICE_SCRATCH_PREFIX,
     SHADOW_POOL_FOLDER,
 };
-use crate::shadow::shadow_create::take_or_create_shadow;
-use crate::shadow::shadow_create_template::ShadowTemplate;
-use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
-use crate::shadow::shadow_pool_sweeps::FILLING_STALE_AFTER;
-use crate::shadow::shadow_pool_sweeps::sweep_gone_worktrees;
+use crate::asking_the_commit_service_to_save_a_commit::creating_the_hidden_git_folder_one_commit_is_prepared_in::shadow_create::take_or_create_shadow;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::FILLING_STALE_AFTER;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::sweep_gone_worktrees;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
