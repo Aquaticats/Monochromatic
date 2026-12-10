@@ -4,3 +4,4 @@ pub mod attaching_a_zfs_clone_folder;
 pub mod the_account_companion_of_the_zfs_add;
 pub mod the_receipts_and_requests_of_a_clone_mount;
 pub mod the_record_and_the_lock_the_zfs_clone_route_keeps;
+pub mod the_state_of_one_zfs_clone_slot;

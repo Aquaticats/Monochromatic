@@ -2,7 +2,7 @@
 //!  Plan step 21's watch arm:
 //!  a watch set on a slot of the checkout before the clone is mounted,
 //!  read after the fill,
-//!  and what the comparison in `worktree_clone_watch_rebinding/` says of it.
+//!  and what the comparison in `making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` says of it.
 //! Why:
 //!  The plan asks for the watch rebinding after a clone fill,
 //!  and the add's finish calls the comparison now

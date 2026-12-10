@@ -31,7 +31,7 @@ use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;
-use crate::worktree_clone_watch_rebinding::{
+use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::{
     AfterTheMount,
     after_the_mount,
     the_object_the_path_shows,
@@ -148,7 +148,7 @@ pub(super) fn finish_the_add(
         );
     }
     // What:
-    //  The line `worktree_clone_watch_rebinding/` answers for this add's slot,
+    //  The line `making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` answers for this add's slot,
     //  written once,
     //  and nothing at all when the slot still names the directory the record
     //  holds.
@@ -182,7 +182,7 @@ pub(super) fn finish_the_add(
 /// Why:
 ///  The two objects are the values the comparison reads,
 ///  so nothing here decides what a watch sees:
-///  `worktree_clone_watch_rebinding/` answers that,
+///  `making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` answers that,
 ///  with the sentence it owns.
 ///  A slot that cannot be read and a record that holds no identity are each
 ///  said in one line instead of being passed off as a slot nothing moved,

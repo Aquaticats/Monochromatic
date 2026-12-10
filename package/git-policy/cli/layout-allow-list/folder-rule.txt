@@ -1312,6 +1312,7 @@ missing-link src/worktree_clone_add_route -> src/linux_file_and_disk_calls/which
 missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add
 missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
+missing-link src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot
 missing-link src/worktree_clone_add_route -> src/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git
 missing-link src/worktree_clone_add_route -> src/repair
 missing-link src/worktree_clone_add_route -> src/repo_read
@@ -2047,6 +2048,7 @@ uses src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clo
 uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/extra_working_folders_for_one_project/removing_a_linked_worktree
 uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
 uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
+uses src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 uses src/markdown -> src/push
 uses src/markdown -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/markdown -> src/repo_read
@@ -2762,6 +2764,7 @@ uses src/worktree_clone_add_route -> src/linux_file_and_disk_calls/the_names_a_t
 uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder
 uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add
 uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount
+uses src/worktree_clone_add_route -> src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot
 uses src/worktree_clone_add_route -> src/repair
 uses src/worktree_clone_add_route -> src/repo_read
 uses src/worktree_clone_add_route -> src/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from
@@ -2890,7 +2893,6 @@ uses src/worktree_clone_unmount -> src/making_and_mounting_a_worktree_clone/the_
 uses src/worktree_clone_unmount -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/worktree_clone_unmount -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/worktree_clone_unmount -> src/worktree_copying
-uses src/worktree_clone_watch_rebinding -> src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link
 uses src/worktree_copying -> src/converting_the_main_checkout
 uses src/worktree_copying -> src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there
 uses src/worktree_copying -> src/extra_working_folders_for_one_project/making_a_worktree_quickly

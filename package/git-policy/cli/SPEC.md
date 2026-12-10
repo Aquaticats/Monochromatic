@@ -9503,7 +9503,7 @@ which plan step 19's migration makes possible,
 and the repair is the copy route's own.
 The end of that add then asks whether the slot still names the directory object the record holds:
 
-- `src/worktree_clone_watch_rebinding/` decides whether the slot's path names another directory object
+- `src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` decides whether the slot's path names another directory object
   than the one the registration recorded,
   because an inotify watch belongs to the directory object it was set on and a mount over the slot covers it,
   and writes the sentence naming the watches a person must reopen.

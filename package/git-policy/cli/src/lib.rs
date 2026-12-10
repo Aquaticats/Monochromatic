@@ -376,17 +376,6 @@ pub mod making_and_mounting_a_worktree_clone;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_prune_pointer;
 
-/// The watches a clone's mount leaves blind:
-///  whether the slot still names the directory its registration recorded,
-///  and the sentence that names the editor watcher and the fsmonitor daemon a
-///  person must reopen.
-/// Plan step 21 builds it,
-///  and the add's end calls it once the clone's fill is verified.
-/// It is Linux only,
-///  like the identity it reads.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_watch_rebinding;
-
 /// The report of a damaged link between a worktree and its Git registration:
 ///  what was found,
 ///  what is kept,

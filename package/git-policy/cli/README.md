@@ -4645,7 +4645,7 @@ so where the ZFS route serves an add,
 the Cargo prewarm and member clean,
 and the mise launchers' repair run there too.
 The end of that add then asks whether the slot still names the directory object the record holds:
-`src/worktree_clone_watch_rebinding/` decides whether a watch set before the mount is blind,
+`src/making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` decides whether a watch set before the mount is blind,
 because a mount over the slot covers the directory object Git registered there,
 and writes the sentence naming the watches you must reopen;
 it never reopens another program's watch and never stops Git's fsmonitor daemon.
