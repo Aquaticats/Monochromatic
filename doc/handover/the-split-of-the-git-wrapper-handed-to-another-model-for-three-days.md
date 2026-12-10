@@ -613,6 +613,13 @@ Changes since `c45ea5d3d7`:
   run 1,
   log `80028`;
   all four remaining folder-prefix source-guard tests now match by module name with non-empty assertions and pass all checks).
+- `0324191379`:
+  `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
+  (order 813,
+  run 1,
+  log `80029`;
+  six false-positive classes eliminated in `spellingsThatDisagree` with ten unit controls,
+  and crate paths in `README.md` and `SPEC.md` aligned with `src/` prefixes).
 
 ### Rounds sent back and currently running or queued
 
@@ -649,18 +656,28 @@ Changes since `c45ea5d3d7`:
   **running**):
   added to `names-of-the-wrapper-splits-own-briefs.txt` and queued via `queue-each-held-brief-whose-waits-all-merged-split-first.py` once `05b8004e44` landed.
 - `fix/git-policy-cli-the-movers-two-spelling-check-ignores-new-target-paths-and-cli-arg-arrays-and-the-two-docs-spell-folders-one-way`
-  (new Round 7 brief,
-  order 813,
-  `driver-host`,
-  `kept-survey-tables-2026-12-02/round-seven-unblock-two-spelling-and-four-guards-2026-12-09.json`,
-  **running**):
-  fixes the false positives in `spellingsThatDisagree` (target paths under `<group>/<folder>/`,
-  CLI argument arrays,
-  child source folders under a parent source folder,
-  and `filesToRewrite` rewriting the mover itself) and aligns bare `<folder>/` spellings in `README.md` and `SPEC.md`.
+  (order 813):
+  completed and merged as `0324191379`.
 - `refactor/git-policy-cli-the-four-remaining-folder-prefix-source-guard-tests-find-files-by-module-name`
   (order 814):
   completed and merged as `113980b30e`.
+- `fix/git-policy-cli-the-mover-skips-its-own-unit-test-handles-child-only-index-and-never-formats-a-removed-index`
+  (order 816,
+  `driver-host`,
+  `kept-survey-tables-2026-12-02/round-seven-final-five-sweep-unblocks-2026-12-09.json`,
+  **queued**):
+  clears the last three mover-side refusals (`bin/native-source-folder-move.unit.test.ts`,
+  `safe_file_saving` child-only index,
+  and `making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps` removed `mod.rs` formatting).
+- `refactor/git-policy-cli-the-last-three-rust-files-blocking-the-round-seven-sweep-match-by-module-name`
+  (order 817,
+  prefix `lk`,
+  `wrapper-rented`,
+  `kept-survey-tables-2026-12-02/round-seven-final-five-sweep-unblocks-2026-12-09.json`,
+  **queued**):
+  clears the last three Rust two-spelling refusals (`the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs`,
+  `systemd_dbus_tests.rs`,
+  and two doc comments in `src/lib.rs`).
 
 ### Decisions taken and departures from this page
 
