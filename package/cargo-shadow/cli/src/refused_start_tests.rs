@@ -83,6 +83,46 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the borrowed operating-system text type,
+/// which carries the name the check is given for the program it opens
+/// (its sibling `String` only holds valid UTF-8).
+/// Why:
+/// The check takes the name the tool is started under,
+/// and the fixture is opened under the tool's own name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string the runtime keeps as bytes rather than as text.
+/// ```
+use std::ffi::OsStr;
+
+/// Imports the check of the chosen program,
+/// which answers the refusal this control prints.
+/// Why:
+/// The program is named by the print and never by the check's own words,
+/// which is what the control after this import reads (issue 6764).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { vet } from './shadow_identity';
+/// ```
+use crate::shadow_identity::vet;
+
+/// Imports the fixture that makes both of the check's opens fail,
+/// and the guard that gives the folder its search bit back.
+/// Why:
+/// A folder that denies the search is the only state in which the open by path only is denied as well,
+/// so the print about a file the check cannot open is read from a real refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
+/// ```
+use crate::shadow_identity_tests::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
+};
+
 /// Imports the print under test,
 /// and the two shapes it takes.
 /// Why:
@@ -1344,5 +1384,88 @@ fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path
     assert!(
         !printed.contains("could not start "),
         "the check's refusal prints as the check's own state, not as the kernel's: {printed}"
+    );
+}
+
+/// What:
+/// `a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both_answers` reads the whole print of a
+/// start whose check was denied on both of its opens.
+/// Why:
+/// The check's arm prints the program the lookup chose in front of the check's own words,
+/// so a path inside those words would say the same file twice in one line (issue 6764).
+/// The fixture is the only state that reaches the arm,
+/// so the control reads the words the check itself builds rather than a text written here.
+#[test]
+fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both_answers() {
+    let folder: tempfile::TempDir = scratch();
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let fixture: AFileNothingMayOpen = match made {
+        Some(present) => present,
+        None => {
+            eprintln!(
+                "a file the check cannot open either way: not run, this account reads a file through a folder that denies the search"
+            );
+            return;
+        }
+    };
+    let program: &Path = &fixture.program;
+
+    // What:     `vet(program, OsStr::new("cargo"))` is the check the start makes, and `.err().expect(..)` takes the
+    //           refusal out of the answer and ends the control if the check accepted the program.
+    // Why:      The print under test is built from that refusal, so none of its words are written out here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal: VetRefusal = expectError(vet(program, 'cargo'));
+    // ```
+    let refusal: VetRefusal = vet(program, OsStr::new("cargo"))
+        .err()
+        .expect("both of the check's opens are refused");
+    // What:     `RefusedStart::RefusedByTheCheck { program, refusal }` is the shape the spawn path prints when its
+    //           check refused the program, and `.printed()` is the whole text a person reads for it.
+    // Why:      That shape and that call are what the start sites use, so the control reads the same words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed: string = { kind: 'the check refused', program, refusal }.printed();
+    // ```
+    let printed: String = RefusedStart::RefusedByTheCheck {
+        program,
+        refusal: &refusal,
+    }
+    .printed();
+    let lines: Vec<&str> = printed.lines().collect();
+
+    // What:     the expected first line, built from the program's path and the answer each open of the check gives,
+    //           with `Permission denied (os error 13)` being the system's own text for `EACCES`.
+    // Why:      A word for word expectation is what catches a path printed twice, since a `contains` check passes on
+    //           the duplicated line as well (issue 6764).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = `cargo-shadow: the check could not open ${program}: the file cannot be opened either way (Permission denied (os error 13); by path only: Permission denied (os error 13))`;
+    // ```
+    let first: String = format!(
+        "cargo-shadow: the check could not open {}: the file cannot be opened either way (Permission denied (os error 13); by path only: Permission denied (os error 13))",
+        program.display()
+    );
+    assert_eq!(
+        lines.first().copied(),
+        Some(first.as_str()),
+        "the check's arm names the program once and keeps both answers: {printed}"
+    );
+    // What:     `.matches(spelled.as_str()).count()` counts the program's path in the whole print, which has to be one.
+    // Why:      The repair part for a denied file is a sentence about modes and names no path, so a second occurrence
+    //           would be the check's own words naming the file the cause already names.
+    let spelled: String = program.display().to_string();
+    assert_eq!(
+        printed.matches(spelled.as_str()).count(),
+        1,
+        "the print names the program once: {printed}"
+    );
+    assert_eq!(
+        printed.matches("Permission denied").count(),
+        2,
+        "the print keeps the answer of the open as a file and the answer of the open by path only: {printed}"
     );
 }
