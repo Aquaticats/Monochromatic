@@ -5656,7 +5656,7 @@ when all of these hold:
   `--no-verify`,
   `--no-signoff`,
   `--no-autostash` and `--no-verify-signatures`
-  (`is_ignorable` in `src/merge/merge_options.rs`;
+  (`is_ignorable` in `src/running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/merge_options.rs`;
   `--log` or `--no-log` together with `-m` is native Git's);
 - `HEAD` is not already ahead of or equal to the merged commit
    (native Git fast-forwards and answers "Already up to date" by itself);
@@ -5740,7 +5740,7 @@ Now the merge runs and the person's work is carried across it:
   A path whose index entry carries the `assume-unchanged` or `skip-worktree` mark counts here too:
   Git's status does not list an edit at such a path,
   so the wrapper compares the worktree copy with the index entry itself
-  (`src/merge/merge_isolation_marks_the_status_hides.rs`).
+  (`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_marks_the_status_hides.rs`).
   A marked path with no worktree file is no edit of yours and stays Git's own answer.
   The mark is not carried:
   after the merge,
@@ -5964,8 +5964,8 @@ asked at 04:28:23-05:00 while another session's stopped merge was open,
 came back in status 128 with Git's words,
 and the same command at 04:29:29 landed.
 So the wrapper reads the state before it reads anything else,
-in `src/merge/merge_isolation_a_merge_that_is_open.rs`,
-and waits for it in `src/merge/merge_isolation_open_merge.rs`:
+in `src/running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/merge_isolation_a_merge_that_is_open.rs`,
+and waits for it in `src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_open_merge.rs`:
 
 - `MERGE_HEAD` standing with no other operation's marker beside it is a merge that has not concluded.
   `rebase-merge`,
@@ -6032,7 +6032,7 @@ and waits for it in `src/merge/merge_isolation_open_merge.rs`:
   which merges the branch's upstream,
   a commit word that is not UTF-8 text,
   after which Git says the word is not something it can merge,
-  and every other option `src/merge/merge_options.rs` does not read.
+  and every other option `src/running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "A merge typed with an option the wrapper passes to Git waits for the open merge first"):
@@ -11477,7 +11477,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   address and note of the service in `src/service/`.
 - `src/push/`,
   `src/the_commit_command/running_the_typed_push_upload_on_the_persons_own_terminal/, src/uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/, src/uploading_large_files/reading_the_configuration_a_push_carries/, src/uploading_large_files/reading_what_a_push_would_upload/, src/uploading_large_files/running_the_large_file_upload_before_a_push/, src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/`,
-  `src/merge/`,
+  `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/, src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/, src/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/, src/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/, src/merging_without_touching_your_files/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands/, src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/, src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/, src/running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
   `src/reading_what_git_saved_on_disk/reading_branches_tags_and_markers/, src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_limits_of_the_saved_copies/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`:
   pushes and their waits,
   Git LFS,

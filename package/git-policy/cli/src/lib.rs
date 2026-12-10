@@ -127,10 +127,14 @@ pub mod push;
 /// and runs the upload before the push starts.
 pub mod uploading_large_files;
 
-/// Merges:
-///  the word-level second pass,
-///  isolated merges and pull handling.
-pub mod merge;
+/// When two people changed the same file, this merges the text, tries again word by word,
+/// and finishes a merge a dead process left half done.
+pub mod combining_two_versions_of_the_same_file;
+/// Completes a merge or pull without touching staged work:
+/// reads the checkout where it would write and the record of a person's own work,
+/// makes the merge and puts it in the checkout, finishes or saves one another command left,
+/// and makes the automatic push a landed commit still owes.
+pub mod merging_without_touching_your_files;
 
 //endregion
 

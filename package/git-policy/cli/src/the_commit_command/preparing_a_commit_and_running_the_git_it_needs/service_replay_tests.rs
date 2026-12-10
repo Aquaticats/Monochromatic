@@ -720,12 +720,12 @@ fn the_union_attribute_of_the_landed_tip_applies_without_a_worktree_file() {
 /// and is absent when nothing was merged by word.
 #[test]
 fn the_notice_lists_each_merged_part_and_is_absent_without_one() {
-    use crate::merge::merge_second_pass_conflicts::{
+    use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::{
         Conflict,
         Stage,
     };
-    use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
-    use crate::merge::word_merge::{
+    use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
+    use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_word::word_merge::{
         LineSpan,
         MergedPart,
     };

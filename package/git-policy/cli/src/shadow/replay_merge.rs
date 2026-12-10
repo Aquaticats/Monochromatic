@@ -19,12 +19,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 /// The conflicts of a merge tree,
 /// with their stages,
 /// for the word-level second pass.
-use crate::merge::merge_second_pass_conflicts::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::{
     Conflict,
     conflicts_of_merge_tree,
 };
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
-use crate::merge::merge_second_pass_tree_attributes::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };

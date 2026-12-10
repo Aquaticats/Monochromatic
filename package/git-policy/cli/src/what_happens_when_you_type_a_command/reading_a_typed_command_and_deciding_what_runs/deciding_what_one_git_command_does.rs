@@ -100,7 +100,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     coordinated_step,
 };
 /// How many finishes are entered and have not answered.
-use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish_nesting::FinishingDepth;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{

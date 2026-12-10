@@ -34,9 +34,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed::stored_commit_fields;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::BuildSite;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::rebuilt_onto;
-use crate::merge::merge_second_pass_conflicts::conflicts_of_merge_tree;
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
-use crate::merge::merge_second_pass_tree_attributes::{
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };

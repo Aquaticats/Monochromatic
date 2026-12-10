@@ -959,3 +959,17 @@ The commit `refactor(cli): the source folder 'machine_route_facts' moves into th
 //!  tolerated loop the allow list may only lose
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 ````
+
+### `merge/mod.rs`
+
+The commit `refactor(cli): the source folder 'merge' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Merges:
+//!  the word-level second pass,
+//!  isolated merges and pull handling.
+//! Why:
+//!  Merge code shares fixtures and a journal,
+//!  so it is kept together.
+````

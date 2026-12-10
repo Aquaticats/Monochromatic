@@ -20,11 +20,11 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 };
 
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
-use crate::merge::merge_second_pass_conflicts::Conflict;
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
-use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
-use crate::merge::merge_second_pass_tree_attributes::{AttributeProbe, attribute_tree_variables_on_the_runtime};
-use crate::merge::merge_second_pass_tree::{announce, resolve_tree_on_the_runtime};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::Conflict;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{AttributeProbe, attribute_tree_variables_on_the_runtime};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree::{announce, resolve_tree_on_the_runtime};
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;

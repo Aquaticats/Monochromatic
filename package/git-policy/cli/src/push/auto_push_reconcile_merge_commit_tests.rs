@@ -3,7 +3,7 @@
 //! and every command the pass runs has a ceiling.
 
 /// The largest stage one command of the pass takes.
-use crate::merge::merge_second_pass_verdicts::LARGEST_STAGE_BYTES;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::LARGEST_STAGE_BYTES;
 /// The ceilings of the pass's answers,
 ///  one stage per object name and a whole `merge-file` answer,
 ///  which the commands that print them are bounded by.

@@ -906,7 +906,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     static OWN: Containment = Containment::new();
     let roomy: Duration = Duration::from_secs(3600);
     let synchronous_value: Contained<u8> = run_contained_in(&OWN, || return 7_u8, roomy);
-    let awaited_value: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(
+    let awaited_value: Contained<u8> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         run_contained_in_awaiting(&OWN, || return 7_u8, roomy),
     );
     assert_eq!(
@@ -916,7 +916,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     assert_eq!(awaited_value, Contained::Finished(7));
     let synchronous_panic: Contained<u8> =
         run_contained_in(&OWN, || -> u8 { panic!("job failure") }, roomy);
-    let awaited_panic: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(
+    let awaited_panic: Contained<u8> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         run_contained_in_awaiting(&OWN, || -> u8 { panic!("job failure") }, roomy),
     );
     assert_eq!(
@@ -928,7 +928,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     let ceiling: Duration = Duration::from_millis(400);
     let (release, blocked) = mpsc::channel::<()>();
     let awaited_ceiling: Contained<u8> =
-        crate::merge::merge_second_pass::tests::await_it(run_contained_in_awaiting(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(run_contained_in_awaiting(
             &OWN,
             move || {
                 let _ = blocked.recv();
@@ -957,7 +957,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     }
     // A runner whose one job is running admits nothing, whichever face asks.
     let admitted: u64 = OWN.admit().expect("an idle runner admits");
-    let awaited_busy: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(
+    let awaited_busy: Contained<u8> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         run_contained_in_awaiting(&OWN, || return 2_u8, roomy),
     );
     assert_eq!(
@@ -967,7 +967,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     );
     assert!(OWN.change(admitted, RUNNING, IDLE));
     assert_eq!(
-        crate::merge::merge_second_pass::tests::await_it(run_contained_in_awaiting(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(run_contained_in_awaiting(
             &OWN,
             || return 3_u8,
             roomy
@@ -986,7 +986,7 @@ fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
 #[test]
 fn the_synchronous_wait_answers_from_inside_the_runtime() {
     static OWN: Containment = Containment::new();
-    let answered: Contained<u8> = crate::merge::merge_second_pass::tests::await_it(async {
+    let answered: Contained<u8> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async {
         return run_contained_in(&OWN, || return 4_u8, Duration::from_secs(60));
     });
     assert_eq!(

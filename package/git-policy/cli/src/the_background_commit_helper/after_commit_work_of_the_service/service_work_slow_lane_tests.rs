@@ -764,7 +764,7 @@ fn a_look_that_ran_out_of_its_slice_is_looked_at_again() {
     let held: HeldTrash = hold_inside_a_trash(&held_trash);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let handlers: GitHandlers = GitHandlers::new(git_context());
-    let lane: SlowLane = crate::merge::merge_second_pass::tests::await_it(async move {
+    let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
             &handlers,
             busy,
@@ -1168,7 +1168,7 @@ fn the_rounds_drain_answers_the_end_of_a_claim_it_keeps() {
     let (handlers, asked): (Said, Arc<AtomicU32>) = said(|_attempt| {
         return Verdict::Done;
     });
-    let drained = crate::merge::merge_second_pass::tests::await_it(
+    let drained = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_awaiting::drain_planned_with_awaiting(
             world.common.as_path(),
             &handlers,
@@ -1356,7 +1356,7 @@ fn the_lane_gives_its_busy_count_back_when_a_look_panicked() {
 #[test]
 fn a_look_that_panicked_is_looked_at_again() {
     let panicked: Option<Duration> =
-        crate::merge::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(a_look_that_may_panic(async {
             panic!("a look stopped unexpectedly");
         }));
     assert_eq!(
@@ -1365,7 +1365,7 @@ fn a_look_that_panicked_is_looked_at_again() {
         "a look that panicked asks to be looked at again after the pause"
     );
     let quiet: Option<Duration> =
-        crate::merge::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(a_look_that_may_panic(async {
             return None;
         }));
     assert_eq!(
@@ -1373,7 +1373,7 @@ fn a_look_that_panicked_is_looked_at_again() {
         "a look that left nothing behind asks for no extra look"
     );
     let asked: Option<Duration> =
-        crate::merge::merge_second_pass::tests::await_it(a_look_that_may_panic(async {
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(a_look_that_may_panic(async {
             return Some(Duration::from_secs(3));
         }));
     assert_eq!(
@@ -1462,7 +1462,7 @@ fn a_look_whose_own_work_stopped_is_looked_at_again_and_settles_nothing() {
             (WorkKind::Trash, THE_TRASH_THAT_LOOK_NEVER_REACHED),
         ],
     );
-    let answered: Option<Duration> = crate::merge::merge_second_pass::tests::await_it(
+    let answered: Option<Duration> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         a_look_that_may_panic(drain_the_slow_work_awaiting(
             world.common.as_path(),
             &StoppingUpkeep {
@@ -1586,7 +1586,7 @@ fn a_wake_that_arrives_while_the_lane_waits_for_a_claim_is_served_at_once() {
     );
     let handlers: GitHandlers = GitHandlers::new(git_context());
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let lane: SlowLane = crate::merge::merge_second_pass::tests::await_it(async move {
+    let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
             &handlers,
             busy,

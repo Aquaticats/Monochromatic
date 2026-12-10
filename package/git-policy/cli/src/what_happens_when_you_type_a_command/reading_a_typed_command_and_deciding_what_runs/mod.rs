@@ -6,6 +6,12 @@
 //! - `kept_reference_command.rs`:
 //!   the command that prints the listing,
 //!   and the one that runs a pruning when a person asks.
+//! - `pull_isolation_options.rs`:
+//!   the options of a pull's command line,
+//!   cut into the words its fetch takes and the words its merge takes.
+//! - `pull_isolation_merge_stated.rs`:
+//!   whether a pull is stated to merge,
+//!   read from its command line and from Git's own reading of the rebase settings.
 //! - `worktree_copy_forward_outcome.rs`:
 //!   the words a stopped step is named with,
 //!   the repository directories every query of this route reads,
@@ -36,13 +42,19 @@
 //!   the plain start,
 //!   the settled run,
 //!   and the removal a subvolume destroy answers.
-//! - `index_writer_forward.rs`:
-//!   running a coordinated forwarded index writer:
-//!   the landing lock held while real Git runs as a child.
 //! - `index_writer_forward_after_the_run.rs`:
 //!   the watch of a branch a commit-adding command may move,
 //!   the marks of the rules text,
 //!   and the status every ending of a coordinated run answers with.
+//! - `pull_isolation.rs`:
+//!   a pull that merges,
+//!   read as its fetch and its merge of `FETCH_HEAD`:
+//!   the repository state it is read from,
+//!   the fetch it runs,
+//!   and the merge it hands on.
+//! - `index_writer_forward.rs`:
+//!   running a coordinated forwarded index writer:
+//!   the landing lock held while real Git runs as a child.
 //! - `index_writer_forward_step.rs`:
 //!   that run as a step:
 //!   the command,
@@ -215,3 +227,18 @@ pub mod worktree_copy_forward_the_removal_a_command_serves;
 /// the settled run,
 /// and the removal a subvolume destroy answers.
 pub mod worktree_copy_forward;
+
+/// The options of a pull's command line,
+/// cut into the words its fetch takes and the words its merge takes.
+pub mod pull_isolation_options;
+
+/// Whether a pull is stated to merge,
+/// read from its command line and from Git's own reading of the rebase settings.
+pub mod pull_isolation_merge_stated;
+
+/// A pull that merges,
+/// read as its fetch and its merge of `FETCH_HEAD`:
+/// the repository state it is read from,
+/// the fetch it runs,
+/// and the merge it hands on.
+pub mod pull_isolation;

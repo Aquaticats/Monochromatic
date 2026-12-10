@@ -47,7 +47,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
-use git_policy_cli::merge::merge_isolation_journal::{
+use git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
@@ -1970,7 +1970,7 @@ fn a_live_merges_record_is_left_alone() {
     let tip: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let intent = git_policy_cli::merge::merge_isolation_journal::MergeIntent {
+    let intent = git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent {
         owner,
         repository_root: repo.to_path_buf(),
         target_ref: Some(String::from("refs/heads/main")),
@@ -1980,7 +1980,7 @@ fn a_live_merges_record_is_left_alone() {
         carried: None,
         typed_ref: None,
     };
-    let record: PathBuf = git_policy_cli::merge::merge_isolation_journal::write_merge_intent(
+    let record: PathBuf = git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
         &intent,
     )

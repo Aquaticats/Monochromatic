@@ -23,7 +23,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::Ready;
-use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_git_request_and_reply_types::{

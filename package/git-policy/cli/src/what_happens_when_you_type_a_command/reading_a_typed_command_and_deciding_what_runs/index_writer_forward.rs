@@ -60,15 +60,15 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 };
 /// A merge the staged index would make native Git refuse,
 /// completed without disturbing the staged work.
-use crate::merge::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
-use crate::merge::merge_isolation::run_isolated_merge;
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation::run_isolated_merge;
 /// The word-level second pass for the conflicts a merge,
 /// rebase,
 /// cherry-pick or revert created.
-use crate::merge::merge_second_pass_worktree_watch::{Watch, watch_before};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_watch::{Watch, watch_before};
 /// A pull that merges,
 /// split into its fetch and its merge so the merge is completed in isolation.
-use crate::merge::pull_isolation::{
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::pull_isolation::{
     PullStep,
     pull_step,
 };

@@ -389,7 +389,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the wait for a holder of index.lock, which the inotify watch replaces",
     },
     Allowed {
-        file: "merge/merge_isolation_open_merge.rs",
+        file: "merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_open_merge.rs",
         rule: "blocking-sleep",
         why: "the wait for the merge another command left open in this checkout: the inotify watch on the Git directory \
               replaces it, and this pause is the fallback where no watch can be set, as the index lock's own wait keeps its \

@@ -30,7 +30,7 @@
 //! const why = whyTheWorktreeStays({ context, commonDir, procRoot, source }, worktree, admin); // string | undefined
 //! ```
 
-use crate::merge::merge_isolation_run_types::IN_PROGRESS_MARKERS;
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::birth_time_of;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::ignored_entries_alone_here;

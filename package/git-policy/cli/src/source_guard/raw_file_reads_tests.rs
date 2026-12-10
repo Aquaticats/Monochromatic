@@ -190,10 +190,18 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "system",
     ),
-    ("merge/merge_isolation_editor.rs", 1, "own-record"),
-    ("merge/merge_isolation_kept_copies.rs", 1, "own-record"),
     (
-        "merge/merge_second_pass_finish_stops.rs",
+        "merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_editor.rs",
+        1,
+        "own-record",
+    ),
+    (
+        "merging_without_touching_your_files/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands/merge_isolation_kept_copies.rs",
+        1,
+        "own-record",
+    ),
+    (
+        "combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_finish_stops.rs",
         1,
         "git-directory",
     ),
