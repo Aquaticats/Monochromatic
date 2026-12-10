@@ -6,14 +6,16 @@
 //! Every state here is one no fixture can hold open for a run of the built binary:
 //! a candidate swapped for a shadow or removed between the search and the check,
 //! a folder whose search bit denies the check's own open,
-//! and a system answer this crate has no sentence of its own for, such as `EMFILE`,
+//! and a system answer this crate has no sentence of its own for,
+//! such as `EMFILE`,
 //! with the one real `ENOEXEC` held at the boundary instead
 //! (`tests/what_a_refused_start_says.rs`).
 //! A run of the built binary meets the first two as status `127` instead:
 //! the search passes over a path where nothing stands,
 //! a folder,
 //! a file this account may not execute,
-//! and a file that is or leads to a shadow (issue 6754, issue 6752),
+//! and a file that is or leads to a shadow (issue 6754,
+//! issue 6752),
 //! so the check only ever sees a candidate the search handed on,
 //! and the refusal needs the instant between the two that a test cannot hold open.
 //! Each sentence is read here from the function that builds it,

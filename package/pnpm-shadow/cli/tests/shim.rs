@@ -531,7 +531,8 @@ fn the_hop_limit_stop() -> String {
 /// Why:
 /// `src/shim.rs` ended that start with one bare sentence and no word about the status it returns,
 /// so a person who saw `126` had to look the number up (finding L-3 of the second read of 0.1.3-alpha.7).
-/// The words are read as text off standard error, and the status is read from the constants the code exits with.
+/// The words are read as text off standard error,
+/// and the status is read from the constants the code exits with.
 #[test]
 fn the_hop_limit_stops_a_pass_through_run_that_reached_the_cap_with_a_guard_of_its_own() {
     let world = make_world();
@@ -608,7 +609,8 @@ fn the_hop_limit_stops_a_version_run_that_reached_the_cap_through_its_parents_gu
 /// `fn one_hop_below_the_cap_still_starts_the_real_pnpm()` starts the same world with a guard one hop short of the cap
 /// and reads the fake pnpm's own output and status.
 /// Why:
-/// The two controls above prove what the cap prints, not that the line is about the cap:
+/// The two controls above prove what the cap prints,
+/// not that the line is about the cap:
 /// a guard that was never honoured,
 /// or a shadow that refused every guarded start,
 /// would satisfy them.

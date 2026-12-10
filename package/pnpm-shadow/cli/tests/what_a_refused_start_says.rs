@@ -15,7 +15,8 @@
 //! The states whose sentence no fixture can reach are held by unit tests beside the sentence
 //! (`src/refused_start_tests.rs`),
 //! each named as a stand-in for its state.
-//! Which arms a fixture reaches, and which it cannot:
+//! Which arms a fixture reaches,
+//! and which it cannot:
 //! this file reaches the busy file at both start sites (the exec site and the child site),
 //! a script whose interpreter this account may not run at both sites,
 //! a program this shadow may not read at the exec site,
@@ -23,12 +24,15 @@
 //! `tests/the_line_when_the_interpreter_is_missing.rs` reaches the missing interpreter at both sites and the missing
 //! loader at the exec site.
 //! No fixture reaches a candidate swapped between the search and the check
-//! (a shadow, or a file that went),
+//! (a shadow,
+//! or a file that went),
 //! a folder whose search bit denies the check's own open,
-//! or a fault injected into a call, such as `EMFILE`:
+//! or a fault injected into a call,
+//! such as `EMFILE`:
 //! the search runs before the check,
-//! and a path where nothing stands, a folder, a file this account may not execute and a file that is or leads to a
-//! shadow are all passed over there,
+//! and a path where nothing stands,
+//! a folder,
+//! a file this account may not execute and a file that is or leads to a shadow are all passed over there,
 //! so a run of those states ends at `127`,
 //! with the block that names whatever the search passed over,
 //! and prints no refusal at all.
