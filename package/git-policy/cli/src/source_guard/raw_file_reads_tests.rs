@@ -344,12 +344,12 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "worktree_clone_removal_cancel/the_reversing_request.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_reversing_request.rs",
         1,
         "system",
     ),
     (
-        "worktree_clone_removal_cancel/the_staged_state.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_staged_state.rs",
         1,
         "system",
     ),

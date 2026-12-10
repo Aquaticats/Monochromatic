@@ -27,7 +27,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     CheckOutcome,
     CheckReport,
 };
-use crate::worktree_clone_removal_cancel::cancel_arguments::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     usage,
 };

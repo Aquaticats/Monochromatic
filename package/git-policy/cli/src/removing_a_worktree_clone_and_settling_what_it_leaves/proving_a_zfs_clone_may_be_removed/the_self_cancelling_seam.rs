@@ -13,7 +13,7 @@
 //!  "A removal that meets a holder cancels itself").
 //!  The reversal needs the mount request,
 //!  the staging folder's settlement and the plan's one action,
-//!  which are `worktree_clone_removal_cancel`'s,
+//!  which are `cancelling_a_zfs_clone_removal`'s,
 //!  and that folder already reads this folder's records,
 //!  so the removal cannot name it back:
 //!  this seam is the one direction the layout rules leave open

@@ -190,16 +190,6 @@ pub mod worktree_clone_snapshot_batch;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_managed_lock;
 
-/// Plan step 17's piece,
-/// reached two ways in this release:
-/// the management grammar's `cancel-worktree-removal` word,
-/// and the removal's own stop points,
-/// which ask it through the removal's seam.
-/// It is Linux only,
-/// like the mount table and the claim it reads.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_removal_cancel;
-
 /// The management grammar's two ZFS route words,
 /// `cancel-worktree-removal <slot>` and `settle-worktree-clone-record`,
 /// and the answer each prints:

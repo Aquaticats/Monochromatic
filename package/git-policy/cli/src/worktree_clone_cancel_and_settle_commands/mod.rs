@@ -6,7 +6,7 @@
 //!  and the answer each prints.
 //! Why:
 //!  Both commands were built ahead of the grammar that reaches them
-//!  (`worktree_clone_removal_cancel::mod`,
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::mod`,
 //!  `worktree_clone_record_settling::mod`),
 //!  and the plan's step 17 owes the words that reach them
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,

@@ -6,10 +6,10 @@
 //!  and one run of the command over the release's own seams.
 //! Why:
 //!  The command was built ahead of the grammar
-//!  (`worktree_clone_removal_cancel::mod`),
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::mod`),
 //!  and this file is the management word that reaches it:
 //!  the grammar parses the words
-//!  (`worktree_clone_removal_cancel::cancel_arguments`),
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments`),
 //!  and everything else here is the composition the command's own guest arm
 //!  scripts,
 //!  so the word runs the command rather than a copy of its decisions.
@@ -33,21 +33,21 @@ use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_ac
     the_failed_acts_line_a_word_says,
     with_the_acts_line,
 };
-use crate::worktree_clone_removal_cancel::cancel_arguments::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     CancelInvocation,
     CancelMistake,
     CancelRequest,
     usage,
 };
-use crate::worktree_clone_removal_cancel::cancel_refusal::CALLERS_MISTAKE;
-use crate::worktree_clone_removal_cancel::the_cancel_command::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CALLERS_MISTAKE;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command::{
     TheCancelCommand,
     cancel_the_removal,
 };
-use crate::worktree_clone_removal_cancel::the_removal_claim::LiveTheRemovalClaim;
-use crate::worktree_clone_removal_cancel::the_slot_mount::LiveTheSlotMount;
-use crate::worktree_clone_removal_cancel::the_staged_state::LiveTheStagedFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_removal_claim::LiveTheRemovalClaim;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_slot_mount::LiveTheSlotMount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_staged_state::LiveTheStagedFolder;
 use std::path::PathBuf;
 
 /// What:

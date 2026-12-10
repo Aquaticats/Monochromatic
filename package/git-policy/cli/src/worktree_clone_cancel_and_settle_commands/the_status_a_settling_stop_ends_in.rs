@@ -8,7 +8,7 @@
 //!  the status.
 //!  The cancel command's two statuses are the repository's rule for a management
 //!  command
-//!  (`worktree_clone_removal_cancel::cancel_refusal`):
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal`):
 //!  a caller's mistake exits `2` and a state that prevents the command exits `1`,
 //!  so the settling command answers its own mistakes the same way and no person
 //!  has to learn two rules for two words of one grammar.
@@ -23,7 +23,7 @@
 //! ```
 
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_removal_cancel::cancel_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::{
     CALLERS_MISTAKE,
     THE_OPERATION_FAILED,
 };

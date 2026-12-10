@@ -119,7 +119,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
     wait_for_answer,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use git_policy_cli::worktree_clone_removal_cancel::the_reversing_request::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
     ExpectedMount,
     MountAnswer,
     verify_the_mount_answer,

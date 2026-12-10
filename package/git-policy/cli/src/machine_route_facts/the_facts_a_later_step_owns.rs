@@ -43,7 +43,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report::SanoidReport;
 /// The command's own grammar,
 /// which is the one fact its line reads.
-use crate::worktree_clone_removal_cancel::cancel_arguments::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     usage,
 };

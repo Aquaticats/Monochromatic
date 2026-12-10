@@ -7050,7 +7050,7 @@ and the way back.
 The cancellation is asked through
 `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`,
 whose answer is
-`worktree_clone_removal_cancel::the_self_cancelling_answer`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_self_cancelling_answer`,
 so the removal's own folder never names the cancellation's,
 which the crate's layout rules require.
 The manual way back from a removal that did not finish is
@@ -7233,7 +7233,7 @@ Design:
 `doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 "The cancel command" and "What a removal that cancels itself restores";
 `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-The code is `src/worktree_clone_removal_cancel/`.
+The code is `src/removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/`.
 
 A removal whose wrapper was killed after it recorded the unmount,
 or that ran past its deadline,

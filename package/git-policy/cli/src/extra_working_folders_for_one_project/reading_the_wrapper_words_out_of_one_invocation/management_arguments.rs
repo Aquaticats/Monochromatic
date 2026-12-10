@@ -41,7 +41,7 @@ use crate::worktree_clone_record_settling::settling_request::{
 /// What:
 ///  The grammar of `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
 ///  which plan step 17 builds the removal's way back with.
-use crate::worktree_clone_removal_cancel::cancel_arguments::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     CancelInvocation,
     CancelMistake,

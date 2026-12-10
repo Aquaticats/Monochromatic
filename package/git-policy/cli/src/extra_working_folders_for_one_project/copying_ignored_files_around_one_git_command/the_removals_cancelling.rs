@@ -2,7 +2,7 @@
 //!  The one value the wrapper's forwarded removal path needs from this folder:
 //!  the account's answer to a removal that a holder stopped.
 //! Why:
-//!  The answer lives in `worktree_clone_removal_cancel`,
+//!  The answer lives in `cancelling_a_zfs_clone_removal`,
 //!  and the forwarded command path lives in `worktree_copying`,
 //!  which may not name that folder:
 //!  the crate's layout allow list tolerates the uses it has today and may only
@@ -22,7 +22,7 @@
 //! const cancelling = theRemovalsCancelling();
 //! ```
 
-use crate::worktree_clone_removal_cancel::the_self_cancelling_answer::TheSelfCancellingAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_self_cancelling_answer::TheSelfCancellingAnswer;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheRemovalCancelling;
 
 /// The one answer,

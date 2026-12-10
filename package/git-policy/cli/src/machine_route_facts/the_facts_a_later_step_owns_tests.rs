@@ -120,9 +120,9 @@ fn the_cancel_command_answers_its_own_grammar() {
         });
     assert_eq!(
         cancel.word,
-        crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CANCEL_COMMAND_WORD
     );
-    let usage: String = crate::worktree_clone_removal_cancel::cancel_arguments::usage();
+    let usage: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::usage();
     assert_eq!(
         cancel.usage_line,
         usage.lines().next().expect("the usage has a line")

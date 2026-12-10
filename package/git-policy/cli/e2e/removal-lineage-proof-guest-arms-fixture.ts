@@ -159,7 +159,7 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
   },
   {
     binary: 'lib',
-    test: 'worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms',
+    test: 'removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms',
     lines: [
       'CANCEL destroyed=',
       'CANCEL already-cancelled=reported',

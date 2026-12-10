@@ -19,7 +19,7 @@
 //!  The command's own words are never repeated here:
 //!  the command list gives them (`command_for`),
 //!  the cancel command gives its word
-//!  (`worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD`),
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CANCEL_COMMAND_WORD`),
 //!  and the plan's sentence only says what the plan and the pool answered.
 //!  A plan this reader cannot read keeps the add's refusal,
 //!  and that refusal still names no command,
@@ -47,7 +47,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     the_plan_naming_the_clone,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
-use crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CANCEL_COMMAND_WORD;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 
 /// What:

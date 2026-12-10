@@ -6,7 +6,7 @@
 //! Why:
 //!  Both commands name a slot below `.claude/worktrees` of a checkout and read
 //!  records under one common directory
-//!  (`worktree_clone_removal_cancel::the_proof_inputs`,
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_proof_inputs`,
 //!  `worktree_clone_record_settling::settling_command`),
 //!  so a caller in no worktree,
 //!  or in a worktree whose home this process cannot name,
@@ -30,7 +30,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     worktree_root,
 };
 use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints::AnAnswer;
-use crate::worktree_clone_removal_cancel::cancel_refusal::CALLERS_MISTAKE;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CALLERS_MISTAKE;
 use std::ffi::OsString;
 use std::path::{
     Path,

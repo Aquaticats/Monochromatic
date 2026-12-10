@@ -65,7 +65,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     RecordedCheckout,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
-use crate::worktree_clone_removal_cancel::cancel_arguments::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     usage,
 };

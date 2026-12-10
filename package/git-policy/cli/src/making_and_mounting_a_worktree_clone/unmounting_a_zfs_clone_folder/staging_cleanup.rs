@@ -357,7 +357,7 @@ pub fn create_the_staging_folder(
 /// Why:
 ///  The accessor keeps the deliberate one-mount hop in this module beside the
 ///  cleanup that reads the same descriptor.
-///  Its caller is `worktree_clone_removal_cancel/the_staged_state.rs`
+///  Its caller is `removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_staged_state.rs`
 ///  (plan step 17),
 ///  built on its own branch while `1f5aa01430` removed this function from `main` as uncalled.
 ///

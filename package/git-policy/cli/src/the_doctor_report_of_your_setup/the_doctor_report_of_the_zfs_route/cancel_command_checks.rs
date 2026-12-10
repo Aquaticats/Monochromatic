@@ -11,7 +11,7 @@
 //!  step 18,
 //!  "What it builds";
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`).
-//!  The command is built in `worktree_clone_removal_cancel/`,
+//!  The command is built in `removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/`,
 //!  and that folder and this one already sit in one loop the layout allow list
 //!  tolerates,
 //!  so its word and its usage line arrive as values the wiring run reads from
