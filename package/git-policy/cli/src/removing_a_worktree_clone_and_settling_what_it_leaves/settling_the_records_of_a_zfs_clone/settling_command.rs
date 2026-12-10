@@ -46,45 +46,45 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_record_settling::settling_absence::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_absence::{
     TheClonesPresence,
     the_clones_presence,
 };
-use crate::worktree_clone_record_settling::settling_lines::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_lines::{
     TheEvidence,
     evidence_lines,
     last_line,
     removal_lines,
 };
-use crate::worktree_clone_record_settling::settling_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::{
     TheRecord,
     confirm_the_record,
     read_the_record,
 };
-use crate::worktree_clone_record_settling::settling_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::{
     SettlingStop,
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
-use crate::worktree_clone_record_settling::settling_removals::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::{
     RemovalsGone,
     RemovalsToMake,
     make_the_removals,
     the_claim_prefix,
 };
-use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
-use crate::worktree_clone_record_settling::settling_slot::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_slot::{
     ThePointer,
     TheRegistration,
     TheSlot,
     read_the_slot,
 };
-use crate::worktree_clone_record_settling::settling_standing_records::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_standing_records::{
     a_standing_origin_cleanup,
     a_standing_plan,
     an_unreadable_plan_beside_the_clone,
 };
-use crate::worktree_clone_record_settling::settling_steps::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::{
     SettlingStep,
     TheOrderFacts,
     the_steps,

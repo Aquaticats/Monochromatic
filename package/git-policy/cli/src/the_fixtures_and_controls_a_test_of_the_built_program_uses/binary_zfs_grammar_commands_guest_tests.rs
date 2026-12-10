@@ -611,7 +611,7 @@ fn the_settling_word_settles_a_slot_whose_clone_is_gone() {
     );
     let guid: DatasetGuid = fixture.guid();
     let digits: String =
-        git_policy_cli::worktree_clone_record_settling::settling_words::the_last_four_digits(guid);
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::the_last_four_digits(guid);
     let the_words: [&str; 6] = [
         "monochromatic-git-policy-cli",
         "settle-worktree-clone-record",

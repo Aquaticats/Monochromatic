@@ -3,7 +3,7 @@
 //!  the records-only order with a checkout begun,
 //!  and a plan's step left out when no plan stands.
 
-use crate::worktree_clone_record_settling::settling_steps::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::{
     SettlingStep,
     TheOrderFacts,
     WHEN_A_CHECKOUT_HAS_BEGUN,

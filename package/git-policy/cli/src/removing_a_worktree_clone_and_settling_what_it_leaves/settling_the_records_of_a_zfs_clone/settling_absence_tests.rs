@@ -5,17 +5,17 @@
 //!  a parent carrying neither is a proved absence,
 //!  and a refused listing is evidence rather than a stop.
 
-use crate::worktree_clone_record_settling::settling_absence::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_absence::{
     TheClonesPresence,
     the_clones_presence,
 };
-use crate::worktree_clone_record_settling::settling_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     CLONE_GUID,
     ScriptedProbe,
     a_guid,
     an_identity,
 };
-use crate::worktree_clone_record_settling::settling_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::{
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };

@@ -21,14 +21,14 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
-use crate::worktree_clone_record_settling::settling_command::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::{
     SettlingDone,
     SettlingReads,
     settle_the_records_of_a_slot,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
-use crate::worktree_clone_record_settling::settling_steps::SettlingStep;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,

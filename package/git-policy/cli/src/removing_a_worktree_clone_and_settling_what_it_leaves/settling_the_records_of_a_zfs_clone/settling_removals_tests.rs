@@ -15,7 +15,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     claim_prefix,
     home_folder,
 };
-use crate::worktree_clone_record_settling::settling_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     SLOT,
     TheFixture,
     a_guid,
@@ -24,14 +24,14 @@ use crate::worktree_clone_record_settling::settling_fixtures::{
     the_fixture,
     write_the_pointer,
 };
-use crate::worktree_clone_record_settling::settling_record::read_the_record;
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_removals::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::read_the_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::{
     RemovalsGone,
     RemovalsToMake,
     make_the_removals,
 };
-use crate::worktree_clone_record_settling::settling_steps::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::{
     TheOrderFacts,
     WHEN_A_CHECKOUT_HAS_BEGUN,
     WHEN_NO_CHECKOUT_HAS_BEGUN,
@@ -60,7 +60,7 @@ fn ready(name: &str) -> (TheFixture, OwnerClaim) {
 /// built from a fixture's record.
 fn the_removals<'a>(
     made: &'a TheFixture,
-    record: &'a crate::worktree_clone_record_settling::settling_record::TheRecord,
+    record: &'a crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::TheRecord,
 ) -> RemovalsToMake<'a> {
     return RemovalsToMake {
         common_dir: made.common.as_path(),
@@ -68,7 +68,7 @@ fn the_removals<'a>(
         slot_path: made.slot_path.as_path(),
         registration: made.registration.as_path(),
         nonce: &record.nonce,
-        clone_guid: a_guid(crate::worktree_clone_record_settling::settling_fixtures::CLONE_GUID),
+        clone_guid: a_guid(crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::CLONE_GUID),
     };
 }
 

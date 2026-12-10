@@ -5,10 +5,10 @@
 //!  and one run of the command over the release's own reads.
 //! Why:
 //!  The command was built ahead of the grammar
-//!  (`worktree_clone_record_settling::mod`),
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::mod`),
 //!  and this file is the management word that reaches it:
 //!  the grammar parses the three values
-//!  (`worktree_clone_record_settling::settling_request`),
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request`),
 //!  and the run is the command's own six reads over the live pool and this
 //!  process's mount table,
 //!  which is what its guest arm hands in.
@@ -34,12 +34,12 @@ use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_ac
     with_the_acts_line,
 };
 use crate::worktree_clone_cancel_and_settle_commands::the_status_a_settling_stop_ends_in::exit_status_of;
-use crate::worktree_clone_record_settling::settling_command::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::{
     SettlingReads,
     settle_the_records_of_a_slot,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::PathBuf;
 

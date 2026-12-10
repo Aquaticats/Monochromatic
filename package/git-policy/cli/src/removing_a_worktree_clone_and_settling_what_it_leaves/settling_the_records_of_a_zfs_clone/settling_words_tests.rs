@@ -5,7 +5,7 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::SETTLING_COMMAND_WORDS;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::worktree_clone_record_settling::settling_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::{
     CONFIRM_GUID_FLAG,
     CONFIRM_REMOVAL_FLAG,
     carries_a_placeholder,

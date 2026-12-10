@@ -2,7 +2,7 @@
 //!  every stop's sentence names what stopped it and a way forward,
 //!  and no sentence is empty.
 
-use crate::worktree_clone_record_settling::settling_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::{
     SettlingStop,
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,

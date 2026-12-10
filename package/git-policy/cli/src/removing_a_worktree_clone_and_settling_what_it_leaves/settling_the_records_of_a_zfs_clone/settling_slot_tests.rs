@@ -12,13 +12,13 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
     row,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
-use crate::worktree_clone_record_settling::settling_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     TheFixture,
     the_fixture,
     write_the_pointer,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_slot::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_slot::{
     ThePointer,
     TheRegistration,
     TheSlot,

@@ -9,12 +9,12 @@
 
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::worktree_clone_record_settling::settling_command::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::{
     SettlingDone,
     SettlingReads,
     settle_the_records_of_a_slot,
 };
-use crate::worktree_clone_record_settling::settling_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     CLONE_GUID,
     ScriptedProbe,
     TheFixture,
@@ -25,9 +25,9 @@ use crate::worktree_clone_record_settling::settling_fixtures::{
     the_fixture,
     write_the_pointer,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
-use crate::worktree_clone_record_settling::settling_steps::SettlingStep;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::path::PathBuf;
 
@@ -81,7 +81,7 @@ fn publish_the_plan(
     made: &TheFixture,
     head: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord,
 ) -> String {
-    use crate::worktree_clone_record_settling::settling_record::read_the_record;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::read_the_record;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::{
         guid,
         nonce,
@@ -369,7 +369,7 @@ fn a_pointer_naming_another_registration_changes_nothing() {
 fn a_registration_of_another_identity_changes_nothing() {
     let made: TheFixture = the_fixture("settling-command-foreign-registration");
     let mut record =
-        crate::worktree_clone_record_settling::settling_fixtures::the_record(&made, Phase::Filled);
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::the_record(&made, Phase::Filled);
     record.registration_identity = Some(
         crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity::decode(
             "131074:1763750400:123456789",
@@ -404,7 +404,7 @@ fn a_registration_of_another_identity_changes_nothing() {
 #[test]
 fn a_record_without_a_clone_names_the_add_again() {
     let made: TheFixture = the_fixture("settling-command-no-clone");
-    let mut record = crate::worktree_clone_record_settling::settling_fixtures::the_record(
+    let mut record = crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::the_record(
         &made,
         Phase::Snapshotted,
     );

@@ -26,7 +26,7 @@ use super::{
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
-use crate::worktree_clone_record_settling::settling_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::{
     CONFIRM_GUID_FLAG,
     CONFIRM_REMOVAL_FLAG,
     the_usage_line,

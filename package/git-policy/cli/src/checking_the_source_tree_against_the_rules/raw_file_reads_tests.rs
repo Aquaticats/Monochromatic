@@ -366,12 +366,12 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "worktree_clone_record_settling/settling_removals.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_removals.rs",
         1,
         "own-record",
     ),
     (
-        "worktree_clone_record_settling/settling_slot.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_slot.rs",
         1,
         "own-record",
     ),

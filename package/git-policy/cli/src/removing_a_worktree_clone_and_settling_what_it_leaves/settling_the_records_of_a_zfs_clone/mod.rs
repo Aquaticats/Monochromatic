@@ -22,39 +22,18 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `settling_steps.rs`:
-//!   the two removal orders,
-//!   as data.
-//! - `settling_words.rs`:
-//!   the two flags,
-//!   the placeholders,
-//!   and the GUID's last digits.
-//! - `settling_refusal.rs`:
-//!   every way the command stops.
-//! - `settling_refusal_sentences.rs`:
-//!   the sentence a person reads for each stop.
-//! - `settling_absence.rs`:
-//!   what the pool answers about the recorded clone's existence.
-//! - `settling_removals.rs`:
-//!   the removals themselves,
-//!   proved gone one by one.
-//! - `settling_request.rs`:
-//!   the grammar's three values and the two checks that need no record.
-//! - `settling_record.rs`:
-//!   the binding record,
-//!   its identities,
-//!   and the two values the flags confirm.
-//! - `settling_slot.rs`:
-//!   the slot's `.git`,
-//!   the registration's identity,
-//!   the slot's entries and the mount table.
-//! - `settling_standing_records.rs`:
-//!   a standing origin cleanup record and a standing destruction plan,
-//!   compared with the binding.
-//! - `settling_lines.rs`:
-//!   the lines a person reads.
-//! - `settling_command.rs`:
-//!   the entry that runs the six reads and the removals in the design's order.
+//! - `settling_refusal.rs`: Every way the settling command stops without settling, and the sentence a person reads.
+//! - `settling_absence.rs`: What the pool answers about the recorded clone's existence, read by its name and by its GUID under.
+//! - `settling_slot.rs`: What stands at one slot and at the registration its record names: the `.git` pointer's words, the.
+//! - `settling_standing_records.rs`: The two records that may stand beside a slot's binding: an origin cleanup record and a destruction.
+//! - `settling_steps.rs`: The two orders the settling command removes records in, as data a control reads without watching.
+//! - `settling_removals.rs`: The removals themselves, run in the order `settling_steps` states and proved gone one by one.
+//! - `settling_words.rs`: The words the settling command reads and prints: its two flags, the placeholders a printed line.
+//! - `settling_refusal_sentences.rs`
+//! - `settling_request.rs`: The three values the settling command's grammar carries, read from its arguments: the slot, the.
+//! - `settling_record.rs`: The binding record the settling command acts on: its reading, the identities a removal compares.
+//! - `settling_lines.rs`: The lines the settling command prints: the slot and the record it confirmed, what each read.
+//! - `settling_command.rs`: The settling command's one entry: the reads the design orders, the two modes and the refusal, and.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

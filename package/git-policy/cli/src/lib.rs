@@ -185,19 +185,6 @@ pub mod worktree_clone_removal_finish_pass;
 #[cfg(target_os = "linux")]
 pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 
-/// The settling command a state a resume meets names,
-/// which this release's management grammar admits:
-///  its grammar and the two values a person confirms,
-///  its six reads in the design's order,
-///  its two modes over the records and the registration,
-///  and its refusal.
-/// The grammar's `settle-worktree-clone-record` word runs it,
-/// and no other path does.
-/// It is Linux only,
-/// like the record modes and the pool reads it makes.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_record_settling;
-
 /// The refusal of `git worktree move` for a slot a managed clone is bound to,
 ///  mounted or not,
 ///  and the sentence that says why the slot is fixed.

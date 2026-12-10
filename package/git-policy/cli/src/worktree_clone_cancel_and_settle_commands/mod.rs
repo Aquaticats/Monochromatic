@@ -7,7 +7,7 @@
 //! Why:
 //!  Both commands were built ahead of the grammar that reaches them
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::mod`,
-//!  `worktree_clone_record_settling::mod`),
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::mod`),
 //!  and the plan's step 17 owes the words that reach them
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  "Step 17").

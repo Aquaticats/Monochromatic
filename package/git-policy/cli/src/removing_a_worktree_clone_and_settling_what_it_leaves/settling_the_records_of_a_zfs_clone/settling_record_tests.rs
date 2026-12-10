@@ -6,19 +6,19 @@
 //!  and a missing record refuses by name.
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::worktree_clone_record_settling::settling_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     SLOT,
     TheFixture,
     binding_path,
     publish_the_record,
     the_fixture,
 };
-use crate::worktree_clone_record_settling::settling_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::{
     confirm_the_record,
     read_the_record,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;
 
 /// One request,
 /// as the design's line gives it.
@@ -42,8 +42,8 @@ fn a_published_record_reads() {
     assert_eq!(record.phase, Phase::Filled);
     assert_eq!(
         record.recorded.clone_guid,
-        crate::worktree_clone_record_settling::settling_fixtures::a_guid(
-            crate::worktree_clone_record_settling::settling_fixtures::CLONE_GUID
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::a_guid(
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::CLONE_GUID
         )
     );
     assert_eq!(record.recorded.slot_path, made.slot_path);
@@ -105,7 +105,7 @@ fn a_record_without_a_clone_names_the_add() {
     for phase in [Phase::Registered, Phase::Snapshotted] {
         let made: TheFixture = the_fixture(&format!("settling-record-no-clone-{}", phase.word()));
         let mut record =
-            crate::worktree_clone_record_settling::settling_fixtures::the_record(&made, phase);
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::the_record(&made, phase);
         record.clone_guid = None;
         record.clone_createtxg = None;
         let home: std::fs::File =
@@ -140,7 +140,7 @@ fn a_record_without_a_clone_names_the_add() {
 #[test]
 fn a_settling_record_without_a_clone_is_unreadable() {
     let made: TheFixture = the_fixture("settling-record-no-clone-settling");
-    let mut record = crate::worktree_clone_record_settling::settling_fixtures::the_record(
+    let mut record = crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::the_record(
         &made,
         Phase::Settling,
     );

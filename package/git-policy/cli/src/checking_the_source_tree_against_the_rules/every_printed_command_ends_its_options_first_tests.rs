@@ -558,12 +558,12 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "worktree_clone_record_settling/settling_command.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_command.rs",
         1,
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_record_settling/settling_refusal_sentences.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/settling_refusal_sentences.rs",
         1,
         "a-folder-the-layout-rule-closes",
     ),

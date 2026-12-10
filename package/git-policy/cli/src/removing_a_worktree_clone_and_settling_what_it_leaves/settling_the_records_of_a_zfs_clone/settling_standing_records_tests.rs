@@ -7,22 +7,22 @@
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_record_settling::settling_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_fixtures::{
     SLOT,
     TheFixture,
     publish_the_record,
     the_fixture,
 };
-use crate::worktree_clone_record_settling::settling_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::{
     TheRecord,
     read_the_record,
 };
-use crate::worktree_clone_record_settling::settling_refusal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::{
     SettlingStop,
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
-use crate::worktree_clone_record_settling::settling_standing_records::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_standing_records::{
     a_standing_origin_cleanup,
     a_standing_plan,
     an_unreadable_plan_beside_the_clone,

@@ -3,8 +3,8 @@
 //!  the flags are accepted in either order,
 //!  and each malformed form refuses with its own arm.
 
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
-use crate::worktree_clone_record_settling::settling_request::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::{
     SettlingRequest,
     parse_settling_arguments,
 };

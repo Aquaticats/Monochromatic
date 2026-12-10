@@ -20,14 +20,14 @@
 //! ```
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_record_settling::settling_absence::TheClonesPresence;
-use crate::worktree_clone_record_settling::settling_record::TheRecord;
-use crate::worktree_clone_record_settling::settling_slot::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_absence::TheClonesPresence;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::TheRecord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_slot::{
     ThePointer,
     TheRegistration,
     TheSlot,
 };
-use crate::worktree_clone_record_settling::settling_steps::SettlingStep;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 
 /// What:
@@ -182,7 +182,7 @@ fn the_plan_line(standing: Option<&DestructionPlan>) -> String {
         );
     };
     let names: Vec<String> =
-        crate::worktree_clone_record_settling::settling_standing_records::the_names_the_plan_lost(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_standing_records::the_names_the_plan_lost(
             plan,
         );
     return format!(

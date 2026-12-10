@@ -22,7 +22,7 @@
 //! const other = new SettlingStop('the-clone-still-stands'); // 1
 //! ```
 
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::{
     CALLERS_MISTAKE,
     THE_OPERATION_FAILED,

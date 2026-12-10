@@ -8170,7 +8170,7 @@ Design:
 "The settling command" and its veto entries V21 and V23;
 `doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 "A slot whose recorded clone is gone and cannot be proved gone".
-The code is `src/worktree_clone_record_settling/`.
+The code is `src/removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/`.
 
 A binding whose recorded clone is gone and whose absence the pool cannot prove keeps its slot refusing
 the next add,

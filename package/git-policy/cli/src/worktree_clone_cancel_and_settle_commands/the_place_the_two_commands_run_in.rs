@@ -7,7 +7,7 @@
 //!  Both commands name a slot below `.claude/worktrees` of a checkout and read
 //!  records under one common directory
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_proof_inputs`,
-//!  `worktree_clone_record_settling::settling_command`),
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command`),
 //!  so a caller in no worktree,
 //!  or in a worktree whose home this process cannot name,
 //!  is refused before any record or mount is read.

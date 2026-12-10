@@ -10,7 +10,7 @@
 //!  choice 2C),
 //!  and the proof of one clone's absence must be the removal's own,
 //!  or the add and the removal could disagree about what "gone" means
-//!  (`worktree_clone_record_settling::settling_absence`).
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_absence`).
 //!  So this file asks the removal's proof and translates its answer,
 //!  rather than walking the container a second way.
 //!  The walk is bounded here:
