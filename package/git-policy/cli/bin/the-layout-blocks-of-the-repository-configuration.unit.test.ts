@@ -79,6 +79,18 @@ const VERSION_BUMP: string = 'dependent-version-bump-check';
 const A_PACKAGE_A_LIFT_HAS_NOT_MADE: string = 'a-package-the-plan-has-not-lifted';
 
 /**
+ The packages this project lifted after the test folders' library, which the plan lifts in this order
+ (`package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`): the four whose block and lists one round
+ of their own writes, so a case drops each of their blocks from a copy of this repository's configuration in turn.
+
+ Derived from `COVERED_PACKAGES` rather than written again, because the case asserts that no block covers each package
+ this project has covered, and two lists of the same packages would let one fall behind the other.
+ */
+const THE_PACKAGES_LIFTED_AFTER_THE_TEST_FOLDERS: readonly string[] = COVERED_PACKAGES.filter(function isAnother(job) {
+  return job !== TEST_FOLDERS;
+},);
+
+/**
  Milliseconds one case may take: a handful of files is written and read, and no program starts.
  */
 const CASE_TIMEOUT_MS: number = 60_000;
@@ -304,6 +316,26 @@ function listsOf({ job, }: {
       text: listTextOf({ job, file: FILE_RULE_LIST_FILE, },),
     },
   ];
+}
+
+/**
+ Every covered package's two allow lists, as the files a fixture writes for them.
+
+ A fixture that copies this repository's configuration holds a block for every covered package, and each of those blocks
+ names its two lists from the copy's root, so such a fixture owes all of them: one block whose list stands nowhere is a
+ fault of its own.
+
+ @returns the files, two for each package this project has covered
+
+ @example
+ ```ts
+ const files = listsOfOfEveryCoveredPackage();
+ ```
+ */
+function listsOfOfEveryCoveredPackage(): readonly FixtureFile[] {
+  return COVERED_PACKAGES.flatMap(function listsFor(job) {
+    return listsOf({ job, },);
+  },);
 }
 
 /**
@@ -689,7 +721,7 @@ await describe({
               root: scratch.path,
               files: [
                 { path: CONFIGURATION_FILE, text: configurationOf({ blocks: kept, },), },
-                ...listsOf({ job: VERSION_BUMP, },),
+                ...listsOfOfEveryCoveredPackage(),
               ],
             },);
             /**
@@ -697,13 +729,89 @@ await describe({
              */
             const reading = await layoutBlocksReadingOf({
               root: scratch.path,
-              covered: [VERSION_BUMP, TEST_FOLDERS,],
+              covered: COVERED_PACKAGES,
             },);
             expect(messagesOf({ faults: reading.faults, },),).toStrictEqual([
               `The package ${TEST_FOLDERS} is named among the packages this project has covered, and no block of `
                 + `${CONFIGURATION_FILE} of the shape "${LAYOUT_BLOCK_PREFIX}<job>" covers `
                 + `${crateGlobOf({ job: TEST_FOLDERS, },)} with the two allow lists beside its crate.`,
             ],);
+          },
+        },),
+
+        it({
+          name: 'names each of the packages lifted after the test folders when a copy of the configuration leaves its '
+            + 'block out',
+          timeout: CASE_TIMEOUT_MS,
+          fn: async () => {
+            /**
+             This repository's configuration, as it stands, which every arm of this case copies.
+             */
+            const text = await readFile(
+              join(REPOSITORY_ROOT, CONFIGURATION_FILE,),
+              'utf8',
+            );
+            for (const job of THE_PACKAGES_LIFTED_AFTER_THE_TEST_FOLDERS) {
+              await using scratch = await scratchFolder({ name: `the-configuration-without-the-${job}-block-`, },);
+              /**
+               The configuration's blocks, with this package's block taken out and every other block kept.
+               */
+              const kept = configurationBlocksOf({ text, },)
+                .filter(function isAnotherBlock(block) {
+                  return (block as { readonly name?: string; }).name !== `${LAYOUT_BLOCK_PREFIX}${job}`;
+                },);
+              await writeTree({
+                root: scratch.path,
+                files: [
+                  { path: CONFIGURATION_FILE, text: configurationOf({ blocks: kept, },), },
+                  ...listsOfOfEveryCoveredPackage(),
+                ],
+              },);
+              /**
+               The reading, which answers one fault, for the package whose block the copy leaves out.
+               */
+              const reading = await layoutBlocksReadingOf({ root: scratch.path, },);
+              expect(messagesOf({ faults: reading.faults, },),).toStrictEqual([
+                `The package ${job} is named among the packages this project has covered, and no block of `
+                  + `${CONFIGURATION_FILE} of the shape "${LAYOUT_BLOCK_PREFIX}<job>" covers `
+                  + `${crateGlobOf({ job, },)} with the two allow lists beside its crate.`,
+              ],);
+            }
+          },
+        },),
+
+        it({
+          name: 'answers no fault for a fixture holding every covered package\'s block and its two lists',
+          timeout: CASE_TIMEOUT_MS,
+          fn: async () => {
+            await using scratch = await scratchFolder({ name: 'a-fixture-of-every-covered-package-', },);
+            await writeTree({
+              root: scratch.path,
+              files: [
+                {
+                  path: CONFIGURATION_FILE,
+                  text: configurationOf({
+                    blocks: COVERED_PACKAGES.map(function blockFor(job) {
+                      return blockOf({ job, },);
+                    },),
+                  },),
+                },
+                ...listsOfOfEveryCoveredPackage(),
+              ],
+            },);
+            /**
+             The reading of a tree that holds a block and both lists of every package this project has covered.
+             */
+            const reading = await layoutBlocksReadingOf({ root: scratch.path, },);
+            // What: no fault, and one block for each covered package.
+            // Why: a reading that reached no block at all would answer no fault too, which is the false green this asserts against.
+            expect(messagesOf({ faults: reading.faults, },),).toStrictEqual([],);
+            expect(
+              reading.covered.map(function jobOf(block) {
+                return block.job;
+              },)
+                .toSorted(),
+            ).toStrictEqual([...COVERED_PACKAGES,].toSorted(),);
           },
         },),
 

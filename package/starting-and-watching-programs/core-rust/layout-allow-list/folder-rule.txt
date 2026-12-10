@@ -1,6 +1,9 @@
-# The program watch library's folders that use each other today, one line per use.
-# What: the uses of the loops rust/folder-uses-links tolerates until a round untangles them.
-# Why: the package carries the same two layout rules the program does, with a list of its own that may only shrink
-#      (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has
-#      left the crate"). A watcher starts and ends children, so the folders that answer a caller name each other.
-# How: a line is `uses src/<folder> -> src/<folder>`, paths relative to the package.
+# The program watch package's folder uses that a loop tolerates, one line per use.
+# What: the uses of a loop that the allow list of rust/folder-uses-links tolerates until a round untangles them.
+# Why: the plan gives every lifted package the two layout rules with allow lists of its own, written by the round that
+#      lifts it (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a
+#      library has left the crate"). The lift took a library whose folders answer a caller and are never called back up
+#      it, so no two of them use each other and this list holds no line.
+# How: a line is `uses <folder> -> <folder>`, paths relative to package/starting-and-watching-programs/core-rust.
+#      A line matches only while the use is still made and its two folders are still in one loop.
+#      A line that matches nothing is a finding, so a round that untangles a use deletes its line.

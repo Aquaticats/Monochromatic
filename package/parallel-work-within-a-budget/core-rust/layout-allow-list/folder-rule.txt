@@ -1,0 +1,9 @@
+# The job budget package's folder uses that a loop tolerates, one line per use.
+# What: the uses of a loop that the allow list of rust/folder-uses-links tolerates until a round untangles them.
+# Why: the plan gives every lifted package the two layout rules with allow lists of its own, written by the round that
+#      lifts it (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a
+#      library has left the crate"). The lift moved the library into one folder beside `lib.rs`, so no two folders of
+#      this package can use each other and this list starts empty.
+# How: a line is `uses <folder> -> <folder>`, paths relative to package/parallel-work-within-a-budget/core-rust.
+#      A line matches only while the use is still made and its two folders are still in one loop.
+#      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
