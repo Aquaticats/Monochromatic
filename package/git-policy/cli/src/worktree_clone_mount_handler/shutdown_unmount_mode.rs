@@ -36,8 +36,8 @@ use super::shutdown_unmount_live_calls::{
     DeviceOpenedWhenAsked,
     StoreOpenedWhenRead,
 };
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_sources::LiveSlotUnmounts;
-use crate::worktree_clone_shutdown_unmount_pass::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_sources::LiveSlotUnmounts;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
     LiveHolderScans,
     LiveSlotLookups,
     PassOutcome,

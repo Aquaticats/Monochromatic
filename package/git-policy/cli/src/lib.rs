@@ -374,21 +374,6 @@ pub mod worktree_clone_link_repair;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount_handler;
 
-/// Plan step 19's shutdown pass over the managed clone mounts,
-///  run from the installed places:
-///  withdraw this boot's readiness,
-///  close admission to new attaches,
-///  and unmount only the mounts this boot verified,
-///  without changing durable intent.
-/// `zfs-root shutdown-unmount` runs it
-///  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass` with the installed places,
-///  the live store and the pool),
-///  and the gate's `ExecStopPost` runs that mode.
-/// It is Linux only,
-/// like the mounts and `/proc` files it reads.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_shutdown_unmount_pass;
-
 /// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;

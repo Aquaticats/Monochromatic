@@ -1625,7 +1625,7 @@ MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation
 which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdown-unmount` runs the pass.
 The arm calls the pass itself as root,
 so what it proves is the pass and not the mode above it.
-The pass is `src/worktree_clone_shutdown_unmount_pass/`,
+The pass is `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 the arm is `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
 the build unpacks this worktree and compiles the crate's test targets,

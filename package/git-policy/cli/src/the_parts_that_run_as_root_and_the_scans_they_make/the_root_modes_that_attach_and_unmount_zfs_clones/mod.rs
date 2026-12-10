@@ -55,6 +55,31 @@
 //!   the sentence a refusal says and the line a mode says.
 //! - `propagation_step.rs`:
 //!   the step itself and its order.
+//! - `shutdown_unmount_answer.rs`:
+//!   what one mount's turn did,
+//!   what the whole pass did,
+//!   and the lines it answers.
+//! - `shutdown_unmount_places.rs`:
+//!   every place the pass reads and writes,
+//!   and this boot's own identifier.
+//! - `shutdown_unmount_sources.rs`:
+//!   the calls the pass makes,
+//!   each a trait with a live implementation.
+//! - `shutdown_unmount_request.rs`:
+//!   one pass's places and calls as one value.
+//! - `the_boots_readiness.rs`:
+//!   the withdrawal of this boot's record and what that record proves.
+//! - `unmountable_mounts.rs`:
+//!   the mounts the pass may look at.
+//! - `one_mounts_checks.rs`:
+//!   the comparisons that prove one mount is the clone's own at its slot.
+//! - `one_mounts_unmount.rs`:
+//!   one mount's turn:
+//!   its claim,
+//!   its checks,
+//!   its unmount and its busy answer.
+//! - `shutdown_unmount_turn.rs`:
+//!   the whole pass in the order the design gives.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -194,3 +219,61 @@ pub use shared_mounts_beneath::{
     SharedMountsBeneath,
     shared_mounts_beneath,
 };
+
+/// The places the pass reads and writes.
+pub mod shutdown_unmount_places;
+
+/// The calls the pass makes,
+///  each a seam.
+pub mod shutdown_unmount_sources;
+
+/// One pass's places and calls as one value.
+pub mod shutdown_unmount_request;
+
+/// What one mount's turn and the whole pass answered.
+pub mod shutdown_unmount_answer;
+
+/// This boot's record,
+///  its withdrawal,
+///  and what it proves.
+pub mod the_boots_readiness;
+
+/// The mounts the pass may look at.
+pub mod unmountable_mounts;
+
+/// The comparisons that prove one mount.
+pub mod one_mounts_checks;
+
+/// One mount's whole turn.
+pub mod one_mounts_unmount;
+
+/// The whole pass in the design's order.
+pub mod shutdown_unmount_turn;
+
+/// The values the folder's value tests state,
+///  never part of the release executable.
+#[cfg(test)]
+pub(crate) mod shutdown_unmount_pass_test_fixture_values;
+
+/// The doubles the folder's value tests share,
+///  never part of the release executable.
+#[cfg(test)]
+pub(crate) mod shutdown_unmount_pass_test_doubles;
+
+pub use shutdown_unmount_answer::PassOutcome;
+
+pub use shutdown_unmount_places::ShutdownUnmountPlaces;
+
+pub use shutdown_unmount_request::ShutdownUnmountRequest;
+
+pub use shutdown_unmount_sources::{
+    HolderScanning,
+    LiveDatasetGuids,
+    LiveHolderScans,
+    LiveSlotLookups,
+    LiveWorktreesFolder,
+    SlotLookups,
+    WorktreesFolder,
+};
+
+pub use shutdown_unmount_turn::run_the_pass;

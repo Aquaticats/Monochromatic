@@ -33,12 +33,12 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 use crate::testing::test_support::fixture;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::FreshSlotLookup;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_doubles::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_pass_test_doubles::{
     StatedCalls,
     StatedLookups,
     StatedWalk,
 };
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixture_values::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_pass_test_fixture_values::{
     CLONE,
     MOUNT_ID,
     PARENT_MOUNT_ID,
@@ -47,7 +47,7 @@ use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixt
     mount_row,
     refusal,
 };
-use crate::worktree_clone_shutdown_unmount_pass::unmountable_mounts::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::unmountable_mounts::{
     CandidateMount,
     slot_path_of,
 };

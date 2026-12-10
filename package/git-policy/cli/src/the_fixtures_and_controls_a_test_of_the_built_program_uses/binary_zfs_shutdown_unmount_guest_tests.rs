@@ -56,17 +56,17 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
     SweepState,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
-use git_policy_cli::worktree_clone_shutdown_unmount_pass::shutdown_unmount_answer::PassOutcome;
-use git_policy_cli::worktree_clone_shutdown_unmount_pass::shutdown_unmount_places::ShutdownUnmountPlaces;
-use git_policy_cli::worktree_clone_shutdown_unmount_pass::shutdown_unmount_request::ShutdownUnmountRequest;
-use git_policy_cli::worktree_clone_shutdown_unmount_pass::shutdown_unmount_sources::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_answer::PassOutcome;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_places::ShutdownUnmountPlaces;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_request::ShutdownUnmountRequest;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_sources::{
     LiveDatasetGuids,
     LiveHolderScans,
     LiveSlotLookups,
     LiveSlotUnmounts,
     LiveWorktreesFolder,
 };
-use git_policy_cli::worktree_clone_shutdown_unmount_pass::shutdown_unmount_turn::run_the_pass;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_turn::run_the_pass;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::LiveSlotWalk;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
 use git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
@@ -144,7 +144,7 @@ const AN_UNMOUNTS_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "SKIPPED worktree_clone_shutdown_unmount_pass::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
+            "SKIPPED the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
         );
         return false;
     };

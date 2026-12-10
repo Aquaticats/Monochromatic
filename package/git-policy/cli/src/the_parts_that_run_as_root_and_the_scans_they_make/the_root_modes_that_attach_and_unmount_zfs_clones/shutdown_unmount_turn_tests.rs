@@ -40,11 +40,11 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_answer::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_answer::{
     MountEnding,
     PassOutcome,
 };
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_doubles::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_pass_test_doubles::{
     StatedCalls,
     StatedGuids,
     StatedHolders,
@@ -54,7 +54,7 @@ use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_doub
     StatedWalk,
     StatedWorktrees,
 };
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixture_values::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_pass_test_fixture_values::{
     CLONE,
     MOUNT_ID,
     PARENT_MOUNT_ID,
@@ -64,10 +64,10 @@ use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixt
     mount_row,
     scan_finding_one_holder,
 };
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_places::ShutdownUnmountPlaces;
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_request::ShutdownUnmountRequest;
-use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_turn::run_the_pass;
-use crate::worktree_clone_shutdown_unmount_pass::unmountable_mounts::slot_path_of;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_places::ShutdownUnmountPlaces;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_request::ShutdownUnmountRequest;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_turn::run_the_pass;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::unmountable_mounts::slot_path_of;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use std::collections::BTreeMap;
 use std::path::{

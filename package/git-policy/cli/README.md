@@ -3882,7 +3882,7 @@ or a lever you fire.
 
 #### The shutdown pass the gate's stop line runs
 
-The pass the gate's `ExecStopPost` runs is built in `src/worktree_clone_shutdown_unmount_pass/`,
+The pass the gate's `ExecStopPost` runs is built in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 and `zfs-root shutdown-unmount` runs it:
 the mode hands the pass the installed places,
 the live store,
