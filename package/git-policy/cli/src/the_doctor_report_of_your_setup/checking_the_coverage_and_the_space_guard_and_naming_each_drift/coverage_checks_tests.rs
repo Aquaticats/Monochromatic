@@ -40,10 +40,8 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     healthy_tree,
     test_decision,
 };
-use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
-    ConfigRefusal,
+use crate::the_doctor_report_of_your_setup::checking_the_coverage_and_the_space_guard_and_naming_each_drift::coverage_finding::{
     CoverageAnswer,
-    CoverageFacts,
     CoverageFinding,
     FIELD_EXCLUSION_AUTOSNAP,
     FIELD_EXCLUSION_DATASET,
@@ -55,6 +53,10 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     FIELD_SECTION_ORDER,
     FIELD_STORE_COVERAGE,
     FIELD_TEMPLATE,
+};
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
+    ConfigRefusal,
+    CoverageFacts,
     read_sanoid_conf,
 };
 

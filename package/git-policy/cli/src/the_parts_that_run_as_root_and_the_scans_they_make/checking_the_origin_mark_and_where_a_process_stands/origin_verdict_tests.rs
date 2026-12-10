@@ -41,12 +41,12 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fi
     stats,
     unmarked,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     MARK_ON,
     OriginMark,
     UserHolds,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_refusals::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::{
     JudgedObject,
     RefusalForm,
     RefusalPoint,
@@ -125,7 +125,7 @@ fn a_marked_origin_with_a_second_clone_still_refuses_and_says_the_origin_is_pinn
     let cause: OriginRefusal = refusal(check_planned_origin(&pool, &planned()));
     assert!(
         cause
-            .message(&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::removal_history::RemovalHistory::NothingDestroyed)
+            .message(&crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory::NothingDestroyed)
             .contains("because another clone of it is in place"),
         "a second clone pins the origin"
     );
@@ -135,7 +135,7 @@ fn a_marked_origin_with_a_second_clone_still_refuses_and_says_the_origin_is_pinn
 fn a_marked_origin_under_a_user_hold_still_refuses_and_says_the_reap_will_not_happen() {
     let pool: Pool = pool_over(1, Some(MARK_ON), Some(1));
     let message: String = refusal(check_planned_origin(&pool, &planned()))
-        .message(&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::removal_history::RemovalHistory::NothingDestroyed);
+        .message(&crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory::NothingDestroyed);
     assert!(
         message.contains("because one user hold pins it"),
         "a hold keeps the snapshot: {message}"
@@ -338,7 +338,7 @@ fn a_gone_clone_or_origin_dataset_or_origin_snapshot_refuses_and_names_the_settl
     }
     assert!(
         clone_cause
-            .message(&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::removal_history::RemovalHistory::NothingDestroyed)
+            .message(&crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory::NothingDestroyed)
             .contains("a later run settles only after it has proved that clone is gone"),
         "the settle rule is named"
     );

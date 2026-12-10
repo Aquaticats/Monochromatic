@@ -23,9 +23,9 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     MeasuredDataset,
     MeasuredTree,
     ReadConfig,
-    SpaceGuardFacts,
     read_sanoid_conf,
 };
+use crate::the_doctor_report_of_your_setup::checking_the_coverage_and_the_space_guard_and_naming_each_drift::space_guard_scope::SpaceGuardFacts;
 
 /// The recursive ancestor the controls use.
 pub(crate) const ROOT: &str = "tank/home";

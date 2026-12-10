@@ -26,8 +26,8 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fi
     SLOT,
     every_cause,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_refusals::RefusalForm;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::RefusalForm;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use super::message;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
 

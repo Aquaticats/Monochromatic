@@ -25,7 +25,7 @@
 //! test('the deferred-origin guest arm', () => { /* zpool, clone, mark, promote */ });
 //! ```
 
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     MARK_OFF,
     MARK_ON,
     OriginMark,
@@ -415,7 +415,7 @@ fn the_deferred_origin_guest_arms() {
         origin_mark(&reader, planned.origin_snapshot_name.as_str()),
         OriginMark::Marked {
             clones: 1,
-            holds: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_mark::UserHolds::Counted(0)
+            holds: crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds::Counted(0)
         },
         "the mark reads {MARK_ON} with one clone and no hold"
     );
@@ -432,7 +432,7 @@ fn the_deferred_origin_guest_arms() {
     }
     assert!(
         marked_cause
-            .message(&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::removal_history::RemovalHistory::NothingDestroyed)
+            .message(&crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory::NothingDestroyed)
             .contains("so destroying this clone destroys that snapshot in the same transaction"),
         "the refusal says what the next destroy would do"
     );
@@ -478,7 +478,7 @@ fn the_deferred_origin_guest_arms() {
     );
     assert_eq!(
         promoted_cause.form(),
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_refusals::RefusalForm::NothingCompared,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::RefusalForm::NothingCompared,
         "no request follows a moved origin"
     );
 
