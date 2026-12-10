@@ -112,6 +112,13 @@
 //!   merge in what landed on the remote,
 //!   and hand the push of that merge to the top level.
 //!
+//! - `management_service_settle_earlier_batches_the_sentences.rs`:
+//!   the sentences the settling command says:
+//!   the way on when a hold stops it,
+//!   the program behind that hold,
+//!   the condition it is safe under,
+//!   and one line for each batch it dealt with.
+//!
 //! - `management_service_settle_earlier_batches.rs`:
 //!   `git monochromatic-git-policy-cli service settle-earlier-batches`:
 //!   finishes,
@@ -323,6 +330,9 @@ pub mod management_service_repository_selection;
 /// `service settle-earlier-batches`,
 /// and the note `doctor` adds about the batches it would settle.
 pub mod management_service_settle_earlier_batches;
+
+/// The sentences the settling command says about a hold it stops on, and about each batch.
+pub mod management_service_settle_earlier_batches_the_sentences;
 
 /// `service stop`:
 /// ask this worktree's commit service to leave,
