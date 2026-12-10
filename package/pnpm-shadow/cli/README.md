@@ -779,7 +779,8 @@ The first release did exactly that
 it ran its own link as the real pnpm without end,
 and on `--version` it started children until the process limit.
 
-- Each instance records the resolved path of the candidate it picks in the environment value `PNPM_SHADOW_GUARD`,
+- Each instance records in the environment value `PNPM_SHADOW_GUARD`
+  its own resolved program and the resolved path of the candidate it picks,
   and the instance that candidate starts skips every recorded path,
   so each hop shrinks the candidate list and the chain ends at the real pnpm.
   A hard limit of eight hops stops anything else with a message.
@@ -797,6 +798,27 @@ and on `--version` it started children until the process limit.
   the outer instance claims the marker after pnpm finishes and stays silent.
   Without `XDG_RUNTIME_DIR` there is no handshake and a launcher chain prints the notice twice,
   the outer one naming the launcher link.
+
+### A shadow older than 0.1.3-alpha.1 on PATH
+
+A release before `0.1.3-alpha.1` carries no `.monochromatic_shadow_identity` section,
+so no reading of its bytes recognizes it as a shadow.
+Releases from `0.1.1` read `PNPM_SHADOW_GUARD`,
+so this release writes its own resolved program onto that list as well as the candidate it chose (issue 6750).
+A copy of such a release standing behind this shadow's `pnpm` on `PATH`
+therefore passes over this shadow and runs the next `pnpm`,
+which is the real one:
+`pnpm list` reaches pnpm,
+and `pnpm --version` reaches the real pnpm after one start of this shadow instead of two.
+With a runtime folder for the notice handshake the older release prints the one notice;
+without one both instances print,
+as any chain without a handshake does.
+The guard arrived in `0.1.1`.
+A copy of `0.1.0` ignores the value,
+chooses this shadow's `pnpm` again,
+and the start ends at status `2` with the arrival line,
+so update or remove such a copy.
+The control for both routes is `tests/never_start_another_shadow/a_copy_that_carries_no_identity.rs`.
 
 ## Cost
 

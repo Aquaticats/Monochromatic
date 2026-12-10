@@ -99,6 +99,179 @@ pub(crate) fn write_real_script(folder: &Path) {
         .expect("make it executable");
 }
 
+/// What:
+/// `pub(crate) const THE_RELEASE_THE_STAND_IN_COPIES: &str = "0.1.2";` names the published release.
+/// Its PATH lookup is the one the stand-in below repeats.
+/// Why:
+/// The release is a fact about this fixture and not about the shadow under test,
+/// and a notice the stand-in prints names it.
+///
+pub(crate) const THE_RELEASE_THE_STAND_IN_COPIES: &str = "0.1.2";
+
+/// What:
+/// `pub(crate) fn write_a_release_that_carries_no_identity(folder: &Path)` writes a `pnpm`.
+/// It looks for the real tool as `0.1.2` did:
+/// it reads `PNPM_SHADOW_GUARD`,
+/// skips its own resolved path and every path that guard holds,
+/// and takes the first remaining `pnpm` on `PATH`.
+/// For `--version` it waits for pnpm,
+/// prints its own notice unless the marker below it says an instance already did,
+/// and leaves its notice marker for the instance above it.
+/// Why:
+/// A release before `0.1.3-alpha.1` carries no `.monochromatic_shadow_identity` section,
+/// so the lookup cannot recognize it by its bytes,
+/// and only the guard's list can keep it from choosing this shadow's link again (issue 6750).
+/// A shell script carries no ELF section either,
+/// and every program this fixture puts on `PATH` is a regular file,
+/// so its own resolved path is the path it was found at.
+///
+pub(crate) fn write_a_release_that_carries_no_identity(folder: &Path) {
+    fs::create_dir_all(folder).expect("make the folder");
+    let script: String =
+        STAND_IN_OF_AN_OLDER_RELEASE.replace("RELEASE_VERSION", THE_RELEASE_THE_STAND_IN_COPIES);
+    fs::write(folder.join(TOOL), script).expect("write the stand-in");
+    fs::set_permissions(folder.join(TOOL), fs::Permissions::from_mode(0o755))
+        .expect("make the stand-in executable");
+}
+
+/// The stand-in of `0.1.2`'s lookup and notice handshake.
+///
+/// `RELEASE_VERSION` is replaced by the release this fixture copies.
+/// Only shell builtins are used,
+/// because the fixture's `PATH` holds the three `pnpm` programs and nothing else.
+const STAND_IN_OF_AN_OLDER_RELEASE: &str = r#"#!/bin/sh
+# A stand-in for pnpm-shadow RELEASE_VERSION: its PATH lookup reads PNPM_SHADOW_GUARD, skips its own resolved path and
+# every path that guard holds, and takes the first remaining pnpm; --version waits for pnpm and prints the notice.
+# It is a shell script, so it carries no .monochromatic_shadow_identity section.
+#
+# The release claims a notice marker by removing it. The stand-in only reads the marker: each run gets a runtime
+# folder of its own, and no process number claims twice in one run, so no marker is read twice either.
+
+newline='
+'
+
+# The resolved path a candidate names, resolving every folder on the way. The last segment stays as it is, and every
+# program this fixture puts on PATH is a regular file, so that is the whole path.
+canonicalize() {
+  candidate_path=$1
+  case "$candidate_path" in
+    */*) candidate_dir=${candidate_path%/*}; candidate_name=${candidate_path##*/} ;;
+    *) candidate_dir=.; candidate_name=$candidate_path ;;
+  esac
+  if [ -z "$candidate_dir" ]; then candidate_dir=/; fi
+  resolved_dir=$(cd -P -- "$candidate_dir" 2>/dev/null && pwd -P) || resolved_dir=
+  if [ -z "$resolved_dir" ]; then
+    printf '%s' "$candidate_path"
+    return
+  fi
+  if [ "$resolved_dir" = / ]; then
+    printf '/%s' "$candidate_name"
+  else
+    printf '%s/%s' "$resolved_dir" "$candidate_name"
+  fi
+}
+
+# Whether one resolved path is one line of the guard's list.
+contains_line() {
+  remaining=$1
+  wanted=$2
+  while [ -n "$remaining" ]; do
+    case "$remaining" in
+      *"$newline"*) line=${remaining%%"$newline"*}; remaining=${remaining#*"$newline"} ;;
+      *) line=$remaining; remaining= ;;
+    esac
+    if [ "$line" = "$wanted" ]; then return 0; fi
+  done
+  return 1
+}
+
+own=$(canonicalize "$0")
+skipped_list=
+hops=0
+outer=
+meant=0
+if [ -n "${PNPM_SHADOW_GUARD-}" ]; then
+  rest=$PNPM_SHADOW_GUARD
+  kind=${rest%%"$newline"*}
+  rest=${rest#*"$newline"}
+  guard_pid=${rest%%"$newline"*}
+  rest=${rest#*"$newline"}
+  guard_hops=${rest%%"$newline"*}
+  rest=${rest#*"$newline"}
+  skipped_list=$rest
+  case "$kind" in
+    e) [ "$guard_pid" = "$$" ] && meant=1 ;;
+    s) [ "$guard_pid" = "$PPID" ] && meant=1 ;;
+  esac
+  if [ "$meant" = 1 ]; then
+    hops=$guard_hops
+    if [ "$kind" = s ]; then outer=$guard_pid; fi
+  fi
+fi
+if [ "$hops" -ge 8 ]; then
+  printf 'pnpm-shadow: stopped after %s hops\n' "$hops" >&2
+  exit 126
+fi
+
+program=
+old_ifs=$IFS
+IFS=:
+for directory in $PATH; do
+  if [ -z "$directory" ]; then continue; fi
+  candidate=$directory/pnpm
+  if [ ! -f "$candidate" ] || [ ! -x "$candidate" ]; then continue; fi
+  resolved=$(canonicalize "$candidate")
+  if [ "$resolved" = "$own" ]; then continue; fi
+  if contains_line "$skipped_list" "$resolved"; then continue; fi
+  program=$candidate
+  break
+done
+IFS=$old_ifs
+if [ -z "$program" ]; then
+  printf 'pnpm-shadow: no real pnpm found on PATH\n' >&2
+  exit 127
+fi
+chosen=$(canonicalize "$program")
+
+keep=0
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    --version|-v|--help|-h|help) keep=1 ;;
+  esac
+fi
+kind=e
+if [ "$keep" = 1 ]; then kind=s; fi
+new_hops=$((hops + 1))
+if [ -n "$skipped_list" ]; then
+  guard=$(printf '%s\n%s\n%s\n%s\n%s' "$kind" "$$" "$new_hops" "$skipped_list" "$chosen")
+else
+  guard=$(printf '%s\n%s\n%s\n%s' "$kind" "$$" "$new_hops" "$chosen")
+fi
+PNPM_SHADOW_GUARD=$guard
+export PNPM_SHADOW_GUARD
+
+if [ "$keep" = 0 ]; then
+  exec "$program" "$@"
+fi
+
+runtime=
+if [ -n "${XDG_RUNTIME_DIR-}" ]; then runtime=$XDG_RUNTIME_DIR; fi
+marker=$runtime/pnpm-shadow-notice-$$
+"$program" "$@"
+status=$?
+if [ "$status" -eq 0 ]; then
+  printed_below=0
+  if [ -n "$runtime" ] && [ -e "$marker" ]; then printed_below=1; fi
+  if [ "$printed_below" = 0 ]; then
+    printf 'pnpm-shadow RELEASE_VERSION, shadowing pnpm at %s\n' "$program"
+  fi
+  if [ -n "$runtime" ] && [ -n "$outer" ]; then
+    : > "$runtime/pnpm-shadow-notice-$outer"
+  fi
+fi
+exit $status
+"#;
+
 /// A scratch folder beside the build output.
 pub(crate) fn scratch() -> tempfile::TempDir {
     std::fs::create_dir_all(env!("CARGO_TARGET_TMPDIR")).expect("make the scratch root");
