@@ -1,24 +1,20 @@
 //! What:
-//!  Steps of a wrapped command that do not decide its ending:
-//! the escape-hatch use record,
-//! the push failure notices
-//!  shown before the next command,
-//! the snapshot taken before a linked worktree is removed,
-//! and the preparation of a
-//!  manual push.
+//!  The notices a wrapped command shows before it runs,
+//!  and the record of an escape-hatch use:
+//!  each backup push failure the service recorded since one was last shown,
+//!  the held commits the worktree's records still carry,
+//!  and the line that says a discarding form was deliberately let through.
 //! Why:
-//!  `wrapped_command.rs` runs the guarded stages in order;
-//! these steps stand beside them and depend on none of its
-//!  outcome types,
-//! so they sit in a file it uses.
+//!  `deciding_what_a_wrapped_command_does.rs` runs the guarded stages in order;
+//! these steps stand beside them and decide none of its endings,
+//! so they sit in files it uses,
+//! and this one holds what a person reads rather than what the command changes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // recordEscapeUse(checks); showPushFailures(stripped, checks); snapshotBeforeWorktreeRemoval(stripped, checks); prepareManualPush(...)
+//! // recordEscapeUse(stripped, checks); showPushFailures(stripped, checks);
 //! ```
 
-/// `git add` asks for what it would stage.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LinkedWorktreeDecision;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::record_audit_with_facts;
@@ -43,7 +39,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 /// The expansion an alias names,
 ///  which the guard decided on.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
@@ -55,18 +50,13 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
 /// The guarded decision about the command Git will run,
 ///  resolved once with the guard and the transforms.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::guarded_forwarded;
-/// What the command offers its content policies.
-use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::LifecycleContent;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The questions about a branch's history that decide whether a verdict holds it back,
 /// and the lines a command prints from the answers.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::blocked_commit_questions::{
     ContextHistory,
     held_back_lines,
 };
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
-use crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::manual_push_scope_with_destination;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::CommitNamer;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::{ORPHAN_NOTICE_DIRECTORY, notice_directory};
@@ -74,11 +64,6 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::{orphaned_push_failures, push_failures_for};
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
-    WorktreeIdentity,
-    common_directory,
-    worktree_root,
-};
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
 //           imports the finish of a removal a command killed once its destroy happened.
 // Why:      The finish stands in the file that owns it; the record of the destroy names it
@@ -95,10 +80,12 @@ use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_
     command_word,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::{
-    settle_removals,
-    snapshot_linked_worktrees,
-};
+/// The rescue of the records a removal would delete,
+///  which this file settles before it shows the notices.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::settle_removals;
+/// The held commits of the worktree,
+///  which this file settles before it shows the notices.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_held_commits::held_push_lines;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_unaccounted::name_unaccounted_trash;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
@@ -424,164 +411,6 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
 }
 
 /// What:
-///  Settles the worktree's held push records and answers the lines to show.
-/// Why:
-///   Both kinds of command settle from one call,
-/// so a silent one cannot settle less than a speaking one,
-/// and the remote
-///  question and the wake are made the same way for both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// heldPushLines(gitDir, context, cwd) // heldPushNotices with the repository's record and the service's wake
-/// ```
-fn held_push_lines(
-    git_dir: &Path,
-    context: &GitContext,
-    cwd: &Path,
-) -> Vec<String> {
-    let record: GitRemoteRecord<'_> = GitRemoteRecord {
-        context,
-        cwd,
-    };
-    return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::held_push_notices(
-        git_dir,
-        &record,
-        &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService {
-            context,
-        },
-    );
-}
-
-/// What:
-///  Settles the commits a reference lock keeps off their branch,
-///  and says what became of them,
-///  on standard error.
-/// Why:
-///   The owner chose "Make it,
-/// hold until lock goes" (2026-11-09):
-///  the commit is written and kept,
-///  the command exits `0`,
-///  and the next command that finds the lock gone moves the branch.
-///  This is that next command,
-///  in every command of the worktree,
-///  because the record is the only place the state exists and nothing waits for anything:
-///  a lock that still stands costs one look and names the lock,
-///  and the count says when held commits are collecting.
-///  A command whose output a program reads settles them too,
-///  because a script's command is still the next command,
-///  and only the words are kept from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const [held, settled] of settleHeldCommits(gitDir)) if (!machineRead) console.error(lineOf(held, settled));
-/// ```
-pub(crate) fn show_held_commits<F: RepositoryFacts>(
-    stripped: &StrippedInvocation,
-    checks: &mut ShippedChecks<F>,
-) {
-    let Some(git_dir) = checks.facts.known_git_dir() else {
-        return;
-    };
-    let context: GitContext = checks.facts.transaction_context();
-    let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
-        &context,
-        git_dir.as_path(),
-        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
-    );
-    if settled.is_empty() && damaged.is_empty() {
-        return;
-    }
-    let silent: bool = is_machine_read(command_word(stripped), command_region(stripped));
-    let mut lines: Vec<String> = Vec::new();
-    let mut waiting: Vec<String> = Vec::new();
-    for (held, outcome) in &settled {
-        match outcome {
-            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed {
-                commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
-                held, commit, false,
-            )),
-            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits {
-                commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
-                held, commit, true,
-            )),
-            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::AlreadyThere {
-                commit,
-            } => lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::already_there(
-                held, commit,
-            )),
-            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(standing) => {
-                // The settlement names the locks that stand now and can refuse this batch's branch write: a line worded from the
-                //  record would name the lock that held the commit, which is often gone by the time this command prints it.
-                waiting.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::waiting(
-                    held,
-                    commit_name_of(&context, held).as_str(),
-                    standing.as_slice(),
-                ));
-            }
-            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Conflicts {
-                commit,
-                paths,
-            } => waiting.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::conflicts(
-                held,
-                commit,
-                paths.as_slice(),
-            )),
-            crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Cannot {
-                commit,
-                because,
-            } => waiting.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::cannot(
-                held,
-                commit,
-                because.as_str(),
-            )),
-        }
-    }
-    if !waiting.is_empty() {
-        lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::heading(waiting.len()));
-        lines.extend(waiting);
-    }
-    if !damaged.is_empty() {
-        lines.push(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::unreadable(
-            damaged.as_slice(),
-        ));
-    }
-    if silent {
-        return;
-    }
-    // What: One stream for every line this step says, and each line is handed to the thread that writes it.
-    // Why:  These lines are said on the command's own thread too, and a reader that stopped draining must cost the command
-    //       one bound rather than the command itself.
-    let mut notes: StandardErrorOffTheCallingThread<StandardErrorHand> =
-        StandardErrorOffTheCallingThread::new();
-    for line in lines {
-        let _written = writeln!(
-            notes,
-            "{}: {line}",
-            crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
-        );
-    }
-    let _flushed = notes.flush();
-}
-
-/// The name Git gives the held commit in this repository as it is now.
-fn commit_name_of(
-    context: &GitContext,
-    held: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held,
-) -> String {
-    let objects: std::path::PathBuf = held.common_dir.join("objects");
-    return crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name(
-        context,
-        held.repository.as_path(),
-        objects.as_path(),
-        None,
-        held.new.as_str(),
-    );
-}
-
-/// What:
 ///  The failures the service recorded since one was last shown.
 /// Why:
 ///   Each comes with what removes it once its words are out,
@@ -636,225 +465,6 @@ impl CommitNamer for GitShortName<'_> {
     ) -> String {
         return short_name(self.context, self.cwd, self.objects, None, commit);
     }
-}
-
-/// What:
-///  Before `git worktree remove` or `git worktree prune`,
-/// copies the records of the linked worktrees into snapshots that
-///  survive the removal,
-/// keeps the commit of every held batch where a removal cannot reach it,
-/// and answers the words that stop the command when one such commit cannot be kept at all.
-/// Why:
-///   Git deletes a removed worktree's Git directory,
-/// and with it the failed pushes nobody was told about and the pushes the
-///  service had not run yet;
-/// the process is handed to Git,
-/// so only a copy made first can keep them.
-/// Which worktrees go is
-///  decided later,
-/// from whether each still exists (`worktree_removal_rescue.rs`).
-///  A held commit that no reference of the repository can be made to hold must not reach Git,
-/// which would delete the only references that name it
-///  (`worktree_removal_held_commits.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (command === 'worktree' && ['remove', 'prune'].includes(region[0])) return await snapshotThenKeep(commonDir);
-/// ```
-pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
-    stripped: &StrippedInvocation,
-    checks: &mut ShippedChecks<F>,
-) -> Option<String> {
-    if command_word(stripped) != b"worktree" {
-        return None;
-    }
-    let removes: bool = match command_region(stripped).first() {
-        Some(word) => matches!(word.as_encoded_bytes(), b"remove" | b"prune"),
-        None => false,
-    };
-    if !removes {
-        return None;
-    }
-    if let Some(common_dir) = checks.facts.known_common_dir() {
-        // What: One stream for the words this step says before Git runs, and each line is handed to the thread that writes it.
-        // Why:  A record that could not be saved is the person's to know before Git deletes the worktree, and a reader that
-        //       stopped draining must not keep the removal from running.
-        let mut notes: StandardErrorOffTheCallingThread<StandardErrorHand> =
-            StandardErrorOffTheCallingThread::new();
-        // A record that could not be saved is lost with the worktree, so the person is told before Git runs.
-        for problem in snapshot_linked_worktrees(common_dir.as_path()) {
-            // A closed terminal is not a reason to stop the command the person asked for.
-            let _written = writeln!(notes, "{problem}");
-        }
-        // A commit a reference lock holds in a linked worktree is held by that worktree's own Git directory and by a
-        //  per-worktree reference, both of which the removal deletes; it is kept where a removal cannot reach it, and the person
-        //  is told, before Git runs (`worktree_removal_held_commits.rs`).
-        let context: GitContext = checks.facts.transaction_context();
-        let kept: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::KeptCommits =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::keep_held_commits(
-                common_dir.as_path(),
-                &context,
-            );
-        for said in kept.said {
-            let _written = writeln!(
-                notes,
-                "{}: {said}",
-                crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
-            );
-        }
-        let _flushed = notes.flush();
-        if !kept.refused.is_empty() {
-            // A command that must stop names what it kept and where, whatever the terminal does with the words.
-            let mut stderr: String = String::new();
-            for refused in kept.refused {
-                stderr.push_str(
-                    format!(
-                        "{}: {refused}\n",
-                        crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
-                    )
-                    .as_str(),
-                );
-            }
-            return Some(stderr);
-        }
-    }
-    return None;
-}
-
-/// What:
-///  Removes the shadow pool of every worktree Git no longer lists,
-///  before the command runs.
-/// Why:
-///  A worktree removed by a route this program cannot see
-/// (`git worktree prune`,
-/// a registration deleted by hand)
-///  leaves the pool its commits filled,
-///  and that pool is named after the worktree's own Git directory:
-///  no commit can claim a member once the directory is gone
-/// (`shadow_pool.rs`,
-/// `sweep_gone_worktrees`).
-///  The command is the named event that collects it,
-/// so the next command in the repository removes what the prune left,
-///  and no timer and no age is needed for a folder that is provably dead.
-///  It reads the common directory,
-///  the pool folder and the folder of drawn shadows and starts no Git,
-///  so a command that has no pool pays two `read_dir`s that find nothing.
-///  A folder that cannot be removed is left for the next command:
-///  nothing here can fail the command the person asked for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sweepShadowPoolsOfGoneWorktrees(checks); // unknown folders and live worktrees stay
-/// ```
-pub(crate) fn sweep_shadow_pools_of_gone_worktrees<F: RepositoryFacts>(
-    checks: &mut ShippedChecks<F>
-) {
-    let Some(common_dir) = checks.facts.known_common_dir() else {
-        return;
-    };
-    let _removed: Vec<PathBuf> =
-        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::sweep_gone_worktrees(common_dir.as_path());
-    // What: The finished shadows the service drew ahead of commits and nothing renewed are collected by their age.
-    // Why:  A command killed after it was handed one leaves a tree no other rule reaches: a drawn tree is used where it
-    //       stands, and the pool's own removal takes the pool's folder and never this one. The command is the named event
-    //       that collects it, and a command whose repository has none pays one `read_dir` that finds nothing.
-    let _swept: Vec<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::sweep_drawn(
-        common_dir.as_path(),
-        std::time::SystemTime::now(),
-    );
-}
-
-/// What:
-///  The directory a manual push's discovery runs Git in,
-///  for the repository shape the invocation selects.
-/// Why:
-///   Every query of the discovery (`for-each-ref`,
-/// `cat-file --batch-check`,
-/// `rev-list`) names no repository of its own,
-///  so Git resolves the one its working directory is in.
-///  A worktree has its top level for that answer;
-///  a bare repository has no worktree and is itself the directory whose refs and objects the push publishes,
-///  so a push from a bare repository that ran these queries in the process's directory
-///  outside every repository
-///  failed with `content-unavailable` before it reached Git.
-///  Nothing is answered for a command outside every repository:
-///  there the process's own directory stands,
-/// and Git refuses the push itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const directory = identity.worktreeRoot ?? identity.commonDir ?? undefined;
-/// ```
-fn manual_push_directory(identity: &WorktreeIdentity) -> Option<&Path> {
-    if let Some(root) = worktree_root(identity) {
-        return Some(root);
-    }
-    return common_directory(identity);
-}
-
-/// Lifecycle order,
-///  fact use and every ending stay out of the release executable.
-/// What:
-///  Discover the scope of a manual push and hand it to the manual-push stage as its candidates.
-/// Why:
-///   The stage reads only what the push publishes,
-/// and the discovery runs against the repository the
-///  command targets,
-/// with the invocation's global options and environment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scope = await manualPushScope({ gitPath, cwd, args }); // then the manual-push stage reads it
-/// ```
-pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
-    checks: &mut ShippedChecks<F>,
-    environment: &[(OsString, OsString)],
-    post_subcommand: &[OsString],
-) -> Result<(), crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::ManualPushFailure>{
-    let repository: Option<PathBuf> = match checks.facts.location() {
-        Ok(location) => manual_push_directory(&location.identity).map(Path::to_path_buf),
-        Err(message) => {
-            return Err(crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::ManualPushFailure::step(
-                ManualPushCause::SelfExplained,
-                message,
-            ));
-        }
-    };
-    let context = checks.facts.transaction_context();
-    let cwd = match repository {
-        Some(directory) => directory,
-        None => match checks.start_directory.path() {
-            Some(directory) => directory.to_path_buf(),
-            None => {
-                return Err(crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::ManualPushFailure::step(
-                    ManualPushCause::SelfExplained,
-                    format!(
-                        "the working directory could not be read: {}",
-                        checks
-                            .start_directory
-                            .reason()
-                            .unwrap_or("the caller named none")
-                    ),
-                ));
-            }
-        },
-    };
-    let git = PushGit {
-        real_git: context.real_git,
-        cwd,
-        environment: environment_with_overlay(environment, context.overlay.as_slice()),
-        // The scope probe is a dry-run push; an upload during it would run before any policy has decided.
-        lfs: false,
-    };
-    let scope = manual_push_scope_with_destination(
-        &git,
-        context.global_prefix.as_slice(),
-        post_subcommand,
-    )?;
-    let (pushed, destination) = scope;
-    checks.candidates = LifecycleContent::Requested(CandidateRequest::Pushed(pushed));
-    checks.push_destination = destination;
-    return Ok(());
 }
 
 /// Controls for what a command says about a worktree's pushes stay out of the release executable.

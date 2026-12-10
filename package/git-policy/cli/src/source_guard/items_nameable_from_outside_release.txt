@@ -3471,7 +3471,14 @@ relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_
 relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_sentence_after_the_refusal fn remember_printed
 relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_sentence_after_the_refusal fn sentence_after_a_refused_probe_of_a_push
 relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_sentence_after_the_refusal fn sentence_for
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does enum WrappedOutcome
+# What changed on 2026-12-10, in the round that splits the six oversized files of the folder that reads a typed
+#       command (`split-oversized-files`, round 2 part 1): one line moved between modules and none joined or left the
+#       list. `WrappedOutcome` left `deciding_what_a_wrapped_command_does` for
+#       `deciding_what_a_wrapped_command_does_the_endings`, the file that builds every ending the lifecycle answers
+#       with, and it is the only name of that file published, because the two builders it also holds take
+#       `pub(super)`. The name was published before the move and is published after it, so it keeps its reach and
+#       moves its line.
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings enum WrappedOutcome
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does fn run_wrapped_command
 understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper const CONTROL_SPELLINGS
 understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper const KEEP_GOING_FLAG

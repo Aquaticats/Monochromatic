@@ -170,12 +170,36 @@
 //!   the `--skip-repo` the wrapper adds to `git lfs install` inside a repository,
 //!   and the notice that says why.
 //!
-//! - `wrapped_command_notices_snapshots_and_manual_push.rs`:
-//!   steps of a wrapped command that do not decide its ending:
-//!   the escape-hatch use record,
-//!   the push failure notices shown before the next command,
+//! - `wrapped_command_notices_snapshots_and_manual_push_the_held_commits.rs`:
+//!   the commits a reference lock keeps off their branch:
+//!   the settlement the next command of the worktree gives them,
+//!   the lines that name them,
+//!   and the name Git gives one of them.
+//!
+//! - `wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs`:
 //!   the snapshot taken before a linked worktree is removed,
-//!   and the preparation of a manual push.
+//!   the sweep of the shadow pools a gone worktree left,
+//!   and the discovery a manual push's scope is read from.
+//!
+//! - `wrapped_command_notices_snapshots_and_manual_push.rs`:
+//!   the notices a wrapped command shows before it runs,
+//!   and the record of an escape-hatch use:
+//!   the push failure notices shown before the next command,
+//!   and the line that says a discarding form was let through.
+//!
+//! - `deciding_what_a_wrapped_command_does_the_endings.rs`:
+//!   what the lifecycle of one wrapped command ends in:
+//!   a forward with the words Git runs,
+//!   or a stop with the code and the text the person reads,
+//!   and the two builders of a stop.
+//!
+//! - `deciding_what_a_wrapped_command_does_the_preparation.rs`:
+//!   what a wrapped command prepares before its policies run:
+//!   its configuration,
+//!   the dead transactions recovered first,
+//!   the real commit that runs through the transaction,
+//!   the recovery a read-only command makes,
+//!   and whether a push's own words say it is a dry run.
 //!
 //! - `deciding_what_a_wrapped_command_does.rs`:
 //!   decide what one wrapped Git command does once real Git is known:
@@ -321,12 +345,30 @@ pub mod message_when_the_program_panics;
 ///  from refusals to forwarding.
 pub mod deciding_what_a_wrapped_command_does;
 
+/// What one wrapped command ends in:
+///  a forward,
+///  or a stop with its code and text.
+pub mod deciding_what_a_wrapped_command_does_the_endings;
+
+/// What a wrapped command prepares before its policies run:
+///  configuration,
+///  recovery,
+///  the real commit,
+///  and a push's dry-run question.
+pub mod deciding_what_a_wrapped_command_does_the_preparation;
+
 /// The steps of a wrapped command beside its guarded stages:
 /// escape-hatch record,
 /// push failure notices,
 /// snapshots,
 /// manual push.
 pub mod wrapped_command_notices_snapshots_and_manual_push;
+
+/// The commits a reference lock keeps off their branch, and the lines that name them.
+pub mod wrapped_command_notices_snapshots_and_manual_push_the_held_commits;
+
+/// The snapshot before a removal, the shadow pool sweep, and the manual push's discovery.
+pub mod wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push;
 
 /// The `--skip-repo` a `git lfs install` inside a repository runs with,
 /// and the notice that says why no hook is needed.
