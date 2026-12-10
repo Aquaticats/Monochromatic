@@ -27,8 +27,10 @@ use super::launcher_records::{
 use super::names_and_bounds::TAG;
 
 /// Import the two slots a control stands a concurrent writer and a kill in,
-/// which only a control build has.
-#[cfg(test)]
+/// which only a control build has:
+/// the two words stand for a build of this crate as a library, which a depending crate's tests reach,
+/// so the switch a reader keeps behind them must answer in either build.
+#[cfg(any(test, feature = "test-only-switches"))]
 use super::names_and_bounds::{
     KILLED_AFTER_THE_RECORD_IS_ASIDE,
     WHEN_THE_REMOVAL_BEGINS,
@@ -113,7 +115,7 @@ pub(super) fn remove_what_no_install_rewrites(
     // A control's own concurrent `toolchain:update` and install, run once as the removal begins: the window a
     //  classification cannot see lies between its read and the removal, and a control has to stand in it to show what
     //  the pass does when something is written there. Taken out, so it runs once; only a control build has it.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     if let Some(write) = WHEN_THE_REMOVAL_BEGINS.with(|cell| return cell.borrow_mut().take()) {
         write();
     }
@@ -134,7 +136,7 @@ pub(super) fn remove_what_no_install_rewrites(
         };
         // A control's own kill, at the one instruction a record is out of its place: nothing after this line runs, which
         //  is what a killed pass leaves. Only a control build has it.
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-only-switches"))]
         if KILLED_AFTER_THE_RECORD_IS_ASIDE.with(std::cell::Cell::get) {
             return;
         }

@@ -24,8 +24,9 @@
 //! ```
 
 /// Import the slot a control stands a concurrent writer in,
-/// which only a control build has.
-#[cfg(test)]
+/// which only a control build has,
+/// and which a build of this crate as a library keeps as well, because a depending crate's tests reach the reader.
+#[cfg(any(test, feature = "test-only-switches"))]
 use super::names_and_bounds::WHEN_THE_RECORD_IS_OPENED;
 /// Import the lock file's name and the record's key.
 use super::names_and_bounds::{
@@ -208,7 +209,7 @@ impl ThisWorktreesLock {
 /// ```ts
 /// function aControlMayReplaceTheRecordNow() { const replace = take(); if (replace) replace(); }
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 fn a_control_may_replace_the_record_now() {
     let Some(replace) =
         WHEN_THE_RECORD_IS_OPENED.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
@@ -376,7 +377,7 @@ pub fn read_text_at_most(
 /// function lockNamedByRecord(path: string): string | undefined;
 /// ```
 pub(super) fn lock_named_by_record(path: &Path) -> Option<PathBuf> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     a_control_may_replace_the_record_now();
     let text: String = match read_text_at_most(path, LONGEST_RECORD) {
         Ok(text) => text,
