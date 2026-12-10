@@ -109,7 +109,7 @@ impl StoredIdentity {
 
     /// The record as its one line,
     /// without the newline.
-    pub(crate) fn encode(&self) -> String {
+    pub fn encode(&self) -> String {
         return match self {
             StoredIdentity::Parent(identity) => format!(
                 "{PARENT_KIND}{FIELD_SEPARATOR}{PARENT_KEY}{FIELD_SEPARATOR}{}",
