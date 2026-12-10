@@ -193,6 +193,11 @@ pub fn started_this_test_in_a_child(
 /// Why:
 ///   A limit is set from the count a control read,
 ///  so the control sweeps exactly the room it means to.
+///   The count alone says nothing about the gaps below the descriptors it holds:
+///  `RLIMIT_NOFILE` bounds descriptor numbers and not the count of open ones,
+///  so a process that inherited a sparse table keeps every gap free under a limit made from this count.
+///  Pair such a limit with `leave_free(room)`,
+///  which fills the gaps and gives back exactly that room.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -240,6 +245,13 @@ pub struct TheDescriptorLimitThisProcessHad {
 ///  so a lowering here reaches every other test of the run (issue 6492):
 ///  the refusal turns that into a failure of the control that asked,
 ///  every time it runs.
+///   A limit made from `open_descriptors` is the room the caller asked for only where the table below it is full:
+///  the limit bounds descriptor numbers and not the count of open ones,
+///  so a process that inherited a sparse table,
+///  as a test run started from an editor's terminal does,
+///  keeps its gaps free and gets more room than it named.
+///  Pair every limit with `leave_free(room)`,
+///  which fills the gaps below it and gives back exactly that room.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -325,7 +337,8 @@ pub fn restore_limit(before: TheDescriptorLimitThisProcessHad) {
 ///  and answers the ones held.
 /// Why:
 ///   The caller drops them when the step under test is done,
-///  so exactly `free` opens work for as long as that step runs.
+///  so exactly `free` opens work for as long as that step runs,
+///  whichever gaps the table the process inherited held below the limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -376,3 +389,10 @@ pub fn leave_free(free: usize) -> Vec<std::fs::File> {
     drop(probes);
     return held;
 }
+
+/// The controls of this file,
+/// which it declares as the sibling files declare theirs
+/// because this crate's index keeps the folder's file names and not their test files.
+#[cfg(test)]
+#[path = "descriptor_limit_child_test_support_tests.rs"]
+mod descriptor_limit_child_test_support_tests;

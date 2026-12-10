@@ -24,6 +24,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+    leave_free,
     open_descriptors,
     restore_limit,
     set_soft_limit,
@@ -115,11 +116,15 @@ fn a_path_deeper_than_a_chain_may_keep_is_walked_one_descriptor_at_a_time() {
     let mut chain: DirectoryChain<'_> = DirectoryChain::new(&held).expect("a chain");
     let before =
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + ROOM);
+    // The limit bounds descriptor numbers and not the count of open ones, so a gap an inherited table left below the
+    //  count is a place the walk's next open still lands in: filling the gaps is what makes the room exactly `ROOM`.
+    let filled_gaps: Vec<File> = leave_free(usize::try_from(ROOM).expect("a count of descriptors"));
     // The walk under test, with only `ROOM` descriptors left free; it answers the identity of the directory so the
     //  borrow of the chain ends here.
     let walked = chain
         .directory(component_names.as_slice())
         .map(identity_text);
+    drop(filled_gaps);
     restore_limit(before);
     let from_the_chain: String =
         walked.expect("a path deeper than the chain may keep is still answered");
@@ -167,6 +172,9 @@ fn a_path_past_the_bound_is_answered_after_a_path_at_the_bound_filled_the_chain(
     //  one descriptor free when the deeper path is asked for.
     let before =
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
+    // The limit bounds descriptor numbers and not the count of open ones, so a gap an inherited table left below the
+    //  count is a place the walk's next open still lands in: filling the gaps is what makes the room exactly `room`.
+    let filled_gaps: Vec<File> = leave_free(usize::try_from(room).expect("a count of descriptors"));
     let at_bound_identity = chain.directory(at_bound).map(identity_text);
     assert_eq!(
         chain.held_names().len(),
@@ -177,6 +185,7 @@ fn a_path_past_the_bound_is_answered_after_a_path_at_the_bound_filled_the_chain(
     let walked = chain
         .directory(component_names.as_slice())
         .map(identity_text);
+    drop(filled_gaps);
     restore_limit(before);
     let kept: String =
         at_bound_identity.expect("a path at the bound is answered under its own descriptor room");

@@ -37,6 +37,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     git_text,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+    leave_free,
     open_descriptors,
     restore_limit,
     set_soft_limit,
@@ -215,7 +216,12 @@ fn the_deep_walk_verdict(root: &Path) -> Vec<String> {
     let room: u64 = u64::try_from(MOST_DIRECTORIES_HELD + 1).expect("a count of descriptors");
     let before =
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
+    // The limit bounds descriptor numbers and not the count of open ones, so a gap an inherited table left below the
+    //  count is a place the walk's next open still lands in: filling the gaps is what makes the room exactly `room`.
+    let held: Vec<std::fs::File> =
+        leave_free(usize::try_from(room).expect("a count of descriptors"));
     let verdict = check_clean_tracked(repo.as_path(), git_dir.as_path(), git_dir.as_path());
+    drop(held);
     restore_limit(before);
     // The walk's answer: `Ok` carries what it proved, `Err` the sentence it refused with, and the guard reports a walk
     //  that answered with a count other than the two tracked files.
