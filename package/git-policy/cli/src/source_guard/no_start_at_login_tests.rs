@@ -311,19 +311,19 @@ const FORBIDDEN_MANAGER_NAMES: &[&str] = &[
 /// in the file that asks it and in the file that reads the state after the last signal.
 const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
     MayHold {
-        file: "process/a_service_unit_stopped_through_the_accounts_manager.rs",
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs",
         text: "bus.stop_unit(",
         line: "bus.stop_unit(the.unit).map_err(|error| {",
         why: "the forced removal's one stop of the locked holder's unit, which the owner's answer of 2026-11-23 lets the wrapper ask for",
     },
     MayHold {
-        file: "process/a_service_unit_stopped_through_the_accounts_manager.rs",
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs",
         text: "bus.active_state(",
         line: "let state: Option<String> = match bus.active_state(the.unit) {",
         why: "the same stop reads whether the unit is at rest after the signal it sent, before it calls it stopped",
     },
     MayHold {
-        file: "process/the_units_state_after_the_last_signal.rs",
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_units_state_after_the_last_signal.rs",
         text: "bus.active_state(",
         line: "return match bus.active_state(unit) {",
         why: "the same stop's reading of a unit's state after its last signal, which says whether a stop is finished",

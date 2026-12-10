@@ -172,7 +172,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -216,14 +216,14 @@ fn an_owner_of_another_namespace_is_judged_from_one_reading_of_its_item() {
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
     };
-    crate::process::pid_namespace::STANDING_LOOKUPS.with(|count| {
+    crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(|count| {
         count.set(0);
     });
     let dead: bool = token_owner_is_dead(Some(foreign.token().as_str()), item.as_path())
         .expect("a young foreign item");
     assert!(!dead, "a young item of another namespace is alive");
     assert_eq!(
-        crate::process::pid_namespace::STANDING_LOOKUPS.with(std::cell::Cell::get),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(std::cell::Cell::get),
         1,
         "the age was read once for the decision"
     );

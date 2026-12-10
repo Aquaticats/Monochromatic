@@ -323,7 +323,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the macOS and Windows fallback of the name wait; on Linux the same wait is a futex",
     },
     Allowed {
-        file: "process/a_service_unit_stopped_through_the_accounts_manager.rs",
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a locked holder's unit after its manager was asked to stop it; the stop runs in \
               the forced removal's handler, which is a command of its own and has no task, and the pause becomes a task \

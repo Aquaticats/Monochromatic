@@ -521,7 +521,7 @@ fn a_request_ends_a_locked_namespaces_tasks() {
         .expect("the holder's control-group line is read");
     let ours: u32 = unsafe { libc::getuid() };
     assert!(
-        crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::the_unit_of_the_accounts_manager(
             line.as_str(),
             ours
         )

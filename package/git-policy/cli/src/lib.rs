@@ -501,12 +501,11 @@ pub mod the_background_commit_helper;
 /// and the stale lock files judged and cleared before it runs.
 pub mod starting_our_own_push_and_clearing_the_locks_before_it;
 
-/// Processes:
-///  identities,
-///  trees,
-///  sockets,
-///  signals and quiet-time ledgers.
-pub mod process;
+/// Removes a worktree's ZFS clone: proves the removal safe, destroys the snapshots it verified,
+/// finishes or cancels a removal that stopped, takes out a clone the kernel will not release,
+/// settles the records it leaves, destroys the origin snapshot each worktree command finds,
+/// spells the numbers a removal plan writes, and runs the root handler's sweep of the standing mounts.
+pub mod removing_a_worktree_clone_and_settling_what_it_leaves;
 
 /// Moves files kept under the old program name to the new name,
 /// checks whether the old commit helper still runs by reading one process's command line and retires the units and

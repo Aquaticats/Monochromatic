@@ -468,7 +468,7 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE
+                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");

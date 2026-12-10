@@ -2233,7 +2233,7 @@ fn owner_named_by(child: &LiveProcess) -> crate::worktree_copying::worktree_copy
         birth_identity: monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid)
             .expect("identity")
             .expect("running"),
-        pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }
 

@@ -5,7 +5,7 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     BOOT_SEPARATOR,
     current_boot_id,
 };
-use crate::process::pid_namespace::current_pid_namespace;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

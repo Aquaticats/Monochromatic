@@ -1,18 +1,8 @@
-//! What:
-//!  Processes:
-//!  identities,
-//!  trees,
-//!  sockets,
-//!  signals and quiet-time ledgers.
-//! Why:
-//!  The facts about processes are shared by locks and pushes.
+//! The forced arm of a clone removal: who the caller is, which holders a forced removal spares or ends, and every word it answers with.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `pid_namespace.rs`:
-//!   the PID namespace an owner record names,
-//!   and the rule for owners of another one.
 //! - `a_locked_holders_own_unit.rs`:
 //!   the reads that tell whether a locked holder runs in a service unit of this
 //!   account's own user manager,
@@ -28,13 +18,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // process/index.ts: one `export * from './file'` per module below.
+//! // removing_a_clone_the_kernel_will_not_release/index.ts: one `export * from './file'` per module below.
 //! ```
-
-/// The PID namespace an owner record names,
-/// and the rule for owners of another one.
-pub mod pid_namespace;
-
 /// The reads that tell whether a locked holder runs in a service unit of this
 /// account's own user manager,
 /// and so whether a stop of that unit may end it.

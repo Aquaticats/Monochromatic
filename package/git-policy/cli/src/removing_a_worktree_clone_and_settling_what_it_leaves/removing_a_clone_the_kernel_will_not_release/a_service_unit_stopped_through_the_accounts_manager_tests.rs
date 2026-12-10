@@ -8,11 +8,11 @@
 //!  and one read of the unit after the act's last signal answers one of four
 //!  states.
 
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::*;
-use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
-use crate::process::the_units_state_after_the_last_signal::the_state_a_failed_read_answered;
-use crate::process::the_units_state_after_the_last_signal::the_state_a_read_answered;
-use crate::process::the_units_state_after_the_last_signal::the_units_state_after_the_last_signal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::*;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::the_state_a_failed_read_answered;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::the_state_a_read_answered;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::the_units_state_after_the_last_signal;
 
 /// The unit these controls stop,
 /// as the manager spells it.

@@ -219,7 +219,7 @@ fn the_current_owner_names_its_namespace() {
         current_transaction_owner("id", "2026-10-06T00:00:00.000Z").expect("identity");
     assert_eq!(
         owner.owner_pid_namespace,
-        crate::process::pid_namespace::current_pid_namespace()
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace()
     );
     assert!(owner.owner_pid_namespace.is_some());
 }
@@ -254,7 +254,7 @@ fn an_owner_of_another_namespace_is_alive_until_its_record_expires() {
     );
     let old = owner_file(
         directory.as_path(),
-        crate::process::pid_namespace::FOREIGN_OWNER_PATIENCE + std::time::Duration::from_secs(60),
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE + std::time::Duration::from_secs(60),
     );
     // Past the patience the record is neither alive nor dead (owner, 2026-11-04, "Refuse and name it (Recommended)"): the
     // classifier refuses, and the error names the record, the owner and its namespace.
@@ -303,7 +303,7 @@ fn an_owner_of_this_namespace_or_none_is_judged_by_its_pid() {
     let fresh = owner_file(directory.as_path(), std::time::Duration::from_secs(30));
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);
-    owner.owner_pid_namespace = crate::process::pid_namespace::current_pid_namespace();
+    owner.owner_pid_namespace = crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace();
     assert_eq!(
         classify_transaction_owner_record(&owner, fresh.as_path()).expect("same"),
         OwnerLiveness::Dead

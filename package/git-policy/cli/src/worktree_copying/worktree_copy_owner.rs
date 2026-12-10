@@ -27,7 +27,7 @@
 //! if (!CopyOwner.fromToken(token).isAlive(path)) { /* the item may be taken over */ }
 //! ```
 
-use crate::process::pid_namespace::{
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,

@@ -472,5 +472,5 @@ thread_local! {
 
 /// Namespace controls stay out of the release executable.
 #[cfg(test)]
-#[path = "pid_namespace_tests.rs"]
+#[path = "process_numbers_in_other_containers_tests.rs"]
 mod tests;

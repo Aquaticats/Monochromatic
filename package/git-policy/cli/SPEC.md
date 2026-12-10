@@ -7428,14 +7428,14 @@ takes one of two routes on its kind of holder:
   the manager's own answer for that name,
   and the caller's protected set,
   which the preflight reads first
-  (`src/process/a_locked_holders_own_unit.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`).
   The stop is the manager's `StopUnit`,
   a wait for the task to leave that control group and for the namespace to go,
   and the three answers whose tasks the act then ends itself:
   a stop the manager refused,
   a task still there when the wait ends,
   and a unit that is active again
-  (`src/process/a_service_unit_stopped_through_the_accounts_manager.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_service_unit_stopped_through_the_accounts_manager.rs`).
   A unit the manager reports active again ends that wait at once,
   and the wait's last look is one it has time to answer,
   so the answer it holds is the answer it reports.
@@ -7467,7 +7467,7 @@ takes one of two routes on its kind of holder:
   the act weighs the namespace's task by the account it runs as,
   counts it as a task its locked copy is freed by whether or not a read shows it holding the clone,
   and ends it through the signal stage.
-  Those two files of `src/process/` sit where they do because the reads ask the account's user
+  Those two files of `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/, src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/` sit where they do because the reads ask the account's user
   manager over the session bus,
   which the `service` folder owns,
   and the pair of folders `process` and `service` is one the layout allow list
@@ -7475,7 +7475,7 @@ takes one of two routes on its kind of holder:
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`);
   the fallback sits in the forced removal's folder because it ends tasks through the
   stage there,
-  and that folder may not use `src/process/` back.
+  and that folder may not use `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/, src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/` back.
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
   has no manager to stop it through,
@@ -14833,7 +14833,7 @@ in `src/service/wait_ceilings.rs` with the measurement beside each:
   so a request nothing is landing costs one look and no wait.
 - `FOREIGN_OWNER_PATIENCE` two minutes:
   twice `MERGE_LOCK_CEILING`,
-  derived in code (`src/process/pid_namespace.rs`),
+  derived in code (`src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/process_numbers_in_other_containers.rs`),
   the longest a merge waits for a foreign `index.lock` plus the work around it.
   The owner chose the value (2026-11-10,
   "Two minutes (Recommended)");
@@ -26483,7 +26483,7 @@ and the owner answered a request to support a repository two hosts share (2026-1
 a checkout used from two machines is not protected.
 These readings tell a restarted host from a running one and close no race between two,
 and a command of another host is an owner of another PID namespace,
-which the patience of `FOREIGN_OWNER_PATIENCE` judges by age (`src/process/pid_namespace.rs`).
+which the patience of `FOREIGN_OWNER_PATIENCE` judges by age (`src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/process_numbers_in_other_containers.rs`).
 
 Why the lease and its renewal stay:
 a service that is killed leaves its claims in `claimed`,

@@ -84,7 +84,7 @@ use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 /// The PID namespace a planted claim names,
 ///  which is this process's own.
 #[cfg(test)]
-use crate::process::pid_namespace::current_pid_namespace;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 /// Borrowed file names,
 ///  which the prefix of a claim series is.
 use std::ffi::OsStr;

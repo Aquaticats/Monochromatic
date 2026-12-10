@@ -34,13 +34,13 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
     TheUnitsStop,
     UnitNotStopped,
 };
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::process::the_units_state_after_the_last_signal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::{
     TheUnitsStateAfterTheLastSignal,
     the_state_a_read_answered,
 };

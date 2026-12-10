@@ -580,3 +580,18 @@ The commit `refactor(cli): the source folder 'start_probe' moves into the folder
 //!  never runs in the host mount namespace and never writes outside the
 //!  record's directory and the tmpfs inside it.
 ````
+
+### `process/mod.rs`
+
+The commit `refactor(cli): the source folder 'process' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Processes:
+//!  identities,
+//!  trees,
+//!  sockets,
+//!  signals and quiet-time ledgers.
+//! Why:
+//!  The facts about processes are shared by locks and pushes.
+````
