@@ -336,8 +336,8 @@ const CHECK_ROUTE_MODULES: &[&str] = &[
     "policy_final_newline_canonical_objects",
     // The Markdown check.
     "markdown_linter",
-    // The standards review.
-    "standards_review_run",
+    // The standards review's own record of one entry.
+    "standards_review_entry",
     // The commit's own preparation.
     "commit_command",
 ];
