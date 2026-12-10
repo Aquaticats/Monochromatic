@@ -60,6 +60,16 @@
 //!   the command,
 //!   the second pass over what it left,
 //!   and the commands that end a stopped operation.
+//! - `push_stacking_the_command_itself.rs`:
+//!   the push a person typed,
+//!   run as a child,
+//!   and what its ending leaves for an integration.
+//! - `the_stacking_of_a_failed_push.rs`:
+//!   an explicit push that lost a race,
+//!   as a step:
+//!   run as a child,
+//!   merge in what landed on the remote,
+//!   and hand the push of that merge to the top level.
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reading_a_typed_command_and_deciding_what_runs/index.ts: one `export * from './file'` per module below.
@@ -242,3 +252,12 @@ pub mod pull_isolation_merge_stated;
 /// the fetch it runs,
 /// and the merge it hands on.
 pub mod pull_isolation;
+
+/// The push a person typed,
+/// run as a child,
+/// and what its ending leaves for an integration.
+pub mod push_stacking_the_command_itself;
+
+/// An explicit push that lost a race,
+/// as a step that hands the push of its merge up.
+pub mod the_stacking_of_a_failed_push;

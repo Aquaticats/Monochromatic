@@ -45,14 +45,14 @@ use crate::uploading_large_files::running_the_large_file_upload_before_a_push::l
     missing_program_message,
 };
 /// The failure record of a push the wrapper ran.
-use crate::push::one_push_attempt_and_its_failure::PushAttempt;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::PushAttempt;
 /// The limit a stopped child was ended by,
 /// which window it was,
 /// and the status the wrapper's own stop carries.
-use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE;
 /// The variable that sets the floor,
 /// which is how a person on a slower line gets through.
-use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 /// What a stop says the connection carried.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::traffic_clause;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::{
@@ -127,7 +127,7 @@ pub fn stopped_upload_words(
                 "made no progress for {} seconds and was stopped (bytes_moved={}); {}",
                 report.limit.as_secs(),
                 report.moved,
-                crate::push::push_deadline_advice::extend_clause()
+                crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::extend_clause()
             ),
             StopWindow::Connected => format!(
                 "held its connection to {other_end} open for {} seconds {} and was stopped (carried_bytes={}, \

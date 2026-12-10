@@ -23,12 +23,12 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// Ending this process the way Git ended.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended;
 #[cfg(unix)]
-use crate::push::auto_push_trigger::hand_over_if_ahead;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::handing_a_push_to_the_commit_service::hand_over_if_ahead;
 /// The watch of a branch a command that adds commits may have moved,
 /// and the hand-over it makes.
 #[cfg(unix)]
 #[cfg(unix)]
-use crate::push::auto_push_trigger_watched_branch::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::{
     TipWatch,
     try_watch_tip,
 };
@@ -40,7 +40,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
     CoordinatedRun,
 };
 /// The record a decision about a hand-over leaves.
-use crate::push::push_trigger_log::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::log_of_push_trigger_decisions::{
     Decision,
     Origin,
     Outcome,

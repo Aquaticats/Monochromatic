@@ -10,11 +10,11 @@ use super::*;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
-use crate::push::push_failure_notice::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::{
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -120,7 +120,7 @@ fn records(repo: &Repo) {
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");
@@ -504,7 +504,7 @@ fn a_recorded_failure_keeps_its_words_over_the_pending_push_of_the_same_commit()
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");

@@ -31,8 +31,8 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::clear_stale_ref_locks;
-use crate::push::bounded_push::run_bounded_push_once_naming;
-use crate::push::one_push_attempt_and_its_failure::{
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::run_bounded_push_once_naming;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };

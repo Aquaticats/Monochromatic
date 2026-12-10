@@ -143,7 +143,7 @@ const LINT_LEVELS: &[(&str, &str)] = &[
     ),
     ("main.rs", "#[allow(clippy::disallowed_methods)]"),
     (
-        "push/bounded_query_input.rs",
+        "running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (

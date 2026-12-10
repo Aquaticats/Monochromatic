@@ -324,7 +324,7 @@ pub fn the_capture_holds_every_file_in_the_way(
 /// is a read that failed.
 /// The exit status is read here rather than the failure's wording,
 /// as `ancestry_of` reads the
-///  same command (`push/auto_push_reconcile_basics_and_limits.rs`).
+///  same command (`pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/words_and_limits_of_a_reconcile.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

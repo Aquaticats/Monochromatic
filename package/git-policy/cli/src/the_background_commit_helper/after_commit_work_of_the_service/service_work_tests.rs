@@ -47,16 +47,16 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     FAILED,
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it;
-use crate::push::auto_push_single_flight::PushGit;
-use crate::push::push_failure_notice::push_failures;
-use crate::push::push_failure_notice_record_text::notice_directory;
-use crate::push::push_failure_notice_words::{
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::{
     PushOutcome,
     push_failure_text,
 };
-use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_pauses::FIRST_PAUSE;
-use crate::push::push_retry_waiting_branches::Due;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
 use crate::service::service_review_key::ReviewKey;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -2395,8 +2395,8 @@ fn a_plan_kept_after_an_older_forget_survives_its_replay() {
         1,
         "the network is down",
     ));
-    let published: PathBuf = plans.join(crate::push::push_retry_store::name_of(
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+    let published: PathBuf = plans.join(crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::name_of(
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: repo.common.clone(),
             item: newest.clone(),
             attempt: 1,
@@ -2466,8 +2466,8 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         "the network is down",
     ));
     assert_eq!(replanning.changes.len(), 3, "a plan, a forget and a plan");
-    let newest_name: String = crate::push::push_retry_store::name_of(
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+    let newest_name: String = crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::name_of(
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: repo.common.clone(),
             item: newer.clone(),
             attempt: 1,
@@ -2483,9 +2483,9 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         {
             std::fs::remove_file(entry.path()).expect("the plans of the round before");
         }
-        crate::push::push_retry_store::save(
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
             plans.as_path(),
-            &crate::push::push_retry_store_plan_record::StoredPlan {
+            &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
                 git_dir: repo.common.clone(),
                 item: newer.clone(),
                 attempt: 1,
@@ -2496,18 +2496,18 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
         {
             // The service is killed after that many of the round's changes, as a kill at any instruction leaves it.
             let _stopped =
-                crate::push::push_retry_waiting_branches::stop_after_in_a_control(stopped_after);
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::stop_after_in_a_control(stopped_after);
             retries.apply(replanning.changes.clone());
         }
-        let on_disk: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
-            crate::push::push_retry_store_loaded::load(plans.as_path());
+        let on_disk: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan> =
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path());
         assert_eq!(
             on_disk.len(),
             1,
             "a kill after {stopped_after} of the round's changes leaves one plan: {on_disk:?}"
         );
         assert_eq!(
-            crate::push::push_retry_store::name_of(&on_disk[0]),
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::name_of(&on_disk[0]),
             newest_name,
             "and it is the newer push's, as its notice said"
         );
@@ -2639,16 +2639,16 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
                 .root
                 .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
-            let waiting: crate::push::push_retry_store_plan_record::StoredPlan =
-                crate::push::push_retry_store_plan_record::StoredPlan {
+            let waiting: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan =
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
                     git_dir: repo.common.clone(),
                     item: due.clone(),
                     attempt: 1,
                 };
-            crate::push::push_retry_store::save(plans.as_path(), &waiting)
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(plans.as_path(), &waiting)
                 .expect("the plan of the try that failed");
             // The plan's own file becomes a pipe with no writer, which is a record the removal cannot read.
-            let reading: PathBuf = plans.join(crate::push::push_retry_store::name_of(&waiting));
+            let reading: PathBuf = plans.join(crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::name_of(&waiting));
             std::fs::remove_file(reading.as_path())
                 .expect("the plan's file makes way for the pipe");
             let text: std::ffi::CString =
@@ -2776,7 +2776,7 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
                 "the plan the write kept is promised, so the write answered that it is on disk"
             );
             assert_eq!(
-                crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).len(),
                 1,
                 "the control's own plan is on disk after the write"
             );
@@ -2821,9 +2821,9 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
                 .root
                 .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
-            crate::push::push_retry_store::save(
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
                 plans.as_path(),
-                &crate::push::push_retry_store_plan_record::StoredPlan {
+                &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
                     git_dir: repo.common.clone(),
                     item: due.clone(),
                     attempt: 1,
@@ -2848,7 +2848,7 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
                 "the place went back on the ask the removal made"
             );
             assert!(
-                crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).is_empty(),
                 "the plan of a branch the service is done with is gone"
             );
             assert_eq!(
@@ -3202,7 +3202,7 @@ fn the_awaited_drain_runs_every_kind_of_item() {
         !drained.changes.iter().any(|change| {
             return matches!(
                 change,
-                crate::push::push_retry_waiting_branches::RetryChange::Plan { .. }
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Plan { .. }
             );
         }),
         "a drain that runs every kind plans no retry: {:?}",
@@ -3413,7 +3413,7 @@ fn the_awaited_drain_deletes_a_removed_worktrees_subvolume() {
         !drained.changes.iter().any(|change| {
             return matches!(
                 change,
-                crate::push::push_retry_waiting_branches::RetryChange::Plan { .. }
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Plan { .. }
             );
         }),
         "a drain that deletes a subvolume plans no retry: {:?}",
@@ -3482,7 +3482,7 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
         !drained.changes.iter().any(|change| {
             return matches!(
                 change,
-                crate::push::push_retry_waiting_branches::RetryChange::Plan { .. }
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Plan { .. }
             );
         }),
         "a drain that makes a snapshot ahead plans no retry: {:?}",
@@ -3518,9 +3518,9 @@ fn the_worker_that_forgets_a_branch_removes_its_plan_file() {
         .root
         .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let landed: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: repo.common.clone(),
             item: landed.clone(),
             attempt: 3,
@@ -3539,7 +3539,7 @@ fn the_worker_that_forgets_a_branch_removes_its_plan_file() {
         "the loop still drops the branch from the list it owns"
     );
     assert!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "the plan of the push that landed is out of the journal, so no later service tries it again"
     );
     remove(repo.root.as_path());
@@ -3568,9 +3568,9 @@ fn a_gone_repository_takes_the_file_of_its_plan() {
     // A Git directory the fixture never made, which is what the proof of a deleted repository leaves.
     let gone: PathBuf = gone_repository.root.join("gone").join(".git");
     let due: WorkItem = item(&gone_repository, WorkKind::Push, OID, BRANCH);
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: gone.clone(),
             item: due.clone(),
             attempt: 3,
@@ -3591,13 +3591,13 @@ fn a_gone_repository_takes_the_file_of_its_plan() {
         },
     ));
     assert!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "a repository the filesystem still proves gone ends its plan's file, so no later service tries it again"
     );
     assert!(
         matches!(
             &replanning.changes[0],
-            crate::push::push_retry_waiting_branches::RetryChange::Forget {
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Forget {
                 only_while_unreachable: true,
                 ..
             }
@@ -3631,9 +3631,9 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
         .root
         .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let back: WorkItem = item(&back_repository, WorkKind::Push, OID, BRANCH);
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: back_repository.common.clone(),
             item: back.clone(),
             attempt: 3,
@@ -3655,14 +3655,14 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
         },
     ));
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).len(),
         1,
         "the file of a repository that is back stays, so the next start tries the push the service still holds"
     );
     assert!(
         matches!(
             &replanning.changes[0],
-            crate::push::push_retry_waiting_branches::RetryChange::Forget {
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Forget {
                 only_while_unreachable: true,
                 ..
             }
@@ -3692,9 +3692,9 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
         .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let gone: PathBuf = returning.root.join("gone").join(".git");
     let due: WorkItem = item(&returning, WorkKind::Push, OID, BRANCH);
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: gone.clone(),
             item: due.clone(),
             attempt: 3,
@@ -3715,7 +3715,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
         },
     ));
     assert!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "the proof of a gone repository ends the file of its plan where it is made"
     );
     // The repository is renamed back while the round still holds the change.
@@ -3744,7 +3744,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
         "the try's plan is kept"
     );
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).len(),
         1,
         "a service restarted before the try reads the plan of a repository that is there"
     );

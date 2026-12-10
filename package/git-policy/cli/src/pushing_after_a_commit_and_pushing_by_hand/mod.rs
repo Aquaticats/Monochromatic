@@ -3,3 +3,4 @@
 pub mod keeping_the_git_directories_the_service_was_woken_for;
 pub mod pushing_what_the_commit_service_saved;
 pub mod the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names;
+pub mod working_out_what_a_typed_push_would_send;

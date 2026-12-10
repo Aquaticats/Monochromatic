@@ -59,8 +59,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
-use git_policy_cli::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE;
+use git_policy_cli::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::io::{
@@ -884,7 +884,7 @@ fn report_of_the_push(
     let git_dir: PathBuf = repo.join(".git");
     wait_for_the_push_record(git_dir.as_path(), "refs/heads/main", commit);
     let mut report: String = String::from_utf8_lossy(landed.stderr.as_slice()).into_owned();
-    for notice in git_policy_cli::push::push_failure_notice::push_failures(git_dir.as_path()) {
+    for notice in git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()) {
         let mut shown: Vec<u8> = Vec::new();
         let _written = notice.show(&mut shown);
         report.push_str(String::from_utf8_lossy(shown.as_slice()).as_ref());

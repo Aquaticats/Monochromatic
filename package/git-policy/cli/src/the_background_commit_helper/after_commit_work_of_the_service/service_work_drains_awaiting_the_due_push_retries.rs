@@ -33,15 +33,15 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     record_push_skip_awaiting,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
-use crate::push::push_failure_notice_words::PushOutcome;
-use crate::push::push_retry_cause_line::cause_or_silence;
-use crate::push::push_retry_failure::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_cause_line::cause_or_silence;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::{
     PROTECTED_BRANCH_TRIES,
     out_of_tries,
     out_of_tries_words,
 };
-use crate::push::push_retry_pauses::FIRST_PAUSE;
-use crate::push::push_retry_waiting_branches::Due;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -294,7 +294,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 if recorded.is_err() {
                     continue;
                 }
-                crate::push::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
                     branch,
                     commit,
                     due.item.repository.as_path(),

@@ -29,7 +29,7 @@ use crate::running_every_check_in_order::fixing_markdown_in_process::policy_mark
     MARKDOWN_AUTOFIX_CODE,
     MARKDOWN_VIOLATION_CODE,
 };
-use crate::push::manual_push_cause::ManualPushCause;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 use crate::running_every_check_in_order::the_built_in_policies::policy_final_newline::FINAL_NEWLINE_CODE;
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::FORBIDDEN_STRING_CODE;
 use crate::running_every_check_in_order::the_built_in_policies::policy_root_context::ROOT_CONTEXT_CODE;

@@ -20,7 +20,7 @@
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::push::push_retry_waiting_branches::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::{
     Due,
     RetryChange,
 };
@@ -181,7 +181,7 @@ impl Replanning {
         };
         let (repository, branch): (PathBuf, String) =
             (git_dir.to_path_buf(), String::from(branch_ref));
-        if let Err(reason) = crate::push::push_retry_store::remove_awaiting(
+        if let Err(reason) = crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::remove_awaiting(
             plans.as_path(),
             repository.as_path(),
             branch.as_str(),
@@ -244,13 +244,13 @@ impl Replanning {
             // A plan kept in memory only is kept as long as the service that keeps it lives.
             return true;
         };
-        let plan: crate::push::push_retry_store_plan_record::StoredPlan =
-            crate::push::push_retry_store_plan_record::StoredPlan {
+        let plan: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan =
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
                 git_dir: git_dir.to_path_buf(),
                 item: item.clone(),
                 attempt,
             };
-        return match crate::push::push_retry_store::save_awaiting(directory, &plan).await {
+        return match crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save_awaiting(directory, &plan).await {
             Ok(()) => true,
             Err(reason) => {
                 crate::service_warn!(

@@ -13,7 +13,7 @@
 //! const exists = await branchExists(git, item.branchRef); const tip = await branchTip(git, item.branchRef);
 //! ```
 
-use crate::push::auto_push_single_flight::PushGit;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 
 /// What:
 ///  The same question,
@@ -31,9 +31,9 @@ pub(crate) async fn branch_exists_awaiting(
     git: &PushGit,
     branch_ref: &str,
 ) -> Option<bool> {
-    let asked = crate::push::auto_push_single_flight::run_query_awaiting(
+    let asked = crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting(
         git,
-        &crate::push::auto_push_reconcile_basics_and_limits::argv(&[
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv(&[
             "rev-parse",
             "--verify",
             "--quiet",
@@ -67,9 +67,9 @@ pub(crate) async fn branch_tip_awaiting(
     branch_ref: &str,
 ) -> Option<String> {
     let asked: String = format!("{branch_ref}^{{commit}}");
-    let answer = crate::push::auto_push_single_flight::run_query_awaiting(
+    let answer = crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting(
         git,
-        &crate::push::auto_push_reconcile_basics_and_limits::argv(&[
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv(&[
             "rev-parse",
             "--verify",
             "--quiet",

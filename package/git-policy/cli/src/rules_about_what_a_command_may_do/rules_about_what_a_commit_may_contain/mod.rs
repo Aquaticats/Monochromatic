@@ -3,18 +3,21 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `is_a_merge_or_rebase_in_progress.rs`:
+//!   pure core of the merge,
+//!   cherry-pick and revert conclusion check.
 //! - `is_the_index_the_same_as_head.rs`:
 //!   pure core of the index-against-`HEAD` check.
 //! - `messages_of_the_commit_only_rule.rs`:
 //!   user-facing diagnostics of the commit-only transform.
+//! - `rule_commit_only_what_was_named.rs`:
+//!   pure decision of the commit-only transform.
 //! - `rule_commit_region_git_refuses.rs`:
 //!   which forms of `git commit` real Git refuses,
 //!   read from the options the person wrote.
-//! - `is_a_merge_or_rebase_in_progress.rs`:
-//!   pure core of the merge,
-//!   cherry-pick and revert conclusion check.
-//! - `rule_commit_only_what_was_named.rs`:
-//!   pure decision of the commit-only transform.
+//! - `why_a_push_scope_is_unknown.rs`:
+//!   why a manual push's scope could not be established,
+//!   as the cause its hint is chosen by.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,3 +39,7 @@ pub mod messages_of_the_commit_only_rule;
 /// Pure core of the merge,
 ///  cherry-pick and revert conclusion check.
 pub mod is_a_merge_or_rebase_in_progress;
+
+/// Why a manual push's scope could not be established,
+/// as the cause its hint is chosen by.
+pub mod why_a_push_scope_is_unknown;

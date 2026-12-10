@@ -88,7 +88,7 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///  The sibling a reader might expect is the starter above,
 ///  which runs the same control's body in a child instead of a body written for one child.
 /// Why:
-///  `running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs` and `push/push_stacking_tests.rs` keep the body of their death controls
+///  `running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs` and `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/push_stacking_tests.rs` keep the body of their death controls
 ///  behind one variable and judge the child's ending,
 ///  so those controls own a process of their own without naming the starter.
 const IN_A_CHILD_WHOSE_ENDING_IS_THE_ASSERTION: &str = "child_test_process::finished(";

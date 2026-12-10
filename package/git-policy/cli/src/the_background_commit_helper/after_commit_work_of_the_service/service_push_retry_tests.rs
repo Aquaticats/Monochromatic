@@ -38,12 +38,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::push::push_failure_notice::push_failures;
-use crate::push::push_failure_notice_record_text::notice_directory;
-use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_failure::PROTECTED_BRANCH_TRIES;
-use crate::push::push_retry_pauses::pause_before;
-use crate::push::push_retry_waiting_branches::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::PROTECTED_BRANCH_TRIES;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::{
     Due,
     RetryChange,
 };
@@ -638,7 +638,7 @@ fn a_protected_branch_refusal_that_keeps_coming_back_ends_and_tells_the_person()
     );
     // What the person reads at the next command, which is the record through the words the notice gives it.
     let shown: Vec<String> = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the refusal: {shown:?}");
     let shown_record: &str = shown[0].as_str();
@@ -713,7 +713,7 @@ fn a_stall_before_a_protected_branch_refusal_spends_the_same_tries() {
     );
     assert!(retries.directories().is_empty(), "no plan is left");
     let shown: Vec<String> = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
     let record: &str = shown[0].as_str();
@@ -1100,7 +1100,7 @@ fn a_stopped_push_is_still_tried_again_after_the_service_restarts() {
         );
         // The person's next command shows and removes the failure record, as it does in a day of work.
         let _shown = crate::testing::test_support::shown_notices(
-            crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
         );
         let (nobody, second) = start_service(scope, &handlers, plans.as_path(), &busy);
         assert!(
@@ -1170,13 +1170,13 @@ fn a_plan_the_start_could_not_read_is_read_again_and_delivered() {
             "nothing was delivered before the restart"
         );
         assert_eq!(
-            crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).len(),
             1,
             "the plan of the push is on disk for the restart"
         );
         // The person's next command shows and removes the failure record, as it does in a day of work.
         let _shown = crate::testing::test_support::shown_notices(
-            crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
         );
         let (nobody, second) =
             start_service_that_could_not_read_its_plan(scope, &handlers, plans.as_path(), &busy);
@@ -1853,7 +1853,7 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         "a failure no reading calls a decline is planned again"
     );
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).len(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).len(),
         1,
         "the plan the service began is in its journal"
     );
@@ -1870,8 +1870,8 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
         stage.landed,
         "the server refused the try"
     );
-    let kept: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
-        crate::push::push_retry_store_loaded::load(plans.as_path());
+    let kept: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan> =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -1951,8 +1951,8 @@ fn a_push_a_server_refuses_with_gh009_is_tried_again_and_lands_without_a_new_com
         stage.landed,
         "the server refused the first push the service made"
     );
-    let kept: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
-        crate::push::push_retry_store_loaded::load(plans.as_path());
+    let kept: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan> =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -2309,7 +2309,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
             lfs_server: None,
         };
     // The lookup of `git-lfs` takes the first `PATH` of the environment, so the stand-in's directory replaces the inherited one.
-    let mut git: crate::push::auto_push_single_flight::PushGit = handlers.push_git(&item);
+    let mut git: crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit = handlers.push_git(&item);
     git.environment.retain(|(name, _)| {
         return name != "PATH";
     });
@@ -2320,7 +2320,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
     // The arm: the same runner, the same environment and the same plan, with the empty `GIT_ASKPASS` the rule sets replaced
     //  by the recorder, so an empty log below can only mean the rule kept the question away and not that the stand-in never
     //  asked.
-    let mut named: crate::push::auto_push_single_flight::PushGit = git.clone();
+    let mut named: crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit = git.clone();
     named.environment.retain(|(name, _value)| {
         return name != "GIT_ASKPASS";
     });
@@ -2496,7 +2496,7 @@ fn an_offline_push_is_still_tried_again() {
 /// so it stands for a reason nobody has listed.
 /// The line Git prints names the refspec's source,
 /// and the automatic push sends the commit the branch named before it read the worktree rather than the
-///  branch's reference (`push/auto_push.rs`,
+///  branch's reference (`pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/pushing_a_landed_commit.rs`,
 /// `source_of`),
 /// so the line names that commit and the branch it goes to.
 #[test]
@@ -2843,9 +2843,9 @@ fn a_push_plan_due_later_does_not_hide_the_startup_look() {
         tries: 0,
         transport: false,
     };
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: planned,
             attempt: 1,
@@ -3254,7 +3254,7 @@ fn a_due_push_with_no_retry_plan_left_is_worded_as_one_nothing_tries_again() {
     );
     // The wording is applied when the notice is shown, so that is what the person reads.
     let shown: Vec<String> = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
     let notice: &str = shown[0].as_str();
@@ -3326,7 +3326,7 @@ fn a_due_push_with_a_kept_plan_is_worded_as_one_the_service_keeps_trying() {
         "a new try was planned"
     );
     let shown: Vec<String> = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
     let notice: &str = shown[0].as_str();
@@ -3531,9 +3531,9 @@ fn a_plan_the_start_could_not_list_is_listed_again_and_its_push_is_made() {
     );
     // The fault is mended, and the plan an earlier service's worker published is in the journal.
     std::fs::remove_file(plans.as_path()).expect("the blocker goes");
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: WorkItem {
                 kind: WorkKind::Push,
@@ -3637,7 +3637,7 @@ fn a_push_of_a_commit_that_landed_after_its_record_keeps_the_earlier_commits_acc
     // The accepted push of the claimed commit, made by a service that was killed before it settled its record: its account is
     //  written and nobody has read it.
     git(stage.repo.as_path(), &["push", "--quiet", "origin", "main"]);
-    crate::push::push_failure_notice_reports::record_push_report(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_reports::record_push_report(
         git_dir.as_path(),
         "refs/heads/main",
         stage.landed.as_str(),
@@ -3712,7 +3712,7 @@ fn the_words_of_an_accepted_push_whose_record_was_refused_are_said_and_it_is_not
     let work: PathBuf = work_directory(git_dir.as_path());
     // A file stands where the notice directory must be, so no record can be created there and the fault is the storage's.
     let directory: PathBuf =
-        crate::push::push_failure_notice_record_text::notice_directory(git_dir.as_path());
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3774,7 +3774,7 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
     let git_dir: PathBuf = stage.repo.join(".git");
     let work: PathBuf = work_directory(git_dir.as_path());
     let directory: PathBuf =
-        crate::push::push_failure_notice_record_text::notice_directory(git_dir.as_path());
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3872,7 +3872,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
         .expect("hook is executable");
     let git_dir: PathBuf = repo.join(".git");
     let directory: PathBuf =
-        crate::push::push_failure_notice_record_text::notice_directory(git_dir.as_path());
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory(git_dir.as_path());
     std::fs::create_dir_all(
         directory
             .parent()
@@ -3883,9 +3883,9 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     let plans: PathBuf = root.join("journal").join(PLAN_DIRECTORY);
     // The plan of a protected-branch refusal whose last try has just been refused.
     let item: WorkItem = push_item(repo.as_path(), landed.as_str());
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item: item.clone(),
             attempt: PROTECTED_BRANCH_TRIES - 1,
@@ -3902,8 +3902,8 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
         landed,
         "the server refused the push, so its words exist"
     );
-    let kept: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
-        crate::push::push_retry_store_loaded::load(plans.as_path());
+    let kept: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan> =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path());
     assert_eq!(
         kept.len(),
         1,
@@ -3924,7 +3924,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
         "the refusal the plan kept reached nobody on its next look: {shown:?}"
     );
     assert!(
-        crate::push::push_retry_store_loaded::load(plans.as_path()).is_empty(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans.as_path()).is_empty(),
         "the plan is gone once its refusal is written"
     );
     remove(root.as_path());
@@ -3955,9 +3955,9 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
     let git_dir: PathBuf = repo.join(".git");
     let plans: PathBuf = root.join("journal").join(PLAN_DIRECTORY);
     let item: WorkItem = push_item(repo.as_path(), landed.as_str());
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plans.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.clone(),
             item,
             attempt: 1,
@@ -4268,7 +4268,7 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
         "the standing plan was tried once and not again"
     );
     let record: String = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::push_failures(git_dir.as_path()),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     )
     .join("\n");
     for said in [

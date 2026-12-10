@@ -900,8 +900,8 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
 #[test]
 fn the_staleness_bound_outlasts_the_longest_wait() {
     for class in [
-        crate::push::child_class::ChildClass::Plumbing,
-        crate::push::child_class::ChildClass::Object,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Plumbing,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
     ] {
         assert!(SCRATCH_STALE_AFTER > class.default_limit(), "{class:?}");
     }

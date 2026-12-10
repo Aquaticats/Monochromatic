@@ -28,8 +28,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     warn,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::push::push_failure_notice::record_lost_push;
-use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::record_lost_push;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use std::path::{
     Path,
     PathBuf,

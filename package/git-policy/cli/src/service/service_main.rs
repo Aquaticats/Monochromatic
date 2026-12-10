@@ -302,7 +302,7 @@ pub fn run(arguments: &[String]) -> i32 {
     // A signal that ends the service (the manager stops a unit with `SIGTERM`) leaves one line with the signal and the uptime.
     crate::service::service_signal::install();
     // The push messages this process writes name the remedies that reach the service, not a terminal's variable.
-    crate::push::push_deadline_advice::mark_service_process();
+    crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::mark_service_process();
     let address: Bind = match (option(arguments, "--abstract"), option(arguments, "--path")) {
         (Some(name), _) => Bind::Abstract(name),
         (None, Some(path)) => Bind::Path(PathBuf::from(path)),

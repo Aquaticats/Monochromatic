@@ -47,7 +47,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// The kind of step a request's subcommand names,
 /// for the sentence that names the step.
-use crate::push::child_class::class_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::class_of;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 /// The bound of one step,
 /// and the terms of the watch that holds the step to it.

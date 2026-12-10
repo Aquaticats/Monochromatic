@@ -30,7 +30,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     with_leading_notice,
 };
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::ResolutionInputs;
-use crate::push::push_stacking::STACKED_PUSH_MARKER;
+use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::typed_push_that_lost_a_race::STACKED_PUSH_MARKER;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

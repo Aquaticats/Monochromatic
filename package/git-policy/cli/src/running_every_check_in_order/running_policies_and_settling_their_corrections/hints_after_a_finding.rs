@@ -34,7 +34,7 @@
 /// The hint of one engine-failure code,
 /// which a manual push's missing content answers with.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_hint;
-use crate::push::manual_push_cause::ManualPushCause;
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 
 /// The policy codes whose messages already carry their own intent guess and next step.
 pub const SELF_HINTED: &[(&str, &str)] = &[

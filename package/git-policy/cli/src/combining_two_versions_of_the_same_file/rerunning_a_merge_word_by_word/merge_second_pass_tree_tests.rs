@@ -834,7 +834,7 @@ fn a_configuration_option_in_any_letter_case_names_the_tree() {
 /// and every start it makes is awaited there.
 /// Why:
 ///   The landing round's reconcile merges and publishes as a task
-/// (`push/auto_push_reconcile_merge_commit.rs`),
+/// (`pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/the_merge_commit_of_a_reconcile.rs`),
 /// and a synchronous Git start registers the step's pipes by entering the runtime,
 /// which is refused from inside it.
 /// A body that called the synchronous face would leave every conflict as Git left it,

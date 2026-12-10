@@ -150,10 +150,10 @@ export const plantedCommitControls: readonly PlantedControl[] = [
     name: 'manual-push confirmation refuses a remote ref changed after negotiation',
     // The confirmation moved to `manual_push_probe_confirmation.rs` when the probe was split by role, and the arm keeps
     // its text.
-    file: 'src/push/manual_push_probe_confirmation.rs',
+    file: 'src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/manual_push_probe_confirmation.rs',
     from: 'RemoteBefore::Known(reported) => authoritative.as_ref() != Some(reported),',
     to: 'RemoteBefore::Known(_reported) => false,',
-    failing: 'push::manual_push_probe::tests::confirmation_refuses_a_remote_ref_that_changed_after_the_report',
+    failing: 'pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::tests::confirmation_refuses_a_remote_ref_that_changed_after_the_report',
   },
   {
     name: 'post-commit gate blocks the backup on a blocking event',
@@ -164,9 +164,9 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: 'manual-push scope reads the final tree when no base is published',
-    file: 'src/push/manual_push_range.rs',
+    file: 'src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/commits_a_push_newly_publishes.rs',
     from: '    if published.is_empty() {',
     to: '    if published.is_empty() && false {',
-    failing: 'push::manual_push_range::tests::an_unknown_base_scans_the_final_tree',
+    failing: 'pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::commits_a_push_newly_publishes::tests::an_unknown_base_scans_the_final_tree',
   },
 ];

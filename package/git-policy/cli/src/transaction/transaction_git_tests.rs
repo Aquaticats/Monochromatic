@@ -3,7 +3,7 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::push::child_class::ChildClass;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::wait_ceilings::{
     OBJECT_STEP_CEILING,
@@ -527,7 +527,7 @@ fn quick_terms(
         notices,
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
 }

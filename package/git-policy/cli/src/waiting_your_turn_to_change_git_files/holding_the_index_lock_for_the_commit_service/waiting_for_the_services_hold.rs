@@ -403,7 +403,7 @@ pub fn wait_for_service_hold_here(
         real_index,
         command,
         Cadence::from_environment(
-            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         &mut std::io::stderr(),
     );

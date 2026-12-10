@@ -23,8 +23,8 @@
 ///  which the watcher takes from this file because a library names no program.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// The watched run that announces a step that takes long and stops it at the bound.
-use crate::push::child_class::class_of;
-use crate::push::child_class::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::class_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
 };
@@ -36,7 +36,7 @@ use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_
 #[cfg(test)]
 #[cfg(test)]
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
-use crate::push::push_deadline_and_patience_settings::connected_window;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window;
 /// Starts that ride out a short shortage of processes.
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::{
     RefusableStart,
@@ -295,7 +295,7 @@ pub(crate) fn watch_terms_of(
     on_a_landing: bool,
 ) -> WatchTerms {
     let interval: Cadence = Cadence::from_environment(
-        crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
     );
     let limit: Duration = class.limit();
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
@@ -454,7 +454,7 @@ fn run_git_watched(
     let after: Option<
         std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop>,
     > = Some(std::sync::Arc::new(
-        crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
+        crate::running_the_real_git_program::clearing_leftover_reference_locks::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
             &step.command,
         ),
     ));
@@ -470,7 +470,7 @@ fn run_git_watched(
     let note: Option<
         std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted>,
     > = Some(std::sync::Arc::new(
-        crate::push::bounded_push::TheNoteOfAStartedChild,
+        crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::TheNoteOfAStartedChild,
     ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
         &mut step.command,

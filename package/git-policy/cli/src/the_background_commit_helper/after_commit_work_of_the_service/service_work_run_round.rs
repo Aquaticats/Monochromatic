@@ -39,8 +39,8 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
-use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_waiting_branches::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::{
     RetryChange,
     Retrying,
 };
@@ -319,7 +319,7 @@ pub fn run_planned_round<H: WorkHandlers + Sync + Send + 'static>(
     // A child a stop left behind and the kernel has since released is collected here, so the service keeps no zombie for a
     //  process it abandoned.
     let _collected: usize =
-        crate::push::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
+        crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
     let taken_at: Instant = Instant::now();
     let assignments: Vec<Assignment> = plan_the_round(directories, retries, taken_at);
     let answered: RoundAnswer = drain_directories(&RoundDrain {
@@ -366,7 +366,7 @@ pub async fn run_planned_round_awaiting<H: WorkHandlers + Sync + Send + 'static>
     // A child a stop left behind and the kernel has since released is collected here, so the service keeps no zombie for a
     //  process it abandoned.
     let _collected: usize =
-        crate::push::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
+        crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::stop_of_a_push_and_sweep_of_its_locks::reap_abandoned_children();
     let taken_at: Instant = Instant::now();
     let assignments: Vec<Assignment> = plan_the_round(directories, &mut retries, taken_at);
     let (answered, stopped): (RoundAnswer, Option<OrderedRunError>) =

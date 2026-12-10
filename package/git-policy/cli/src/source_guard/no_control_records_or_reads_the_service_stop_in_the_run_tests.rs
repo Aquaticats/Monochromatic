@@ -126,7 +126,7 @@ const IN_A_HELPER_OF_THE_MOVED_BODY: &str = "verdict_in_a_helper(";
 /// const FILES_THAT_TOUCH_THE_STOP = [['process/stop_of_the_service_noticed_by_its_children_tests.rs', '...'], ...];
 /// ```
 const FILES_THAT_TOUCH_THE_STOP: &[(&str, &str)] = &[(
-    "push/bounded_push_awaiting_tests.rs",
+    "running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push_awaiting_tests.rs",
     "three controls record a stop or prepare to notice one",
 )];
 

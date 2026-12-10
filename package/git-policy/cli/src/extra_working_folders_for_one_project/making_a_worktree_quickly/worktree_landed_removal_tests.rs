@@ -24,12 +24,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::push::push_failure_notice::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::{
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::push::push_failure_notice_record_text::notice_directory;
-use crate::push::push_failure_notice_words::PushOutcome;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::testing::test_support::fixture;
@@ -907,11 +907,11 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
         .expect("the record of a worktree this program made");
     let admin: PathBuf = admin_of(landed.worktree.as_path());
     let commit: String = head_of(landed.worktree.as_path());
-    crate::push::push_failure_notice::record_push_failure(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::record_push_failure(
         admin.as_path(),
         "refs/heads/feature",
         commit.as_str(),
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("a failed push nobody has seen yet");
@@ -933,7 +933,7 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
     // What the next command does with the removal this one made.
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::settle_removals(landed.common.as_path());
     let texts: Vec<String> = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::orphaned_push_failures(landed.common.as_path(), &plain),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::orphaned_push_failures(landed.common.as_path(), &plain),
     );
     assert!(
         texts.iter().any(|text| {

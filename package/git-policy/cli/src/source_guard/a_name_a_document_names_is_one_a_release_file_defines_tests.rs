@@ -149,7 +149,7 @@ const THE_NAMES_NO_RELEASE_FILE_DEFINES: &[ANameNoReleaseFileDefines] = &[
     ANameNoReleaseFileDefines {
         retired: "integrate_and_push_awaiting",
         stands_instead: "reconcile_divergent_push_awaiting",
-        why: "the awaited reconcile is `reconcile_divergent_push_awaiting` in `push/auto_push_reconcile_awaiting.rs`, and `integrate_and_push` in `push/auto_push_reconcile.rs` is the route a command takes onto the runtime, so a name put back sends a reader to a function nothing defines",
+        why: "the awaited reconcile is `reconcile_divergent_push_awaiting` in `merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_awaiting.rs`, and `integrate_and_push` in `merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile.rs` is the route a command takes onto the runtime, so a name put back sends a reader to a function nothing defines",
     },
     ANameNoReleaseFileDefines {
         retired: "run_coordinated_action",

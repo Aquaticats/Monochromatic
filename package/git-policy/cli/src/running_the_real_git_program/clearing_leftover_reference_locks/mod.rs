@@ -3,16 +3,12 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `lock_birth_times.rs`:
-//!   when a lock and its PID file were born,
-//!   with the arm a control hides or coarsens.
-//! - `stale_ref_lock_names.rs`:
-//!   the names a lock and its pid file are written under,
-//!   where the pid file sits,
-//!   and the process number it names.
 //! - `identity_of_a_lock_file_when_judged.rs`:
 //!   a file's identity at the moment it was judged,
 //!   so the removal can tell it from a new file at the same path.
+//! - `lock_birth_times.rs`:
+//!   when a lock and its PID file were born,
+//!   with the arm a control hides or coarsens.
 //! - `stale_ref_lock_judge_environment.rs`:
 //!   what one judgement reads of the machine it runs on:
 //!   its boot time,
@@ -23,12 +19,14 @@
 //!   what the pid file's number is now,
 //!   why it proves nothing,
 //!   and that the lock looks older than the boot.
-//! - `judging_one_reference_lock.rs`:
-//!   how one reference lock is judged.
-//! - `stale_ref_lock_judge_staging.rs`:
-//!   how the staging file `packed-refs.new` is judged when no lock stands beside it.
+//! - `stale_ref_lock_names.rs`:
+//!   the names a lock and its pid file are written under,
+//!   where the pid file sits,
+//!   and the process number it names.
 //! - `finding_reference_lock_files.rs`:
 //!   which files below a Git directory are reference locks.
+//! - `judging_one_reference_lock.rs`:
+//!   how one reference lock is judged.
 //! - `setting_aside_and_removing_a_stale_lock.rs`:
 //!   removal of a proven stale lock with its companions.
 //! - `clearing_all_stale_reference_locks.rs`:
@@ -39,6 +37,12 @@
 //! - `locks_a_stopped_git_may_leave.rs`:
 //!   the lock files a stopped Git child leaves behind,
 //!   found and removed once the child and what it started are gone.
+//! - `stale_ref_lock_judge_staging.rs`:
+//!   how the staging file `packed-refs.new` is judged when no lock stands beside it.
+//! - `sweeping_the_locks_a_stopped_step_left.rs`:
+//!   the lock files one watched Git step can leave,
+//!   taken before the step starts and swept once a stop has ended it,
+//!   as one value a caller outside this folder hands the watch.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -104,3 +108,8 @@ pub(crate) mod stale_ref_lock_killed_git;
 /// for the controls.
 #[cfg(test)]
 pub(crate) mod stale_ref_lock_stage;
+
+/// The lock files one watched Git step can leave,
+/// taken before the step starts and swept once a stop has ended it,
+/// as one value a caller outside this folder hands the watch.
+pub mod sweeping_the_locks_a_stopped_step_left;

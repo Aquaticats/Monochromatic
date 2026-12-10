@@ -298,7 +298,7 @@ async fn run_git_watched_awaiting(
     let after: Option<
         std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop>,
     > = Some(std::sync::Arc::new(
-        crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
+        crate::running_the_real_git_program::clearing_leftover_reference_locks::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
             &step.command,
         ),
     ));
@@ -314,7 +314,7 @@ async fn run_git_watched_awaiting(
     let note: Option<
         std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted>,
     > = Some(std::sync::Arc::new(
-        crate::push::bounded_push::TheNoteOfAStartedChild,
+        crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::TheNoteOfAStartedChild,
     ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop_awaiting(
         &mut step.command,

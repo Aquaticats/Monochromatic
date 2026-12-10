@@ -61,16 +61,16 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::passing_signals_to_the_child::SignalGuard;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::signal_relay_relayed_child::RelayedChild;
 /// The coordinator's Git the commands are made for.
-use crate::push::auto_push_single_flight::PushGit;
-use crate::push::bounded_push::command_label;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::command_label;
 /// What ended the upload's child,
 /// the wait a stalled child is ended by,
 /// the least traffic the upload's connection must carry,
 /// and the line that says how a longer one is allowed.
-use crate::push::push_deadline_and_patience_settings::connected_window;
-use crate::push::push_deadline_and_patience_settings::push_patience;
-use crate::push::push_minimum_rate::push_minimum_rate_bytes;
-use crate::push::push_wait_until_done::wait_until_done_noting;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::push_minimum_rate_bytes;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_wait_until_done::wait_until_done_noting;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
 /// Owned OS text for arguments.
 use std::ffi::OsString;

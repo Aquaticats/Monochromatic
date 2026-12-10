@@ -740,7 +740,7 @@ fn red_with_no_stand_in_on_the_shells_list_the_services_push_is_refused_naming_t
         String::from_utf8_lossy(committed.stderr.as_slice())
     );
     let commit: String = head_of(&world);
-    let notice: PathBuf = git_policy_cli::push::push_failure_notice_record_text::notice_directory(
+    let notice: PathBuf = git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory(
         world.repo.join(".git").as_path(),
     );
     wait_until("the push records what stopped it", &|| {
@@ -861,7 +861,7 @@ fn restart_a_push_of_a_pointer_with_no_transport_names_the_services_list_and_the
     );
     // The manager's next instance of this worktree, which holds nothing of the memory the last one had.
     serve_the_service(&world.fixture, git_dir(&world).as_path());
-    let notice: PathBuf = git_policy_cli::push::push_failure_notice_record_text::notice_directory(
+    let notice: PathBuf = git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory(
         world.repo.join(".git").as_path(),
     );
     wait_until("the push records what stopped it", &|| {

@@ -16,7 +16,7 @@
 
 /// The kind of step a command belongs to,
 /// and its bounded waits.
-use crate::push::child_class::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
     ChildClass,
     class_of,
 };

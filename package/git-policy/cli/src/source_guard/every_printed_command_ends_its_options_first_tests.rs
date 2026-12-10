@@ -407,9 +407,13 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         3,
         "the-words-of-a-command",
     ),
-    ("push/auto_push_awaiting.rs", 1, "a-name-in-another-grammar"),
     (
-        "push/auto_push_destination_settings.rs",
+        "merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_awaiting.rs",
+        1,
+        "a-name-in-another-grammar",
+    ),
+    (
+        "pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/auto_push_destination_settings.rs",
         2,
         "a-name-in-another-grammar",
     ),

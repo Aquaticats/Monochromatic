@@ -51,7 +51,7 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the
     Settings,
     read_settings,
 };
-use crate::push::bounded_query::{
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query::{
     query_window,
     run_bounded_query,
 };

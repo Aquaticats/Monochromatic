@@ -116,13 +116,6 @@ pub mod service;
 
 //region Pushes, merges and conflicts
 
-/// Pushes:
-///  the automatic push after a commit,
-///  manual push handling,
-///  bounded Git queries,
-///  retries and progress watching.
-pub mod push;
-
 /// Git LFS keeps big files on a separate server; this decides when a push uploads them, reads what a push would upload,
 /// and runs the upload before the push starts.
 pub mod uploading_large_files;

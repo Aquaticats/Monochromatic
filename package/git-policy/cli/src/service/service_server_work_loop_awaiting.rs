@@ -40,7 +40,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_run_round::run_round_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::SlowLane;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping;
-use crate::push::push_retry::PushRetries;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
 use crate::service::service_queue_received_on_the_runtime::{
     Received,
     receive_for_at_most_awaiting,

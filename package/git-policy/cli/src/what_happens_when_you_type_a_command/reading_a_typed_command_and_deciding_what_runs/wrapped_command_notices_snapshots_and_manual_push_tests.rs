@@ -6,7 +6,7 @@
 use super::*;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::push::push_failure_notice_worktrees::CommitNamer;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::CommitNamer;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
@@ -334,7 +334,7 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         lfs: false,
     };
     let tracking: std::collections::BTreeMap<String, Vec<String>> =
-        crate::push::manual_push_range_published_tips::tracking_commits(
+        crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_range_published_tips::tracking_commits(
             &push,
             &[String::from("origin")],
         )
@@ -351,8 +351,8 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         cwd: root.clone(),
         ..push
     };
-    let refused: crate::push::manual_push_update_and_query_limits::ManualPushRangeError =
-        crate::push::manual_push_range_published_tips::tracking_commits(
+    let refused: crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::ManualPushRangeError =
+        crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_range_published_tips::tracking_commits(
             &elsewhere,
             &[String::from("origin")],
         )

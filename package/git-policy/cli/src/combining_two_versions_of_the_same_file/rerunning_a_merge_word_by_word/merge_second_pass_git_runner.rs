@@ -9,7 +9,7 @@
 //! so it lives in a file of its own that the pass imports.
 //!  A start is awaited because the second pass is reached from both sides:
 //! the reconcile of the auto-push runs it as a task of the runtime
-//! (`push/auto_push_reconcile_merge_commit.rs`),
+//! (`pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/the_merge_commit_of_a_reconcile.rs`),
 //! and a person's own `git merge` reaches it through one synchronous face that enters the runtime
 //! (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/index_writer_forward.rs`).
 //! A trait with an `async` method cannot be a `dyn` value,

@@ -717,7 +717,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
                 left.as_slice(),
             )
             .expect("the record is written");
-            let notices: Vec<crate::push::push_failure_notice_shown_then_removed::Notice> =
+            let notices: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice> =
                 left_in_place_notices(common.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =

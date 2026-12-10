@@ -19,15 +19,15 @@
 
 use super::service_work_drained_and_replanning::Replanning;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::push::push_failure_notice_words::PushOutcome;
-use crate::push::push_retry_cause_line::cause_or_silence;
-use crate::push::push_retry_failure::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_cause_line::cause_or_silence;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::{
     PROTECTED_BRANCH_TRIES,
     lfs_integrity_refusal,
     protected_branch_refusal,
 };
-use crate::push::push_retry_pauses::pause_before;
-use crate::push::push_retry_waiting_branches::RetryChange;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange;
 use crate::service::journald_native_the_words_of_one_entry::Priority;
 use crate::service::service_timing_log_entry::log_entry;
 use std::path::Path;

@@ -22,11 +22,11 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // ```ts
 // import type { RemovePlan } from '../worktree_command_facts';
 // ```
-use crate::push::push_failure_notice::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::{
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::push::push_failure_notice_words::PushOutcome;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{

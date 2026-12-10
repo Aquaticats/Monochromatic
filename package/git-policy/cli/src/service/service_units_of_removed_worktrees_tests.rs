@@ -671,8 +671,8 @@ fn a_journal_with_a_plan(
     oid: &str,
 ) -> PathBuf {
     let journal: PathBuf = machine.settled_journal_of(instance);
-    let plan: crate::push::push_retry_store_plan_record::StoredPlan =
-        crate::push::push_retry_store_plan_record::StoredPlan {
+    let plan: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: git_dir.to_path_buf(),
             item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
                 kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
@@ -687,7 +687,7 @@ fn a_journal_with_a_plan(
             },
             attempt: 149,
         };
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         journal
             .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
             .as_path(),
@@ -752,7 +752,7 @@ fn a_service_of_a_gone_worktree_ends_the_plan_of_that_repository_and_keeps_the_j
             .expect("stopped");
     assert_eq!(gone, Some(git_dir.clone()));
     assert!(
-        crate::push::push_retry_store_loaded::load(
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(
             journal
                 .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
                 .as_path()
@@ -816,8 +816,8 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         repository.as_path(),
         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     );
-    let kept_plan: crate::push::push_retry_store_plan_record::StoredPlan =
-        crate::push::push_retry_store_plan_record::StoredPlan {
+    let kept_plan: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: alive_git_dir.clone(),
             item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
                 kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
@@ -832,7 +832,7 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
             },
             attempt: 1,
         };
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         journal
             .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
             .as_path(),
@@ -848,8 +848,8 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         journal.exists(),
         "the plan of a repository that is there keeps the journal"
     );
-    let plans: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
-        crate::push::push_retry_store_loaded::load(
+    let plans: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan> =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(
             journal
                 .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY)
                 .as_path(),

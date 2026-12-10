@@ -3183,7 +3183,7 @@ fn a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command() {
         module_path!(),
         control,
         &[(
-            crate::push::child_class::CHILD_WAIT_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
             std::ffi::OsStr::new("4"),
         )],
         &[],

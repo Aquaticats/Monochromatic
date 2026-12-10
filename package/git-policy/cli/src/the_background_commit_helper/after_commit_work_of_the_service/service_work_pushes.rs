@@ -27,13 +27,13 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::blocked_verdicts;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::push::auto_push::AutoPushOutcome;
-use crate::push::auto_push_awaiting::push_once_awaiting;
-use crate::push::auto_push_single_flight::PushGit;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::AutoPushOutcome;
+use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The proof that the address the push went to can never hold a repository,
 /// which ends the plan of that branch.
-use crate::push::push_address_that_cannot_be_a_remote::proved_awaiting;
-use crate::push::push_retry_failure::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_address_that_cannot_be_a_remote::proved_awaiting;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::{
     final_failure,
     plain_words,
     retried_failure_record,
@@ -72,10 +72,10 @@ pub(super) fn push_awaiting<'a>(
                 newest.id().as_str(),
             );
         if let Some(gone) =
-            crate::push::push_without_its_transport::gone(held.as_ref(), newest.transport)
+            crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::push_without_its_transport::gone(held.as_ref(), newest.transport)
         {
             return Verdict::Skipped(
-                crate::push::push_without_its_transport::words(&git, newest, gone).await,
+                crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::push_without_its_transport::words(&git, newest, gone).await,
             );
         }
         // The commit this push may send is fixed before the worktree's records are read. Every commit's record is written before its
@@ -129,7 +129,7 @@ pub(super) fn push_awaiting<'a>(
                 // A matching push can carry a sibling the remote refused while this branch arrived: the branch is done, and the
                 //  refused sibling is published nowhere, so the journal names it here and the record the next command shows carries
                 //  it to the person.
-                for line in crate::push::matching_push_delivered_the_recorded_branch::refused_lines(
+                for line in crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::matching_push_delivered_the_recorded_branch::refused_lines(
                     result.shown.as_str(),
                 ) {
                     crate::service_warn!(

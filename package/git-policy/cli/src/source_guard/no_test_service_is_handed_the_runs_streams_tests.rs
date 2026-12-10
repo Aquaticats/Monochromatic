@@ -76,13 +76,13 @@ struct MayHold {
 ///  and a child that runs one named test of this binary or one launcher of a guest arm writes none.
 const STAYS: &[MayHold] = &[
     MayHold {
-        file: "push/push_patience_tests.rs",
+        file: "starting_our_own_push_and_clearing_the_locks_before_it/push_patience_tests.rs",
         text: "standard_output: Stdio::inherit(),",
         why: "the disk-wait probe is this test binary running one named test, and a measurement reads its output on the \
               terminal rather than in a fixture",
     },
     MayHold {
-        file: "push/push_patience_tests.rs",
+        file: "starting_our_own_push_and_clearing_the_locks_before_it/push_patience_tests.rs",
         text: "standard_error: Stdio::inherit(),",
         why: "the same probe: a panic of the named test reaches the run's own output, which is where a person reads it, \
               and no service is started by it",

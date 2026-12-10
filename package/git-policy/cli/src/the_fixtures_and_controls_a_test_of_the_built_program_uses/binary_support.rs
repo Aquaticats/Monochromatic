@@ -289,7 +289,7 @@ pub fn give_service_environment(
 /// and only that wording says the push
 ///  failed for good.
 pub fn push_unfinished_words() -> &'static str {
-    return git_policy_cli::push::push_failure_notice_words::PUSH_UNFINISHED_NOTE;
+    return git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PUSH_UNFINISHED_NOTE;
 }
 
 /// What a person is told about the push of the commit that `stderr` belongs to:
@@ -314,7 +314,7 @@ pub fn push_report(
     if let Some(found) = git_dir {
         // The notices are worded the way the next command in the worktree shows them, and are shown and removed as that
         //  command does.
-        for notice in git_policy_cli::push::push_failure_notice::push_failures(found.as_path()) {
+        for notice in git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(found.as_path()) {
             let mut shown: Vec<u8> = Vec::new();
             let _written = notice.show(&mut shown);
             report.push_str(String::from_utf8_lossy(shown.as_slice()).as_ref());

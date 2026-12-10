@@ -31,7 +31,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 /// The ceiling every read carries,
 ///  and the watch that ends a read which reaches it.
-use crate::push::child_class::ChildClass;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::output_watched_within_for_a_stop;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
@@ -341,7 +341,7 @@ pub fn run_metadata_git_without_within(
 ///  so the read it starts is ended at
 ///       that ceiling by the wait for the read's answer and nothing waits after it:
 ///  this is the shape the wrapper already gives a read-only query
-///       with a ceiling of its own (`push/manual_push_update_and_query_limits.rs`,
+///       with a ceiling of its own (`pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/one_pushed_ref_and_query_limits.rs`,
 ///  `CeilingWhy::TheQueryIsBounded`).
 ///
 /// In TS you'd write (pseudocode):
@@ -443,7 +443,7 @@ fn run_a_metadata_read(
             let after: Option<
                 std::sync::Arc<dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop>,
             > = Some(std::sync::Arc::new(
-                crate::push::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
+                crate::running_the_real_git_program::clearing_leftover_reference_locks::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
                     &command,
                 ),
             ));
@@ -461,7 +461,7 @@ fn run_a_metadata_read(
                     dyn monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::NoteTheChildStarted,
                 >,
             > = Some(std::sync::Arc::new(
-                crate::push::bounded_push::TheNoteOfAStartedChild,
+                crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::TheNoteOfAStartedChild,
             ));
             output_watched_within_for_a_stop(
                 &mut command,
@@ -534,7 +534,7 @@ fn run_a_metadata_read(
 ///       with a kill and no request,
 ///  because it writes nothing the person has to be told about,
 ///  and that is the shape
-///       `push/manual_push_update_and_query_limits.rs` gives a query of its own.
+///       `pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/one_pushed_ref_and_query_limits.rs` gives a query of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

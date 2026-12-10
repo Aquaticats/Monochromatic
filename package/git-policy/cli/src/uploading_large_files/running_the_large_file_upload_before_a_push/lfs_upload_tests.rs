@@ -605,7 +605,7 @@ fn helper_entry() {
     let mut variables: Vec<(&str, &str)> = vec![("XDG_STATE_HOME", state.as_str())];
     if mode.to_string_lossy() == "stall" {
         variables.push((
-            crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
             STALL_SECONDS,
         ));
     }
@@ -1715,11 +1715,11 @@ fn an_upload_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 fn connected_report(carried: u64) -> StopReport {
     return StopReport {
         window: StopWindow::Connected,
-        limit: crate::push::push_deadline_and_patience_settings::connected_window(&[]),
+        limit: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window(&[]),
         moved: 0,
-        elapsed: crate::push::push_deadline_and_patience_settings::connected_window(&[]),
+        elapsed: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window(&[]),
         carried,
-        minimum: crate::push::push_minimum_rate::DEFAULT_PUSH_MINIMUM_RATE_BYTES,
+        minimum: crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::DEFAULT_PUSH_MINIMUM_RATE_BYTES,
     };
 }
 
@@ -1749,7 +1749,7 @@ fn a_connected_stop_names_the_server_and_offers_no_rate_setting_when_nothing_mov
         "the server that held the connection is named: {silent}"
     );
     assert!(
-        !silent.contains(crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
+        !silent.contains(crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
         "nothing moved, so no rate setting is offered: {silent}"
     );
     assert!(
@@ -1761,7 +1761,7 @@ fn a_connected_stop_names_the_server_and_offers_no_rate_setting_when_nothing_mov
         Some("lfs.example.invalid"),
     );
     assert!(
-        trickling.contains(crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
+        trickling.contains(crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
         "a connection that carried something is offered the floor: {trickling}"
     );
     for words in [silent, trickling] {

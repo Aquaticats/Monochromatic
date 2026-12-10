@@ -104,7 +104,7 @@ fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {
             notices: Box::new(sink.clone()),
             on_a_landing: false,
             connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+            window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
     )

@@ -27,7 +27,7 @@ use crate::support_running_a_command_and_reading_the_answer::{git, stderr_of};
 use super::support::wrapped;
 use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::manual_push_failure_hint;
 use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_hint;
-use git_policy_cli::push::manual_push_cause::ManualPushCause;
+use git_policy_cli::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 
 /// Runs one wrapped command in the repository with its hint fields kept,
 /// which the other controls strip.

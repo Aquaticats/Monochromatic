@@ -37,7 +37,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     DONE,
     FAILED,
 };
-use crate::push::push_failure_notice_words::PushOutcome;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
 use std::path::Path;
 
 /// What:
@@ -241,7 +241,7 @@ pub(super) async fn settle_after_the_push(
             // The line the journal keeps names the address and the proof, and it is said only once the record that explains it
             //  to the person is written.
             if let Some(latest) = newest {
-                crate::push::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
                     latest.item.branch_ref.as_str(),
                     latest.item.oid.as_str(),
                     latest.item.repository.as_path(),

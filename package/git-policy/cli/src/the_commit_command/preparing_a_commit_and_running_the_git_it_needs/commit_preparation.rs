@@ -281,7 +281,7 @@ pub fn run_native_commit_within(
     let step: String = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments.as_slice());
     let cadence: monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence =
         crate::transaction::transaction_git::watch_terms_of(
-            crate::push::child_class::ChildClass::Object,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
             false,
         )
         .cadence;

@@ -27,7 +27,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// One path spelled for a Git argument.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_reads::path_argument;
-use crate::push::auto_push_dirty_paths::diff_paths;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::diff_paths;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// and the bytes of one of its starts waited for.

@@ -47,7 +47,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock
     BirthTimes,
     times_in_force,
 };
-use crate::push::push_deadline_and_patience_settings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::{
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };

@@ -99,7 +99,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the files it merged.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
-use crate::push::auto_push_dirty_paths::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::{
     diff_paths,
     overlapping_paths,
 };

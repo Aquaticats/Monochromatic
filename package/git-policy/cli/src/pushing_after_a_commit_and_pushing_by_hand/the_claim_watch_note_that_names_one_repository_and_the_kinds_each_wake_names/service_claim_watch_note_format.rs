@@ -25,7 +25,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     ReadRefusal,
     read_regular_file,
 };
-use crate::push::auto_push_branch_key::fnv_hex;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::file_name_of_one_branch::fnv_hex;
 use std::os::unix::ffi::{
     OsStrExt,
     OsStringExt,

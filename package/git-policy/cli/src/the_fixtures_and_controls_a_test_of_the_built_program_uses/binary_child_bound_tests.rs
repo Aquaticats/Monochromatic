@@ -35,7 +35,7 @@ use super::fault::{
 use super::strace::strace_available_or_acknowledged;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use git_policy_cli::push::child_class::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
     class_of,

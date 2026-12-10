@@ -131,9 +131,9 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     // A service that stopped left the plan of a push it was still trying.
     let mut previous: PushRetries = PushRetries::restored(Duration::from_secs(1), plan.as_path());
     let _pause: Duration = previous.schedule(here.as_path(), &item, 1, Instant::now());
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plan.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: here.clone(),
             item: item.clone(),
             attempt: 1,
@@ -142,7 +142,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     .expect("the earlier service's plan file");
     drop(previous);
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plan.as_path()).len(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plan.as_path()).len(),
         1,
         "the earlier service's plan is on disk"
     );
@@ -252,9 +252,9 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     // A service that stopped left the plan of a push it was still trying.
     let mut previous: PushRetries = PushRetries::restored(Duration::from_secs(1), plan.as_path());
     let _pause: Duration = previous.schedule(here.as_path(), &item, 1, Instant::now());
-    crate::push::push_retry_store::save(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
         plan.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
             git_dir: here.clone(),
             item: item.clone(),
             attempt: 1,
@@ -263,7 +263,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     .expect("the earlier service's plan file");
     drop(previous);
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plan.as_path()).len(),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plan.as_path()).len(),
         1,
         "the earlier service's plan is on disk"
     );

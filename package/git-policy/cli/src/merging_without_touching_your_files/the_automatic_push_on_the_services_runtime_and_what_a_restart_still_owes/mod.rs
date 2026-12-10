@@ -1,0 +1,51 @@
+//! Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime, from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it, and holds what a service whose transport settings are gone says and what a restart reads back from its journal.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `auto_push_reconcile_branch_advance.rs`:
+//!   when the local branch may move after the merge was pushed,
+//!   and the record that settles a move left half done.
+//! - `auto_push_reconcile_run.rs`:
+//!   one reconcile run of a rejected push,
+//!   answered step by step.
+//! - `auto_push_reconcile_awaiting.rs`:
+//!   the reconcile run and its merge push,
+//!   awaited by a task of the runtime.
+//! - `auto_push_reconcile.rs`:
+//!   publishing a landed commit that a moved remote branch rejected:
+//!   the merge is made from objects alone and pushed.
+//! - `auto_push_awaiting.rs`:
+//!   the same automatic push as a task of the runtime,
+//!   and the plain-thread face that enters the runtime for it.
+//! - `push_without_its_transport.rs`:
+//!   the words a service push stops with when the transport settings of the command that asked for it are gone,
+//!   with the one command that pushes the branch instead.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/index.ts: one `export * from './file'` per module below.
+//! ```
+/// One reconcile run of a rejected push,
+/// answered step by step.
+pub mod auto_push_reconcile_run;
+
+/// Publishing a landed commit that a moved remote branch rejected:
+/// the merge is made from objects alone and pushed.
+pub mod auto_push_reconcile;
+
+/// The reconcile loop and its merge push,
+/// awaited by a task of the runtime,
+/// which is the one body of those decisions.
+pub mod auto_push_reconcile_awaiting;
+
+/// When the local branch may move after the merge was pushed,
+/// and the record that settles a move left half done.
+pub mod auto_push_reconcile_branch_advance;
+
+/// The same automatic push as a task of the runtime.
+pub mod auto_push_awaiting;
+
+/// The words a service push stops with when the transport settings of the command that asked for it are gone,
+/// with the one command that pushes the branch instead.
+pub mod push_without_its_transport;

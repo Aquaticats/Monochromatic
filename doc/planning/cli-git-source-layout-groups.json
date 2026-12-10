@@ -206,7 +206,7 @@
     "landing_location::LandingLocation": "repo_read_adapter",
     "service_index_marker::Marked": "service_index_identity",
     "bounded_push::run_bounded_push_once": "bounded_push_waiting",
-    "auto_push::PUSH_FAILED_NOTE": "push_failure_notice",
+    "pushing_a_landed_commit::PUSH_FAILED_NOTE": "push_failure_notice",
     "worktree_copy::GitRunner": "worktree_copy_git_steps",
     "worktree_copy::GitStatus": "worktree_copy_git_steps",
     "worktree_copy::GitStep": "worktree_copy_git_steps",

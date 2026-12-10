@@ -39,7 +39,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     DONE,
     state_directory,
 };
-use crate::push::push_retry::PushRetries;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{

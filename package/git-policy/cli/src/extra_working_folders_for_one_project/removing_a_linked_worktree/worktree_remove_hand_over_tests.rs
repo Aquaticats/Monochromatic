@@ -1817,11 +1817,11 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     let commit: String =
         crate::testing::test_support::git_text(linked.worktree.as_path(), &["rev-parse", "HEAD"]);
-    crate::push::push_failure_notice::record_push_failure(
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::record_push_failure(
         admin.as_path(),
         "refs/heads/topic",
         commit.as_str(),
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome::Refused,
         "refused after the hand over",
     )
     .expect("a failed push nobody has seen yet, recorded after the hand over");
@@ -1837,7 +1837,7 @@ fn the_service_carries_a_push_failure_recorded_after_the_hand_over_to_the_person
     // What the next command does with the removal this one made.
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::settle_removals(linked.common.as_path());
     let texts: Vec<String> = crate::testing::test_support::shown_notices(
-        crate::push::push_failure_notice::orphaned_push_failures(
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::orphaned_push_failures(
             linked.common.as_path(),
             &whole_name,
         ),

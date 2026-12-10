@@ -16,7 +16,7 @@
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::push::auto_push_single_flight::PushGit;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 
 /// What:
 ///  The same words,
@@ -52,9 +52,9 @@ async fn refs_holding_awaiting(
     git: &PushGit,
     item: &WorkItem,
 ) -> Option<Vec<String>> {
-    let answer = match crate::push::auto_push_single_flight::run_query_awaiting(
+    let answer = match crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting(
         git,
-        &crate::push::auto_push_reconcile_basics_and_limits::argv(&[
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv(&[
             "for-each-ref",
             "--contains",
             item.oid.as_str(),
@@ -91,7 +91,7 @@ async fn refs_holding_awaiting(
 /// answer.code === 0 ? answer.stdout.split('\n').filter(Boolean) : warn(...) ?? undefined
 /// ```
 fn refs_of(
-    answer: crate::push::bounded_query_run_of_one_command::QueryOutput,
+    answer: crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_run_of_one_command::QueryOutput,
     item: &WorkItem,
 ) -> Option<Vec<String>> {
     if answer.code != Some(0) {

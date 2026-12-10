@@ -39,7 +39,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::push::push_retry_waiting_branches::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::{
     RetryChange,
     Retrying,
 };
@@ -638,7 +638,7 @@ fn retrying_for(
     };
     return Retrying {
         first: Some(FIRST_PAUSE),
-        due: vec![crate::push::push_retry_waiting_branches::Due {
+        due: vec![crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due {
             git_dir: git_dir.to_path_buf(),
             item,
             attempt: 4,
@@ -701,8 +701,8 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
     std::fs::write(holder.join("kept.txt"), "another entry").expect("an entry beside it");
     let plans: PathBuf = root.join("plans");
     std::fs::create_dir_all(plans.as_path()).expect("the plan directory");
-    let mut retries: crate::push::push_retry::PushRetries =
-        crate::push::push_retry::PushRetries::restored(FIRST_PAUSE, plans.as_path());
+    let mut retries: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries =
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries::restored(FIRST_PAUSE, plans.as_path());
     let stored: Retrying = retrying_for(git_dir.as_path(), repository.as_path());
     for due in &stored.due {
         let _pause: Duration =
@@ -711,7 +711,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
     // The round of the service's work takes the due plan out of the schedule before it drains the directory, and hands the plan
     //  to the worker; the plan the drain ends is therefore this one, and it is the one the repository's return must keep
     //  (`service_work_run_round.rs`, `plan_the_round`).
-    let taken: Vec<crate::push::push_retry_waiting_branches::Due> = retries.take_due(
+    let taken: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due> = retries.take_due(
         git_dir.as_path(),
         std::time::Instant::now() + FIRST_PAUSE + Duration::from_secs(1),
     );
@@ -754,7 +754,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
             .is_some(),
         "the running service still has a wait for the repository whose plan its drain ended on a reading that went stale"
     );
-    let due: Vec<crate::push::push_retry_waiting_branches::Due> = retries.take_due(
+    let due: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due> = retries.take_due(
         git_dir.as_path(),
         std::time::Instant::now() + FIRST_PAUSE + Duration::from_secs(1),
     );

@@ -384,7 +384,7 @@ pub(crate) fn wait_while_a_merge_is_open<W: Write + ?Sized>(
         git_dir,
         the_ceiling(),
         Cadence::from_environment(
-            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         out,
         &Watch::on,

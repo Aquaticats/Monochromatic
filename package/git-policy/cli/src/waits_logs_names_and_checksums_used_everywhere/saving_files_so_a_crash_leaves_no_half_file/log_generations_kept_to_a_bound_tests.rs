@@ -35,7 +35,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     pass_ended,
     trim_generations,
 };
-use crate::push::push_trigger_log::TRIGGER_FILE;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::log_of_push_trigger_decisions::TRIGGER_FILE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 use std::path::{

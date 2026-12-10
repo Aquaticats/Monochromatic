@@ -90,18 +90,18 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_p
 /// named with the server a stop of the upload must say.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push_naming;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
-use crate::push::auto_push_single_flight::PushGit;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The grace a stopped child gets,
 /// the push runner,
 /// and how long a push's patience lets a wait pass.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// The attempt record,
 /// the coordinator's Git and its error type.
-use crate::push::one_push_attempt_and_its_failure::{
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::push::push_deadline_and_patience_settings::push_patience;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 /// What ended a stopped child,
 /// which the controls of the stop's words still ask for.
@@ -389,7 +389,7 @@ pub async fn run_upload_bounded_awaiting(
     for (remote, command) in commands {
         let program: String = command.get_program().to_string_lossy().into_owned();
         let attempt: PushAttempt =
-            match crate::push::bounded_push::run_bounded_push_awaiting_naming(
+            match crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::run_bounded_push_awaiting_naming(
                 command,
                 push_patience(git.environment.as_slice()),
                 STOP_GRACE,

@@ -31,11 +31,13 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SOURCES = [['process/captured_child_run_to_its_end.rs', captured], ['push/manual_push_update_and_query_limits.rs', push]];
+/// const SOURCES = [['process/captured_child_run_to_its_end.rs', captured], ['pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/one_pushed_ref_and_query_limits.rs', push]];
 /// ```
 const SOURCES: &[(&str, &str)] = &[(
-    "push/manual_push_update_and_query_limits.rs",
-    include_str!("../push/manual_push_update_and_query_limits.rs"),
+    "pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/one_pushed_ref_and_query_limits.rs",
+    include_str!(
+        "../pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/one_pushed_ref_and_query_limits.rs"
+    ),
 )];
 
 /// Neither query path signals a process by its number.

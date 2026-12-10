@@ -973,3 +973,18 @@ The commit `refactor(cli): the source folder 'merge' moves into the folders the 
 //!  Merge code shares fixtures and a journal,
 //!  so it is kept together.
 ````
+
+### `push/mod.rs`
+
+The commit `refactor(cli): the source folder 'push' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Pushes:
+//!  the automatic push after a commit,
+//!  manual push handling,
+//!  bounded Git queries,
+//!  retries and progress watching.
+//! Why:
+//!  Push has a long lifecycle with many waits.
+````

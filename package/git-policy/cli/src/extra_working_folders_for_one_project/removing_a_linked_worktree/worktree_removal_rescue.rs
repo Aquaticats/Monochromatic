@@ -62,7 +62,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     id_of_entry,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
-use crate::push::push_failure_notice_record_text::notice_directory;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
 use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_snapshot_promotion::{
     NOTICES,

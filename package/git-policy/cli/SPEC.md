@@ -11930,7 +11930,7 @@ While another Git holds that reference's lock,
 Git delivers the push,
 prints `cannot lock ref '...'`,
 and exits `0`,
-so the service would record a push as made while every later question about the branch's remote is answered from a reference that names an older commit (`src/push/push_tracking_ref_repair.rs`).
+so the service would record a push as made while every later question about the branch's remote is answered from a reference that names an older commit (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_tracking_ref_repair.rs`).
 The push repeats itself while that refusal is in its output,
 and the repeat writes the reference as a side effect of finding nothing to deliver:
 `PUSH_LOCK_RETRIES` is 3 and `PUSH_LOCK_PAUSE` is 250 ms.
@@ -11953,7 +11953,7 @@ A failed push never fails the commit:
 the service leaves a notice that the next command in the repository shows.
 A command takes a record under a name only it holds,
 by the one atomic step the file system gives,
-a rename (`src/push/push_failure_notice_claimed_by_one_command.rs`):
+a rename (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_failure_notice_claimed_by_one_command.rs`):
 the command whose rename wins shows the words,
 so two commands that read the record before either showed it print it once,
 and its removal can take only its own name,
@@ -12853,7 +12853,7 @@ The move the auto-push makes after a published reconcile merge names its branch 
 because `git merge --ff-only` moves whichever branch `HEAD` names at the instant it runs:
 an ancestry question,
 then `git read-tree -u -m <old tip> <merge>` for the index and the worktree,
-then `git update-ref -m <message> <branch> <merge> <old tip>` (`src/push/auto_push_reconcile_branch_advance.rs`).
+then `git update-ref -m <message> <branch> <merge> <old tip>` (`src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_branch_advance.rs`).
 A `git switch` that finishes in the window between the check of the branch and the move therefore moves no branch the
 reconcile never checked,
 and the message it passes is the branch's reflog entry for the move.
@@ -12866,7 +12866,7 @@ never to the branch the reconcile checked and never to the checkout's whole tree
 which are exactly the paths the move wrote,
 so a staged edit of the person's on any other path stays as it was.
 Nothing is written back when the checkout already shows the merge's tree
-(`move_the_named_branch` in `src/push/auto_push_reconcile_branch_advance.rs`).
+(`move_the_named_branch` in `src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_branch_advance.rs`).
 The put-back can still take a file the switched-to branch itself commits,
 and only a second process inside that window can make it:
 a branch that already holds the merge's content on a path the merge adds or changes,
@@ -12896,8 +12896,8 @@ both need a second process inside one window of a few instructions.
 A push the service stopped or that failed is tried again by the service on its own,
 with doubling pauses from
 `CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
-until it lands or the person must act (`src/push/push_retry.rs`,
-and what a failure's own words mean in `src/push/push_retry_failure.rs`).
+until it lands or the person must act (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retrying_a_stopped_push.rs`,
+and what a failure's own words mean in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`).
 A push cut off by a retiring service is tried again after the pause its plan holds,
 which the person learns from the line the push prints.
 A host key this machine does not know is tried on that same schedule,
@@ -12932,11 +12932,11 @@ the retry record names it and says so.
 The code is matched with its own words,
 as GitHub's protected-branch refusal is,
 because the reason beside it is where any server writes words of its own
-(`src/push/push_retry_failure.rs`,
+(`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`,
 `LFS_INTEGRITY_REFUSAL`).
 A hook decline carrying neither of those codes stays final.
 Its plan is kept in a file whose name is a hash of the branch and of the bytes of the worktree's Git directory
-(`src/push/push_retry_store.rs`),
+(`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retry_plans_on_disk.rs`),
 so two directories whose paths differ only in a byte that is not text keep a plan each.
 A file is removed by a cleanup only when its record was read and names that directory and that branch,
 because the key an earlier release wrote was built from the text of the path,
@@ -13000,7 +13000,7 @@ the service keeps its usual retry schedule for both,
 the refusal's own words say what was missing and where the push searched,
 and the record adds that the push goes by itself at a later try once the program is found or the plan can be worked out,
 so no new commit is needed
-(`retried_failure_record` in `src/push/push_retry_failure.rs`;
+(`retried_failure_record` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`;
 the coordinating session's choice of 2026-12-02 under the owner's standing word,
 open to the owner's veto).
 No command the wrapper runs or forwards asks a person for a credential
@@ -13198,7 +13198,7 @@ The refusal is not one of the stops below:
 the service keeps its usual retry schedule,
 and the record it leaves says that it pushes the branch by itself once this machine knows the key,
 so no new commit is needed to publish it
-(`retried_failure_record` in `src/push/push_retry_failure.rs`,
+(`retried_failure_record` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`,
 the project's answer of 2026-11-20,
 "Keep retrying").
 A command the wrapper forwards is replaced by real Git
@@ -13252,7 +13252,7 @@ an HTTP 5xx answer of the LFS server and a held lock are tried again.
 A rejection by the server with a reason no rule names is tried again,
 and the journal names its line.
 A push whose address holds no repository at all ends its plan at once,
-and the person is told once (`src/push/push_address_that_cannot_be_a_remote.rs`):
+and the person is told once (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_address_that_cannot_be_a_remote.rs`):
 this release plans no later try for an address of that shape,
 so a plan kept for it would spend one try every pause for as long as the clone lives.
 The clone rule `APQ` of `AGENTS.md` plants exactly that address,
@@ -13305,7 +13305,7 @@ that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
-which are cited beside the rules in `src/push/push_retry.rs`.
+which are cited beside the rules in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retrying_a_stopped_push.rs`.
 The schedule of the plan is owned by the service's work loop alone:
 a round takes what is due for each repository out of it before the
 repositories are drained side by side,
@@ -13318,7 +13318,7 @@ The plan survives a restart of the service:
 it is kept on disk,
 a file per branch,
 in the instance's own journal
-(`src/push/push_retry_store.rs`),
+(`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retry_plans_on_disk.rs`),
 rebuilt when the service starts,
 and the loop wakes for it with no wrapper command.
 A worker keeps its branch's file there itself,
@@ -13664,7 +13664,7 @@ of the review call and of the whole review).
   so the remote's own `receive-pack` runs its `pre-receive`,
   `update` and
   `post-receive` hooks in the push's tree,
-  and the stop of a stalled push ends them with it (`src/push/bounded_push.rs`).
+  and the stop of a stalled push ends them with it (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`).
   Such a stop is reported as what is known and nothing more:
   that the push was stopped,
   that the remote may or may not
@@ -13682,7 +13682,7 @@ of the review call and of the whole review).
   question instead:
   a push of something the remote already has succeeds,
   and that success clears the record of the
-  stopped push for the person (`src/push/bounded_push.rs`,
+  stopped push for the person (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`,
   `service_push_retry_tests.rs`,
   "a_stopped_push_whose_reference_landed_is_settled_by_its_retry_and_claims_nothing").
 - The thread that gives a second-pass command its input is bounded by the same window applied to the input:
@@ -13691,7 +13691,7 @@ of the review call and of the whole review).
   so a full pipe is reported rather than waited in,
   and the writer gives up once the command has taken
   none of its input for the window
-  (`write_within_the_window` in `src/push/bounded_query.rs`).
+  (`write_within_the_window` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query.rs`).
   The writer reports what it could not write,
   and a query whose request could not be written whole is a failure that names it,
   never a success made from the prefix the command read:
@@ -13703,7 +13703,7 @@ of the review call and of the whole review).
   the same meter,
   the push's stall window,
   the service's stop arm and `STOP_GRACE`
-  (`run_bounded_git` in `src/push/bounded_query.rs`).
+  (`run_bounded_git` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query.rs`).
   They are not a person's commands,
   and one that never returns held the push worker,
   its renewed claim and the drain of that repository for good.
@@ -13712,7 +13712,7 @@ of the review call and of the whole review).
   the
   reader and fails with the same sentence.
   Starting the reader again is not built.
-- A read-only Git query before the push (`src/push/bounded_query.rs`) has no wall-clock ceiling of its own:
+- A read-only Git query before the push (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query.rs`) has no wall-clock ceiling of its own:
   it is judged by the
   same
   meter with the push's stall window (`CLI_GIT_PUSH_DEADLINE_SECONDS`),
@@ -14409,7 +14409,7 @@ and ending it would take the terminal away from the person mid-command.
 
 A batch query of the manual push writes its request list while it reads the answers.
 `cat-file --batch-check` and `rev-list --stdin` read one request and write one reply in a loop
-(`src/push/manual_push_range.rs`),
+(`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/commits_a_push_newly_publishes.rs`),
 and the wrapper wrote the whole list before it read anything,
 so a reply pipe that filled stopped Git reading the list and the write waited for the reply for good
 (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
@@ -14427,10 +14427,10 @@ covers only the part of the list that went in.
 The two waits of the LFS upload a typed push runs are bounded,
 each through the twin the auto-push's upload already used:
 the interactive `git-lfs push` (`src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload.rs`)
-through the bounded push's own wait (`src/push/bounded_push.rs`,
+through the bounded push's own wait (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`,
 `wait_until_done_noting`),
 and the upload plan's Git questions (`src/the_commit_command/running_the_typed_push_upload_on_the_persons_own_terminal/lfs_interactive.rs`)
-through the bounded query (`src/push/bounded_query.rs`),
+through the bounded query (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query.rs`),
 which is the meter with no wall clock that the push's own queries use.
 The window is the push's stall window in both,
 so a program or a question that shows no sign of work for it is stopped and named,
@@ -16172,7 +16172,7 @@ nothing over.
 status is unchanged.
   The wake waits `HAND_OVER_GREETING_WAIT` for the service's greeting and never the commit's `START_WAIT`,
   because the record is written first and the command's own next steps need no answer
-  (`src/push/auto_push_trigger.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs`).
   `git rebase` is never handed over.
 
 The files are read as for a caller that follows a Git run that succeeded:
@@ -16494,7 +16494,7 @@ and the upstream a push follows comes from that one read.
   (an explicit `feature:main` push sends a branch that tracks `origin/feature`),
   so the line states where the merge was published and nothing about what the branch tracks.
   A detached `HEAD` has no branch to name and keeps the tracked ref's short name
-  (`wording_of` in `src/push/auto_push_reconcile_plan.rs`).
+  (`wording_of` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/auto_push_reconcile_plan.rs`).
   An explicit push that lost a race is worded for the branch its refspec updated and never for the branch this
   worktree has checked out,
   so `git push origin <branch>` while another branch is checked out publishes a merge whose subject names `<branch>`,
@@ -16555,7 +16555,7 @@ and the upstream a push follows comes from that one read.
   shown once by the next command (`record_push_report` in `push_failure_notice.rs`),
   because the command that ran the push returned before the push ended:
   it holds every line the push chose to show
-  (`filter_push_output` in `src/push/auto_push.rs`),
+  (`filter_push_output` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/pushing_a_landed_commit.rs`),
   which for a push that exits `0` is the `remote:` lines a server printed,
   the lines the reconcile wrote,
   which begin with `monochromatic-git-policy-cli: auto-push: `,
@@ -16566,7 +16566,7 @@ and the upstream a push follows comes from that one read.
   A push that failed and printed nothing is named by the only evidence there is:
   its status,
   and the signal beside it when one ended it
-  (`silent_failure_line` and `record_words` in `src/push/push_retry_failure.rs`),
+  (`silent_failure_line` and `record_words` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`),
   because a record built from the empty output named no cause at all and the journal's retry line said
   `cause:` and nothing after it
   (`doc/troubleshooting/push-that-ended-with-no-words-names-its-status.md`).
@@ -16609,11 +16609,11 @@ and the upstream a push follows comes from that one read.
   so a kill in that write leaves one of the two records rather than none.
 - The reconcile is one loop,
   and it is awaited
-  (`reconcile_divergent_push_awaiting` in `src/push/auto_push_reconcile_awaiting.rs`);
+  (`reconcile_divergent_push_awaiting` in `src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_awaiting.rs`);
   the plan it integrates and every word of its report are read once
-  (`src/push/auto_push_reconcile_plan.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/auto_push_reconcile_plan.rs`).
   A command that is not a task of the runtime reaches that one loop by running it on the runtime
-  (`integrate_and_push` in `src/push/auto_push_reconcile.rs`),
+  (`integrate_and_push` in `src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile.rs`),
   and the merge push such a command supplies runs on a plain thread of its own beside the loop.
   That push plans and runs a real `git push` synchronously
   (`gated_merge_push`,
@@ -16733,7 +16733,7 @@ and the upstream a push follows comes from that one read.
   the diagnostic line names this program once in its own prefix and tags the wait itself (`wait_with_clock`),
   so the words it carries start at the program and the subcommand,
   and the attempt's own line puts the name in front of them
-  (`wait_line_words` and `wait_line` in `src/push/bounded_push.rs`).
+  (`wait_line_words` and `wait_line` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`).
   Silence during the wait is not counted against the window,
   so when the connection closes
   (no process of the tree holds an established socket) the stall window runs again from that moment,
@@ -16784,7 +16784,7 @@ and the upstream a push follows comes from that one read.
   A push to a local path or `file://` has no connection (its hook is a child of the push) and is stopped on a stall as before;
   a stop says that the remote may or may not have taken the push and whether a retry is planned,
   and the retry
-  is what settles it (`src/push/bounded_push.rs`).
+  is what settles it (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`).
   There is no ceiling:
   no total time ends a run that shows progress,
   and a run that holds an open connection is ended only by the connected window (pick 5,
@@ -16911,7 +16911,7 @@ and the upstream a push follows comes from that one read.
   The program's own words name the server only when they name that same host,
   or when the configuration read none at all,
   because a run prints documentation links and other hosts before its error
-  (`ServerNaming::consider_output` in `src/push/push_server_naming.rs`);
+  (`ServerNaming::consider_output` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/push_server_naming.rs`);
   its program has no `remote get-url` command at all
   (`git-lfs remote get-url` answers `unknown command "remote"`),
   so the push's query is never asked for an upload.
@@ -16951,7 +16951,7 @@ and the upstream a push follows comes from that one read.
   it never claims a delivery,
   because no question of the remote can settle one
   (see "Commit hooks",
-  `src/push/bounded_push.rs`).
+  `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`).
   The same stop (a catchable request,
   five seconds,
   then the kill) ends every Git child the wrapper stops:
@@ -17044,7 +17044,7 @@ and the upstream a push follows comes from that one read.
   and the service's next round collects it with a non-blocking wait once the kernel has
   released it,
   so an abandoned stop leaves no zombie for the life of the service
-  (`reap_abandoned_children` in `src/push/stop_of_a_push_and_sweep_of_its_locks.rs`).
+  (`reap_abandoned_children` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/stop_of_a_push_and_sweep_of_its_locks.rs`).
   The judgement takes no lock of its own.
   A push whose output grows past 4 MiB (`MAX_PUSH_OUTPUT`) is stopped the same way,
   and only whole lines that fit in the first 4 MiB are kept;
@@ -17052,9 +17052,9 @@ and the upstream a push follows comes from that one read.
   because a cap applied to the raw bytes cuts a URL in half and half a URL hides no secret.
   A push that ended between two looks with more printed than that keeps its own status,
   and the attempt says that only the head of its output is kept
-  (`shortened_output_line` in `src/push/bounded_push.rs`).
+  (`shortened_output_line` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`).
   That line comes from the read and not from the size the wait last looked at:
-  one byte past the cap is read (`read_output` in `src/push/bounded_push.rs`),
+  one byte past the cap is read (`read_output` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`),
   so a helper that keeps writing after the push exited cannot make an attempt miss it,
   and the line names the run that printed it (`git push`,
   `git-lfs push`,
@@ -17119,7 +17119,7 @@ and the upstream a push follows comes from that one read.
   when the round that wrote the
   record kept none,
   it is not trying the push again by itself and the person pushes by hand
-  (`src/push/push_failure_notice_words.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_failure_notice_words.rs`).
   A push whose address holds no repository is worded as a fourth thing,
   from the address the record keeps on a line of its own (`address: `):
   the note names that address,
@@ -17138,7 +17138,7 @@ and the upstream a push follows comes from that one read.
   because a remote's hook controls that text:
   a hook that prints the wrapper's own
   delivery sentence is shown as what Git said and changes no framing
-  (`src/push/push_failure_notice.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/record_of_a_failed_backup_push.rs`).
   The notice claims no delivery at all,
   in any framing:
   a stopped or unfinished push says only that it did not finish and that the remote may or may
@@ -17167,7 +17167,7 @@ the audit of `0.6.1-alpha.12` recorded it as F14 for a server that drips its ans
 and the audit of `0.6.1-alpha.14` recorded it as F3 for a server whose `pre-receive` hook never
 returns while its keepalive moves five bytes every five seconds
 (`/home/user/temp/agent/sonnet-audits/alpha-14-commit-landing-service-push-and-changeover/report.md`,
-`src/push/push_minimum_rate.rs`).
+`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/push_minimum_rate.rs`).
 
 What is counted:
 the bytes of the transport,
@@ -17321,7 +17321,7 @@ the push,
 the reconcile fetch that a refused push runs,
 and the Git LFS upload,
 which are the run's three network faces
-(`src/push/bounded_push.rs`,
+(`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`,
 `run_bounded_push_awaiting`,
 `src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload.rs`,
 `await_upload`).
@@ -19724,7 +19724,7 @@ The step:
   a command that could not reach it,
   or a value that is not text and so could not travel with the request),
   and the one command that pushes
-  (`src/push/push_without_its_transport.rs`).
+  (`src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/push_without_its_transport.rs`).
   A merge's,
   a cherry-pick's or a pull's own push is written as a record before the wake that carries its values,
   and the record names the command whose programs it still waits for:
@@ -19787,7 +19787,7 @@ The step:
   and says "was ended by signal N" for an upload a signal ended rather than reporting it as a status the program chose:
   `128 + N` is also a status a program can choose,
   so the attempt carries the signal beside the code
-  (`PushAttempt` in `src/push/auto_push_single_flight.rs`).
+  (`PushAttempt` in `src/starting_our_own_push_and_clearing_the_locks_before_it/running_one_push_at_a_time.rs`).
   A stopped upload names the limit that stopped it,
   and a stop by the connected window names the server it waited for:
   the upload's own server,
@@ -21572,7 +21572,7 @@ so a command killed while it names the commit leaves the only durable statement 
 the next command.
 Two commands that start together can both show it,
 which costs a repeat and loses nothing
-(`src/push/push_failure_notice.rs`).
+(`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/record_of_a_failed_backup_push.rs`).
 A push whose holder died on every try is told about before its record moves to `failed`,
 because nothing scans `failed`:
 a kill in between would abandon the branch in silence
@@ -25757,7 +25757,7 @@ The rest of the bound is the one a push query has:
 the push's stall window,
 the service's stop and the grace a stopped query gets,
 with its request on the standard input and an answer ceiling of one stage per name it asks for
-(`src/push/auto_push_reconcile_merge_commit.rs`),
+(`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/the_merge_commit_of_a_reconcile.rs`),
 and the line merge's answer ceiling is its content and its marker lines:
 four stages for the three stages it is given and the text Git settled,
 and eight stages for the marker lines,
@@ -26280,7 +26280,7 @@ is a read that failed.
 The status is read and never the failure's wording,
 because a `1` and a start that failed are worded alike
 (`is_ancestor_awaiting` in `src/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery.rs`,
-the same reading as `ancestry_of` in `src/push/auto_push_reconcile_basics_and_limits.rs`),
+the same reading as `ancestry_of` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/words_and_limits_of_a_reconcile.rs`),
 so a branch another command reset away from the merge is settled as moved rather than refused as partly installed.
 A read that fails keeps the record,
 and the next command decides from a reading it makes itself.
@@ -29672,7 +29672,7 @@ and that update adds nothing to the scan:
 the commit's own auto-push publishes the same commit while a typed push is on its way,
 which is the one push that can change a destination between those two reads,
 and nothing is left for the typed push to publish
-(`src/push/manual_push_probe.rs`,
+(`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/what_a_dry_run_push_would_send.rs`,
 `confirm_group`).
 A destination that moved to any other value stays the `remote-moved` failure below.
 The probe adds `--no-quiet` to its copy of the options,

@@ -28,7 +28,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// The failure a command hands back to native Git.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::Bail;
 /// Names and sets of unsaved work.
-use crate::push::auto_push_dirty_paths::status_paths;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::status_paths;
 /// What a Git start wrote.
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 /// Owned operating-system text (sibling `&OsStr` borrows it),

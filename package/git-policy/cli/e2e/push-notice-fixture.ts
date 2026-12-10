@@ -14,7 +14,7 @@ import {
 } from './worker-fixture.ts';
 
 /**
- Directory of the failure notices under the common Git directory (`NOTICE_DIRECTORY` in `src/push/push_failure_notice.rs`).
+ Directory of the failure notices under the common Git directory (`NOTICE_DIRECTORY` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/record_of_a_failed_backup_push.rs`).
  */
 const NOTICE_SEGMENTS: readonly string[] = [
   'monochromatic-git-policy-cli',

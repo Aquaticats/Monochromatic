@@ -38,7 +38,7 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 /// notices.map((notice) => { const out = []; notice.show(out); return out.join('').replace(/\n$/, '') })
 /// ```
 pub(crate) fn shown_notices(
-    notices: Vec<crate::push::push_failure_notice_shown_then_removed::Notice>
+    notices: Vec<crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice>
 ) -> Vec<String> {
     let mut texts: Vec<String> = Vec::new();
     for notice in notices {

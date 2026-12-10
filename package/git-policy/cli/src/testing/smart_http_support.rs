@@ -54,7 +54,7 @@ use std::thread::JoinHandle;
 ///  this window is the control's own stand-in and never the code's promise,
 ///  so it is stated as a multiple of the bound the crate owes:
 ///  the longest a control makes a backend stay silent is 65 s
-///  (`FORMER_LOW_SPEED_SECONDS` plus `PAST_THE_CUTOFF` in `push/push_slow_server_tests.rs`,
+///  (`FORMER_LOW_SPEED_SECONDS` plus `PAST_THE_CUTOFF` in `starting_our_own_push_and_clearing_the_locks_before_it/push_slow_server_tests.rs`,
 ///  the control that proves a push waits past the low-speed cutoff),
 ///  and four times sixty is more than three times that silence and still under the harness's own five minutes,
 ///  so a backend that never answers fails this control by name before the harness ends the run.

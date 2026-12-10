@@ -58,20 +58,20 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
 /// What the command offers its content policies.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
-use crate::push::auto_push_single_flight::PushGit;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The questions about a branch's history that decide whether a verdict holds it back,
 /// and the lines a command prints from the answers.
-use crate::push::blocked_commit_questions::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::blocked_commit_questions::{
     ContextHistory,
     held_back_lines,
 };
-use crate::push::manual_push_cause::ManualPushCause;
-use crate::push::manual_push_lifecycle::manual_push_scope_with_destination;
-use crate::push::push_failure_notice_worktrees::CommitNamer;
-use crate::push::push_failure_notice_shown_then_removed::Notice;
-use crate::push::push_failure_notice_record_text::{ORPHAN_NOTICE_DIRECTORY, notice_directory};
-use crate::push::push_failure_notice_machine_output::is_machine_read;
-use crate::push::push_failure_notice::{orphaned_push_failures, push_failures_for};
+use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
+use crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::manual_push_scope_with_destination;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::CommitNamer;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::{ORPHAN_NOTICE_DIRECTORY, notice_directory};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_machine_output::is_machine_read;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::{orphaned_push_failures, push_failures_for};
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
@@ -810,11 +810,11 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
     checks: &mut ShippedChecks<F>,
     environment: &[(OsString, OsString)],
     post_subcommand: &[OsString],
-) -> Result<(), crate::push::manual_push_lifecycle::ManualPushFailure> {
+) -> Result<(), crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::ManualPushFailure>{
     let repository: Option<PathBuf> = match checks.facts.location() {
         Ok(location) => manual_push_directory(&location.identity).map(Path::to_path_buf),
         Err(message) => {
-            return Err(crate::push::manual_push_lifecycle::ManualPushFailure::step(
+            return Err(crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::ManualPushFailure::step(
                 ManualPushCause::SelfExplained,
                 message,
             ));
@@ -826,7 +826,7 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
         None => match checks.start_directory.path() {
             Some(directory) => directory.to_path_buf(),
             None => {
-                return Err(crate::push::manual_push_lifecycle::ManualPushFailure::step(
+                return Err(crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::ManualPushFailure::step(
                     ManualPushCause::SelfExplained,
                     format!(
                         "the working directory could not be read: {}",

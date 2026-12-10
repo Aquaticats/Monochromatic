@@ -50,24 +50,24 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the
 /// The bounded push of the fetch,
 /// which clears a stale reference lock before it runs.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push;
-use crate::push::auto_push_single_flight::{
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
     PushGit,
     git_command,
     run_query,
     run_query_awaiting,
 };
-use crate::push::bounded_push::run_bounded_push_awaiting;
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::run_bounded_push_awaiting;
 /// The grace a stopped child gets,
 /// and how long a push's patience lets a wait pass.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// The attempt record,
 /// the coordinator's Git and its error type.
-use crate::push::one_push_attempt_and_its_failure::{
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::push::push_deadline_and_patience_settings::push_patience;
-use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::strip_one_line_break;
 /// The repository found from the files.
 use crate::repo_read::git_system_config::with_real_git;
 use crate::repo_read::repo_read_layout::read_layout_after_success;

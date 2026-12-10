@@ -355,8 +355,10 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             ),
         ),
         (
-            "../push/auto_push_trigger.rs",
-            include_str!("../push/auto_push_trigger.rs"),
+            "../pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs",
+            include_str!(
+                "../pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs"
+            ),
         ),
     ];
     for (path, source) in stating {

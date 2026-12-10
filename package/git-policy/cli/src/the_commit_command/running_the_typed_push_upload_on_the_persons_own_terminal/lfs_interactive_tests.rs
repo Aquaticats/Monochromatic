@@ -59,7 +59,7 @@ fn request(root: &std::path::Path) -> (PathBuf, Vec<(OsString, OsString)>, Vec<O
         ),
         (
             OsString::from(
-                crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE,
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
             ),
             OsString::from(STALL_SECONDS),
         ),

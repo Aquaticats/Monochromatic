@@ -82,8 +82,8 @@ fn run_any<Awaited: std::future::Future>(awaited: Awaited) -> Awaited::Output {
 
 /// A plan file of one branch of one Git directory,
 /// as the worker that promised the try published it.
-fn a_saved_plan() -> crate::push::push_retry_store_plan_record::StoredPlan {
-    return crate::push::push_retry_store_plan_record::StoredPlan {
+fn a_saved_plan() -> crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan{
+    return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
         git_dir: PathBuf::from("/srv/repo/.git"),
         item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
             kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
@@ -118,8 +118,8 @@ fn a_saved_plan() -> crate::push::push_retry_store_plan_record::StoredPlan {
 #[test]
 fn a_plan_a_start_could_not_read_is_read_again_and_tried() {
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("a-plan-read-again");
-    let saved: crate::push::push_retry_store_plan_record::StoredPlan = a_saved_plan();
-    crate::push::push_retry_store::save(root.as_path(), &saved)
+    let saved: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan = a_saved_plan();
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(root.as_path(), &saved)
         .expect("the plan an earlier service promised");
     let unread: PushRetries = PushRetries::unread(Duration::from_secs(10), root.as_path());
     assert!(
