@@ -1,13 +1,20 @@
 //! What:
-//!  Find the real Git executable on PATH without ever selecting this wrapper.
+//!  What a search for the real Git weighs and what it answers when nothing qualifies:
+//!  the candidates with the verdict about each,
+//!  the record of a Git a commit service left behind,
+//!  the failure that names every candidate and why it was passed over,
+//!  the executable names and conventional locations of each platform,
+//!  and the inputs one start gathers from its own process.
 //! Why:
-//!  The wrapper is installed as `git` ahead of real Git;
-//!  forwarding needs the
-//!      first usable candidate that is not a monochromatic-git-policy-cli wrapper.
+//!  The wrapper is installed as `git` ahead of real Git,
+//!  and forwarding needs the first usable candidate that is not a
+//!      monochromatic-git-policy-cli wrapper;
+//!  a failure that named no candidate would leave a person no way to repair the PATH.
+//!  The search itself is the file after this one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // const gitPath = resolveRealGit(processResolutionInputs()); // '/usr/bin/git'
+//! // const inputs = processResolutionInputs(environment, start); const gitPath = searchPathForRealGit(inputs);
 //! ```
 
 /// What:
@@ -21,10 +28,7 @@
 /// import { classifyCandidate } from './real-git-candidate.ts';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
-use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::{
-    CandidateKind,
-    classify_candidate,
-};
+use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::CandidateKind;
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw OS bytes
 ///       (siblings `&str`/`String` must be UTF-8).
@@ -458,7 +462,7 @@ fn trimmed_root(root: &OsStr) -> OsString {
 /// ```ts
 /// function candidateIdentity(path: string, platform: Platform): string;
 /// ```
-fn candidate_identity(
+pub(super) fn candidate_identity(
     path: &Path,
     platform: Platform,
 ) -> OsString {
@@ -482,105 +486,13 @@ fn candidate_identity(
 /// ```ts
 /// function lexicallyTidied(path: string): string;
 /// ```
-fn lexically_tidied(path: &Path) -> PathBuf {
+pub(super) fn lexically_tidied(path: &Path) -> PathBuf {
     let mut result: PathBuf = PathBuf::new();
     // `.components()` yields each path segment in order.
     for component in path.components() {
         result.push(component.as_os_str());
     }
     return result;
-}
-
-/// What:
-///  Build the ordered,
-///  de-duplicated list of absolute candidates.
-/// Why:
-///   Every PATH directory contributes each executable name in order;
-///  conventional
-///       locations that PATH exposes are promoted to the front in their PATH spelling.
-///       Relative PATH entries are resolved against the current directory,
-///  as a shell does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function candidateSequence(inputs: ResolutionInputs): string[];
-/// ```
-pub fn candidate_sequence(inputs: &ResolutionInputs) -> Vec<PathBuf> {
-    let names: Vec<OsString> =
-        executable_names(inputs.platform, inputs.path_extensions.as_os_str());
-    let mut path_candidates: Vec<PathBuf> = Vec::<PathBuf>::new();
-    // `std::env::split_paths` cuts PATH by the host platform's separator.
-    for directory in std::env::split_paths(inputs.path.as_os_str()) {
-        for name in &names {
-            // `.join` appends a segment; an absolute `directory` replaces the base.
-            let candidate: PathBuf = inputs.current_directory.join(&directory).join(name);
-            path_candidates.push(lexically_tidied(candidate.as_path()));
-        }
-    }
-    let mut sequence: Vec<PathBuf> = Vec::<PathBuf>::new();
-    for common in &inputs.common_paths {
-        let wanted: OsString = candidate_identity(common.as_path(), inputs.platform);
-        for candidate in &path_candidates {
-            if candidate_identity(candidate.as_path(), inputs.platform) == wanted
-                && !sequence.contains(candidate)
-            {
-                // `.clone()` copies the path so both lists own their entries.
-                sequence.push(candidate.clone());
-            }
-        }
-    }
-    for candidate in path_candidates {
-        if !sequence.contains(&candidate) {
-            sequence.push(candidate);
-        }
-    }
-    return sequence;
-}
-
-/// What:
-///  Select the first `PATH` candidate that is real Git.
-///       `Result<PathBuf, RealGitNotFound>` is the selected path or the typed failure.
-/// Why:
-///   Wrappers are skipped and counted,
-///  unusable entries are skipped,
-///  and the
-///       first remaining candidate in priority order is forwarded to.
-///  This is the search of `PATH` alone;
-///  every start of Git goes through `resolve_real_git`,
-///  which adds the recorded fallback.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function searchPathForRealGit(inputs: ResolutionInputs): string;
-/// ```
-pub fn search_path_for_real_git(inputs: &ResolutionInputs) -> Result<PathBuf, RealGitNotFound> {
-    let candidates: Vec<PathBuf> = candidate_sequence(inputs);
-    let mut skipped_wrapper_count: usize = 0;
-    // `mut` lets the loop record each verdict for the failure message.
-    let mut searched: Vec<SearchedCandidate> = Vec::<SearchedCandidate>::new();
-    for candidate in &candidates {
-        let kind: CandidateKind =
-            classify_candidate(candidate.as_path(), inputs.own_executable.as_path());
-        if kind == CandidateKind::RealGit {
-            // `Ok(...)` is the success variant carrying an owned copy of the path.
-            return Ok(candidate.clone());
-        }
-        if kind == CandidateKind::Wrapper {
-            skipped_wrapper_count += 1;
-        }
-        searched.push(SearchedCandidate {
-            path: candidate.clone(),
-            kind,
-        });
-    }
-    // `Err(...)` is the failure variant carrying the evidence: counts, every verdict and the PATH read.
-    return Err(RealGitNotFound {
-        candidate_count: candidates.len(),
-        skipped_wrapper_count,
-        searched,
-        path: inputs.path.clone(),
-        recorded: None,
-    });
 }
 
 /// What:

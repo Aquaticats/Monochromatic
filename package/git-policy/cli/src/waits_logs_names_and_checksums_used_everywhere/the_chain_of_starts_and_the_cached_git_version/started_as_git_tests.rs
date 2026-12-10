@@ -20,18 +20,23 @@
 /// its parser,
 /// the check and the builders under test.
 use super::{
-    ANCESTORS_ASKED_FOR_THE_CHAIN,
     ProcessFacts,
-    ancestor_environments,
     chain_marker_among,
     chain_marker_and_where,
-    environment_of,
     mark_real_git_start,
-    parent_of,
     refusal_text,
     refusal_when_started_as_git,
     refusal_when_started_as_git_among,
     started_as_git,
+};
+/// The walk over the process records above this one,
+/// which the controls of the chain read directly.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::{
+    ANCESTORS_ASKED_FOR_THE_CHAIN,
+    ancestor_environments,
+    environment_of,
+    parent_of,
+    record_continues,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::{
     FIELD_SEPARATOR,
@@ -743,7 +748,7 @@ fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
         ..marker(own, StartMode::Replace)
     };
     assert!(
-        super::record_continues(&of_this_process, ancestors.as_slice()),
+        record_continues(&of_this_process, ancestors.as_slice()),
         "this process"
     );
     let of_a_relay: StartMarker = StartMarker {
@@ -752,7 +757,7 @@ fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
         ..marker(0, StartMode::Replace)
     };
     assert!(
-        super::record_continues(&of_a_relay, ancestors.as_slice()),
+        record_continues(&of_a_relay, ancestors.as_slice()),
         "a live process above, through its identity"
     );
     let of_a_sibling: StartMarker = StartMarker {
@@ -761,7 +766,7 @@ fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
         ..marker(1, StartMode::Replace)
     };
     assert!(
-        !super::record_continues(&of_a_sibling, ancestors.as_slice()),
+        !record_continues(&of_a_sibling, ancestors.as_slice()),
         "a process outside this chain"
     );
     // A read of the wrapper's own continues the chain from any process of it, as it does through a marker.
@@ -771,7 +776,7 @@ fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
         ..marker(0, StartMode::Query)
     };
     assert!(
-        super::record_continues(&read_above, ancestors.as_slice()),
+        record_continues(&read_above, ancestors.as_slice()),
         "a read above is the wrapper leading back to itself"
     );
     let read_here: StartMarker = StartMarker {
@@ -780,7 +785,7 @@ fn a_record_of_a_live_process_above_continues_the_chain_through_relays() {
         ..marker(own, StartMode::Query)
     };
     assert!(
-        super::record_continues(&read_here, ancestors.as_slice()),
+        record_continues(&read_here, ancestors.as_slice()),
         "a read this process made, arriving again"
     );
 }

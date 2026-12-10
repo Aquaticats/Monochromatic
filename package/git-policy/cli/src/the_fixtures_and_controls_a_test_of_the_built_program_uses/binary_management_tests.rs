@@ -59,7 +59,7 @@ fn stderr_text(observed: &Observed) -> String {
 /// which depends on the host the controls run on.
 fn before_filesystem_section(text: &str) -> &str {
     return text
-        .split(git_policy_cli::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::SECTION_MARKER)
+        .split(git_policy_cli::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_lines_it_prints::SECTION_MARKER)
         .next()
         .unwrap_or("");
 }

@@ -19,11 +19,15 @@ use super::{
     RealGitNotFound,
     ResolutionInputs,
     SearchedCandidate,
-    candidate_sequence,
     common_git_paths,
     executable_names,
     host_platform,
     process_resolution_inputs,
+};
+/// The search of PATH,
+/// which the controls drive with their own PATH and executable.
+use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_the_search_of_path::{
+    candidate_sequence,
     search_path_for_real_git,
 };
 use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::CandidateKind;

@@ -17,9 +17,15 @@
 //!   the marker the last wrapper start wrote for its Git,
 //!   carried in a small memory file whose descriptor every child inherits.
 //!
+//! - `started_as_git_the_process_chain.rs`:
+//!   the chain of process records above this one,
+//!   the environments a launcher's clearing cannot reach,
+//!   and the walk that finds the marker another start wrote there.
+//!
 //! - `started_as_git.rs`:
 //!   the marker that every start of the real Git carries,
-//!   and the check that stops a monochromatic-git-policy-cli executable which finds it was started as that Git.
+//!   the check that stops a monochromatic-git-policy-cli executable which finds it was started as that Git,
+//!   and the words that check refuses with.
 //!
 //! - `git_version_cache.rs`:
 //!   a private,
@@ -38,6 +44,10 @@ pub mod start_marker;
 /// The chain record carried in an inherited descriptor:
 ///  the start that a launcher which clears the environment cannot hide.
 pub mod chain_starts_record;
+
+/// The chain of process records above this one,
+///  and the walk that finds the marker another start wrote there.
+pub mod started_as_git_the_process_chain;
 
 /// The marker every real-Git start carries and the check that stops a wrapper which finds it was started as Git.
 pub mod started_as_git;

@@ -24,7 +24,7 @@
 //! const selection = repositorySelection({ directory, globalPrefix }); // ['--git-dir', '/abs/cfg.git', '--work-tree', '/abs/wt']
 //! ```
 
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::takes_value;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_the_option_tables::takes_value;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     git_directory,

@@ -12,14 +12,16 @@
 //! // expect(parseManagementArgs(['check', '--all'])).toEqual({ command: 'check', all: true, ... });
 //! ```
 
-/// Import the grammar under test.
-use super::{
+/// Import the grammar under test,
+/// the command word it starts from,
+/// and the words it answers with.
+use super::parse_management_arguments;
+use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments::{
     MANAGEMENT_HELP,
     MANAGEMENT_USAGE,
     ManagementAction,
     ManagementRefusal,
     RetiredCommand,
-    parse_management_arguments,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::SettlingRequest;

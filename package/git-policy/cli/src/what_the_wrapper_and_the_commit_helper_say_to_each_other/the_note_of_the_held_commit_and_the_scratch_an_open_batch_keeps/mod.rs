@@ -10,8 +10,13 @@
 //! - `scan_awaited_under_a_ceiling.rs`:
 //!   a scan of the processes run on the blocking pool and awaited under a ceiling.
 //! - `service_journal_intent_text_and_parse.rs`:
+//!   a batch intent and the reading of the text form:
+//!   every field a reader needs,
+//!   and the record a damaged file is not.
+//! - `service_journal_intent_text_and_parse_written_as_text.rs`:
 //!   the text form of a batch intent:
-//!   written and parsed.
+//!   the lines one intent is written as,
+//!   with each path's bytes beside its plain text.
 //! - `held_commit_record.rs`:
 //!   the record of a commit a reference lock keeps off its branch:
 //!   what the branch was,
@@ -59,6 +64,10 @@ pub mod held_commit_record;
 /// What the wrapper says about a commit that a reference lock keeps off its branch.
 pub mod held_commit_words;
 
-/// The text form of a batch intent:
-/// written and parsed.
+/// A batch intent,
+/// and the reading of the text form it is written as.
 pub mod service_journal_intent_text_and_parse;
+
+/// The text form of a batch intent:
+/// the lines one intent is written as.
+pub mod service_journal_intent_text_and_parse_written_as_text;

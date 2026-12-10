@@ -8,6 +8,13 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `doctor_locating_the_hooks.rs`:
+//!   where a repository keeps its hooks,
+//!   and the Git questions whose answers say it:
+//!   the common directory,
+//!   the worktree's own Git directory,
+//!   and the directory a configured `core.hooksPath` names.
+//!
 //! - `doctor.rs`:
 //!   the report itself:
 //!   the traditional hooks a repository holds,
@@ -17,6 +24,10 @@
 //! ```ts
 //! // running_the_doctor_command_and_deciding_its_exit_status/index.ts: one `export * from './file'` per module below.
 //! ```
+/// Where a repository keeps its hooks,
+/// and the Git questions whose answers say it.
+pub mod doctor_locating_the_hooks;
+
 /// `git monochromatic-git-policy-cli doctor`:
 /// the traditional hooks a repository holds,
 /// which are unsupported.

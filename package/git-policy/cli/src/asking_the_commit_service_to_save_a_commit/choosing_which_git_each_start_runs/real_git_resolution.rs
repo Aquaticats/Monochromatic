@@ -40,8 +40,10 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
     RecordedGit,
     ResolutionInputs,
     SearchedCandidate,
-    search_path_for_real_git,
 };
+/// The search of `PATH`,
+/// which the fallback runs before it reads any record.
+use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git_the_search_of_path::search_path_for_real_git;
 use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::{
     CandidateKind,
     classify_candidate,

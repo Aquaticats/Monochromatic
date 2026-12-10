@@ -12,6 +12,16 @@
 /// Import native argument storage;
 ///  no lossy UTF-8 conversion occurs.
 use std::ffi::OsString;
+/// The globals Git itself reads,
+/// which every scan and every question below reads.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_the_option_tables::{
+    ENVIRONMENT_FLAGS,
+    ENVIRONMENT_INLINE_OPTIONS,
+    ENVIRONMENT_VALUE_OPTIONS,
+    FLAG_OPTIONS,
+    INLINE_OPTIONS,
+    takes_value,
+};
 
 /// Which native Git path follows the global prefix.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -43,82 +53,6 @@ pub struct GlobalLayout {
     /// Native interpretation after the completed global prefix.
     pub outcome: GlobalOutcome,
 }
-
-/// Complete separated-value globals accepted by Git 2.56.0 git.c::handle_options.
-pub(crate) const VALUE_OPTIONS: &[&[u8]] = &[
-    b"-C",
-    b"-c",
-    b"--git-dir",
-    b"--work-tree",
-    b"--namespace",
-    b"--config-env",
-    b"--shallow-file",
-    b"--attr-source",
-];
-
-/// Complete no-value globals accepted by that same release,
-///  not a cross-version fallback list.
-const FLAG_OPTIONS: &[&[u8]] = &[
-    b"-p",
-    b"--paginate",
-    b"-P",
-    b"--no-pager",
-    b"--no-lazy-fetch",
-    b"--no-replace-objects",
-    b"--bare",
-    b"--literal-pathspecs",
-    b"--no-literal-pathspecs",
-    b"--glob-pathspecs",
-    b"--noglob-pathspecs",
-    b"--icase-pathspecs",
-    b"--no-optional-locks",
-    b"--no-advice",
-];
-
-/// The no-value globals of `FLAG_OPTIONS` that make Git refuse an alias expansion,
-///  because they change a variable of the environment Git runs the expansion in
-///  (`envchanged` in git.c::handle_options).
-const ENVIRONMENT_FLAGS: &[&[u8]] = &[
-    b"-P",
-    b"--no-pager",
-    b"--no-lazy-fetch",
-    b"--no-replace-objects",
-    b"--bare",
-    b"--literal-pathspecs",
-    b"--no-literal-pathspecs",
-    b"--glob-pathspecs",
-    b"--noglob-pathspecs",
-    b"--icase-pathspecs",
-    b"--no-optional-locks",
-    b"--no-advice",
-];
-
-/// The separated-value globals of `VALUE_OPTIONS` that change such a variable,
-///  `-C` beside them because it moves the directory instead.
-const ENVIRONMENT_VALUE_OPTIONS: &[&[u8]] = &[
-    b"--git-dir",
-    b"--work-tree",
-    b"--namespace",
-    b"--shallow-file",
-    b"--attr-source",
-];
-
-/// Inline-value forms explicitly recognized by the native release.
-const INLINE_OPTIONS: &[&[u8]] = &[
-    b"--git-dir=",
-    b"--work-tree=",
-    b"--namespace=",
-    b"--config-env=",
-    b"--attr-source=",
-];
-
-/// The inline-value globals of `INLINE_OPTIONS` that change such a variable.
-const ENVIRONMENT_INLINE_OPTIONS: &[&[u8]] = &[
-    b"--git-dir=",
-    b"--work-tree=",
-    b"--namespace=",
-    b"--attr-source=",
-];
 
 /// What:
 ///  The tokens of a global prefix without its directory changes.
@@ -157,23 +91,6 @@ pub fn without_directory_changes(global_prefix: &[OsString]) -> Vec<OsString> {
         }
     }
     return kept;
-}
-
-/// What:
-///  Whether Git reads this token as a global option that consumes the token after it.
-/// Why:
-///   Two readings need the same answer:
-///  the boundary scan below skips such a value,
-///  and `option_tokens` leaves it out of the options.
-///  A second list of the value-taking globals could disagree with this one,
-///  and a rule reading a value as an option lets a command through that Git reads differently.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const takesValue = (token: string) => VALUE_OPTIONS.includes(token);
-/// ```
-pub(crate) fn takes_value(token: &[u8]) -> bool {
-    return VALUE_OPTIONS.contains(&token);
 }
 
 /// What:

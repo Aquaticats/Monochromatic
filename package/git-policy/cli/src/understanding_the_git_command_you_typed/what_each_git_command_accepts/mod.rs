@@ -55,6 +55,11 @@
 //! - `git_builtins.rs`:
 //!   The names of the commands built into Git 2.56.0,
 //!   and the test "is this word one of them".
+//! - `global_arguments_the_option_tables.rs`:
+//!   The globals Git itself reads before a command:
+//!   the separated-value options,
+//!   the options that take no value,
+//!   the inline-value forms and the ones that change its environment.
 //! - `global_arguments.rs`:
 //!   Locate Git 2.56.0 command boundaries without reconstructing native arguments.
 //! - `command_add.rs`:
@@ -165,6 +170,10 @@ pub mod command_branch_delete;
 /// The pathspec modes and their spellings,
 /// which decide whether a token names one file.
 pub mod conflict_side_modes;
+
+/// The globals Git itself reads before a command,
+/// and which of them take a value.
+pub mod global_arguments_the_option_tables;
 
 /// Git 2.56.0 global-argument boundaries over unchanged operating-system strings.
 pub mod global_arguments;

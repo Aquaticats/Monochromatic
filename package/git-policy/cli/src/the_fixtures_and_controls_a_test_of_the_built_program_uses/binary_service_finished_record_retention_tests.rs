@@ -50,10 +50,10 @@ use git_policy_cli::the_background_commit_helper::landing_commits::service_journ
     OPEN_EXTENSION,
     batch_path,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::{
-    Intent,
-    intent_text,
-};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
+/// The text form of a batch intent,
+/// which a control writes a stamp line after.
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse_written_as_text::intent_text;
 use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::stamp_line;
 use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,

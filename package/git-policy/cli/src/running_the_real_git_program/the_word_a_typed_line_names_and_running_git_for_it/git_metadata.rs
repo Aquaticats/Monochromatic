@@ -157,7 +157,7 @@ fn read_subject(
 /// ```
 fn takes_the_next_word(argument: &OsString) -> bool {
     let bytes: &[u8] = argument.as_encoded_bytes();
-    return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::VALUE_OPTIONS.contains(&bytes);
+    return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_the_option_tables::VALUE_OPTIONS.contains(&bytes);
 }
 
 /// What:

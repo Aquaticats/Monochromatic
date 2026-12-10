@@ -4,6 +4,7 @@
 //! and the exit status and output of the command.
 
 use super::*;
+use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor_locating_the_hooks::hook_directories_with;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries::is_hook_entry;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries::render_hooks;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries::scan_hooks_directory;

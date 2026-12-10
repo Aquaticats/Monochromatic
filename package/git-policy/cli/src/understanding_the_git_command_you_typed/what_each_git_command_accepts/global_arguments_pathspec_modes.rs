@@ -15,8 +15,9 @@
 //! withoutPathspecModeOptions(['-C', 'dir', '--icase-pathspecs']); // ['-C', 'dir']
 //! ```
 
-/// The prefix scan that knows an option's value from the next option.
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::takes_value;
+/// The option list that knows a value-taking global from a flag,
+/// which the pathspec-mode scan reads to skip a value.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_the_option_tables::takes_value;
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
 

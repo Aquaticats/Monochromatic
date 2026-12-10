@@ -116,12 +116,12 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "the_doctor_report_of_your_setup/checking_that_your_setup_works/doctor_filesystem.rs",
+        "the_doctor_report_of_your_setup/checking_that_your_setup_works/doctor_filesystem_the_host_facts.rs",
         1,
         "system",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git.rs",
+        "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git_the_process_chain.rs",
         2,
         "system",
     ),
