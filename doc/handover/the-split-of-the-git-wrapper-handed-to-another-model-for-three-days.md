@@ -469,10 +469,14 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T11:41:00-05:00 (awaiting owner review)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T11:49:04-05:00 (split declared finished by owner)
 
-Unapproved and non-final:
-only the project's owner declares the split finished.
+At `2026-12-10T11:49:04-05:00`,
+after `mise run //package/git-policy/cli:split:left` exited 0 on `origin/main` (`7e55817ade`,
+`thirteen rounds: 13 read done, 0 not done`),
+the project's owner declared the split finished,
+and said the veto-open choices and held questions in `doc/handover/questions-for-the-owner.md` wait until the owner
+says it is a good time to review them.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
 ### `split:left` at checkpoint (`2c201cc2c0`)
@@ -856,10 +860,13 @@ Changes since `c45ea5d3d7`:
   - Round 9C:
     completed and committed as `53a943d74d` (Round 9 now reads `done`,
     0 `rust/folder-uses-links` findings).
-- At 2026-12-10T11:41:00-05:00:
+- At 2026-12-10T11:49:04-05:00:
   0 Pi rounds running,
   0 waiting in `held-batches-started-at-the-writers-pace-2026-12-01/waiting/`,
   and 0 standing OVH VMs.
+  The three transient orchestration units (`start-held-batches-at-the-writers-pace.service`,
+  `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service`,
+  and `queue-each-held-brief-whose-waits-merged-each-time-main-moves.service`) remain idle on an empty queue.
 
 ### Decisions taken and departures from this page
 

@@ -97,6 +97,10 @@ Say so here to change or undo any of them.
     (`extern crate self as git_policy_cli;`) remains untouched for owner direction.
   - All five lifted crates keep `publish = false`;
     no new crate name was published to crates.io.
+  - At `2026-12-10T11:49:04-05:00` the owner declared the split finished on `origin/main` (`7e55817ade`,
+    `split:left` exit 0,
+    `thirteen rounds: 13 read done, 0 not done`) and asked to hold reviewing the veto-open choices and held questions
+    in this file until the owner says it is a good time.
 
 ## On the split's own path, not asked: whether twelve oversized files may be split before the move (recorded 2026-12-08T10:54:03-05:00)
 
