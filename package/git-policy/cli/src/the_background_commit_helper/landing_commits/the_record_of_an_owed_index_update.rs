@@ -249,10 +249,13 @@ pub fn records_and_unreadable(git_dir: &Path) -> (Vec<Owed>, usize) {
         let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
     }
     for (path, clause) in &listing.unreadable {
-        service_error_line(format!(
-            "the record of an owed index update at {} {clause}",
-            path.display()
-        ).as_str());
+        service_error_line(
+            format!(
+                "the record of an owed index update at {} {clause}",
+                path.display()
+            )
+            .as_str(),
+        );
     }
     return (listing.records, listing.unreadable.len());
 }

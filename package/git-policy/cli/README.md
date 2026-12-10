@@ -2635,6 +2635,21 @@ the scope
  and the command that turns it off when it is on.
 It never changes the exit status and never writes configuration.
 
+The doctor also names the records of owed index updates the repository's own Git directory holds,
+one line each on standard error.
+A record whose own `gitDir` is another directory was written by a checkout that stood elsewhere,
+and the line says whether that place still stands;
+a record of this worktree's own Git directory is settled by that worktree's next commit or by its commit
+service when it names the worktree's own index,
+by nothing when the index file it names is gone,
+and only by a command working in that index when it names another index file.
+Every line names the batch,
+the branch and the record's file,
+and says that removing the record forgets which index entries its landing left.
+It is informational:
+no record is removed or changed,
+and the exit status never depends on it.
+
 After the filesystem section the doctor prints one line,
 `repository link: <message>`,
 when the file `~/.config/monochromatic-dev/repository-link.json` exists (the move of the repository to the 860 drive recorded it):

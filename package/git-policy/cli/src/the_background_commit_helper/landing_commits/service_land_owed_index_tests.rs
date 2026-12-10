@@ -2467,7 +2467,10 @@ fn a_record_of_a_checkout_that_is_not_there_names_no_path_of_this_index() {
         left.is_empty(),
         "a record of a checkout that is not there names no path of this commit: {left:?}"
     );
-    assert_eq!(note, None, "nothing is said about a record of another checkout");
+    assert_eq!(
+        note, None,
+        "nothing is said about a record of another checkout"
+    );
     assert_eq!(
         std::fs::read(commit_index.as_path()).expect("the commit's own index"),
         commit_index_before,

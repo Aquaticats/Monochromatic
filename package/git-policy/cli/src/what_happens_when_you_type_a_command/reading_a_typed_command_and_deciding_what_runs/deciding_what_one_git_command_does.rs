@@ -15,7 +15,7 @@
 //! // const action = planInvocation(args, env, inputs); perform(action);
 //! ```
 
-/// The two host sections the doctor's report ends with,
+/// The host sections the doctor's report ends with,
 /// read from this machine,
 /// which the plan below hands to the report.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
@@ -222,7 +222,7 @@ pub fn plan_invocation(
     {
         let earlier_spelling: bool = global_clean[layout.prefix_len] == COMMAND_WORD.earlier;
         // `&list[a..]` borrows from index `a` on; `&list[..a]` borrows up to it.
-        // What:     the two sections this machine answers, which the report prints after its notes.
+        // What:     the sections this machine answers, which the report prints after its notes.
         // Why:      The executable reads them here, so the report's own body reads no host fact and a control hands in its own.
         let sections: TheDoctorsSections<'_> = TheDoctorsSections {
             filesystem: &host_filesystem_section,

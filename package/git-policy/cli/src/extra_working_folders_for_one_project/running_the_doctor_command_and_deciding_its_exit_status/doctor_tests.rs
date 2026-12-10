@@ -1740,7 +1740,9 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
     .expect("the runtime");
     assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
     assert!(
-        stderr.contains(format!("batch {seq} still holds the index update of refs/heads/main").as_str()),
+        stderr.contains(
+            format!("batch {seq} still holds the index update of refs/heads/main").as_str()
+        ),
         "the batch and its branch are named: {stderr}"
     );
     assert!(

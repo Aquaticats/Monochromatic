@@ -443,11 +443,11 @@ pub async fn doctor_action_with_section(
 }
 
 /// What:
-///  The same report with both host sections the caller supplies,
+///  The same report with the host sections the caller supplies,
 ///  the filesystem facts a person reads first and the ZFS route's checks after
 ///  them.
 /// Why:
-///  The executable hands in the two sections it reads from the running system,
+///  The executable hands in the sections it reads from the running system,
 ///  and a control hands in its own text,
 ///  so one body decides which lines go where and neither caller can put the
 ///  route's lines before the filesystem's.
