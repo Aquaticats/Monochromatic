@@ -45,7 +45,7 @@
 //!  where its files are clean.
 //!  Which index a command at a slot writes is the registration's:
 //!  a real add exchanges the clone's copied Git administration for the saved
-//!  pointer (`worktree_clone_add_route::add_exchange`),
+//!  pointer (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange`),
 //!  so `<slot>/.git` is a file naming `<common>/worktrees/<slot>` and
 //!  `git -C <slot> add` writes that registration's index,
 //!  the one this reading

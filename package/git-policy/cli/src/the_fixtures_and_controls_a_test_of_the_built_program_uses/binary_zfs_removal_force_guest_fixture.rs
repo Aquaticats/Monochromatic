@@ -50,8 +50,8 @@ use super::zfs_sweep_guest::{
     write_passing_probe_record,
     zfs,
 };
-use git_policy_cli::worktree_clone_add_route::add_exchange::exchange_the_git_entry;
-use git_policy_cli::worktree_clone_add_route::add_exchange_preparation::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange::exchange_the_git_entry;
+use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange_preparation::{
     PreparedExchange,
     prepare_the_exchange,
 };
@@ -305,7 +305,7 @@ impl Arm {
     ///  the saved pointer stands at the slot in its place.
     /// Why:
     ///  A real add leaves the registration's pointer at the slot
-    ///  (`worktree_clone_add_route::add_exchange`),
+    ///  (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange`),
     ///  so a command at the slot follows that pointer and writes the
     ///  registration's index.
     ///  A fixture that left the copy gave the slot a second index,

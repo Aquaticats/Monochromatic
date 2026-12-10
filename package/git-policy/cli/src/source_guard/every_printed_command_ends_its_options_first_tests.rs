@@ -464,12 +464,12 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-words-of-a-command",
     ),
     (
-        "worktree_clone_add_route/add_plan_stop.rs",
+        "extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_plan_stop.rs",
         2,
         "the-words-of-a-command",
     ),
     (
-        "worktree_clone_add_route/add_source_the_restore_cannot_prove.rs",
+        "extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_source_the_restore_cannot_prove.rs",
         2,
         "the-words-of-a-command",
     ),

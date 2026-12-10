@@ -6,14 +6,14 @@
 //!  The add's preflight refuses on the six permissions its own steps use and
 //!  warns on the three only a removal uses,
 //!  and that split is true only while no step of the add destroys
-//!  (`worktree_clone_add_route::add_grants`,
+//!  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants`,
 //!  `doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 //!  choice 3C,
 //!  "The split moves at plan step 11,
 //!  when the add's own failure path starts using both `destroy` grants").
 //!  Step 11's build kept that failure path out,
 //!  because nothing of this release settles a failed restore at a slot
-//!  (`worktree_clone_add_route::add_source_the_restore_cannot_prove`),
+//!  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove`),
 //!  so a failed add keeps the clone and the origin snapshot.
 //!  The round that gives the add a destroying failure path,
 //!  or the settle it hands over to,

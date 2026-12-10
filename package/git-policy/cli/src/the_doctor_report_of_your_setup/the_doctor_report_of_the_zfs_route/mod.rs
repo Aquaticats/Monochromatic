@@ -44,7 +44,7 @@
 //!  The add route's preflight gathers the same delegation through `grants_of`
 //!  for its own refusal,
 //!  which is the second caller of a check here
-//!  (`worktree_clone_add_route::add_grants`).
+//!  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants`).
 //!
 //! Files in this folder,
 //! each using only files listed before it:

@@ -12,7 +12,7 @@
 //!  the slot's pointer bytes,
 //!  and how many entries the slot holds besides `.git`.
 //!  This is the one reader of those facts:
-//!  the add's own resume (`worktree_clone_add_route::add_registration`) reads each
+//!  the add's own resume (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_registration`) reads each
 //!  entry through it,
 //!  and so does the classification this route hands `doctor` and the removal,
 //!  so an entry is never read two ways.

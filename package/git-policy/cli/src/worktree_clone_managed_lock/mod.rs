@@ -13,7 +13,7 @@
 //!  Its own step wires it in:
 //!  the add's own resume asks the classification before it adopts a
 //!  registration and writes a lost lock again
-//!  (`worktree_clone_add_route::add_registration`).
+//!  (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_registration`).
 //!  The release stays unreached until plan step 16's registration-cleanup step
 //!  calls it,
 //!  and `doctor`'s own lines are plan step 18's.

@@ -425,7 +425,7 @@ fn the_shutdown_unmount_guest_arm() {
     println!("SHUTDOWN-UNMOUNT holder=named");
     // What the wrapper's own add preflight decides from: an absent record is "no
     // handler readiness report stands for this boot, so no attach is admitted"
-    // (`worktree_clone_add_route/add_preflight.rs`, `admit_the_handler`).
+    // (`extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_preflight.rs`, `admit_the_handler`).
     assert_eq!(
         ReadinessFile::live()
             .read()

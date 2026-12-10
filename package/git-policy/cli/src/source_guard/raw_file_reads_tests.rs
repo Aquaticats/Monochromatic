@@ -284,9 +284,13 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "git-directory",
     ),
-    ("worktree_clone_add_route/add_preflight.rs", 1, "system"),
     (
-        "worktree_clone_add_route/add_route_steps_snapshot_and_capture.rs",
+        "extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_preflight.rs",
+        1,
+        "system",
+    ),
+    (
+        "extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_steps_snapshot_and_capture.rs",
         1,
         "git-directory",
     ),

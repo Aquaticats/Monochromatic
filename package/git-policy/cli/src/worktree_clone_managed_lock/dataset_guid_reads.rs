@@ -8,7 +8,7 @@
 //!  "What proves ownership",
 //!  and measurement `M2`).
 //!  The read is the add route's own,
-//!  `worktree_clone_add_route::add_zfs::OpenedDevice::identity_of`,
+//!  `extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice::identity_of`,
 //!  so this seam names it rather than writing a second reader,
 //!  and a control hands in its own answers so no host control asks a pool.
 //!

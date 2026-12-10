@@ -314,7 +314,7 @@ fn an_add_of_the_slot_meets_the_claim_a_removal_holds() {
         take_the_removals_claim(fixture.common(), THE_SLOT).expect("the removal takes the claim");
     // The add route's own call, so an add that changed its claim's key or folder would fail this control.
     let refused =
-        crate::worktree_clone_add_route::add_route_run::take_the_claim(home.as_path(), THE_SLOT)
+        crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_route_run::take_the_claim(home.as_path(), THE_SLOT)
             .expect_err("an add must not take the claim a removal holds");
     assert!(
         refused

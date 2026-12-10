@@ -78,7 +78,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// The account this process runs as,
 /// which the fixture's folders belong to.
-use crate::worktree_clone_add_route::add_grants::this_account;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::this_account;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{

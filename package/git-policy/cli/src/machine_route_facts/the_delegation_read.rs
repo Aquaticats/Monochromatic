@@ -43,7 +43,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The account this process runs as,
 /// and every group it belongs to,
 /// read the way the add's own preflight reads them.
-use crate::worktree_clone_add_route::add_grants::{
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::{
     groups_of_this_account,
     this_account,
 };

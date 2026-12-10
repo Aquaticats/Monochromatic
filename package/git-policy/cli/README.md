@@ -3443,7 +3443,7 @@ whose words are `the_failed_acts_receipt_sentence.rs`'s).
 The finish pass appends it for every plan a forwarded `git` command leaves standing
 (`src/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
 an add of that slot says it before the stop a standing plan leaves
-(`src/worktree_clone_add_route/add_plan_stop.rs`),
+(`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_plan_stop.rs`),
 and `cancel-worktree-removal` prints it before it runs,
 as does `settle-worktree-clone-record`
 (`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
@@ -3468,7 +3468,7 @@ and each goes on:
 `git worktree add <slot>`,
 which reads the record before it writes the binding of the clone it fills and ends it after its last step that can refuse,
 `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
-and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/worktree_clone_add_route/add_route_run.rs`,
+and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs`,
 `src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
 A finish that named nothing to do prints nothing,
 a record of a removal that has not finished prints nothing,

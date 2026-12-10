@@ -5,7 +5,7 @@
 //!  A record names the registration that belongs to its slot,
 //!  and the file below that registration is what tells a complete
 //!  registration from the half-made one Git's own killed add leaves
-//!  (`worktree_clone_add_route::add_registration_reads::read_the_gitdir`
+//!  (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_registration_reads::read_the_gitdir`
 //!  reads the same file for the add's own proof).
 //!  The read is bounded and takes the type from the open handle,
 //!  so a name another process put at the file waits for nothing,

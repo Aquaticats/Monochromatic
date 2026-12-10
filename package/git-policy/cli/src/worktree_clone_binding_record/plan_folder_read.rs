@@ -15,7 +15,7 @@
 //!  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 //!  choice 2C),
 //!  so this reader answers those two fields and the add's own stop picks the
-//!  command from them (`worktree_clone_add_route::add_plan_stop`).
+//!  command from them (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_plan_stop`).
 //!  The plan grammar is the plan design's
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The grammar"),
@@ -200,7 +200,7 @@ fn names_the_clone(
 ///  it acts on no plan and removes none,
 ///  and it answers the plan rather than a sentence because the command the
 ///  person reads needs the pool as well
-///  (`worktree_clone_add_route::add_plan_stop`).
+///  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_plan_stop`).
 ///  A folder that is absent holds no plan,
 ///  and a folder that cannot be listed refuses,
 ///  because nothing then proves no plan names this clone.

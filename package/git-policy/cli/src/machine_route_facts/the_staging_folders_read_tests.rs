@@ -73,7 +73,7 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
     assert_eq!(
         facts.cache.state,
         PathState::Directory {
-            owner: crate::worktree_clone_add_route::add_grants::this_account(),
+            owner: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::this_account(),
             mode: 0o700,
         }
     );

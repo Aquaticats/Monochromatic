@@ -47,7 +47,7 @@ use super::zfs_sweep_guest::{
     zfs_ok,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::worktree_clone_add_route::add_zfs::OpenedDevice;
+use git_policy_cli::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use git_policy_cli::worktree_clone_binding_record::{
     BindingRecord,
     FolderIdentity,

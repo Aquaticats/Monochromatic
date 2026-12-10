@@ -26,7 +26,7 @@
 //!  so no watch of the wrapper's outlives a mount.
 //!  Plan step 21 builds this,
 //!  and the add's end calls it once the fill is verified
-//!  (`worktree_clone_add_route/add_route_run_end.rs`).
+//!  (`the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run_end.rs`).
 //!
 //! Files in this folder,
 //! each using only files listed before it:

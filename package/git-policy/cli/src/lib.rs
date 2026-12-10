@@ -206,21 +206,6 @@ pub mod worktree_clone_snapshot_batch;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_binding_record;
 
-/// The execution half of the ZFS add route:
-///  the gate,
-///  the preflight,
-///  the claim,
-///  Git's locked add,
-///  the scan,
-///  the snapshot and clone,
-///  the mount,
-///  the frozen proof,
-///  the fill and the resume a later add makes.
-/// It is Linux only,
-/// like the descriptor walks and the pool calls it makes.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_add_route;
-
 /// The deferred-origin checks of a ZFS worktree clone's removal:
 ///  the one verdict function a removal calls before the first snapshot request and
 ///  again before the head destroy,
@@ -508,7 +493,7 @@ pub mod the_doctor_report_of_your_setup;
 ///  `health::doctor_zfs_route`,
 ///  `attaching_a_zfs_clone_folder`,
 ///  `worktree_clone_mount_protocol`,
-///  `worktree_clone_add_route::add_grants` and `the_zfs_kernel_gate`.
+///  `extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants` and `the_zfs_kernel_gate`.
 ///  So its own declaration carries the same gate,
 ///  because without it a build for another target names a module that target never had,
 ///  and nothing here reports that

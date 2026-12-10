@@ -116,7 +116,7 @@ fn property_failure(
 ///  so a container that inherits `legacy` from an ancestor hands each clone
 ///  `inherited from <the ancestor>` rather than `inherited from <the container>`,
 ///  which the read after the clone request refuses
-///  (`worktree_clone_add_route::add_zfs::the_clones_mountpoint_failure`,
+///  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::the_clones_mountpoint_failure`,
 ///  `doc/decision/cli-git-zfs-clone-inherits-legacy-from-the-container.md`).
 ///  The route's two checks are therefore the same judgement of the same container,
 ///  and this one stands before any write.

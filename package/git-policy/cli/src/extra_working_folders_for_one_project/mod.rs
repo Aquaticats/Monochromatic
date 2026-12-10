@@ -2,6 +2,7 @@
 
 pub mod clearing_the_locks_before_a_fetch_or_push_goes_to_git;
 pub mod converting_a_linked_worktree;
+pub mod copying_ignored_files_around_one_git_command;
 pub mod filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there;
 pub mod making_a_worktree_quickly;
 pub mod naming_a_copy_made_ahead_and_asking_the_service_for_one;
@@ -16,3 +17,4 @@ pub mod taking_a_copy_the_service_made_ahead_and_making_one;
 pub mod the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over;
 pub mod the_trash_a_worktree_removal_sets_aside;
 pub mod walking_one_directory_of_a_copy_pass;
+pub mod what_one_zfs_add_asks_the_pool_proves_and_writes_down;

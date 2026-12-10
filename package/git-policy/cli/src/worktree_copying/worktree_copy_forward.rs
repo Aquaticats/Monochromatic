@@ -342,7 +342,7 @@ fn run_served(
     if facts.creates
         && facts.add_plan.is_some()
         && let Some(finished) =
-            crate::worktree_clone_add_route::run_a_zfs_add(real_git, arguments, overlay, facts)
+            crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::run_a_zfs_add(real_git, arguments, overlay, facts)
     {
         return ServedAnswer::with_the_name_open(finished);
     }

@@ -1662,7 +1662,7 @@ one `SHUTDOWN-UNMOUNT` marker each:
 - this boot's readiness record is withdrawn,
   so the wrapper's own add preflight finds no report standing for this boot
   and admits no attach
-  (`src/worktree_clone_add_route/add_preflight.rs`,
+  (`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_preflight.rs`,
   `admit_the_handler`);
 - both clones' `org.mochromatic:git-worktree-clone-mount-desired-state` property is exactly what it was;
 - a second pass,

@@ -430,7 +430,7 @@ pub fn the_removal_with(
                     return complete_the_bound_clones_removal(
                         request.common_dir,
                         slot.as_str(),
-                        crate::worktree_clone_add_route::the_removals_cancelling(),
+                        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::the_removals_cancelling(),
                         request.force,
                         request.forced_arm,
                     );

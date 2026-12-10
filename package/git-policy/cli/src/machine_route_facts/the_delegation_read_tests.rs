@@ -42,7 +42,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 /// The account the add's own preflight reads,
 /// which this report must name too.
-use crate::worktree_clone_add_route::add_grants::this_account;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::this_account;
 /// The three names a layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// The owned path a control's layout names.

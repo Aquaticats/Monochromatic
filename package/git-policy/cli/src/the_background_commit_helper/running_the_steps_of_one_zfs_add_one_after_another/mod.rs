@@ -1,0 +1,55 @@
+//! Runs one ZFS clone add one step after another: the entry point that gates, preflights, claims and continues a resume, the steps that write each phase of the record, the fill that proves the clone, sets aside what the new worktree must not keep, restores it to the commit the caller asked for and checks the result, and the end that repairs the new worktree and hands its trash over.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `add_fill_restore.rs`:
+//!   whether the restore still runs,
+//!   and the reset of the clone.
+//! - `add_fill_leave_outs.rs`:
+//!   the leave-out's trash and the record of what it holds.
+//! - `add_fill.rs`:
+//!   the order the fill's steps hold:
+//!   the proof,
+//!   the marker,
+//!   the index,
+//!   the exchange and the end.
+//! - `add_route_steps.rs`:
+//!   one step per phase,
+//!   each reading what a kill left.
+//! - `add_route_run_end.rs`:
+//!   the end of one add,
+//!   repairing the new worktree and handing its trash over.
+//! - `add_route_run.rs`:
+//!   the entry point,
+//!   the claim and the phase machine.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const finished = runAZfsAdd(realGit, args, overlay, facts); // null: the ordinary add
+//! ```
+/// The fill's order.
+pub mod add_fill;
+
+/// The leave-out's trash and its record.
+pub mod add_fill_leave_outs;
+
+/// Whether the restore still runs,
+/// and the reset itself.
+pub mod add_fill_restore;
+
+/// The route's entry point and runner.
+pub mod add_route_run;
+
+/// The end of one add,
+/// after the fill.
+pub mod add_route_run_end;
+
+pub mod add_route_steps;
+
+pub use add_fill::fill_the_clone;
+
+pub use add_route_run::{
+    FILLED_NOTE,
+    run_a_zfs_add,
+};

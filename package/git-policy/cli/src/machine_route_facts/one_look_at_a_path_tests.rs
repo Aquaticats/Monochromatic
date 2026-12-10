@@ -32,7 +32,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::testing::test_support::fixture;
 /// The account this process runs as,
 /// which owns every file the control writes.
-use crate::worktree_clone_add_route::add_grants::this_account;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::this_account;
 /// The owner and mode bits the control's own files carry.
 use std::os::unix::fs::PermissionsExt;
 /// The owned and borrowed paths these controls use.

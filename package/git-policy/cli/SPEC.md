@@ -5661,7 +5661,7 @@ and every step reads the state a kill at the step before it leaves:
   which the removal before the reset cannot unlink.
   The decline ends when plan step 16's settle lands and a failed restore at a
   slot can be cleaned up after
-  (`package/git-policy/cli/src/worktree_clone_add_route/add_source_the_restore_cannot_prove.rs`).
+  (`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_source_the_restore_cannot_prove.rs`).
   Every other refusal of the source stops the add with the wrapper's refusal
   exit code before the claim.
   The person's own `--lock`,
@@ -8086,7 +8086,7 @@ and which appends the line of every plan it leaves standing
 which `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs` prints),
 the add's own read of the plan,
 which says it before the stop a standing plan leaves
-(`src/worktree_clone_add_route/add_plan_stop.rs`,
+(`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_plan_stop.rs`,
 `refuse_while_a_plan_stands`),
 and the two management words
 (`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
@@ -8128,7 +8128,7 @@ and each goes on:
 which reads the record before it writes the binding of the clone it fills and ends the record after its last step that can refuse,
 `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
 and `git monochromatic-git-policy-cli settle-worktree-clone-record`,
-which read it before they run (`src/worktree_clone_add_route/add_route_run.rs`,
+which read it before they run (`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs`,
 `src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
 A finish whose report names nothing a person has to act on prints nothing,
 a record whose removal has not finished prints nothing,
@@ -9493,7 +9493,7 @@ one).
 #### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end
-(`finish_the_add` in `src/worktree_clone_add_route/add_route_run_end.rs`),
+(`finish_the_add` in `src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run_end.rs`),
 through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` where a lock and a `node_modules` are there,
 the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
