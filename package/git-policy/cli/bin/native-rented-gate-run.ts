@@ -84,7 +84,8 @@ export const CHECKS_ACTION_TIMEOUT_MS = 3_600_000;
 
 
 /**
- Install what a gate needs on top of the shared preparation: the container engine, the Node, the pnpm and the `mise`.
+ Install what a gate needs on top of the shared preparation: the container engine, the Node, the pnpm, the `mise`
+ and the repository linter.
 
  @param chosen - the machine the call drives and its host-side log folder
 

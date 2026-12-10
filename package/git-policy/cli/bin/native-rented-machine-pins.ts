@@ -1,11 +1,12 @@
 /**
- The two tool releases and one artifact a rented machine installs, read from the file that already owns them.
+ The four tool releases a rented machine installs, read from the file that already owns them.
 
  A rented machine compiles this crate for a round, so it has to carry the compiler and the test runner this repository
  pins rather than whatever its distribution ships: the round's `check`, `clippy` and tests must mean the same thing on
  the machine as they mean here. Every release is a row of `toolchain.lock.json` (`tools.rust`,
- `tools.cargo:cargo-nextest` and `tools.pnpm`), and mise hands this host exactly those, so the lock is read here and
- no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone else owns is read from its owner).
+ `tools.cargo:cargo-nextest`, `tools.pnpm`, `tools.node` and `tools.cargo:monochromatic-lint`), and mise hands this host
+ exactly those, so the lock is read here and no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone
+ else owns is read from its owner).
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -64,6 +65,20 @@ export type RentedMachinePins = {
     readonly tarballUrl: string;
     readonly tarballSha256: string;
   };
+  /**
+   The repository linter's release, its Linux tarball and that tarball's own digest, as the lock's `linux-x64` row names
+   them.
+
+   `bin/the-crate-split-rounds-left-linter-reading.ts` starts the linter by the name `monochromatic-lint`, which this
+   workstation resolves through the gitignored `.cache/toolchain-bin` its mise environment puts first on the search path.
+   A rented machine carries neither that folder nor a distribution package of the program, so a gate installs the release
+   this repository publishes rather than compiling one (`AGENTS.md` rule `CM7`).
+   */
+  readonly lint: {
+    readonly release: string;
+    readonly tarballUrl: string;
+    readonly tarballSha256: string;
+  };
 };
 
 /**
@@ -80,6 +95,11 @@ const PNPM_ROW = 'pnpm';
  The row of `toolchain.lock.json` that names Node.
  */
 const NODE_ROW = 'node';
+
+/**
+ The row of `toolchain.lock.json` that names the repository linter.
+ */
+const LINT_ROW = 'cargo:monochromatic-lint';
 
 /**
  The artifact row of `pnpm` a rented machine installs, which is the platform a `c3-16-flex` machine is.
@@ -343,6 +363,25 @@ export async function rentedMachinePins({
         lock,
         lockPath,
         row: `tools.${NODE_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'sha256',
+      },),
+    },
+    lint: {
+      release: releaseOf({
+        lock,
+        lockPath,
+        row: `tools.${LINT_ROW}`,
+      },),
+      tarballUrl: textOf({
+        lock,
+        lockPath,
+        row: `tools.${LINT_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'url',
+      },),
+      tarballSha256: textOf({
+        lock,
+        lockPath,
+        row: `tools.${LINT_ROW}.artifacts.${PNPM_PLATFORM}`,
         field: 'sha256',
       },),
     },
