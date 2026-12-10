@@ -8,7 +8,8 @@
 //!  The scan of the prefix and every question asked of it read these lists,
 //!  and each list is one release's own,
 //!  so a rule that read a value as an option would let through a command Git reads differently.
-//!  `takes_value` answers from the separated list alone, so a second list cannot disagree with it.
+//!  `takes_value` answers from the separated list alone,
+//!  so a second list cannot disagree with it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
