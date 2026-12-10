@@ -106,6 +106,8 @@ use std::path::{
 /// The moment the pass began,
 /// which its own time is measured from.
 use std::time::Instant;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Run one pass over a repository's kept references.
@@ -221,11 +223,11 @@ pub async fn run_the_pass(
             remove_only_while_it_names(git, common_dir, one.reference.as_str(), one.commit.as_str())
                 .await
         {
-            crate::service_warn!(
+            warn(format!(
                 "the kept reference {} was not pruned ({words}), so its commit {} is left where it is",
                 one.reference,
                 one.commit
-            );
+            ).as_str());
             log_one_pruning(common_dir, &pruned, OUTCOME_REFUSED, now);
             pass.kept.push(kept_one(
                 one,
@@ -355,16 +357,20 @@ pub async fn prune_after_a_commit(
         ..git.clone()
     };
     return match run_the_pass(&about_the_repository, common_dir.as_path(), false).await {
-        Ok(pass) => crate::service_log!(
+        Ok(pass) => log(format!(
             "kept references: {} pruned of {}, {} bytes held before and {} after",
             pass.pruned.len(),
             pass.pruned.len() + pass.kept.len(),
             pass.bytes_before,
             pass.bytes_after
-        ),
-        Err(reason) => crate::service_warn!(
-            "the kept references of {} were not pruned: {reason}",
-            common_dir.display()
+        )
+        .as_str()),
+        Err(reason) => warn(
+            format!(
+                "the kept references of {} were not pruned: {reason}",
+                common_dir.display()
+            )
+            .as_str(),
         ),
     };
 }

@@ -42,6 +42,7 @@ use std::collections::{
     HashSet,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The answers of one landed batch,
@@ -316,13 +317,13 @@ impl<'a> TheAnswersToABatch<'a> {
             NoteForTheNextService::Answered => {}
             NoteForTheNextService::AnEarlierWriteHasNotEnded => {
                 self.the_store_answers = false;
-                crate::service_warn!(
+                warn(format!(
                     "the note that names {} for the next service is not written, because a note an earlier commit handed over has not ended after {:?}; this commit is answered and stays landed, and the after-commit work writes that note when the wake of that answer sends it to look at the repository",
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         request.repository.as_path()
                     ),
                     self.note_ceiling
-                );
+                ).as_str());
             }
             NoteForTheNextService::NoThreadToStart => {
                 // Nothing ran, so this batch asks again for the next commit it lands, and only the first
@@ -330,23 +331,23 @@ impl<'a> TheAnswersToABatch<'a> {
                 //  can act on.
                 if !self.no_thread_was_said {
                     self.no_thread_was_said = true;
-                    crate::service_warn!(
+                    warn(format!(
                         "the system gave no thread for the note that names {} for the next service, so it is not written yet; this commit is answered and stays landed, the next commit of this batch or the after-commit work writes that note, and the system's thread and process limits are what to look at",
                         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                             request.repository.as_path()
                         )
-                    );
+                    ).as_str());
                 }
             }
             NoteForTheNextService::NoAnswer => {
                 self.the_store_answers = false;
-                crate::service_warn!(
+                warn(format!(
                     "the note that names {} for the next service gave no answer within {:?} and is left behind; this commit is answered and stays landed, and the after-commit work writes that note when the wake of this answer sends it to look at the repository",
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         request.repository.as_path()
                     ),
                     self.note_ceiling
-                );
+                ).as_str());
             }
         }
     }

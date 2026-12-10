@@ -23,6 +23,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Say that a storage step of the drain was refused,
@@ -37,8 +38,11 @@ use std::time::Duration;
 /// const refused = (said) => serviceWarn(`${said}; the records it would have moved keep their lease`)
 /// ```
 pub(crate) fn refused(said: &str) {
-    crate::service_warn!(
-        "{said}; the records it would have moved keep their lease, so the next round finds them"
+    warn(
+        format!(
+            "{said}; the records it would have moved keep their lease, so the next round finds them"
+        )
+        .as_str(),
     );
 }
 

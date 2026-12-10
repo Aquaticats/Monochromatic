@@ -57,6 +57,9 @@ use std::path::{
     PathBuf,
 };
 use std::time::Instant;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What a landing knows when a reference lock kept its branch where it was.
 pub struct ARefusedBatch<'a> {
@@ -139,7 +142,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
             //  one left here would say a commit no branch names waits for a push, or that a commit that landed did not finish
             //  the index when no commit landed at all.
             forget_what_a_batch_owes(refused.intent);
-            crate::service_log!(
+            log(format!(
                 "batch {} {} is held: the commit {} is kept, and {} has not moved yet because a reference lock stands in the way of its write. \
 The branch moves as soon as the lock is gone. {}",
                 refused.seq,
@@ -147,7 +150,7 @@ The branch moves as soon as the lock is gone. {}",
                 refused.new,
                 refused.first.reference,
                 refused.words
-            );
+            ).as_str());
             let objects: PathBuf = refused.first.common_dir.join("objects");
             let short: String = short_name(
                 refused.git,
@@ -174,14 +177,14 @@ The branch moves as soon as the lock is gone. {}",
         // A record that cannot be written is a commit that could not be made durable: the words are the lock's own, and nothing
         //  was changed.
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "batch {} {} could not be held: the record that keeps its commit cannot be written ({error}), so the branch did not move and \
 its commit is not kept; {} Run the commit again once the journal at {} can be written",
                 refused.seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(refused.repository),
                 refused.words,
                 refused.context.journal.display()
-            );
+            ).as_str());
             refused.announce.announce(Announce::Holder(refused.words));
             // The commit was built and is on no branch, so it is kept where a commit that did not land is kept: the record
             //  that would have held it could not be written, and the person is told where the commit is
@@ -231,7 +234,7 @@ pub(crate) fn say_it_waits(
     if !within_bound {
         return;
     }
-    crate::service_warn!(
+    warn(format!(
         "batch {seq} {}: the write of {} has not happened yet, because the branch still names {old}, so a reference lock \
 stands in the way. The commit is kept, and this landing keeps trying for {} seconds from its first try: if the lock goes before that, \
 this command moves the branch before it answers, and otherwise the next command in that worktree moves it. Nothing is needed from you \
@@ -239,7 +242,7 @@ unless no Git process is using that repository, and then removing the lock lets 
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
         reference.spoken(),
         crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT.as_secs()
-    );
+    ).as_str());
 }
 
 /// What a landing knows when the wait for the locks ended and nothing stands:
@@ -323,12 +326,12 @@ pub(crate) fn end_a_batch_that_will_not_land(
 /// ```
 pub(crate) fn give_up(given: &GivenUp<'_>) -> FailureCode {
     let said: String = String::from_utf8_lossy(given.stderr).trim().to_string();
-    crate::service_error!(
+    service_error_line(format!(
         "batch {} {} could not move {}: {said}",
         given.seq,
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(given.repository),
         given.reference
-    );
+    ).as_str());
     given.announce.announce(Announce::Holder(format!(
         "The wait for the lock has ended, and Git said: {said}"
     )));

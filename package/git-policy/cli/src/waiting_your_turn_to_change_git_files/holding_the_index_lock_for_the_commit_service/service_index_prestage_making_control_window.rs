@@ -31,6 +31,7 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Environment variable naming where a control holds a making:
 /// the making leaves `<path>.held` there and makes no file until `<path>.release` is there,
@@ -93,9 +94,12 @@ pub(crate) fn the_making_waits_where_a_control_says() {
     let where_the_control_holds_it: PathBuf = PathBuf::from(named);
     let held: PathBuf = marker(where_the_control_holds_it.as_path(), "held");
     if let Err(error) = std::fs::write(held.as_path(), b"") {
-        crate::service_warn!(
-            "cannot leave the control's held file {}: {error}",
-            held.display()
+        warn(
+            format!(
+                "cannot leave the control's held file {}: {error}",
+                held.display()
+            )
+            .as_str(),
         );
         return;
     }

@@ -44,6 +44,7 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Makes sure the service exists,
@@ -141,11 +142,11 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
             server.directory().as_path(),
             server.instance.as_str(),
         );
-        crate::service_warn!(
+        warn(format!(
             "the commit service of this worktree (instance {}) was not ended: the note beside its address ({}) names another boot, so no process of this boot was signalled and no service is started over one this command cannot prove",
             server.instance,
             note.display()
-        );
+        ).as_str());
         return false;
     }
     // What: `matches!` asks whether the kernel took the signal for the note's process.

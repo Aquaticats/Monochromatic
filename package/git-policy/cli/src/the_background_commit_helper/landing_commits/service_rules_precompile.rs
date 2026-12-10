@@ -52,6 +52,7 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// The file in the service's state directory that names the repository it serves.
 pub const REMEMBERED_FILE: &str = "rules-repository";
@@ -281,19 +282,20 @@ fn warm_job(
 fn warm_and_say(repository_root: &Path) -> bool {
     return match precompile_rules(repository_root) {
         Ok(elapsed) => {
-            crate::service_log!(
+            log(format!(
                 "rules warmed repository={:?} warm_ms={}",
                 repository_root,
                 elapsed.as_millis()
-            );
+            )
+            .as_str());
             true
         }
         Err(error) => {
-            crate::service_log!(
+            log(format!(
                 "rules not warmed repository={:?} reason={:?}",
-                repository_root,
-                error
-            );
+                repository_root, error
+            )
+            .as_str());
             false
         }
     };
@@ -352,17 +354,19 @@ fn remember(
     let target: PathBuf = journal.join(REMEMBERED_FILE);
     let staging: PathBuf = journal.join(format!("{REMEMBERED_FILE}{REMEMBERED_STAGING_ENDING}"));
     if let Err(error) = std::fs::write(&staging, format!("{}\n", repository.display())) {
-        crate::service_log!(
+        log(format!(
             "the repository was not remembered for the rules warm in {}: {error}",
             journal.display()
-        );
+        )
+        .as_str());
         return;
     }
     if let Err(error) = std::fs::rename(&staging, &target) {
-        crate::service_log!(
+        log(format!(
             "the repository was not remembered for the rules warm in {}: {error}",
             journal.display()
-        );
+        )
+        .as_str());
     }
 }
 

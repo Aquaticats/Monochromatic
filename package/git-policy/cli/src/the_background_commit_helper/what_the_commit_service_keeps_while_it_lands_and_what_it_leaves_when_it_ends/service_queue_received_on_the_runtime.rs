@@ -18,6 +18,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedReceiver;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// How a wait on a queue ended.
 #[derive(Debug, Eq, PartialEq)]
@@ -96,7 +97,7 @@ pub(crate) fn receive_for_at_most<Item>(
     return match run_on_runtime(receive_for_at_most_awaiting(receiver, wait)) {
         Ok(received) => received,
         Err(refusal) => {
-            crate::service_error!("a queue of the service could not be waited on: {refusal}");
+            error(format!("a queue of the service could not be waited on: {refusal}").as_str());
             Received::Closed
         }
     };

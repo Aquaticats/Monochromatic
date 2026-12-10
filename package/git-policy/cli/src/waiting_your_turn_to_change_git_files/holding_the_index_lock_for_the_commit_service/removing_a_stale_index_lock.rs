@@ -68,6 +68,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What a reclaimer made of the file at a lock's name.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -216,7 +217,7 @@ pub fn reclaim_if(
     if !is_stale.judges_stale(&marked) {
         // A holder on another machine is not proven gone and not proven running: the person is told, not the lock removed.
         if holder_is_elsewhere(marked.holder.as_ref()) {
-            crate::service_error!("{}", foreign_words(lock, &marked));
+            service_error_line(format!("{}", foreign_words(lock, &marked)).as_str());
             return Reclaimed::Foreign {
                 file: lock.to_path_buf(),
                 marked,
@@ -227,7 +228,7 @@ pub fn reclaim_if(
     // A lock in the format of an earlier release is reclaimed by that release's reclaimers (a `flock`), which cannot see the claims
     //  of this one: removing it here could be a second removal of the same file. It is left, and the person is told.
     if !marked.current {
-        crate::service_error!("{}", foreign_words(lock, &marked));
+        service_error_line(format!("{}", foreign_words(lock, &marked)).as_str());
         return Reclaimed::Foreign {
             file: lock.to_path_buf(),
             marked,
@@ -242,7 +243,9 @@ pub fn reclaim_if(
             file: in_the_way,
             marked: theirs,
         } => {
-            crate::service_error!("{}", unjudged_words(in_the_way.as_path(), theirs.as_ref()));
+            service_error_line(
+                format!("{}", unjudged_words(in_the_way.as_path(), theirs.as_ref())).as_str(),
+            );
             return Reclaimed::Unjudged {
                 file: in_the_way,
                 marked: theirs,
@@ -252,18 +255,20 @@ pub fn reclaim_if(
             file: in_the_way,
             marked: theirs,
         } => {
-            crate::service_error!("{}", foreign_words(in_the_way.as_path(), &theirs));
+            service_error_line(
+                format!("{}", foreign_words(in_the_way.as_path(), &theirs)).as_str(),
+            );
             return Reclaimed::Foreign {
                 file: in_the_way,
                 marked: theirs,
             };
         }
         Claim::Unavailable(why) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} was left by a service that is gone, and it is not removed: no claim file could be placed beside it to keep two reclaimers apart ({why}), so a removal could take a live lock; \
                  remove it by hand once no git command runs in this repository",
                 lock.display()
-            );
+            ).as_str());
             return Reclaimed::Unguarded(marked);
         }
     };
@@ -275,10 +280,10 @@ pub fn reclaim_if(
             return cleared(claim, Reclaimed::Removed);
         }
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} was left by a service that is gone, and it cannot be looked at ({error})",
                 lock.display()
-            );
+            ).as_str());
             return Reclaimed::Stuck;
         }
     }
@@ -288,11 +293,11 @@ pub fn reclaim_if(
             cleared(claim, Reclaimed::Removed)
         }
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} was left by a service that is gone, and it cannot be removed ({error}); \
                  remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
                 lock.display()
-            );
+            ).as_str());
             Reclaimed::Stuck
         }
     };

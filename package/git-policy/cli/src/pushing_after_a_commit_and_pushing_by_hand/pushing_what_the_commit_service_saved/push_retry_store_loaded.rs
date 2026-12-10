@@ -38,6 +38,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::SystemTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  What a plan directory held,
@@ -132,10 +133,10 @@ pub fn load_reporting(directory: &Path) -> LoadedPlans {
             return LoadedPlans::default();
         }
         Err(error) => {
-            crate::service_warn!(
+            warn(format!(
                 "the retry plans in {} could not be listed, so they are read again after a pause: {error}",
                 directory.display()
-            );
+            ).as_str());
             return LoadedPlans {
                 plans: Vec::new(),
                 unread: true,
@@ -207,10 +208,10 @@ pub(super) fn read_the_plans(
             Ok(plan) => (plan.path, plan.written),
             // An entry the listing could not read may be a plan, and no wake comes for the push it schedules.
             Err(error) => {
-                crate::service_warn!(
+                warn(format!(
                     "the retry plans in {} could not all be listed, so they are read again after a pause: {error}",
                     directory.display()
-                );
+                ).as_str());
                 unread = true;
                 continue;
             }
@@ -224,46 +225,50 @@ pub(super) fn read_the_plans(
             Err(ReadRefusal::Missing) => continue,
             // Nothing this store writes: a pipe, a link, a directory or a file no plan fits in.
             Err(ReadRefusal::NotRegular) => {
-                crate::service_warn!(
+                warn(format!(
                     "the retry plan file {} is not a regular file, so it holds no plan and stays",
                     path.display()
-                );
+                ).as_str());
                 continue;
             }
             Err(ReadRefusal::TooLarge) => {
-                crate::service_warn!(
+                warn(format!(
                     "the retry plan file {} holds more than the {PLAN_FILE_LIMIT} bytes a plan can, so it holds no plan and stays",
                     path.display()
-                );
+                ).as_str());
                 continue;
             }
             // A read that failed is no proof about the plan inside the file, so the file stays for the next read.
             Err(ReadRefusal::Io(error)) => {
-                crate::service_warn!(
+                warn(format!(
                     "the retry plan file {} could not be read, so it stays and is read again after a pause: {error}",
                     path.display()
-                );
+                ).as_str());
                 unread = true;
                 continue;
             }
         };
-        let text: &str = match std::str::from_utf8(bytes.as_slice()) {
-            Ok(text) => text,
-            Err(_not_text) => {
-                crate::service_warn!(
+        let text: &str =
+            match std::str::from_utf8(bytes.as_slice()) {
+                Ok(text) => text,
+                Err(_not_text) => {
+                    warn(format!(
                     "the retry plan file {} holds no plan and is removed: the plan is not text",
                     path.display()
-                );
-                let _removed = std::fs::remove_file(path.as_path());
-                continue;
-            }
-        };
+                ).as_str());
+                    let _removed = std::fs::remove_file(path.as_path());
+                    continue;
+                }
+            };
         match decode(text) {
             Ok(plan) => found.push((written, plan)),
             Err(reason) => {
-                crate::service_warn!(
-                    "the retry plan file {} holds no plan and is removed: {reason}",
-                    path.display()
+                warn(
+                    format!(
+                        "the retry plan file {} holds no plan and is removed: {reason}",
+                        path.display()
+                    )
+                    .as_str(),
                 );
                 let _removed = std::fs::remove_file(path.as_path());
             }

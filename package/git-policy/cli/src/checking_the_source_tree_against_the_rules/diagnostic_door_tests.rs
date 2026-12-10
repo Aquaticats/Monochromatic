@@ -323,7 +323,7 @@ fn the_eprintln_check_fails_on_a_planted_line_and_ignores_test_support() {
     );
     let a_line_through_the_door: Vec<(String, String)> = vec![(
         String::from("landing/a_settling.rs"),
-        String::from("fn say() { crate::service_log!(\"the trash was left as it is\"); }\n"),
+        String::from("fn say() { warn(\"the trash was left as it is\"); }\n"),
     )];
     assert!(
         eprintln_in_release(a_line_through_the_door.as_slice()).is_empty(),

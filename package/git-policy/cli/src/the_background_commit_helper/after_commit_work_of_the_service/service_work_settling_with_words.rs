@@ -30,6 +30,8 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     FAILED,
 };
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Settle one item whose kind answers with words rather than a push:
@@ -72,9 +74,9 @@ pub(crate) async fn settle_with_the_words(
             //  the item moves. A kind that answers in words reaches this only if a handler is given a push's verdict shape,
             //  which this module cannot make: the words are said rather than dropped, and the item is settled as done, because
             //  nothing here may fail a person's work over the shape of an answer.
-            crate::service_warn!(
+            warn(format!(
                 "a step that answers in words answered as a push did, and its words are said here: {said}"
-            );
+            ).as_str());
             forget_the_reason(kind, &item);
             return settle_all_awaiting(held, work_dir, vec![item], DONE).await;
         }
@@ -109,23 +111,27 @@ pub(crate) async fn settle_with_the_words(
         }
         Verdict::Skipped(reason) => {
             match kind {
-                "trash" => crate::service_log!(
+                "trash" => log(format!(
                     "the trash {} was left as it is: {reason}",
                     item.item.parent
-                ),
-                "prewarm" => crate::service_log!(
+                )
+                .as_str()),
+                "prewarm" => log(format!(
                     "the Cargo build directory of {} was left as it is: {reason}",
                     item.item.repository.display()
-                ),
-                "relink" => crate::service_log!(
+                )
+                .as_str()),
+                "relink" => log(format!(
                     "the package state of {} was left as it is: {reason}",
                     item.item.repository.display()
-                ),
-                "subvolume delete" => crate::service_log!(
+                )
+                .as_str()),
+                "subvolume delete" => log(format!(
                     "the subvolume {} was left as it is: {reason}",
                     item.item.parent
-                ),
-                _ => crate::service_log!("the review of {} was skipped: {reason}", item.item.oid),
+                )
+                .as_str()),
+                _ => log(format!("the review of {} was skipped: {reason}", item.item.oid).as_str()),
             }
             forget_the_reason(kind, &item);
             return settle_all_awaiting(held, work_dir, vec![item], DONE).await;
@@ -160,10 +166,10 @@ fn keep_the_reason(
         item.item.id().as_str(),
         reason,
     ) {
-        crate::service_warn!(
+        warn(format!(
             "the reason the relink of {} failed could not be kept for the person: {problem}",
             item.item.repository.display()
-        );
+        ).as_str());
     }
 }
 
@@ -210,23 +216,35 @@ fn say_it_failed(
     reason: &str,
 ) {
     match kind {
-        "trash" => crate::service_warn!(
-            "the trash {} could not be emptied: {reason}",
-            item.item.parent
+        "trash" => warn(
+            format!(
+                "the trash {} could not be emptied: {reason}",
+                item.item.parent
+            )
+            .as_str(),
         ),
-        "prewarm" => crate::service_warn!(
-            "the Cargo build directory of {} could not be filled: {reason}",
-            item.item.repository.display()
+        "prewarm" => warn(
+            format!(
+                "the Cargo build directory of {} could not be filled: {reason}",
+                item.item.repository.display()
+            )
+            .as_str(),
         ),
-        "relink" => crate::service_warn!(
-            "the package state of {} could not be relinked: {reason}",
-            item.item.repository.display()
+        "relink" => warn(
+            format!(
+                "the package state of {} could not be relinked: {reason}",
+                item.item.repository.display()
+            )
+            .as_str(),
         ),
-        "subvolume delete" => crate::service_warn!(
-            "the subvolume {} could not be deleted: {reason}",
-            item.item.parent
+        "subvolume delete" => warn(
+            format!(
+                "the subvolume {} could not be deleted: {reason}",
+                item.item.parent
+            )
+            .as_str(),
         ),
-        _ => crate::service_warn!("the review of {} failed: {reason}", item.item.oid),
+        _ => warn(format!("the review of {} failed: {reason}", item.item.oid).as_str()),
     }
 }
 

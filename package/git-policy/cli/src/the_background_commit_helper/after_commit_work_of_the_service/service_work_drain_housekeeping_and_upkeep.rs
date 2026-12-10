@@ -35,6 +35,8 @@ use std::path::{
     PathBuf,
 };
 use std::time::Instant;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The identity of a claimed item,
@@ -119,29 +121,29 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
             let upkeep_began: Instant = Instant::now();
             match handlers.maintenance_awaiting(&item.item).await {
                 Verdict::Failed(reason) | Verdict::Retry(reason) => {
-                    crate::service_warn!("automatic maintenance did not run: {reason}")
+                    warn(format!("automatic maintenance did not run: {reason}").as_str())
                 }
                 // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
                 //  journal beside the line that the upkeep ran.
                 Verdict::NoRemoteAtTheAddress {
                     address,
                     said,
-                } => crate::service_warn!(
+                } => warn(format!(
                     "automatic maintenance ran and answered as a push whose address `{address}` holds no repository did: {said}"
-                ),
+                ).as_str()),
                 // Only a push answers `Delivered`, and the upkeep of this kind keeps no record; what it said would be a line about
                 //  work that was not a push, so it is said in the journal beside the line that the upkeep ran.
                 Verdict::Delivered {
                     said,
                     ..
-                } => crate::service_log!(
+                } => log(format!(
                     "automatic maintenance ran maintenance_ms={} and said: {said}",
                     upkeep_began.elapsed().as_millis()
-                ),
-                Verdict::Done | Verdict::Skipped(_) => crate::service_log!(
+                ).as_str()),
+                Verdict::Done | Verdict::Skipped(_) => log(format!(
                     "automatic maintenance ran maintenance_ms={}",
                     upkeep_began.elapsed().as_millis()
-                ),
+                ).as_str()),
             };
         }
         match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
@@ -173,14 +175,14 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
     slice: &HousekeepingOfOneRound,
 ) {
     let names: Vec<String> = left_for_a_later_round.iter().map(id_of_claimed).collect();
-    crate::service_log!(
+    log(format!(
         "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
         names.len(),
         git_dir.display(),
         slice.spent_ms(),
         slice.bound().as_millis(),
         names.join(", ")
-    );
+    ).as_str());
     // A set the system refused a thread for cannot be handed back, and the records it held keep their lease.
     let _settled: Option<HeldClaims> = settle_all_awaiting(
         held,

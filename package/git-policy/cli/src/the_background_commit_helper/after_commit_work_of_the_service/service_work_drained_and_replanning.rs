@@ -29,6 +29,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  What one drain of a directory hands back:
@@ -188,12 +189,12 @@ impl Replanning {
         )
         .await
         {
-            crate::service_warn!(
+            warn(format!(
                 "the retry plan file of {branch} {} could not be removed, so the next start reads it again: {reason}",
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     repository.as_path()
                 )
-            );
+            ).as_str());
         }
     }
 
@@ -253,13 +254,13 @@ impl Replanning {
         return match crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save_awaiting(directory, &plan).await {
             Ok(()) => true,
             Err(reason) => {
-                crate::service_warn!(
+                warn(format!(
                     "the plan to push {:?} again {} could not be kept for a restart: {reason}",
                     item.branch_ref,
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         item.repository.as_path()
                     )
-                );
+                ).as_str());
                 false
             }
         };

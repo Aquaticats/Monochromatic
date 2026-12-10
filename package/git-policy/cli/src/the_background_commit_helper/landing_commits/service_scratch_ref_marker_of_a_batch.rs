@@ -60,6 +60,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The record format version.
 const VERSION: u64 = 1;
@@ -165,12 +166,12 @@ pub(crate) fn record_scratch_ref(
         // A batch the branch moved under is built again under the same number, and the record of its first attempt already names
         //  the same worktree: nothing is written a second time.
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-        Err(error) => crate::service_warn!(
+        Err(error) => warn(format!(
             "batch {seq} {}: the record of its scratch reference could not be written to {} ({error}), so a kill before its intent would leave \
 that reference with nothing to find it by",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
             path.display()
-        ),
+        ).as_str()),
     }
 }
 
@@ -308,10 +309,10 @@ pub(crate) fn clear_recorded_scratch_refs(
         }
         let read: Option<String> = std::fs::read_to_string(path.as_path()).ok();
         let Some((repository, git_dir)) = read.as_deref().and_then(decode) else {
-            crate::service_warn!(
+            warn(format!(
                 "batch {seq}: the record {} of its scratch reference cannot be read, so nothing is removed",
                 path.display()
-            );
+            ).as_str());
             continue;
         };
         // A journal several worktrees' services share is swept only for the instance named.

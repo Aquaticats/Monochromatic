@@ -33,6 +33,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     RuntimeBuild,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::RUNTIME_BUILD_PATIENCE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The exit status of a service that has no worker thread to run a task it cannot serve without:
 /// its acceptor of connections,
@@ -89,7 +90,7 @@ pub(crate) fn say_how_the_runtime_was_built() {
     let Some(line) = stand_in_words(build) else {
         return;
     };
-    crate::service_warn!("{line}");
+    warn(format!("{line}").as_str());
 }
 
 /// What:
@@ -140,7 +141,7 @@ where
     F::Output: Send + 'static,
 {
     if the_worker_answers().a_build_is_coming {
-        crate::service_warn!("{}", waiting_words(what));
+        warn(format!("{}", waiting_words(what)).as_str());
     }
     return spawn_on_runtime_within(RUNTIME_BUILD_PATIENCE, future);
 }

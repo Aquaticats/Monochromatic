@@ -71,6 +71,7 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Lock kept:
 ///  whether this service is already filling a pool,
@@ -118,15 +119,18 @@ pub fn start(
         match outcome {
             Ok(_made) => {}
             Err(error) => {
-                crate::service_warn!("the shadow pool of {named} was not filled: {}", error.0);
+                warn(format!("the shadow pool of {named} was not filled: {}", error.0).as_str());
             }
         }
     });
     if let Err(error) = started {
         FILLING.store(false, Ordering::Release);
-        crate::service_warn!(
-            "{}",
-            refused_thread_sentence("fill the shadow pool", &error)
+        warn(
+            format!(
+                "{}",
+                refused_thread_sentence("fill the shadow pool", &error)
+            )
+            .as_str(),
         );
     }
 }

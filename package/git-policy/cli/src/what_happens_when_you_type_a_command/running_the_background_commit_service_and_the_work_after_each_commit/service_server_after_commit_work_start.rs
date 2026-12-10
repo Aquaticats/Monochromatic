@@ -32,6 +32,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use tokio::sync::mpsc::UnboundedReceiver;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// Starts the after-commit work as a task of the process's runtime,
 /// waiting `RUNTIME_BUILD_PATIENCE` for a build that missed its deadline,
@@ -57,7 +58,7 @@ pub(super) fn start_the_after_commit_work_or_exit(
         work_loop_awaiting(&mut wakes, &handlers, &busy, push_retries, watch).await;
     };
     if start_what_the_service_cannot_serve_without("the after-commit work", work).is_none() {
-        crate::service_error!("{}", no_worker_words("the after-commit work"));
+        error(format!("{}", no_worker_words("the after-commit work")).as_str());
         std::process::exit(EXIT_NO_WORKER);
     }
 }

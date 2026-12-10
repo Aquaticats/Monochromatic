@@ -147,6 +147,8 @@ fn unlink_file(path: &Path) -> std::io::Result<()> {
 }
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// Whether a failed hard link means the filesystem makes none (link(2):
 /// `EPERM`),
@@ -334,20 +336,20 @@ pub fn place_lock(
         Err(Atomic::Refused(error)) => error,
     };
     let mut file: std::fs::File = (platform.create)(lock)?;
-    crate::service_log!(
+    log(format!(
         "the index lock {} is taken by exclusive creation, as Git takes it, because this filesystem can place a file in neither atomic way ({refusal})",
         lock.display()
-    );
+    ).as_str());
     // A kill here leaves a lock without its marker.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::LOCK_CREATED_UNMARKED);
     let marked: std::io::Result<()> = write_marker_and_sync(platform, &mut file, marker);
     if let Err(error) = marked {
         drop(file);
         if let Err(removal) = std::fs::remove_file(lock) {
-            crate::service_error!(
+            service_error_line(format!(
                 "the index lock {} could not be given its marker ({error}) and could not be removed again ({removal}); it stays",
                 lock.display()
-            );
+            ).as_str());
         }
         return Err(error);
     }
@@ -373,7 +375,7 @@ pub fn log_placement_failure(
     error: &std::io::Error,
 ) {
     if let Some(text) = placement_failure_text(lock, error) {
-        crate::service_error!("{text}");
+        service_error_line(format!("{text}").as_str());
     }
 }
 

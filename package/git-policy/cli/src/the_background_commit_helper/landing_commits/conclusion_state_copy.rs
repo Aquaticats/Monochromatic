@@ -44,6 +44,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// The extension of the folder that holds one batch's copy.
 pub const COPY_EXTENSION: &str = CONCLUSION_COPY_EXTENSION;
@@ -128,11 +129,11 @@ pub fn keep(
         return failed;
     }
     if let Err(error) = std::fs::rename(staging.as_path(), kept.as_path()) {
-        crate::service_error!(
+        service_error_line(format!(
             "batch {seq} {}: the copy of the conclusion state cannot be published as {} ({error})",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
             kept.display()
-        );
+        ).as_str());
         let _gone: std::io::Result<()> = remove_tree(staging.as_path());
         return None;
     }
@@ -165,20 +166,20 @@ fn copy_into(
             kept.join(CONCLUSION_COPY_DIRECTORY).as_path(),
         )
     {
-        crate::service_error!(
+        service_error_line(format!(
             "batch {seq} {}: the conclusion state it must remove cannot be copied into {} ({error})",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
             kept.display()
-        );
+        ).as_str());
         return Some(None);
     }
     let shadow: PathBuf = cleanup.scratch.join(SHADOW_FOLDER);
     if let Err(error) = create_private_directory_all(kept.join(SHADOW_FOLDER).as_path()) {
-        crate::service_error!(
+        service_error_line(format!(
             "batch {seq} {}: the conclusion state it must remove cannot be copied into {} ({error})",
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
             kept.display()
-        );
+        ).as_str());
         return Some(None);
     }
     for name in CONCLUSION_STATE_FILES {
@@ -187,11 +188,11 @@ fn copy_into(
             continue;
         }
         if let Err(error) = std::fs::copy(source.as_path(), kept.join(SHADOW_FOLDER).join(name)) {
-            crate::service_error!(
+            service_error_line(format!(
                 "batch {seq} {}: the conclusion state {name} cannot be copied into {} ({error})",
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
                 kept.display()
-            );
+            ).as_str());
             return Some(None);
         }
     }

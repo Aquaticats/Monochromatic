@@ -76,6 +76,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::which_git_steps_run_again_or_end_early::NO_REFLOG_SETTING;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  Removes the scratch reference of a batch that will not land,
@@ -172,11 +173,11 @@ pub(crate) fn clear_after_dropped_batch(
                 );
                 return ScratchRefRemoval::Left;
             }
-            crate::service_log!(
+            log(format!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-            );
+            ).as_str());
         }
     }
     // The old value is the one just read: a reference another command wrote in between is never removed, because the commit it
@@ -194,11 +195,11 @@ pub(crate) fn clear_after_dropped_batch(
             tip.as_str(),
         ],
     ) {
-        crate::service_log!(
+        log(format!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
-        );
+        ).as_str());
         return ScratchRefRemoval::Removed;
     }
     left(seq, repository, format!("the scratch reference {scratch} could not be removed; its commit {tip} is kept at {kept}").as_str());

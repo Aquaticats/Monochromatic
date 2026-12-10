@@ -121,6 +121,8 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // // No 1:1 equivalent, a path is a plain string.
 // ```
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Remove the worktree around what someone else put inside it,
@@ -180,7 +182,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
                 crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_reports::emptied_around_report(target)
                     .lines()
             {
-                crate::service_log!("{line}");
+                log(format!("{line}").as_str());
             }
             forget_begun(item.git_dir.as_path(), item.id().as_str());
             return Verdict::Done;
@@ -202,10 +204,10 @@ pub(crate) fn remove_around_what_is_not_this_removals(
                     left.as_slice(),
                 )
             {
-                crate::service_warn!(
+                warn(format!(
                     "the worktree {} was removed around what was left in it, and the record of that could not be written: {reason}",
                     target.display()
-                );
+                ).as_str());
             }
             for line in crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_reports::around_removal_report(
                 target,
@@ -213,7 +215,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
             )
             .lines()
             {
-                crate::service_log!("{line}");
+                log(format!("{line}").as_str());
             }
             forget_begun(item.git_dir.as_path(), item.id().as_str());
             return Verdict::Done;

@@ -137,6 +137,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     begin_unfinished_work,
     is_noticing,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The ending of the note that names an instance's process:
@@ -745,7 +746,7 @@ impl TheNoteOfThisRun {
         // try { writeNote(note, pid); } catch (error) { warn(`…`); return undefined; }
         // ```
         if let Err(error) = write(note.as_path(), pid) {
-            // What: `service_warn!` writes one line of this program's own log.
+            // What: `warn` writes one line of this program's own log.
             // Why: a command that then reads no note starts a fresh service, and the reason this one wrote none is what a
             //      person needs to find it.
             //
@@ -753,9 +754,12 @@ impl TheNoteOfThisRun {
             // ```ts
             // console.warn(`the note that names this service cannot be written to ${note} (${error})`);
             // ```
-            crate::service_warn!(
-                "the note that names this service cannot be written to {} ({error})",
-                note.display()
+            warn(
+                format!(
+                    "the note that names this service cannot be written to {} ({error})",
+                    note.display()
+                )
+                .as_str(),
             );
             return None;
         }

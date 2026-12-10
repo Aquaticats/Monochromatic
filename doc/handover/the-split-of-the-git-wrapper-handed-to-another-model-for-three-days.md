@@ -469,21 +469,23 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T08:52:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T10:06:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`3284e2bb3e`)
+### `split:left` at checkpoint (`53a943d74d`)
 
-`thirteen rounds: 11 read done, 2 not done` (exit status 1).
+`thirteen rounds: 12 read done, 1 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
 
 - Round 2:
   14 files to 13 files over the code-line budget
-  (all 13 now stand in leaf target folders with no `group-file` blocker;
-  two parallel rounds split all 13).
+  (all 13 stand in leaf target folders with no `group-file` blocker;
+  two parallel rounds,
+  2A and 2B,
+  are actively splitting all 13).
 - Round 5:
   **done** (41 program paths and 4 unplaced to 0 program,
   0 below,
@@ -494,16 +496,10 @@ Changes since `c45ea5d3d7`:
   0 old emptied index files remain,
   and 248 target folders have shelves in `the-group-of-each-target-folder.json`).
 - Round 9:
-  `folder-rule.txt` holds 3150 entries rewritten by the sweep;
-  an empty-allow-list probe of `rust/folder-uses-links` measures only 1 folder loop (6 folders) and 1 group loop
-  (16 groups),
-  both caused by `service_warm_request_control_window.rs` standing in `the_background_commit_helper` while
-  `talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left` re-exports and calls it,
-  plus 30 `src`-root findings from `crate::service_log!`,
-  `crate::service_warn!`,
-  and `crate::service_error!`,
-  and 2312 pure `uses/` symlink additions or removals.
-  All five lifted packages hold 0 tolerated findings.
+  **done** (`package/git-policy/cli/layout-allow-list/folder-rule.txt` holds 0 tolerated findings,
+  all five lifted packages hold 0 tolerated findings,
+  and `monochromatic-lint` reports 0 `rust/folder-uses-links` findings across `package/git-policy/cli/src/**/*.rs`
+  with 0 folder loops and 0 group loops).
 - Round 11:
   **done** (every one of the 5 libraries lifted with 0 standing files in `package/git-policy/cli/src`:
   `disposable-test-folders`,
@@ -689,6 +685,46 @@ Changes since `c45ea5d3d7`:
   and `scan:branch`;
   Round 7 now reads `done`,
   bringing `split:left` to `11 read done, 2 not done`).
+- `56f296c1a8`:
+  `refactor/git-policy-cli-move-warm-request-control-window-to-break-the-last-loop`
+  (Round 9A,
+  order 823,
+  run 1,
+  tip `32323c9b0e`,
+  log `80037`;
+  whole read in `keep/read-80037-round-9a.md`;
+  moves `service_warm_request_control_window.rs` and its test sidecar into
+  `names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/`,
+  replaces its `crate::service_warn!` call with direct `log_entry`,
+  and drops both the sole remaining 6-folder loop and the sole remaining 16-group loop to 0).
+- `9ed7db7b1d`:
+  `refactor/git-policy-cli-replace-crate-root-service-log-macros-with-module-calls`
+  (Round 9B,
+  order 824,
+  run 1,
+  tip `3a2e03f465`,
+  log `80038`;
+  whole read in `keep/read-80038-round-9b.md`;
+  adds `pub(crate) fn warn` and `pub(crate) fn error` beside `pub fn log` in `service_timing_log_entry.rs`,
+  rewrites 266 internal macro calls across 94 files,
+  drops all 30 `src`-root findings to 0 with 0 loops and 0 `rust/max-lines` regressions,
+  verified green on rented OVH VM across `check`,
+  `clippy`,
+  `309/309` source guards,
+  and `12095/12095` whole library tests).
+- `53a943d74d`:
+  Round 9C mechanical completion commit (2265 `uses/` folder and group summary symlinks created,
+  47 unused,
+  self,
+  and inside-group symlinks removed,
+  `layout-allow-list/folder-rule.txt` emptied from 3150 entries to 0,
+  and the round-9 tip assertion updated in `the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`;
+  `monochromatic-lint` reports 0 `rust/folder-uses-links` findings across `package/git-policy/cli/src/**/*.rs`,
+  unit tests pass,
+  `lint:types` exits 0,
+  `oxlint` reports 0 warnings and 0 errors,
+  and `split:left` Round 9 now reads `done`,
+  bringing `split:left` to `12 read done, 1 not done`).
 
 ### Rounds sent back and currently running or queued
 
@@ -766,20 +802,15 @@ Changes since `c45ea5d3d7`:
   - `refactor/git-policy-cli-move-warm-request-control-window-to-break-the-last-loop`
     (Round 9A,
     order 823):
-    moves `service_warm_request_control_window.rs` and its test sidecar into
-    `names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/`
-    and replaces its `crate::service_warn!` call,
-    eliminating the crate's sole remaining 6-folder loop and 16-group loop.
+    completed and merged as `56f296c1a8` (0 folder loops,
+    0 group loops).
   - `refactor/git-policy-cli-replace-crate-root-service-log-macros-with-module-calls`
     (Round 9B,
     order 824):
-    adds `pub(crate) fn warn` and `pub(crate) fn error` beside `pub fn log` in `service_timing_log_entry.rs`
-    (keeping the three `#[macro_export]` macros intact) and updates the 95 other internal calling files so zero folders
-    depend on `src/` root.
-  - Round 9C follows once 9A and 9B land:
-    writes the missing folder and group `uses/` symlinks,
-    deletes stale and self links,
-    and empties `layout-allow-list/folder-rule.txt`.
+    completed and merged as `9ed7db7b1d` (0 `src`-root findings).
+  - Round 9C:
+    completed and committed as `53a943d74d` (Round 9 now reads `done`,
+    0 `rust/folder-uses-links` findings).
 
 ### Decisions taken and departures from this page
 

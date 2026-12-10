@@ -51,6 +51,7 @@ use std::path::{
     PathBuf,
 };
 use std::sync::Mutex;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The point at which a collection begins,
 /// for a control that holds one repository's collection open while another repository's is asked for
@@ -211,9 +212,12 @@ pub fn start(common_dir: &Path) {
     });
     if let Err(error) = started {
         release(common_dir);
-        crate::service_warn!(
-            "{}",
-            refused_thread_sentence("collect the repository scratch directory", &error)
+        warn(
+            format!(
+                "{}",
+                refused_thread_sentence("collect the repository scratch directory", &error)
+            )
+            .as_str(),
         );
     }
 }

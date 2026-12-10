@@ -42,6 +42,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What:
 ///  One attempt to take the lock,
@@ -74,10 +75,10 @@ pub fn try_acquire_on(
     let marker: String = match marker_text(seq, platform.identity) {
         Ok(text) => text,
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "cannot take the index lock {}: this process has no birth identity to name in the lock ({error})",
                 lock.display()
-            );
+            ).as_str());
             return None;
         }
     };
