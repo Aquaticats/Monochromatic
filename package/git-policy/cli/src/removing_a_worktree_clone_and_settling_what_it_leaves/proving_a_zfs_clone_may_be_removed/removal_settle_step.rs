@@ -17,12 +17,12 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
-use crate::worktree_clone_managed_lock::clone_destruction_proof::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,
     prove_the_recorded_clone_is_gone,
 };
-use crate::worktree_clone_managed_lock::recorded_lock_facts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::recorded_lock_facts::{
     RecordedClone,
     read_the_recorded_facts,
 };
@@ -99,7 +99,7 @@ pub(crate) fn settle_the_registration(
     };
     // What: the clone the lock's release is proved against is the one the binding names when this run destroyed another object under that name.
     // Why: the absence check above proved the name answers nothing, so both GUIDs are gone; the lock belongs to the add's clone, and the
-    //  release compares its proof with the binding's own clone (`worktree_clone_managed_lock::lock_release`).
+    //  release compares its proof with the binding's own clone (`making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_release`).
     //
     // In TS you'd write (pseudocode):
     // ```ts

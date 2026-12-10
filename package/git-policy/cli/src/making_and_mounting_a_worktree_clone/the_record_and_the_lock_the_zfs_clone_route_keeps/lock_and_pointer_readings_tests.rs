@@ -21,8 +21,8 @@ use super::{
     slot_pointer_path,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
-use crate::worktree_clone_managed_lock::Reading;
-use crate::worktree_clone_managed_lock::test_fixtures::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Reading;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::test_fixtures::{
     Fixture,
     RecordSpec,
 };

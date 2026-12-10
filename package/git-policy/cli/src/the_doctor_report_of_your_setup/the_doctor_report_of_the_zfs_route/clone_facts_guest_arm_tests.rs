@@ -401,8 +401,8 @@ fn write_the_record(
     // The managed Git lock the add's own writer installs beside the
     // registration, so a healthy slot is the state the route leaves and not
     // the one a killed add leaves.
-    let answer: crate::worktree_clone_managed_lock::InstallAnswer =
-        crate::worktree_clone_managed_lock::write_the_lost_lock(
+    let answer: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InstallAnswer =
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::write_the_lost_lock(
             registration(fixture, slot).as_path(),
             slot,
             &RequestNonce::parse(NONCE).expect("the arm's nonce"),
@@ -410,7 +410,7 @@ fn write_the_record(
     assert!(
         matches!(
             answer,
-            crate::worktree_clone_managed_lock::InstallAnswer::Wrote { .. }
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InstallAnswer::Wrote { .. }
         ),
         "the arm's own lock is written for `{slot}`: {answer:?}"
     );

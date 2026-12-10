@@ -11,7 +11,7 @@
 //!  an entry this add did not write is left alone,
 //!  and an incomplete one whose lock holds words this add did not write refuses.
 //!  The lock's own state of a complete registration is not a row here:
-//!  `worktree_clone_managed_lock` classifies it into S1 to S4 and the claim holder
+//!  `the_record_and_the_lock_the_zfs_clone_route_keeps` classifies it into S1 to S4 and the claim holder
 //!  acts on that answer,
 //!  so the add's resume,
 //!  `doctor` and the removal read one order
@@ -57,7 +57,7 @@ pub enum EntryDecision {
     ///
     /// Why:
     ///  The five facts prove the registration and nothing else is the finder's to answer:
-    ///  the lock it holds is classified by `worktree_clone_managed_lock`,
+    ///  the lock it holds is classified by `the_record_and_the_lock_the_zfs_clone_route_keeps`,
     ///  which the claim holder asks before it writes the record.
     Adopt,
     /// Clear the incomplete entry with the recipe.

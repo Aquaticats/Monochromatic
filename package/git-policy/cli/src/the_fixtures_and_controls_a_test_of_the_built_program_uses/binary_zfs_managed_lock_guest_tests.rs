@@ -131,7 +131,7 @@ const A_GIT_QUERY_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "SKIP worktree_clone_managed_lock::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
+            "SKIP making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
         );
         return false;
     };
@@ -643,7 +643,7 @@ fn the_managed_lock_outlives_the_pointer_and_goes_after_the_clone() {
         dataset: format!("{container}/another"),
         guid: facts.clone.guid,
     };
-    let another: git_policy_cli::worktree_clone_managed_lock::CloneDestructionProof =
+    let another: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::CloneDestructionProof =
         prove_the_recorded_clone_is_gone(SLOT, &elsewhere, &TheLiveCloneAnswer::Absent)
             .expect("the other clone is gone");
     assert!(matches!(
@@ -653,7 +653,7 @@ fn the_managed_lock_outlives_the_pointer_and_goes_after_the_clone() {
     println!("LOCK release refused-with-another-clones-proof=yes");
     // The clone is destroyed, and the release goes through with this slot's own proof.
     zfs_ok(sbin.as_str(), &["destroy", "-f", clone.as_str()]);
-    let proof: git_policy_cli::worktree_clone_managed_lock::CloneDestructionProof =
+    let proof: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::CloneDestructionProof =
         prove_the_recorded_clone_is_gone(SLOT, &facts.clone, &TheLiveCloneAnswer::Absent)
             .expect("the clone is gone");
     release_the_managed_lock(&held, registration.as_path(), SLOT, &facts, &proof)

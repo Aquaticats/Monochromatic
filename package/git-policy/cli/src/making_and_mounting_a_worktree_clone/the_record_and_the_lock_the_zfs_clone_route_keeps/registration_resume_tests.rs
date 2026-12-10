@@ -116,7 +116,7 @@ fn each_incomplete_shape_is_cleared_with_its_row() {
 /// A complete registration is adopted whatever its lock holds,
 /// because the lock's own state is the classification's answer and not a row here.
 /// Why:
-///  The claim holder asks `worktree_clone_managed_lock` which of S1 to S4 stands,
+///  The claim holder asks `the_record_and_the_lock_the_zfs_clone_route_keeps` which of S1 to S4 stands,
 ///  and this row must not be a second reading that could disagree with it.
 #[test]
 fn a_complete_registration_is_adopted_whatever_its_lock() {

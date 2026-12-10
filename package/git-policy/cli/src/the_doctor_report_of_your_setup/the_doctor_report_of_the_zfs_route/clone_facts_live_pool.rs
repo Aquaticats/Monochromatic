@@ -22,7 +22,7 @@
 
 /// The managed Git lock's proof,
 /// and the pool read its mounted arm compares a record against.
-use crate::worktree_clone_managed_lock::DatasetGuidReads;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::DatasetGuidReads;
 /// One dataset's identity and property reply,
 /// and the listing step step 15's mark never asks for.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{

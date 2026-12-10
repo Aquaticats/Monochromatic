@@ -21,11 +21,11 @@ use super::{
     ReleaseRefusal,
     release_the_managed_lock,
 };
-use crate::worktree_clone_managed_lock::test_fixtures::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::test_fixtures::{
     Fixture,
     RecordSpec,
 };
-use crate::worktree_clone_managed_lock::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     CloneDestructionProof,
     TheLiveCloneAnswer,
     prove_the_recorded_clone_is_gone,
@@ -48,7 +48,7 @@ struct Settling {
     fixture: Fixture,
     registration: PathBuf,
     held: std::fs::File,
-    facts: crate::worktree_clone_managed_lock::RecordedLockFacts,
+    facts: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::RecordedLockFacts,
     proof: CloneDestructionProof,
 }
 
@@ -153,7 +153,7 @@ fn a_proof_for_another_slot_releases_nothing() {
 #[test]
 fn a_proof_for_another_clone_releases_nothing() {
     let settling: Settling = settling("release-other-clone", settling_sentence().as_slice());
-    let elsewhere = crate::worktree_clone_managed_lock::RecordedClone {
+    let elsewhere = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::RecordedClone {
         dataset: String::from("pool/clones/another"),
         guid: settling.facts.clone.guid,
     };

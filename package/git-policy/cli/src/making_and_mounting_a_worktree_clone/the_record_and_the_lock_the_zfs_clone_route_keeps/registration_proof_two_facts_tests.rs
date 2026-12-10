@@ -22,9 +22,9 @@
 //! ```
 
 use super::prove_the_registration;
-use crate::worktree_clone_managed_lock::read_the_recorded_facts;
-use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
-use crate::worktree_clone_managed_lock::test_fixtures::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::read_the_recorded_facts;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_proof_two_facts_refusals::TwoFactRefusal;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::test_fixtures::{
     Fixture,
     RecordSpec,
     ScriptedGuids,
@@ -202,7 +202,7 @@ fn a_missing_gitdir_and_a_missing_identity_are_refused() {
     let mut spec: RecordSpec = RecordSpec::for_nonce(NONCE);
     spec.registration = Some(registration.clone());
     fixture.write_record(&spec);
-    let without: crate::worktree_clone_managed_lock::RecordedLockFacts =
+    let without: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::RecordedLockFacts =
         read_the_recorded_facts(fixture.common_dir.as_path(), fixture.slot.as_str())
             .expect("the record reads");
     assert_eq!(

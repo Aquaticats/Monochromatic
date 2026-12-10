@@ -53,9 +53,9 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     lock_standing_of,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-use crate::worktree_clone_managed_lock::lock_and_pointer_readings::read_the_lock;
-use crate::worktree_clone_managed_lock::reading_a_bounded_file::Reading;
-use crate::worktree_clone_managed_lock::recorded_lock_facts::read_the_recorded_facts;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_and_pointer_readings::read_the_lock;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::reading_a_bounded_file::Reading;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::recorded_lock_facts::read_the_recorded_facts;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::{

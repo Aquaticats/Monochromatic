@@ -503,12 +503,12 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "issue-6818-s-folder",
     ),
     (
-        "worktree_clone_managed_lock/lock_state_words.rs",
+        "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs",
         1,
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_managed_lock/registration_proof_two_facts_refusals.rs",
+        "making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_proof_two_facts_refusals.rs",
         2,
         "a-folder-the-layout-rule-closes",
     ),

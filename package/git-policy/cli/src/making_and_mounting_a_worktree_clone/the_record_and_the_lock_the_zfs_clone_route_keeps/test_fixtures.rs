@@ -28,7 +28,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     binding_name,
     home_folder,
 };
-use crate::worktree_clone_managed_lock::dataset_guid_reads::DatasetGuidReads;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::dataset_guid_reads::DatasetGuidReads;
 use crate::worktree_clone_mount_protocol::{
     DatasetGuid,
     RequestNonce,

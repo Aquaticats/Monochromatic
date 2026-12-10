@@ -29,16 +29,16 @@
 use super::add_registration_reads::ScanInput;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_recipe::complete_a_cut_short_lock;
-use crate::worktree_clone_managed_lock::lock_classification::classify_with_a_known_slot_identity;
-use crate::worktree_clone_managed_lock::lock_installation::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_classification::classify_with_a_known_slot_identity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_installation::{
     InstallAnswer,
     write_the_lost_lock,
 };
-use crate::worktree_clone_managed_lock::lock_state::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_state::{
     Classification,
     ManagedLockState,
 };
-use crate::worktree_clone_managed_lock::lock_state_words::the_lines;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_state_words::the_lines;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::Path;
 

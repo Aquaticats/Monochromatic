@@ -155,14 +155,14 @@ impl RecordedFactsRefusal {
 /// const fields = { nonce: undefined, slot: undefined, ... }; fields[key] = value; // throws on a repeat
 /// ```
 #[derive(Default)]
-pub(super) struct Fields {
-    pub(super) nonce: Option<String>,
-    pub(super) slot: Option<String>,
-    pub(super) slot_identity: Option<String>,
-    pub(super) registration: Option<String>,
-    pub(super) registration_identity: Option<String>,
-    pub(super) clone_dataset: Option<String>,
-    pub(super) clone_guid: Option<String>,
+pub(crate) struct Fields {
+    pub(crate) nonce: Option<String>,
+    pub(crate) slot: Option<String>,
+    pub(crate) slot_identity: Option<String>,
+    pub(crate) registration: Option<String>,
+    pub(crate) registration_identity: Option<String>,
+    pub(crate) clone_dataset: Option<String>,
+    pub(crate) clone_guid: Option<String>,
 }
 
 impl Fields {
@@ -196,7 +196,7 @@ impl Fields {
 
 /// The value one key must hold,
 /// or the refusal naming it.
-pub(super) fn required<'a>(
+pub(crate) fn required<'a>(
     value: Option<&'a String>,
     key: &'static str,
 ) -> Result<&'a String, RecordedFactsRefusal> {
@@ -248,7 +248,7 @@ pub(super) fn identity_field(
 /// Each line's key and value,
 /// in the order the record holds them,
 /// with a line that is no field refused by its number.
-pub(super) fn fields_of(text: &str) -> Result<Fields, RecordedFactsRefusal> {
+pub(crate) fn fields_of(text: &str) -> Result<Fields, RecordedFactsRefusal> {
     let mut fields: Fields = Fields::default();
     let mut lines: std::str::Lines<'_> = text.lines();
     let header: &str = lines.next().unwrap_or("");

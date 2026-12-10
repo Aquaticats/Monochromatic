@@ -92,7 +92,7 @@ pub enum EntryRow {
     ///
     /// What its lock is stands outside this table:
     /// a complete entry's lock is classified into the states S1 to S4 by
-    /// `worktree_clone_managed_lock`,
+    /// `the_record_and_the_lock_the_zfs_clone_route_keeps`,
     /// and a missing one is written again by the claim holder there,
     /// so the same lock never has two readings.
     Complete,

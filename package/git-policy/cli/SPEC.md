@@ -848,7 +848,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   of a slot a whole clone is bound to.
 - A managed clone slot's Git lock is plan step 18's to print too,
   and the sentence for each state is already written
-  (`src/worktree_clone_managed_lock/lock_state_words.rs`):
+  (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`):
   the wrapper's verified lock,
   its cut-short twin,
   words its add did not write,
@@ -5704,7 +5704,7 @@ and every step reads the state a kill at the step before it leaves:
   clears an incomplete one through the fixed recipe with the lock last,
   and re-runs Git when nothing stands.
   The one reader of an entry's facts is
-  `src/worktree_clone_managed_lock/registration_entry_reading.rs`,
+  `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_entry_reading.rs`,
   and the add's resume,
   `doctor` and the removal read an entry through it,
   so no caller reads one two ways.
@@ -5717,7 +5717,7 @@ and every step reads the state a kill at the step before it leaves:
 - The complete registration's lock is classified into the states S1 to S9,
   by one function
   (`classify_the_managed_lock` in
-  `src/worktree_clone_managed_lock/`),
+  `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/`),
   so the add's resume,
   `doctor` and the removal share one order
   (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
@@ -5766,7 +5766,7 @@ and every step reads the state a kill at the step before it leaves:
   and nothing is removed or rewritten.
 - The lock is released only by the removal's registration-cleanup step,
   and only after the recorded clone's destruction is proven
-  (`src/worktree_clone_managed_lock/clone_destruction_proof.rs` and
+  (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/clone_destruction_proof.rs` and
   `lock_release.rs`),
   which a `git worktree remove` of the slot reaches through the removal's Git settle.
   The release refuses a proof made for another slot or another clone,

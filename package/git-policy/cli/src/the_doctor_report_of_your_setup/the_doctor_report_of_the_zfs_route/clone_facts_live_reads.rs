@@ -100,7 +100,7 @@ use crate::making_and_mounting_a_worktree_clone::extra_working_folders_for_one_p
 /// The path one clone's destruction plan is filed at.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 /// The managed Git lock's state.
-use crate::worktree_clone_managed_lock::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     Classification,
     classify_the_managed_lock,
 };

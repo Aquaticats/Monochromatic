@@ -1416,7 +1416,7 @@ fn the_helpers_route_facts(
 /// ```
 struct ThisGuestsPool;
 
-impl git_policy_cli::worktree_clone_managed_lock::DatasetGuidReads for ThisGuestsPool {
+impl git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::DatasetGuidReads for ThisGuestsPool {
     fn guid_of(
         &self,
         dataset: &str,
@@ -1581,7 +1581,7 @@ fn clone_facts(
             },
         lock: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::managed_lock_checks::ManagedLockFacts {
             slot: String::from("one"),
-            classification: git_policy_cli::worktree_clone_managed_lock::classify_the_managed_lock(
+            classification: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::classify_the_managed_lock(
                 common.as_path(),
                 "one",
                 slot.as_path(),

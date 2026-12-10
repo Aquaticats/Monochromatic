@@ -27,12 +27,12 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     identity_of,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
-use crate::worktree_clone_managed_lock::clone_destruction_proof::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_destruction_proof::{
     CloneDestructionProof,
     TheLiveCloneAnswer,
     prove_the_recorded_clone_is_gone,
 };
-use crate::worktree_clone_managed_lock::recorded_lock_facts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::recorded_lock_facts::{
     RecordedClone,
     RecordedLockFacts,
     read_the_recorded_facts,

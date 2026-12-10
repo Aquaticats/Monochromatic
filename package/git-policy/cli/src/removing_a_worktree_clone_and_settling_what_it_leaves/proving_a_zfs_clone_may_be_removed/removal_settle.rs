@@ -39,16 +39,16 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::TheSubmodulesFolder;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_removals::ToClear;
-use crate::worktree_clone_managed_lock::clone_destruction_proof::CloneDestructionProof;
-use crate::worktree_clone_managed_lock::lock_installation::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_destruction_proof::CloneDestructionProof;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_installation::{
     InstallAnswer,
     write_the_lost_lock,
 };
-use crate::worktree_clone_managed_lock::lock_release::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_release::{
     ReleaseOutcome,
     release_the_managed_lock,
 };
-use crate::worktree_clone_managed_lock::recorded_lock_facts::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::recorded_lock_facts::{
     RecordedLockFacts,
     read_the_recorded_facts,
 };

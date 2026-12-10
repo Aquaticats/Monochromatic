@@ -14,7 +14,7 @@
 //!  "### Doctor",
 //!  hands these lines to plan step 18
 //!  and names the module that already writes their words
-//!  (`src/worktree_clone_managed_lock/lock_state_words.rs`).
+//!  (`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/lock_state_words.rs`).
 //!  The state is step 13's classification and the sentences are step 13's,
 //!  so this check reads both and decides neither:
 //!  one lock never has two readings and no sentence has two spellings
@@ -36,11 +36,11 @@ use super::check_outcome::{
     finding,
     pass,
 };
-use crate::worktree_clone_managed_lock::lock_state::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_state::{
     Classification,
     ManagedLockState,
 };
-use crate::worktree_clone_managed_lock::lock_state_words::the_lines;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_state_words::the_lines;
 
 /// What:
 ///  One managed clone slot's name and the lock state step 13's classification

@@ -51,7 +51,7 @@ use super::route_test_facts_names::{
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::worktree_clone_managed_lock::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     Classification,
     ManagedLockState,
 };
@@ -119,7 +119,7 @@ fn healthy_classification(registration: &Path) -> Classification {
             nonce: RequestNonce::parse(LOCK_NONCE).expect("the fixture nonce reads"),
             registration: registration.to_path_buf(),
         },
-        pointer: crate::worktree_clone_managed_lock::Reading::Bytes(Vec::from(
+        pointer: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::Reading::Bytes(Vec::from(
             format!("gitdir: {}\n", registration.display()).into_bytes(),
         )),
     };

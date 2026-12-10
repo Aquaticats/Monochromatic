@@ -22,7 +22,7 @@ use super::{
     RecordedFactsRefusal,
     read_the_recorded_facts,
 };
-use crate::worktree_clone_managed_lock::test_fixtures::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::test_fixtures::{
     Fixture,
     RecordSpec,
 };
@@ -107,7 +107,7 @@ fn a_record_with_no_nonce_is_refused() {
     assert_eq!(
         read_the_recorded_facts(fixture.common_dir.as_path(), fixture.slot.as_str()).err(),
         Some(RecordedFactsRefusal::MissingField {
-            key: crate::worktree_clone_managed_lock::binding_record_fields::NONCE_KEY
+            key: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record_fields::NONCE_KEY
         })
     );
 }
@@ -166,7 +166,7 @@ fn a_link_and_a_bad_nonce_are_refused() {
     assert_eq!(
         read_the_recorded_facts(fixture.common_dir.as_path(), fixture.slot.as_str()).err(),
         Some(RecordedFactsRefusal::Malformed {
-            key: crate::worktree_clone_managed_lock::binding_record_fields::NONCE_KEY,
+            key: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record_fields::NONCE_KEY,
             found: String::from("not-a-nonce")
         })
     );
@@ -179,7 +179,7 @@ fn every_refusal_names_the_record() {
     let home: PathBuf = fixture.home();
     let refusals: [RecordedFactsRefusal; 6] = [
         RecordedFactsRefusal::Absent,
-        RecordedFactsRefusal::Refused(crate::worktree_clone_managed_lock::ARefusedReading::ALink),
+        RecordedFactsRefusal::Refused(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::ARefusedReading::ALink),
         RecordedFactsRefusal::AnotherAccount {
             owner: 1,
             reader: 2,
@@ -192,7 +192,7 @@ fn every_refusal_names_the_record() {
             found: String::from("x"),
         },
         RecordedFactsRefusal::MissingField {
-            key: crate::worktree_clone_managed_lock::binding_record_fields::NONCE_KEY,
+            key: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record_fields::NONCE_KEY,
         },
     ];
     for refusal in refusals {

@@ -1190,3 +1190,32 @@ The commit `refactor(cli): the source folder 'worktree_clone_origin_cleanup' mov
 //!  named,
 //! and from nothing else.
 ````
+
+### `worktree_clone_managed_lock/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_managed_lock' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The managed Git lock of a ZFS clone worktree,
+//!  after the add wrote it:
+//!  the states `doctor` and the removal tell apart,
+//!  the write that puts a lost lock back,
+//!  and the one release the registration-cleanup step may make.
+//! Why:
+//!  The add writes the lock with its registration,
+//!  and everything that happens to it afterwards is plan step 13's
+//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  "Step 13",
+//!  and `doc/planning/cli-git-zfs-add-time-git-lock-design.md`).
+//!  Its own step wires it in:
+//!  the add's own resume asks the classification before it adopts a
+//!  registration and writes a lost lock again
+//!  (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_registration`).
+//!  The release stays unreached until plan step 16's registration-cleanup step
+//!  calls it,
+//!  and `doctor`'s own lines are plan step 18's.
+//!  The sentence a lock holds and the comparison that proves one the wrapper's
+//!  landed in step 10 with the write path,
+//!  so this folder reads them and restates none of them.
+````

@@ -179,7 +179,7 @@ pub fn check_registration(facts: &RegistrationFacts) -> CheckOutcome {
 ///  make.
 ///  The resolution is the route's own,
 ///  so this comparison and the registration finder cross a `..` the same way
-///  (`worktree_clone_managed_lock::lexical_path_resolution`).
+///  (`making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lexical_path_resolution`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +189,8 @@ fn same_path(
     left: &Path,
     right: &Path,
 ) -> bool {
-    return crate::worktree_clone_managed_lock::lexical_path_resolution::the_lexical_path(left)
-        == crate::worktree_clone_managed_lock::lexical_path_resolution::the_lexical_path(right);
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lexical_path_resolution::the_lexical_path(left)
+        == crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lexical_path_resolution::the_lexical_path(right);
 }
 
 /// Controls stay out of the release executable.

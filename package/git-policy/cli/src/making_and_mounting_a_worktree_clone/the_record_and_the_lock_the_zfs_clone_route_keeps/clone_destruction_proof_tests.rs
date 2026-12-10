@@ -19,7 +19,7 @@ use super::{
     prove_the_recorded_clone_is_gone,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::worktree_clone_managed_lock::RecordedClone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::RecordedClone;
 
 /// The clone one record names.
 fn recorded() -> RecordedClone {

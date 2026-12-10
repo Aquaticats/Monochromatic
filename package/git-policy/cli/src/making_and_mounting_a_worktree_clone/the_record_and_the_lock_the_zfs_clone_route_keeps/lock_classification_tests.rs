@@ -22,13 +22,13 @@
 
 use super::classify_the_managed_lock;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::EntryRow;
-use crate::worktree_clone_managed_lock::test_fixtures::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::test_fixtures::{
     Fixture,
     RecordSpec,
     ScriptedGuids,
     ScriptedMounts,
 };
-use crate::worktree_clone_managed_lock::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     LockOwnership,
     ManagedLockState,
     TheWordsCause,
@@ -269,7 +269,7 @@ fn the_lock_survives_the_lost_pointer() {
     );
     assert!(classification.the_slot_shows_no_pointer());
     assert_eq!(
-        crate::worktree_clone_managed_lock::the_lines(&classification, fixture.slot.as_str()).len(),
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::the_lines(&classification, fixture.slot.as_str()).len(),
         2
     );
     assert_eq!(

@@ -134,18 +134,6 @@ pub mod worktree_clone_mount_event_filter;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount_sweep_merge;
 
-/// The managed Git lock's life after the add wrote it:
-///  the states `doctor` and the removal tell apart,
-///  the write that puts a lost lock back,
-///  and the release the registration-cleanup step makes after the clone is proven gone.
-/// The add,
-///  the removal's own settle and `doctor`'s checks read it;
-///  the registration-cleanup step plan step 13 describes is not built.
-/// It is Linux only,
-///  like the descriptor-relative release it makes.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_managed_lock;
-
 /// The finish pass that removes a destruction plan whose head is `gone`,
 ///  settles the Git registration it names,
 ///  removes the binding's files and then the plan,

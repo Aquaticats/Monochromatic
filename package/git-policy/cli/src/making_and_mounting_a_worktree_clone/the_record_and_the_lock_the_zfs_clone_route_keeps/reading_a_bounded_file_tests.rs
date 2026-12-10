@@ -20,7 +20,7 @@ use super::{
     Reading,
     read_a_bounded_file,
 };
-use crate::worktree_clone_managed_lock::test_fixtures::Fixture;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::test_fixtures::Fixture;
 use std::ffi::CString;
 use std::os::unix::ffi::OsStrExt as _;
 
