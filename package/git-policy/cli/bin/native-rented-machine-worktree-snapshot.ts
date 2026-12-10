@@ -52,10 +52,11 @@ const SNAPSHOT_LIST = 'snapshot-files.txt';
 const planningDataName = 'doc/planning/cli-git-source-layout-groups.json';
 
 /**
- The files the crate list does not hold, which its tests still read from the repository.
+ The files the crate list does not hold, which its tests and format checks still read from the repository.
 
  `src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
- snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there.
+ snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there,
+ and the root `rustfmt.toml` governs `cargo fmt --check` on the rented machine so formatting matches this repository.
  `planningDataName` is the planning data round 7's mover places every source file by, which stands under
  `doc/planning`, and both `source_guard` checks that place a release file read it at run time from the repository it
  stands in, so a machine without it fails each with "could not be read" where a checkout holds the path.
@@ -77,6 +78,7 @@ export async function repositoryRootEntries({ root, }: { readonly root: string; 
   return [
     'clippy.toml',
     planningDataName,
+    'rustfmt.toml',
     settingsFile,
   ].map(function entryOf(name: string,): SnapshotEntry {
     return {
