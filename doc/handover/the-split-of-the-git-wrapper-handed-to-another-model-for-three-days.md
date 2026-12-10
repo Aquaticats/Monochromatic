@@ -636,6 +636,14 @@ Changes since `c45ea5d3d7`:
   old-to-new table and stale-name pattern added to `patterns-of-paths-that-merges-of-main-retired.txt`;
   Rounds 11 and 13 both now read `done`,
   bringing `split:left` to `10 read done, 3 not done`).
+- `b7a3cc88e8`:
+  `fix/git-policy-cli-the-mover-skips-its-own-unit-test-handles-child-only-index-and-never-formats-a-removed-index`
+  (order 816,
+  run 1,
+  log `80032`;
+  excludes `bin/native-source-folder-move.unit.test.ts`,
+  retires child-only parent indexes once child folders leave,
+  and keeps in-place split indexes out of removed paths and `rustfmt`).
 
 ### Rounds sent back and currently running or queued
 
@@ -677,16 +685,37 @@ Changes since `c45ea5d3d7`:
   (order 814):
   completed and merged as `113980b30e`.
 - `fix/git-policy-cli-the-mover-skips-its-own-unit-test-handles-child-only-index-and-never-formats-a-removed-index`
-  (order 816,
-  `driver-host`,
-  `kept-survey-tables-2026-12-02/round-seven-final-five-sweep-unblocks-2026-12-09.json`,
-  **running**):
-  clears the last three mover-side refusals (`bin/native-source-folder-move.unit.test.ts`,
-  `safe_file_saving` child-only index,
-  and `making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps` removed `mod.rs` formatting).
+  (order 816):
+  completed and merged as `b7a3cc88e8`.
 - `refactor/git-policy-cli-the-last-three-rust-files-blocking-the-round-seven-sweep-match-by-module-name`
   (order 817):
   completed and merged as `4f149b8cb8`.
+- `refactor/git-policy-cli-the-four-other-lifted-packages-carry-the-two-layout-rules-with-allow-lists-of-their-own`
+  (auto-queued after `107565c7da`,
+  **running**):
+  verifies the layout rules across the four lifted packages (all five already carry them with 0 allow-list entries).
+- `fix/git-policy-cli-the-two-spelling-crate-path-check-matches-only-the-moved-folders-own-module-chain`
+  (order 818,
+  `driver-host`,
+  `kept-survey-tables-2026-12-02/round-seven-last-two-refusals-2026-12-09.json`,
+  **queued**):
+  anchors `spellingsOfAFolderIn`'s `crate::` regex to the moved folder's own module chain so `safe_file_saving/saving_files_so_a_crash_leaves_no_half_file` moves cleanly beside `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file`.
+- `refactor/git-policy-cli-the-service-lock-inventory-guard-finds-files-by-module-name`
+  (order 819,
+  prefix `ll`,
+  `wrapper-rented`,
+  `kept-survey-tables-2026-12-02/round-seven-last-two-refusals-2026-12-09.json`,
+  **queued**):
+  converts `service_lock_inventory_tests.rs` to match files by module name so `commit` moves cleanly.
+- `refactor/git-policy-cli-split-group-into-folders`
+  (Round 7 real folder sweep,
+  prefix `lm`,
+  `kept-survey-tables-2026-12-02/round-seven-split-group-into-folders-2026-12-09.json`,
+  **held on orders 818 and 819**):
+  auto-queues once 818 and 819 land,
+  runs `native:move:every-source-folder` end-to-end,
+  mends any compile/clippy/test fallout on a rented machine,
+  and unlocks the four held post-move briefs for Rounds 2 and 9.
 
 ### Decisions taken and departures from this page
 
