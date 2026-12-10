@@ -327,9 +327,10 @@ while the control that found it on `PATH` from a shell read `pnpm`,
 as the shadowed start did.
 
 A `pnpm` that is a script is the other case:
-the kernel starts the interpreter with the script's own path as its first word,
+the kernel runs the interpreter its first line names,
+and gives it the script's own path and then the words the caller gave after it,
 so the script reads that path where a compiled program reads `pnpm`,
-and the `argv[0]` the shadow set is not used.
+and the `argv[0]` the shadow set is not passed on.
 Measured in the same fixture:
 the script read the path the search found it under,
 the same path the direct control read.
