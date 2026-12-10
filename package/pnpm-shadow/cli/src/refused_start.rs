@@ -188,7 +188,7 @@ fn what_to_do_about_a_system_answer(program: &Path) -> String {
 }
 
 /// What:
-/// `pub fn the_exit_status_part() -> String` is the third part a start that did not happen prints:
+/// `pub(crate) fn the_exit_status_part() -> String` is the third part a start that did not happen prints:
 /// the sentence that says what [`EXEC_FAILED_EXIT_CODE`] means.
 /// Why:
 /// Two states end a run with that status,
@@ -203,7 +203,7 @@ fn what_to_do_about_a_system_answer(program: &Path) -> String {
 ///   return `pnpm-shadow: exit status: pnpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran`;
 /// }
 /// ```
-pub fn the_exit_status_part() -> String {
+pub(crate) fn the_exit_status_part() -> String {
     return format!(
         "pnpm-shadow: exit status: pnpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran"
     );
