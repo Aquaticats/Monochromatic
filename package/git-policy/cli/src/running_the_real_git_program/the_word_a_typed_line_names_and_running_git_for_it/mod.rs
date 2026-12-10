@@ -10,6 +10,7 @@
 //!   captured read-only real-Git queries over raw bytes.
 //! - `transaction_git_awaiting.rs`:
 //!   running real Git for a caller that is itself a task of the runtime.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the_word_a_typed_line_names_and_running_git_for_it/index.ts: one `export * from './file'` per module below.

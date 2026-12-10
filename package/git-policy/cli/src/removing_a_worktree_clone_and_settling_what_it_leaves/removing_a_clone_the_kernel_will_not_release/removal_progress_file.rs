@@ -219,7 +219,7 @@ pub struct ProgressFile {
 /// ```
 #[cfg(test)]
 #[derive(Debug)]
-pub(super) struct APublishAControlHolds {
+pub(crate) struct APublishAControlHolds {
     /// The end a held publish writes one byte into when it is under way.
     pub(super) said: std::os::fd::RawFd,
     /// The end a held publish waits on for one byte before its rename.

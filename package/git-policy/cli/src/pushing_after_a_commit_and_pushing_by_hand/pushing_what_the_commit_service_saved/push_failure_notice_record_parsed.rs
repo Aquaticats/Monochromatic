@@ -49,7 +49,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 /// ```ts
 /// type ParsedRecord = { branch: string; commit: string; address: string; kind: RecordKind };
 /// ```
-pub(super) struct ParsedRecord<'a> {
+pub(crate) struct ParsedRecord<'a> {
     /// The branch whose push the record is about.
     pub(super) branch: &'a str,
     /// The commit whose push the record is about.

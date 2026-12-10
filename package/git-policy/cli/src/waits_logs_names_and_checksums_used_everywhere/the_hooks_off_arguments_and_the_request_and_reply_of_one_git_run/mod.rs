@@ -6,6 +6,7 @@
 //! - `transaction_git_request_and_reply_types.rs`:
 //!   the request,
 //!   reply and failure types of the Git runner and the text of a command line.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/index.ts: one `export * from './file'` per module below.

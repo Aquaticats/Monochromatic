@@ -70,6 +70,7 @@
 //!   run as a child,
 //!   merge in what landed on the remote,
 //!   and hand the push of that merge to the top level.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reading_a_typed_command_and_deciding_what_runs/index.ts: one `export * from './file'` per module below.

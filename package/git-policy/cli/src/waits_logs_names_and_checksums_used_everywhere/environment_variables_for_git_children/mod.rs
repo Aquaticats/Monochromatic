@@ -9,4 +9,7 @@
 //! ```
 /// Variables added to every real-Git child:
 ///  lock PID injection and the forward-target marker.
+// The folder and its one file carry the same name, which the placement data decided
+// (`doc/the-folder-and-its-file-carry-the-same-name-and-clippys-module-inception-rule-2026-12-10.md`).
+#[allow(clippy::module_inception)]
 pub mod environment_variables_for_git_children;

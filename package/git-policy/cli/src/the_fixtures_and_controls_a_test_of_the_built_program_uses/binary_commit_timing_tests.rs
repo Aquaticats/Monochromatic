@@ -3971,7 +3971,7 @@ fn a_commit_whose_look_at_the_processes_does_not_answer_gives_the_request_up_and
         a_process_that_looks_like_the_service(instance_argument(repo.as_path()).as_str());
     let held: HeldLook = HeldLook::named(&fixture, "the-look-is-held");
     let armed: [(&str, String); 1] = [(
-        git_policy_cli::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_warm_request_control_window::PARK_VARIABLE,
+        git_policy_cli::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_warm_request_control_window::PARK_VARIABLE,
         held.armed(),
     )];
     let refusal: Refusal = refusing_commit_with(
@@ -4076,7 +4076,7 @@ fn a_service_killed_between_the_look_and_the_connection_is_started_by_the_connec
     });
     let held: HeldLook = HeldLook::named(&fixture, "the-look-is-held");
     let armed: [(&str, String); 1] = [(
-        git_policy_cli::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_warm_request_control_window::PARK_VARIABLE,
+        git_policy_cli::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_warm_request_control_window::PARK_VARIABLE,
         held.armed(),
     )];
     let refusal: Refusal = std::thread::scope(|scope| {

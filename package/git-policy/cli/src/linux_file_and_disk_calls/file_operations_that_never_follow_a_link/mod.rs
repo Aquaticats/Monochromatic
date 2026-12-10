@@ -92,6 +92,9 @@ pub mod fs_beneath_permissions;
 /// the held-handle primitives of the clone rung and of the
 /// snapshot's stub removal.
 #[cfg(target_os = "linux")]
+// The folder and its one file carry the same name, which the placement data decided
+// (`doc/the-folder-and-its-file-carry-the-same-name-and-clippys-module-inception-rule-2026-12-10.md`).
+#[allow(clippy::module_inception)]
 pub mod file_operations_that_never_follow_a_link;
 
 /// What a held descriptor says about the mount it is on and the path the kernel finds at it now.

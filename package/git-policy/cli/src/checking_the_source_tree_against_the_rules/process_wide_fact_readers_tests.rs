@@ -50,7 +50,7 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 /// ```ts
 /// type Requirement = { what: string; named: ReadonlyArray<readonly [string, string]>; excusedBy: readonly string[]; required: string; files: ReadonlyArray<readonly [string, string]> };
 /// ```
-pub(super) struct Requirement {
+pub(crate) struct Requirement {
     /// What the fact is,
     /// as a finding names it.
     pub(super) what: &'static str,

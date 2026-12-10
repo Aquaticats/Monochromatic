@@ -15,4 +15,7 @@
 ///  and included by path in the binary controls' crate,
 /// which cannot reach this one.
 #[cfg(test)]
+// The folder and its one file carry the same name, which the placement data decided
+// (`doc/the-folder-and-its-file-carry-the-same-name-and-clippys-module-inception-rule-2026-12-10.md`).
+#[allow(clippy::module_inception)]
 pub(crate) mod the_unit_files_an_earlier_release_left;

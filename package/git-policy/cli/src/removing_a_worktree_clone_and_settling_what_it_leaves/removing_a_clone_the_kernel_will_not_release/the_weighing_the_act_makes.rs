@@ -93,7 +93,7 @@ use std::path::Path;
 /// type AHolderTheActWeighed = { at; namespace; mounts; proved; command; session; how; protected; spared; sparedByGroup };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) struct AHolderTheActWeighed {
+pub(crate) struct AHolderTheActWeighed {
     /// The scan's own line about the namespace.
     pub(super) at: String,
     /// The mount namespace's kernel identity.
@@ -140,7 +140,7 @@ pub(super) struct AHolderTheActWeighed {
 /// type TheWeighingTheActMade = { weighed; couldNotWeigh };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub(super) struct TheWeighingTheActMade {
+pub(crate) struct TheWeighingTheActMade {
     /// One entry per task the act may end,
     /// with the half that spares it.
     pub(super) weighed: Vec<AHolderTheActWeighed>,
