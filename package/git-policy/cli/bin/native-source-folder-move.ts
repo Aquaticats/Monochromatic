@@ -695,6 +695,8 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
     crateRoot,
     answer,
   },);
+  const standing: string | undefined = await aRetiredIndexWhoseChildStillStands({ crateRoot, answer, },);
+  if (standing !== undefined) throw new SourceFolderMoveRefusal(standing,);
   return answer;
 }
 
@@ -1255,6 +1257,69 @@ async function entryExists({ path, }: {
   return isALink({ path, },);
 }
 
+/**
+ The retired index of a folder this move would take, whose child folder still stands after it.
+
+ A retirement removes the index and keeps its paragraph on the page of replaced top docs, which is right only when the
+ child folder it declared has already left. The planning data says where a folder goes, and never that a walk reached it,
+ so a child whose move refused or whose row placed nothing leaves the line its parent's index declares pointing at a
+ folder that still stands; this move may also carry that folder's own files, in which case the folder stands until the
+ move writes and its line is carried with it. The mover reads the tree, and refuses the folder rather than lose the
+ module.
+
+ @param options - the crate's root and the folder's placement answer
+
+ @returns the sentence that refuses the folder, or nothing when every child folder a retired index declared either left or
+ goes with this move
+
+ @example
+ ```ts
+ const sentence = await aRetiredIndexWhoseChildStillStands({ crateRoot, answer });
+ ```
+ */
+async function aRetiredIndexWhoseChildStillStands({ crateRoot, answer, }: {
+  readonly crateRoot: string;
+  readonly answer: PlacementAnswer;
+},): Promise<string | undefined> {
+  /**
+   Every file this move writes, which is every file of a child folder it carries away whole.
+   */
+  const written: ReadonlySet<string> = new Set(answer.placements.map(function sourceOf(placement): string {
+    return placement.source;
+  },),);
+  for (const retired of answer.retiredIndexTopDocs) {
+    for (const child of retired.children) {
+      /**
+       The folder the index's line names, as its path under `src/`.
+       */
+      const folder: string = `${retired.folder}/${child}`;
+      const folderPath: string = join(
+        crateRoot,
+        'src',
+        folder,
+      );
+      const standing: readonly string[] = await sourceTreeFiles({ root: folderPath, },).catch(
+        function noFolder(): readonly string[] {
+          return [];
+        },
+      );
+      /**
+       Each file of the folder that stands and that this move does not write: one is enough for the folder to stand after
+       the move, and for its parent's index to be the only line that declares it.
+       */
+      const left: readonly string[] = standing.map(function pathUnderSrc(path): string {
+        return `${folder}/${relative(folderPath, path,)}`;
+      },).filter(function stays(path): boolean {
+        return !written.has(path,);
+      },);
+      if (left.length === 0) continue;
+      return `the index '${retired.source}' declares the child folder '${child}', whose file 'src/${left[0]}' stays
+ beside this move: the move would retire the index of a folder whose child never left, so nothing of this move is written`;
+    }
+  }
+  return undefined;
+}
+
 //region The files one folder leaves
 
 /**
@@ -1391,6 +1456,8 @@ export async function filesLeavingWith({ crateRoot, folder, files, layout, group
     programCrate: layout.programCrate,
     sourceFolder: layout.sourceFolder,
   },);
+  const standing: string | undefined = await aRetiredIndexWhoseChildStillStands({ crateRoot, answer: placed, },);
+  if (standing !== undefined) throw new SourceFolderMoveRefusal(standing,);
   /**
    The files the move takes out of the folder: the files a caller named and the sidecars that follow them, or every file
    whose row sends it to another folder when a caller names none.
@@ -3102,12 +3169,16 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
   const replacedIndexes: readonly SplitIndexPlacement[] = [...splitIndexes, ...indexes.merged,];
   /**
    The page the old indexes' top docs are kept on, which a move that replaces no index leaves alone.
+
+   A folder that keeps standing keeps its own index, so the record of an index this move retired is the answer's only
+   while no file of the folder stays: a page that named an index the tree still holds would say an index was retired that
+   stands.
    */
   const oldTopDocs: WritePlan['oldTopDocs'] = await planOldTopDocs({
     crateRoot,
     oldFolder: sourceFolder,
     splitIndexes: replacedIndexes,
-    retiredIndexTopDocs: answer.retiredIndexTopDocs,
+    retiredIndexTopDocs: leavingFiles === undefined ? answer.retiredIndexTopDocs : [],
     message: options.message ?? '',
   },);
   if (oldTopDocs !== undefined) texts.set(oldTopDocs.path, oldTopDocs.text,);

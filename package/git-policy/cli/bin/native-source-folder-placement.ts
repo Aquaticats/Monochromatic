@@ -50,7 +50,10 @@ import {
   type DeclaredModulePlacement,
   oneIndexPerTargetFolder,
 } from './native-one-index-per-target-folder.ts';
-import { type OldItem, } from './native-one-index-per-target-folder-parts.ts';
+import {
+  type OldItem,
+  type OldModItem,
+} from './native-one-index-per-target-folder-parts.ts';
 import {
   parseOldIndex,
   theTopDocWithoutTheList,
@@ -284,6 +287,15 @@ export type SplitIndexPlacement = {
 export interface RetiredIndexTopDoc {
   /** The index's path under the crate's `src/` before the move, as in `lock/mod.rs`, the spelling the page's other records take. */
   readonly source: string;
+  /** The folder the index stood in, under `src/`, which each of its child folders' names follow. */
+  readonly folder: string;
+  /**
+   The child folders its `mod` lines declared, each read as a folder of its own.
+
+   The mover confirms against the tree that each of them left before it retires the index: a child folder that still stands
+   would lose the module its parent's index declared.
+   */
+  readonly children: readonly string[];
   /** Its paragraph, note and pseudocode fence, each whole, one blank line between any two. */
   readonly topDoc: string;
 }
@@ -1592,6 +1604,8 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
       removedIndexes.push(file.path,);
       retiredIndexTopDocs.push({
         source: file.path,
+        folder: dirname(file.path,),
+        children: answer.children,
         topDoc: theTopDocWithoutTheList({ text: file.text, },),
       },);
       continue;
@@ -2194,18 +2208,19 @@ function placeIndexFile({
     readonly indexes: readonly SplitIndexPlacement[];
     readonly reported: readonly string[];
   }
-  | { readonly retired: true; }
+  | { readonly retired: true; readonly children: readonly string[]; }
   | { readonly refusals: readonly string[]; } {
   /**
    The index as a folder of its own, and nothing when it carries a line any target folder's index holds: a folder whose
    every `mod` line declares a child folder that already stands at its own target leaves no line to carry, so its file is
    retired and its top doc kept on the page of replaced top docs.
    */
-  if (indexCarriesNothingButChildFolders({
+  const children: readonly string[] | undefined = indexCarriesNothingButChildFolders({
     data,
     file,
     placements,
-  },)) return { retired: true, };
+  },);
+  if (children !== undefined) return { retired: true, children, };
   /**
    Where the mover places this index: one row of the folder's one target, the several targets a split writes, or the
    sentence that refuses it.
@@ -2423,7 +2438,7 @@ type IndexTargetChoice = {
 };
 
 /**
- Whether one old index carries nothing but the declarations of child folders that already stand at their own targets.
+ The child folders one old index declares and nothing else, each a folder the planning data gives a target of its own.
 
  A parent folder a sweep visits after its child folder moved holds no file of that folder any more, and its index holds
  the one `mod` line that declares it. With the planning data's folder table saying that folder has a target of its own,
@@ -2434,20 +2449,23 @@ type IndexTargetChoice = {
  An index with any other line, with a `mod` line naming a file of this move, or with a `mod` line naming a name nothing
  places is no such index: the split or the refusal reads it as it always did.
 
+ The planning data says where a folder goes, never that a walk reached it, so the mover confirms the tree holds none of
+ these folders before it retires the index (`aRetiredIndexWhoseChildStillStands`).
+
  @param options - the old index's file, each placed file of its folder and the planning data
 
- @returns whether the index is one to retire
+ @returns the name of each child folder the index declares, or nothing when it is no index to retire
 
  @example
  ```ts
- indexCarriesNothingButChildFolders({ data, file, placements }); // true
+ indexCarriesNothingButChildFolders({ data, file, placements }); // ['saving_files_so_a_crash_leaves_no_half_file']
  ```
  */
 function indexCarriesNothingButChildFolders({ data, file, placements, }: {
   readonly data: PlacementData;
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];
-},): boolean {
+},): readonly string[] | undefined {
   /**
    The index read into the items it declares and the list it writes.
    */
@@ -2458,7 +2476,7 @@ function indexCarriesNothingButChildFolders({ data, file, placements, }: {
   const mods: readonly OldItem[] = parsed.items.filter(function isAMod(item): boolean {
     return item.kind === 'mod';
   },);
-  if (mods.length === 0) return false;
+  if (mods.length === 0) return undefined;
   /**
    The placement of every name the index looks up, which says which of its lines declare a folder of its own that already
    left.
@@ -2472,7 +2490,7 @@ function indexCarriesNothingButChildFolders({ data, file, placements, }: {
     if (item.kind !== 'mod') return false;
     return declared.get(item.name,)?.aFolderOfItsOwn === true;
   },);
-  if (!everyLineIsAChildFolder) return false;
+  if (!everyLineIsAChildFolder) return undefined;
   /**
    The `mod` lines and `use` items the index would carry, and the entries it would list.
    */
@@ -2489,10 +2507,15 @@ function indexCarriesNothingButChildFolders({ data, file, placements, }: {
    A line this reading cannot place is no line to retire: the split would have refused the folder with the sentence that
    names it, and a retired index that swallowed it would lose what the old index held.
    */
-  if (parsed.findings.length > 0) return false;
-  if (items.findings.length > 0) return false;
-  if (entries.findings.length > 0) return false;
-  return items.mods.length === 0 && items.uses.length === 0 && entries.carried.length === 0;
+  if (parsed.findings.length > 0) return undefined;
+  if (items.findings.length > 0) return undefined;
+  if (entries.findings.length > 0) return undefined;
+  if (items.mods.length > 0 || items.uses.length > 0 || entries.carried.length > 0) return undefined;
+  return mods.filter(function isAModName(item): item is OldModItem {
+    return item.kind === 'mod';
+  },).map(function nameOf(item): string {
+    return item.name;
+  },);
 }
 
 /**

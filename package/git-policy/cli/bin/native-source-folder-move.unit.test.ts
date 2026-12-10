@@ -7880,6 +7880,133 @@ mod tests {
         );
         expect(page,).toContain('//!  The fixture folder whose one child folder an earlier move carried away.',);
         expect(page,).toContain('//! // parent_folder/index.ts: one `export * from \'./child\'` per child folder below.',);
+        /**
+         The record names the index it keeps by that index's own path, which is the page's spelling for every record: no
+         other folder's path stands over it.
+         */
+        expect(page,).toContain('### `native/parent_folder/mod.rs`',);
+        expect(page,).not.toContain('### `src/native/parent_folder/mod.rs`',);
+      },
+    },),
+
+    it({
+      name: 'refuses a folder whose retired index declares a child folder that still stands, and writes nothing',
+      fn: async () => {
+        /**
+         A child folder whose own move refused, or whose row placed nothing, leaves its folder standing; retiring the
+         parent's index would remove the module that folder's line declares. The move reads the tree and refuses before its
+         first write, naming the child folder and where it stands.
+         */
+        const fixture = await makeFixture();
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                child_module: ['cli', 'target_two', 'child_module',],
+              },
+              folder_placement: {
+                'native/parent_folder': [{ target: 'cli/target_folder', files: 1, },],
+                'native/parent_folder/child_folder': [{ target: 'cli/target_folder', files: 2, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+          }, null, 2,)}\n`,
+        );
+        /**
+         The parent folder's index, whose only line declares the child folder, and the child folder itself, which still
+         stands because no move has taken it.
+         */
+        const root: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'parent_folder',
+        );
+        await mkdir(
+          join(
+            root,
+            'child_folder',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            root,
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder whose one child folder never left.',
+            '//!',
+            'pub mod child_folder;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'child_folder',
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder the parent folder declares, which still stands.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `child_module.rs`:',
+            '//!   the child folder\'s one module.',
+            '',
+            'pub mod child_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            root,
+            'child_folder',
+            'child_module.rs',
+          ),
+          '//! The child folder\'s one module.\npub fn child() {}\n',
+        );
+        /**
+         The refusal the parent folder's move gave, and the index and the module that stand where they stood after it.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/parent_folder',
+            message: 'refactor(cli): the fixture parent folder\'s index names a folder that still stands',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(refusal,).toContain('native/parent_folder/mod.rs',);
+        expect(refusal,).toContain('child_folder',);
+        expect(refusal,).toContain('src/native/parent_folder/child_folder',);
+        expect(await readFile(
+          join(
+            root,
+            'mod.rs',
+          ),
+          'utf8',
+        ),).toContain('pub mod child_folder;',);
+        expect(existsSync(join(
+          root,
+          'child_folder',
+          'child_module.rs',
+        ),),).toBe(true,);
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),),).toBe(false,);
       },
     },),
 
