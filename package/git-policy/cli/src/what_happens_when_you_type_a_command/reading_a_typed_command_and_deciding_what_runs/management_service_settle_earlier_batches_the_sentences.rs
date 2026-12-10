@@ -197,7 +197,7 @@ fn program_sentences(holding: &Holding) -> String {
 /// ```ts
 /// const unsureProgramSentences = (holding: Holding): string => holding.program ? `That program is process ...` : ''
 /// ```
-fn unsure_program_sentences(holding: &Holding) -> String {
+pub(super) fn unsure_program_sentences(holding: &Holding) -> String {
     let Some(program) = holding.program.as_ref() else {
         return String::new();
     };
@@ -241,7 +241,7 @@ fn unsure_program_sentences(holding: &Holding) -> String {
 /// ```ts
 /// const unreadableProcessSentences = (holding: Holding): string => holding.unreadable ? `This check could not read ...` : ''
 /// ```
-fn unreadable_process_sentences(holding: &Holding) -> String {
+pub(super) fn unreadable_process_sentences(holding: &Holding) -> String {
     let Some(unreadable) = holding.unreadable.as_ref() else {
         return String::new();
     };

@@ -5,6 +5,16 @@
 //! and that nothing is changed while an earlier helper may run or start.
 
 use super::*;
+/// The two sentences about the program a hold rests on,
+///  which the sentences' own file answers with.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_settle_earlier_batches_the_sentences::{
+    unreadable_process_sentences,
+    unsure_program_sentences,
+};
+/// The cause of a hold,
+///  and the program a hold cannot rule out.
+use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look_answers::Hold;
+use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_unsure_program::UnsureProgram;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
