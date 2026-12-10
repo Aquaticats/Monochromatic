@@ -29,6 +29,23 @@ pushed branch="refs/heads/main" oid=a325533 items=1 outcome=retrying push_ms=271
 push will be tried again branch="refs/heads/main" oid=a325533 next_try=2 in_seconds=10
 ```
 
+A note added 2026-12-10T18:36:47-05:00,
+unapproved and non-final as a note;
+the owner declares completion.
+The words above are the ones the wrapper printed before this defect was fixed.
+The record of an unfinished push keeps that sentence,
+and it belongs to a stop or a failure that can pass,
+where nothing is known about the remote.
+A push the server refused is not worded as one whose state is unknown:
+the record says the server refused it,
+that the commit exists only on this computer for now,
+and that the commit service keeps trying it,
+which is what `worded_refused_with_retry` in `push_failure_notice_words.rs` builds.
+A matching push like the one above is worded as made today,
+because the recorded branch's fate is asked of the remote
+(`matching_push_delivered_the_recorded_branch.rs`),
+and Git's line about the sibling follows the report instead of a retry.
+
 Three things are wrong in that report.
 The remote had taken the commit (`main -> main` above).
 The retry could not clear,

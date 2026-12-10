@@ -37,7 +37,7 @@ Read from
 `package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-every-path-the-split-command-counts-for-round-5.json`,
 keeping the rows whose `user` is `fix-packages-after-copying-a-folder` and whose `test` is `true`:
 
-```
+```sh
 python3 -c "import json;d=json.load(open('<the file>'));rows=[r for r in d['program'] if r['user']=='fix-packages-after-copying-a-folder' and r['test']];print(len(rows)); ..."
 ```
 
@@ -51,7 +51,7 @@ The scripts the measurement page keeps, run on this base
 (`package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-the-scripts-behind-every-count.txt`,
 `scan.py` and `classify.py` extracted whole into the run's scratch folder), answer
 
-```
+```text
 files 4536 placed 0 uses 41596 unresolved kinds 398
 ```
 
@@ -75,17 +75,38 @@ own, and the 35 are the split command's own written paths. Shell_quote's six row
 
 ## Step 2: each of the nine files, and what it names now
 
-| the file | before | after |
-| --- | --- | --- |
-| `repair/package_repair_cargo_lock_tests.rs` | 1 row, 0 program uses at this base | unchanged: names `fixture`, `remove` from the library |
-| `repair/package_repair_cargo_tests.rs` | 9 program uses in 3 controls | 0: names `fixture`, `remove` from the library |
-| `repair/package_repair_command_tests.rs` | 5 program uses (`StartDirectory::at`) in 3 controls | 0 |
-| `repair/package_repair_pnpm_tests.rs` | 1 program use (`StartDirectory::at`) in its one `scene`, which every one of its 5 controls reads | deleted: all 5 controls moved |
-| `repair/package_repair_tests.rs` | 14 program uses in one `Scene` every one of its 14 controls reads | deleted: 13 controls moved, 1 moved elsewhere |
-| `repair/package_repair_toolchain_tests.rs` | 2 program uses (`StartDirectory::at`, `take_notices`) in a `scene` every one of its 20 controls reads | deleted: all 20 controls moved |
-| `repair/package_repair_touches_only_its_own_worktree_tests.rs` | 1 row, 0 program uses at this base | unchanged |
-| `repair/package_repair_tree_clone_tests.rs` | 1 row, 0 program uses at this base | unchanged |
-| `worktree/shell_quote_tests.rs` | 4 program uses (3 `git`, 1 `hexadecimal_of_bytes`) | 0: two controls moved, five stay |
+Each file,
+with what it held at this base and what it holds now:
+
+- `repair/package_repair_cargo_lock_tests.rs` held 1 row and 0 program uses at this base,
+  and is unchanged,
+  naming `fixture` and `remove` from the library.
+- `repair/package_repair_cargo_tests.rs` held 9 program uses in 3 controls,
+  and holds none now;
+  it names `fixture` and `remove` from the library.
+- `repair/package_repair_command_tests.rs` held 5 program uses of `StartDirectory::at` in 3 controls,
+  and holds none now.
+- `repair/package_repair_pnpm_tests.rs` held 1 program use of `StartDirectory::at` in its one `scene`,
+  which every one of its 5 controls read,
+  and the file is gone now,
+  because all 5 controls moved.
+- `repair/package_repair_tests.rs` held 14 program uses in one `Scene`,
+  which every one of its 14 controls read,
+  and the file is gone now:
+  13 controls moved and 1 moved elsewhere.
+- `repair/package_repair_toolchain_tests.rs` held 2 program uses,
+  `StartDirectory::at` and `take_notices`,
+  in a `scene` every one of its 20 controls read,
+  and the file is gone now,
+  because all 20 controls moved.
+- `repair/package_repair_touches_only_its_own_worktree_tests.rs` held 1 row and 0 program uses at this base,
+  and is unchanged.
+- `repair/package_repair_tree_clone_tests.rs` held 1 row and 0 program uses at this base,
+  and is unchanged.
+- `worktree/shell_quote_tests.rs` held 4 program uses,
+  3 of `git` and 1 of `hexadecimal_of_bytes`,
+  and holds none now:
+  two controls moved and five stay.
 
 Four of the nine named zero program uses at this base before this round touched them, because other rounds had already
 paid their rows; the round's own count is the 35 above, and the number of files it had to change is six.
@@ -189,7 +210,7 @@ IOWeight=100 RuntimeMaxSec=3380`, and every log is under `keep/`.
 
 The PASS count of each moved module, by search of the log:
 
-```
+```text
 foundation::start_directory::a_program_is_found_where_the_start_directory_points_tests::      3
 foundation::start_directory::the_pnpm_repair_of_a_worktree_that_starts_there_tests::         5
 foundation::start_directory::the_toolchain_repair_of_a_worktree_that_starts_there_tests::   20
@@ -455,7 +476,7 @@ RuntimeMaxSec=3480`; every log is in `keep/`.
   **exit 0**, `Summary [ 14.143s] 243 tests run: 243 passed, 12358 skipped`
   (`keep/lift-modules-at-a18a153be8.log`). This round's own controls by name:
 
-```
+```text
 foundation::start_directory::a_program_is_found_where_the_start_directory_points_tests::                 3 PASS
 foundation::start_directory::the_pnpm_repair_of_a_worktree_that_starts_there_tests::                     5 PASS
 foundation::start_directory::the_toolchain_repair_of_a_worktree_that_starts_there_tests::                21 PASS
