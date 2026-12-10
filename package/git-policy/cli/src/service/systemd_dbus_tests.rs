@@ -36,7 +36,9 @@ use crate::source_guard::{
     lines_holding_one_of,
     lines_naming_one_of,
     lines_no_entry_excuses,
-    release_sources_under,
+    module_name_of,
+    modules_the_scope_no_longer_reads,
+    release_sources_named,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
@@ -1020,28 +1022,108 @@ fn a_bus_that_accepts_and_never_answers_ends_at_the_deadline() {
 /// no hand-written call or reply.
 ///
 /// What:
-///  `THE_CLIENT_MODULE` names the release sources of the D-Bus client:
+///  `THE_CLIENT_MODULES` names the release sources of the D-Bus client by module name:
 ///  the client,
 ///  the names the manager is reached by,
 ///  its failures,
 ///  where the session bus listens,
-///  and the wire format.
+///  the calls a stop asks,
+///  and the wire format,
+///  each a module whose own name is this one or begins it on an underscore.
 /// Why:
 ///  The ban below is about the client's module,
-///  and the alpha.48 split spread that module over four more files,
-///  so the scope is stated as a prefix rather than as the one file it used to be
+///  and the alpha.48 split spread that module over five more files,
+///  so the scope is stated as the module's name rather than as the one file it used to be
 ///  (issue 6599).
-///  Every file the split made of that module begins with this prefix,
-///  and a file of the client named without it is one this ban does not read:
-///  the folder it lives in (`service/`) holds the rest of the service and its own sockets,
-///  so the folder would be a ban on code that is no client,
-///  and `SCOPE_ANCHORS` is what fails when the prefix stops reaching the client at all.
+///  A module name and its underscore siblings are what a move leaves alone:
+///  the layout rounds carry a folder's files into the target folders their modules belong to,
+///  and a path written as a prefix names nothing once that folder scatters.
+///  A file of the client named without this name is one this ban does not read,
+///  and `SCOPE_ANCHORS` is what fails when the scope stops reaching the client at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_CLIENT_MODULE = ['service/systemd_dbus'];
+/// const THE_CLIENT_MODULES = ['systemd_dbus'];
 /// ```
-const THE_CLIENT_MODULE: &[&str] = &["service/systemd_dbus"];
+const THE_CLIENT_MODULES: &[&str] = &["systemd_dbus"];
+
+/// What:
+///  `THE_TREE_MODULES` is every module the client was split into,
+///  which the reading of `THE_CLIENT_MODULES` must still answer for.
+/// Why:
+///  A name that stops matching is a scope that quietly shrank,
+///  and the ban would pass over no file at all;
+///  a module the split renames fails here,
+///  and the round that renames it writes the new name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_TREE_MODULES = ['systemd_dbus', 'systemd_dbus_failures', 'systemd_dbus_manager_calls_and_error_names', 'systemd_dbus_session_address', 'systemd_dbus_the_calls_a_stop_asks', 'systemd_dbus_wire_format'];
+/// ```
+const THE_TREE_MODULES: &[&str] = &[
+    "systemd_dbus",
+    "systemd_dbus_failures",
+    "systemd_dbus_manager_calls_and_error_names",
+    "systemd_dbus_session_address",
+    "systemd_dbus_the_calls_a_stop_asks",
+    "systemd_dbus_wire_format",
+];
+
+/// What:
+///  `the_client_sources()` is every release source of the client's modules,
+///  each named by its module's own file name (`systemd_dbus_wire_format.rs`) and read with its text.
+/// Why:
+///  The ban below is about the client,
+///  and a module name is what the layout rounds' folder move leaves alone,
+///  so the files are found by module name and named the same way here:
+///  the excuse list and the two readings below name a module's file and never the folder it stands in.
+///  A reading that named the folder would refuse the move that scatters it,
+///  which is why no line here writes a folder's own name with the slash after it.
+///  A module name that two files answer for is a red a reader places,
+///  as the shared scan says of its own reading of module names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theClientSources = (): [string, string][] => { const found = releaseSourcesNamed(THE_CLIENT_MODULES); const unread = modulesTheScopeNoLongerReads(found, THE_TREE_MODULES); if (unread.length !== 0) throw new Error(unread.join('\n')); return found.map(([file, text]) => [`${moduleNameOf(file)}.rs`, text] as [string, string]); };
+/// ```
+fn the_client_sources() -> Vec<(String, String)> {
+    // What: every release source whose module name is the client's or begins it on an underscore.
+    // Why:  a module name is what a move leaves alone, so the client is read wherever its files stand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = releaseSourcesNamed(THE_CLIENT_MODULES);
+    // ```
+    let found: Vec<(String, String)> =
+        release_sources_named(THE_CLIENT_MODULES).expect("the crate's release sources");
+    // What: every module of the client that no file of that reading answers to.
+    // Why:  a scope of nothing passes every tree, so a module that stops answering is red here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unread = modulesTheScopeNoLongerReads(found, THE_TREE_MODULES);
+    // ```
+    let unread: Vec<String> = modules_the_scope_no_longer_reads(found.as_slice(), THE_TREE_MODULES);
+    assert!(
+        unread.is_empty(),
+        "these modules of the D-Bus client answer to no release file, so the ban reaches less than it \
+         says:\n{}",
+        unread.join("\n")
+    );
+    // What: each pair named by the module's own file name, which is the name the lists below spell.
+    // Why:  the folder a file stands in is what a move changes and a module name is what it keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return found.map(([file, text]) => [`${moduleNameOf(file)}.rs`, text]);
+    // ```
+    return found
+        .into_iter()
+        .map(|(relative, text)| {
+            return (format!("{}.rs", module_name_of(relative.as_str())), text);
+        })
+        .collect();
+}
 
 /// What:
 ///  `THE_WIRE_ITSELF` is how a file writes the bus's wire format by hand:
@@ -1097,30 +1179,32 @@ fn lines_the_client_may_not_hold(sources: &[(String, String)]) -> Vec<HoldingLin
 }
 
 /// What:
-///  `MAY_HOLD` is the wire-format file,
+///  `MAY_HOLD` is the wire-format module's file,
 ///  each entry naming the line of the one builder it holds and the reason it writes what the client no longer does.
 /// Why:
 ///  The format needs no socket and stays testable by bytes alone,
 ///  and the controls' fake bus and the fuzz target are what reach it now;
 ///  it is no call of the client's.
-///  An entry whose line went fails here instead of excusing the file for ever,
+///  An entry names the module's own file and never the folder it stands in,
+///  so the folder move of the layout rounds leaves this list as it is;
+///  an entry whose line went fails here instead of excusing the file for ever,
 ///  and a second call of either builder in that file fails,
 ///  because the entry names one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'service/systemd_dbus_wire_format.rs', text: 'encode_call', line: '...', why: '...' }];
+/// const MAY_HOLD = [{ file: 'systemd_dbus_wire_format.rs', text: 'encode_call', line: '...', why: '...' }];
 /// ```
 const MAY_HOLD: &[MayHold] = &[
     MayHold {
-        file: "service/systemd_dbus_wire_format.rs",
+        file: "systemd_dbus_wire_format.rs",
         text: "encode_call",
         line: "pub fn encode_call(",
         why: "the format a call is written in, which the controls' fake bus and the fuzz target build by hand; \
               the client itself sends none of it",
     },
     MayHold {
-        file: "service/systemd_dbus_wire_format.rs",
+        file: "systemd_dbus_wire_format.rs",
         text: "decode_reply",
         line: "pub fn decode_reply(bytes: &[u8]) -> Result<Reply, CallError> {",
         why: "the same format read back, which only the controls' fake bus and the fuzz target read",
@@ -1130,7 +1214,7 @@ const MAY_HOLD: &[MayHold] = &[
 /// What:
 ///  `SCOPE_ANCHORS` is the text that proves the scope still reaches the client this ban was written for.
 /// Why:
-///  A prefix that reached nothing would pass every tree,
+///  A reading that reached nothing would pass every tree,
 ///  and `zbus::` is what the client speaks through.
 ///
 /// In TS you'd write (pseudocode):
@@ -1143,21 +1227,29 @@ const SCOPE_ANCHORS: &[(&str, &str)] = &[(
 )];
 
 /// What:
-///  `THE_CLIENT` is the one file the owner's ruling is about.
+///  `THE_CLIENT` is the one module's file the owner's ruling is about,
+///  named as `the_client_sources()` names every file of the scope.
 /// Why:
 ///  The module's other files may name `zbus::` and still leave the client hand-writing the wire,
-///  so the client itself is checked by name among the files the scope reads.
+///  so the client itself is checked by name among the files the scope reads,
+///  and a module name is what a move leaves alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_CLIENT = 'service/systemd_dbus.rs';
+/// const THE_CLIENT = 'systemd_dbus.rs';
 /// ```
-const THE_CLIENT: &str = "service/systemd_dbus.rs";
+const THE_CLIENT: &str = "systemd_dbus.rs";
 
 #[test]
 fn the_client_speaks_through_zbus_and_no_longer_writes_the_wire_itself() {
-    let sources: Vec<(String, String)> =
-        release_sources_under(THE_CLIENT_MODULE).expect("the crate's release sources");
+    // What: the client's release sources, each named by its module's own file name.
+    // Why:  the files are found by module name, so a move that scatters the folder changes nothing here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sources = theClientSources();
+    // ```
+    let sources: Vec<(String, String)> = the_client_sources();
     let abandoned: Vec<String> =
         anchors_the_scope_no_longer_holds(sources.as_slice(), SCOPE_ANCHORS);
     assert!(
@@ -1217,12 +1309,12 @@ const SPELLINGS_OF_THE_WIRE: &[&str] = &[
 ///  and the format's own definitions are the entries `MAY_HOLD` names.
 const THE_WIRE_ITSELF_TO_READ: &[(&str, &str)] = &[
     (
-        "service/systemd_dbus.rs",
+        "systemd_dbus.rs",
         "pub use crate::service::systemd_dbus_wire_format::{CallError, Reply, Target, decode_reply, encode_call};",
     ),
-    ("service/systemd_dbus_wire_format.rs", "pub fn encode_call("),
+    ("systemd_dbus_wire_format.rs", "pub fn encode_call("),
     (
-        "service/systemd_dbus_wire_format.rs",
+        "systemd_dbus_wire_format.rs",
         "pub fn decode_reply(bytes: &[u8]) -> Result<Reply, CallError> {",
     ),
 ];
@@ -1234,7 +1326,7 @@ const THE_WIRE_ITSELF_TO_READ: &[(&str, &str)] = &[
 fn the_scan_flags_a_socket_in_a_receiver_file() {
     for spelling in SPELLINGS_OF_THE_WIRE {
         let planted: Vec<(String, String)> = vec![(
-            String::from("service/systemd_dbus_planted.rs"),
+            String::from("systemd_dbus_planted.rs"),
             format!("fn planted() {{\n    {spelling}\n}}\n"),
         )];
         let holding: Vec<HoldingLine> = lines_the_client_may_not_hold(planted.as_slice());
@@ -1256,7 +1348,7 @@ fn the_scan_flags_a_socket_in_a_receiver_file() {
         );
     }
     let second_builder: Vec<(String, String)> = vec![(
-        String::from("service/systemd_dbus_wire_format.rs"),
+        String::from("systemd_dbus_wire_format.rs"),
         String::from(
             "fn built(serial: u32) { let _ = encode_call(serial); }\nfn built_again(serial: u32) { let _ = encode_call(serial); }\n",
         ),
