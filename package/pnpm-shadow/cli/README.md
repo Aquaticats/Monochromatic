@@ -231,6 +231,110 @@ and pnpm's exit status and signals are pnpm's own.
 For a lone version or help word it waits for pnpm,
 because the notice follows pnpm's text.
 
+### What the real `pnpm` receives
+
+The arguments reach pnpm as the caller gave them,
+and so does the environment:
+the shadow adds two variables at every start and removes or rewrites nothing else.
+Measured 2026-12-10T13:07:22-05:00 against the release binary built from this branch,
+in a folder of the round's own with a `HOME`,
+a `PATH` and an `XDG_RUNTIME_DIR` of its own,
+with a stand-in `pnpm` that printed its `argv[0]`,
+both variables,
+and the whole environment it was given,
+and then started a child of its own that printed the same again,
+run once through a link named `pnpm` to the shadow,
+and once with no shadow in front:
+
+```text
+$ PATH=<the shadow's folder>:<the stand-in's folder>:/usr/bin:/bin pnpm list --depth 0
+argv[0]=pnpm
+PNPM_SHADOW_GUARD<<EOT
+e
+446603
+1
+<the resolved stand-in>
+<the shadow's own resolved program>
+EOT
+MONOCHROMATIC_SHADOW_STARTED_BY<<EOT
+exec 446603 10818324 monochromatic-pnpm-shadow 0.1.3-alpha.7 hop=1 tool=pnpm
+EOT
+```
+
+`PNPM_SHADOW_GUARD` is written by the start itself (`guard.rs`,
+set at both starts of `shim.rs`,
+the exec and the waiting child),
+one field per line:
+
+- the mode word,
+  `e` when the shadow replaces its own process with pnpm,
+  which is every command line except a lone version or help word,
+  and `s` when it runs pnpm as a child and waits,
+  which is that one case;
+- the process number of the shadow that wrote it;
+- the hop count,
+  how many shadow starts this chain of starts has made,
+  this one included,
+  so `1` at the first shadow;
+- the resolved path of the candidate this start chose,
+  then the shadow's own resolved program,
+  one per line:
+  the next shadow in the chain skips every path on that list,
+  and the eight-hop limit is in "Launchers and the loop guard".
+
+`MONOCHROMATIC_SHADOW_STARTED_BY` is written at every start by `mark_start`
+(`src/shadow_identity/arrival_marker.rs`),
+as one line of words:
+
+- the mode word `exec` or `spawn`,
+  the same two starts as the guard's `e` and `s`;
+- the process number of the shadow that wrote it;
+- its birth identity,
+  the start time in clock ticks since boot read from `/proc/<pid>/stat`,
+  which tells a reused process number apart;
+- the identity text of the starting shadow,
+  `monochromatic-pnpm-shadow <version>`;
+- `hop=<how many shadow starts this chain of starts has made>`,
+  and `tool=pnpm`,
+  the name of the tool this start looked up.
+
+A shadow that finds the marker decides on those fields,
+and section "Never starts a shadow" says what each state stops.
+
+Every child of the real pnpm inherits both variables,
+so a script that pnpm runs and that calls `pnpm` again carries them too.
+The shadow honours `PNPM_SHADOW_GUARD` only in the process it was written for,
+so the guard changes nothing in such a child,
+and the count in the marker is what ends a ring that child can make.
+Measured in the same fixture:
+the stand-in's own child held both values unchanged,
+and its environment held exactly the names of the direct control plus these two,
+with none removed.
+
+For a compiled `pnpm`,
+`argv[0]` is `pnpm`,
+the tool's own name,
+and never the path the search found the program at.
+`Vetted::command` sets that name on every start it builds
+(`src/shadow_identity/vetted_program.rs`),
+whether the kernel is given the start's link named `pnpm`,
+whose route is in "The name the started program shows",
+or the program's own path,
+which is what a file this account may run but not read is started by.
+That is a difference a program can see:
+the measured control that started the same stand-in by its absolute path read that path as `argv[0]`,
+while the control that found it on `PATH` from a shell read `pnpm`,
+as the shadowed start did.
+
+A `pnpm` that is a script is the other case:
+the kernel runs the interpreter its first line names,
+and gives it the script's own path and then the words the caller gave after it,
+so the script reads that path where a compiled program reads `pnpm`,
+and the `argv[0]` the shadow set is not passed on.
+Measured in the same fixture:
+the script read the path the search found it under,
+the same path the direct control read.
+
 ## Exit codes
 
 - pnpm's own exit code,
