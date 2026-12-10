@@ -63,6 +63,7 @@ case "$${STUB_MODE_VARIABLE}" in
   crash-clean) printf '%s' '${CRASH_REPORT}' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
   crash-findings) printf '%s' '${CRASH_REPORT}' >&2; echo '${FINDINGS_SUMMARY}'; exit ${FINDINGS_EXIT} ;;
   half-report) echo 'panic: runtime error: not a report on its own' >&2; echo '${CLEAN_SUMMARY}'; exit 0 ;;
+  echo-args) printf '%s\\n' "$@"; echo '${CLEAN_SUMMARY}'; exit 0 ;;
 esac
 echo "unknown STUB_MODE: $${STUB_MODE_VARIABLE}" >&2
 exit 64
@@ -211,6 +212,14 @@ await describe({
         const run = await runWrapper({ mode: 'half-report', },);
         expect(run.exitCode,).toBe(0,);
         expect(run.stderr,).not.toContain(INCOMPLETE_RUN_NOTE,);
+      },
+    },),
+    it({
+      name: 'forwards --ignore-pattern **/uses so oxlint prunes Rust crate uses/ symlink folders',
+      fn: async () => {
+        const run = await runWrapper({ mode: 'echo-args', },);
+        expect(run.exitCode,).toBe(0,);
+        expect(run.stdout,).toContain('--ignore-pattern\n**/uses',);
       },
     },),
 
