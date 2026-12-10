@@ -455,8 +455,7 @@ fn clean_up(scope: &Path) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function emptyTheNestedGroup(scope: string, nested: string, bound: number): void  // throws with the write's
-/// answer and each member
+/// function emptyTheNestedGroup(scope: string, nested: string, bound: number): void  // throws with the write's answer and each member
 /// ```
 fn empty_the_nested_group(
     scope: &Path,
@@ -782,8 +781,7 @@ const CLEAN_UP_STEP: Duration = STATE_WAIT;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeANestedGroup(nested: string, boundMs: number): void   // throws the last refusal and the group's
-/// state
+/// function removeANestedGroup(nested: string, boundMs: number): void   // throws the last refusal and the group's state
 /// ```
 fn remove_a_nested_group(
     nested: &Path,
@@ -964,8 +962,7 @@ fn a_scope_that_did_not_go(
     let reports: String = what_the_unit_reports(systemctl, &unit);
     // What:     `records` is the directory's own two files as this look read them.
     // Why:      A group whose records still count something in it is one the kernel has not freed, which no question
-    //           to the manager
-    //           can show.
+    //           to the manager can show.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -995,11 +992,9 @@ fn what_the_unit_reports(
     unit: &str,
 ) -> String {
     // What:     `arguments` is the one question a reader would ask by hand: the unit's load state, its active state
-    //           and its
-    //           sub-state, which `systemctl show` prints one per line.
+    //           and its sub-state, which `systemctl show` prints one per line.
     // Why:      The flags are the machine's rules for every `systemctl` call: `--user` keeps it on this account's
-    //           manager, and
-    //           `--no-ask-password` never opens a password dialog on a desktop.
+    //           manager, and `--no-ask-password` never opens a password dialog on a desktop.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1913,8 +1908,7 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     );
     // What:     `records` is the clause of the message that quotes the group's own two files.
     // Why:      A reader has to be able to see the kernel's `populated` word and the ids the group listed, because
-    //           those two are
-    //           what tell a group the kernel still counts from one a member left (issue 6650).
+    //           those two are what tell a group the kernel still counts from one a member left (issue 6650).
     //
     // In TS you'd write (pseudocode):
     // ```ts
