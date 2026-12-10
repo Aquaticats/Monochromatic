@@ -79,10 +79,10 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// The command Git will run,
 /// and where that command acts.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does::{
-    host_filesystem_section,
-    plan_management_with_sections,
-};
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does::plan_management_with_sections;
+/// The doctor's filesystem section,
+///  which the executable reads from the running system.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_filesystem_section;
 /// The facts a planner needs about this process.
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::process_resolution_inputs;
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::ResolutionInputs;

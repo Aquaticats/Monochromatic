@@ -3339,9 +3339,15 @@ waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_
 waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off fn switched_off_events
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::lfs_install_arguments const SKIP_REPO_OPTION
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::lfs_install_arguments fn with_skip_repo
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn filesystem_section_with_link_line
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn host_filesystem_section
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn host_section_with
+# What changed on 2026-12-10, in the round that splits the six oversized files of the folder that reads a typed
+#       command (`split-oversized-files`, round 2 part 1): three lines moved between modules and none joined or left
+#       the list. `filesystem_section_with_link_line`, `host_filesystem_section` and `host_section_with` left
+#       `deciding_what_a_cli_git_command_does` for `deciding_what_a_cli_git_command_does_the_host_sections`, the
+#       file that reads the doctor's filesystem section on each platform. Each name was published before the move
+#       and is published after it, so each keeps its reach and moves its line.
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections fn filesystem_section_with_link_line
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections fn host_filesystem_section
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections fn host_section_with
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn plan_management
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn plan_management_with_section
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn retired_explanation

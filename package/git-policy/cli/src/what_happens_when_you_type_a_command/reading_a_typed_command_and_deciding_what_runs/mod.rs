@@ -162,6 +162,23 @@
 //!   says what became of it,
 //!   and ends one that is there and does not answer or does not leave.
 //!
+//! - `deciding_what_a_cli_git_command_does_the_host_sections.rs`:
+//!   the doctor's filesystem section,
+//!   read from the running system,
+//!   and the two host sections the executable hands the report.
+//!
+//! - `deciding_what_a_cli_git_command_does_the_direct_and_service_plans.rs`:
+//!   the plans of the service words and of the conversion:
+//!   the check of this worktree's commit service,
+//!   the settling of the batches an earlier release left open,
+//!   the real Git a command that can run without one is given,
+//!   and an answer of a route word as this process's action.
+//!
+//! - `deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans.rs`:
+//!   the plans of the words that convert a checkout into a btrfs subvolume,
+//!   the doctor's report,
+//!   and the place a ZFS route word runs in.
+//!
 //! - `deciding_what_a_cli_git_command_does.rs`:
 //!   decide what one `git monochromatic-git-policy-cli ...` invocation does.
 //!
@@ -314,6 +331,16 @@ pub mod entry_rules_text_change_warm;
 ///  retired commands,
 ///  and direct `check`/`fix`.
 pub mod deciding_what_a_cli_git_command_does;
+
+/// The doctor's filesystem section,
+///  read from the running system.
+pub mod deciding_what_a_cli_git_command_does_the_host_sections;
+
+/// The plans of the service words and of the conversion.
+pub mod deciding_what_a_cli_git_command_does_the_direct_and_service_plans;
+
+/// The plans of the subvolume conversions, of the doctor's report, and of the ZFS route words.
+pub mod deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans;
 
 /// The notes the `doctor` decision adds on standard error at its end:
 ///  the units of worktrees that no longer exist,
