@@ -36,14 +36,15 @@
 /// ```ts
 /// const MAXIMUM_CHANGED_PASSES = 8;
 /// ```
-pub const MAXIMUM_CHANGED_PASSES: usize = 8;
+pub(crate) const MAXIMUM_CHANGED_PASSES: usize = 8;
 
 /// The engine-failure message of a pass that still proposes corrections after the limit.
-pub const FIX_PASS_LIMIT_MESSAGE: &str =
+pub(crate) const FIX_PASS_LIMIT_MESSAGE: &str =
     "Policy patches did not converge within eight changed passes.";
 
 /// The engine-failure message of corrections that returned to an earlier state.
-pub const FIX_CYCLE_MESSAGE: &str = "Policy patches repeated an exact prior candidate state.";
+pub(crate) const FIX_CYCLE_MESSAGE: &str =
+    "Policy patches repeated an exact prior candidate state.";
 
 /// What:
 ///  What one whole policy pass over the current state ended in.
@@ -59,7 +60,7 @@ pub const FIX_CYCLE_MESSAGE: &str = "Policy patches repeated an exact prior cand
 /// type PassResult = 'stable' | 'proposed' | 'failed';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PassResult {
+pub(crate) enum PassResult {
     /// No policy proposed a correction:
     ///  the findings of this pass are final.
     Stable,
@@ -121,7 +122,7 @@ pub trait FixPasses {
 /// type Convergence = { kind: 'settled'; changedPasses: number } | { kind: 'blocked' | 'fix-cycle' | 'fix-pass-limit' };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Convergence {
+pub(crate) enum Convergence {
     /// The last pass proposed nothing,
     ///  or its corrections left the state exactly as it was.
     Settled {
@@ -192,7 +193,7 @@ fn repeated_state_ending(
 /// ```ts
 /// function converge(passes: FixPasses): Convergence;
 /// ```
-pub fn converge(passes: &mut dyn FixPasses) -> Convergence {
+pub(crate) fn converge(passes: &mut dyn FixPasses) -> Convergence {
     // `changed_passes` counts the rounds that stored a new state so far.
     for changed_passes in 0..MAXIMUM_CHANGED_PASSES {
         // `match` picks one arm per variant; `{}` does nothing and goes on.

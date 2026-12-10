@@ -37,14 +37,30 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_banned_lines_
     release_sources_under,
 };
 
-/// The folder whose code must read its delivery and nothing else.
-const THE_FILTER_FOLDER: &[&str] = &[
-    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/",
+/// The files whose code must read its delivery and nothing else.
+const THE_FILTER_FILES: &[&str] = &[
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/event_filter_decision.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/event_filter_decision_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/event_filter_scope.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/event_filter_scope_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/event_identity.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/event_identity_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/parent_scope.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/parent_scope_tests.rs",
 ];
 
-/// The folder whose code must read and write `/run` files and open nothing.
-const THE_DEVICE_FOLDER: &[&str] = &[
-    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/",
+/// The files whose code must read and write `/run` files and open nothing.
+const THE_DEVICE_FILES: &[&str] = &[
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/merge_lines.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/merge_lines_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/merge_pass.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/merge_pass_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/pass_mark.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/pass_mark_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/run_claim.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/run_claim_tests.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweeps_folder.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweeps_folder_tests.rs",
 ];
 
 /// The names the filter may not write:
@@ -84,7 +100,7 @@ const WHAT_THE_DEVICE_MAY_NOT_NAME: &[&str] =
 #[test]
 fn the_event_filter_names_nothing_it_would_have_to_open() {
     let sources: Vec<(String, String)> =
-        release_sources_under(THE_FILTER_FOLDER).expect("the crate's release sources");
+        release_sources_under(THE_FILTER_FILES).expect("the crate's release sources");
     let stale: Vec<String> = anchors_the_scope_no_longer_holds(
         sources.as_slice(),
         &[(
@@ -129,7 +145,7 @@ fn the_event_filter_names_nothing_it_would_have_to_open() {
 #[test]
 fn the_merge_device_names_neither_the_device_nor_the_gate() {
     let sources: Vec<(String, String)> =
-        release_sources_under(THE_DEVICE_FOLDER).expect("the crate's release sources");
+        release_sources_under(THE_DEVICE_FILES).expect("the crate's release sources");
     let stale: Vec<String> = anchors_the_scope_no_longer_holds(
         sources.as_slice(),
         &[(

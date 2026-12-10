@@ -59,7 +59,7 @@ const BASE64_ALPHABET: &[u8; 64] =
 /// type EventPath = { readonly text: string; readonly exact?: Uint8Array };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct EventPath {
+pub(crate) struct EventPath {
     /// The path as text;
     ///  bytes that are not UTF-8 are replaced by U+FFFD.
     text: String,
@@ -93,7 +93,7 @@ impl EventPath {
     /// ```ts
     /// static fromGitBytes(bytes: Uint8Array): EventPath;
     /// ```
-    pub fn from_git_bytes(bytes: &[u8]) -> EventPath {
+    pub(crate) fn from_git_bytes(bytes: &[u8]) -> EventPath {
         // `match` on the strict decoding: text keeps no copy of the bytes, anything else does.
         match std::str::from_utf8(bytes) {
             Ok(text) => {
@@ -125,7 +125,7 @@ impl EventPath {
     /// ```ts
     /// static display(text: string): EventPath;
     /// ```
-    pub fn display(text: &str) -> EventPath {
+    pub(crate) fn display(text: &str) -> EventPath {
         return EventPath {
             text: String::from(text),
             exact: None,
@@ -159,7 +159,7 @@ impl EventPath {
     /// ```ts
     /// get exact(): Uint8Array | undefined;
     /// ```
-    pub fn exact(&self) -> Option<&[u8]> {
+    pub(crate) fn exact(&self) -> Option<&[u8]> {
         // `.as_deref()` lends the owned list inside the option as a borrowed slice.
         return self.exact.as_deref();
     }
@@ -177,7 +177,7 @@ impl EventPath {
     /// ```ts
     /// get bytes(): Uint8Array { return this.exact ?? new TextEncoder().encode(this.text); }
     /// ```
-    pub fn bytes(&self) -> &[u8] {
+    pub(crate) fn bytes(&self) -> &[u8] {
         match &self.exact {
             Some(exact) => return exact.as_slice(),
             None => return self.text.as_bytes(),
@@ -220,7 +220,7 @@ fn sextet(value: u32) -> char {
 /// ```ts
 /// function base64(bytes: Uint8Array): string { return Buffer.from(bytes).toString('base64'); }
 /// ```
-pub fn base64_standard(bytes: &[u8]) -> String {
+pub(crate) fn base64_standard(bytes: &[u8]) -> String {
     let mut encoded: String = String::new();
     // `.chunks(3)` lends the input three bytes at a time; the last group may be shorter.
     for group in bytes.chunks(3) {

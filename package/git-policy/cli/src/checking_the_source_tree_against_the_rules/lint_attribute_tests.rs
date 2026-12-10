@@ -155,6 +155,18 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[allow(clippy::disallowed_methods)]",
     ),
     (
+        "linux_file_and_disk_calls/file_operations_that_never_follow_a_link/mod.rs",
+        "#[allow(clippy::module_inception)]",
+    ),
+    (
+        "the_background_commit_helper/the_unit_files_an_earlier_release_left/mod.rs",
+        "#[allow(clippy::module_inception)]",
+    ),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/mod.rs",
+        "#[allow(clippy::module_inception)]",
+    ),
+    (
         "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staged_folder_record_text.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),

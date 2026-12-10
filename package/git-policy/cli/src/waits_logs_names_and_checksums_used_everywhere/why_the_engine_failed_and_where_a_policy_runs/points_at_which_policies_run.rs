@@ -46,7 +46,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// type PolicyTrigger = 'pre-forward' | 'post-commit' | 'manual-push' | 'direct-check' | 'direct-fix';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Trigger {
+pub(crate) enum Trigger {
     /// Before a wrapped Git command is forwarded.
     PreForward,
     /// After a commit landed,
@@ -72,7 +72,7 @@ pub enum Trigger {
 /// ```ts
 /// function triggerName(trigger: PolicyTrigger): string { return trigger; }
 /// ```
-pub fn trigger_name(trigger: Trigger) -> &'static str {
+pub(crate) fn trigger_name(trigger: Trigger) -> &'static str {
     // `match` picks one arm per variant; the compiler refuses the code if one is forgotten.
     match trigger {
         Trigger::PreForward => return "pre-forward",
@@ -118,7 +118,7 @@ const EVERY_TRIGGER: &[Trigger] = &[
 /// ```ts
 /// function policyTriggers(id: PolicyId): readonly PolicyTrigger[];
 /// ```
-pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
+pub(crate) fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
     // `|` joins patterns that share one arm; `&[...]` is a list baked into the program.
     match id {
         PolicyId::RequireRoot | PolicyId::ForbiddenRootContext => {
@@ -161,7 +161,7 @@ pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
 /// ```ts
 /// const runs = policy.triggers.includes(trigger);
 /// ```
-pub fn policy_runs_on(
+pub(crate) fn policy_runs_on(
     id: PolicyId,
     trigger: Trigger,
 ) -> bool {
@@ -184,7 +184,7 @@ pub fn policy_runs_on(
 /// ```ts
 /// const ported = (trigger: Trigger): boolean => true;
 /// ```
-pub fn trigger_is_ported(trigger: Trigger) -> bool {
+pub(crate) fn trigger_is_ported(trigger: Trigger) -> bool {
     match trigger {
         Trigger::PreForward
         | Trigger::PostCommit

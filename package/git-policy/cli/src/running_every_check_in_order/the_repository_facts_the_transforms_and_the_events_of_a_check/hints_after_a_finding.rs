@@ -37,7 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 
 /// The policy codes whose messages already carry their own intent guess and next step.
-pub const SELF_HINTED: &[(&str, &str)] = &[
+pub(crate) const SELF_HINTED: &[(&str, &str)] = &[
     ("require-root", "not-at-root"),
     ("linked-worktree-only", "linked-worktree-required"),
     ("linked-worktree-only", "shared-remote-settings"),
@@ -63,7 +63,7 @@ pub const SELF_HINTED: &[(&str, &str)] = &[
 /// type CommitCorrection = 'corrects-what-the-index-holds-unless-the-selection-is-read-only' | 'corrects-what-nothing-has-staged-unless-the-selection-is-read-only' | 'nothing-corrects-what-the-index-holds' | 'nothing-corrects-what-a-commit-holds';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CommitCorrection {
+pub(crate) enum CommitCorrection {
     /// A commit that takes these bytes corrects them before it records them,
     ///  unless its selection is read-only and records them as they are,
     ///  and the index already holds them,
@@ -100,7 +100,7 @@ pub enum CommitCorrection {
 /// ```ts
 /// function findingHint(policy: string, code: string, commitCorrection?: CommitCorrection): string | undefined;
 /// ```
-pub fn finding_hint(
+pub(crate) fn finding_hint(
     policy: &str,
     code: &str,
     commit_correction: Option<CommitCorrection>,
@@ -308,12 +308,12 @@ pub fn manual_push_failure_hint(cause: ManualPushCause) -> Option<&'static str> 
 /// ```ts
 /// const warnUnsafeHint: string;
 /// ```
-pub const WARN_UNSAFE_HINT: &str = "Hint: if you set it to warn to keep commits flowing, note that this policy \
+pub(crate) const WARN_UNSAFE_HINT: &str = "Hint: if you set it to warn to keep commits flowing, note that this policy \
      changes or misses content when it only warns; set its severity to error to enforce it, or to off to disable it, \
      in monochromatic-git-policy-cli.config.jsonc.";
 
 /// The hint that follows a post-commit gate block.
-pub const POST_COMMIT_BLOCKED_HINT: &str = "Hint: if you wanted this commit backed up, fix what the gate reported \
+pub(crate) const POST_COMMIT_BLOCKED_HINT: &str = "Hint: if you wanted this commit backed up, fix what the gate reported \
      and run `git push` yourself; the commit stays in your local history until then.";
 
 /// The guard that every code has a hint or its own.

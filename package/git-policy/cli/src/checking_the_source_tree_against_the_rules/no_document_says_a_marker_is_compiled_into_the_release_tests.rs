@@ -78,7 +78,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 ///  as `/`-separated paths relative to `src`.
 /// Why:
 ///  A place that goes back to the old wording fails here rather than in a reader's head,
-///  and the count is what holds both entries of `transaction/mod.rs`'s list,
+///  and the count is what holds both entries of the phase-marker folder's own list,
 ///  where a control that only asked whether the file says it once would pass with one entry mended.
 ///
 /// In TS you'd write (pseudocode):
@@ -86,7 +86,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// const thePlacesThatSayWhatTheBuildDoes = [
 ///   ['the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_warm_request_control_window.rs', 1],
 ///   ['waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs', 2],
-///   ['transaction/mod.rs', 2],
+///   ['waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/mod.rs', 2],
 /// ];
 /// ```
 /// The runtime's build said the same thing until round 11 lifted its file out of this crate:
@@ -101,7 +101,10 @@ const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
         "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
         2,
     ),
-    ("transaction/mod.rs", 2),
+    (
+        "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/mod.rs",
+        2,
+    ),
 ];
 
 /// What:

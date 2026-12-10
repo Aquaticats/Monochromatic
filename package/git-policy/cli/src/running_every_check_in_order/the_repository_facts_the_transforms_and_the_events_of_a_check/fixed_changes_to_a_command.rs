@@ -87,7 +87,7 @@ use std::ffi::OsString;
 /// ```ts
 /// const COMMIT_ONLY_CORE = 'commit-only';
 /// ```
-pub const COMMIT_ONLY_CORE: &str = "commit-only";
+pub(crate) const COMMIT_ONLY_CORE: &str = "commit-only";
 
 /// What:
 ///  What the transform stage produced.
@@ -105,19 +105,19 @@ pub const COMMIT_ONLY_CORE: &str = "commit-only";
 /// type TransformResult = { args: string[]; events: PolicyEvent[]; complete: boolean; notices: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TransformResult {
+pub(crate) struct TransformResult {
     /// The arguments to forward;
     ///  the stage's input when a transform rejected or failed.
-    pub arguments: Vec<OsString>,
+    pub(crate) arguments: Vec<OsString>,
     /// Nothing,
     ///  one rejection,
     ///  or one engine failure.
-    pub events: Vec<PolicyEvent>,
+    pub(crate) events: Vec<PolicyEvent>,
     /// False when a transform could not decide.
-    pub complete: bool,
+    pub(crate) complete: bool,
     /// What the person reads before Git runs,
     ///  one sentence per thing a transform kept or changed.
-    pub notices: Vec<String>,
+    pub(crate) notices: Vec<String>,
 }
 
 /// What:
@@ -284,7 +284,7 @@ fn commit_only_stage(
 /// ```ts
 /// async function applyFixedTransforms({ args, rawArgs, sequence }): Promise<FixedTransformResult>;
 /// ```
-pub fn apply_fixed_transforms(
+pub(crate) fn apply_fixed_transforms(
     arguments: &[OsString],
     commit_only_escaped: bool,
     worktree_escaped: bool,
@@ -374,7 +374,7 @@ pub fn apply_fixed_transforms(
 /// ```ts
 /// function keptOutOfAnInteractiveMenuNotice(repositories: Buffer[]): string;
 /// ```
-pub fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> String {
+pub(crate) fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> String {
     let mut named: Vec<String> = Vec::<String>::new();
     for path in repositories.iter().take(SHARED_PATHS_NAMED) {
         named.push(String::from_utf8_lossy(path).into_owned());

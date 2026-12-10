@@ -909,10 +909,9 @@ fn no_release_code_writes_a_unit_or_starts_a_service_manager() {
     // What: The scope still reaches the code this ban is about: the two unit texts the owner's record names
     //       carry the install lines this guard refuses everywhere else.
     // Why:  a scope that reached nothing would pass every tree, and the boot gate is a unit text written here.
-    let boot_gate: String = std::fs::read_to_string(
-        root.join("checkout_boot_units")
-            .join("boot_gate_unit_text.rs"),
-    )
+    let boot_gate: String = std::fs::read_to_string(root.join(
+        "the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/boot_gate_unit_text.rs",
+    ))
     .expect("the boot gate's own unit text");
     assert!(
         boot_gate.contains(BOOT_TARGET_LINE),

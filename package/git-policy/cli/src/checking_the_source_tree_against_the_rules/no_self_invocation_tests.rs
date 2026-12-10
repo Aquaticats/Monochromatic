@@ -180,9 +180,15 @@ fn the_scan_reads_the_release_sources_and_no_hook_command_is_defined() {
     assert!(sources.iter().any(|path| {
         return Path::new(path).ends_with("lfs_pre_push.rs");
     }));
-    assert!(sources.iter().all(|path| {
-        return !path.ends_with("_tests.rs");
-    }));
+    let compiled_for_tests: Vec<&String> = sources
+        .iter()
+        .filter(|path| return path.ends_with("_tests.rs"))
+        .collect();
+    assert!(
+        compiled_for_tests.is_empty(),
+        "a scan of the release sources handed back files the build compiles only for tests, which means a \
+         declaration reaching one of them has lost its gate: {compiled_for_tests:?}"
+    );
     let mut definitions: Vec<String> = Vec::new();
     for path in sources {
         let text: String = std::fs::read_to_string(root.join(path)).expect("source file");

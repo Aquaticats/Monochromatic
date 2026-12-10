@@ -3,7 +3,7 @@
 //!  of the lock files a stopped push can leave,
 //!  and of the rule that picks the bound a stalled step is waited for:
 //!  no release file placed there names `bounded_push`,
-//!  `stopped_git_locks` or `wait_ceilings`,
+//!  `locks_a_stopped_git_may_leave` or `longest_waits`,
 //!  and no sidecar of one of those files names one either except a site the ledger beside this check records.
 //! Why:
 //!  A library is lifted by moving its folder into a package of its own,
@@ -42,7 +42,7 @@
 //!  then the one target of its source folder,
 //!  then a row of `layout-placement/decided/`.
 //!  The check reads the library this round clears and not every lifted library,
-//!  because the repair library's own four lines naming `wait_ceilings`
+//!  because the repair library's own four lines naming `longest_waits`
 //!  are the plan's to name or the owner's to decide,
 //!  as round six's page says
 //!  (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
@@ -83,7 +83,7 @@
 //! const lifted = readLiftedLibraries(); // package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json
 //! const placements = readPlacements(); // doc/planning/cli-git-source-layout-groups.json
 //! const found = everySource().filter((file) => libraryOf(file) === 'starting-and-watching-programs')
-//!   .flatMap((file) => codeLines(file).filter((line) => /bounded_push|stopped_git_locks|wait_ceilings/.test(line)));
+//!   .flatMap((file) => codeLines(file).filter((line) => /bounded_push|locks_a_stopped_git_may_leave|longest_waits/.test(line)));
 //! assert(found.every((site) => ledgerNames(site)), found.join('\n'));
 //! ```
 
@@ -112,8 +112,8 @@ use std::path::{
 ///  `THE_PROGRAM_MODULES` is each program module a file placed in the library may not name,
 ///  by the last segment of the path that reaches it:
 ///  `bounded_push` holds the run and the stop of a push,
-///  `stopped_git_locks` the lock files a stopped push leaves and the ledger that finds them,
-///  and `wait_ceilings` the rule that picks the bound a stalled step is waited for.
+///  `locks_a_stopped_git_may_leave` the lock files a stopped push leaves and the ledger that finds them,
+///  and `longest_waits` the rule that picks the bound a stalled step is waited for.
 /// Why:
 ///   A path names a module by its segments,
 ///  and the segment that decides which file is meant is the last one,
@@ -126,10 +126,13 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_PROGRAM_MODULES: readonly string[] = ['bounded_push', 'stopped_git_locks', 'wait_ceilings'];
+/// const THE_PROGRAM_MODULES: readonly string[] = ['bounded_push', 'locks_a_stopped_git_may_leave', 'longest_waits'];
 /// ```
-pub(crate) const THE_PROGRAM_MODULES: &[&str] =
-    &["bounded_push", "stopped_git_locks", "wait_ceilings"];
+pub(crate) const THE_PROGRAM_MODULES: &[&str] = &[
+    "bounded_push",
+    "locks_a_stopped_git_may_leave",
+    "longest_waits",
+];
 
 /// What:
 ///  `THE_LIBRARY_THIS_ROUND_CLEARS_FOR` is the lifted library whose files this check reads,
@@ -940,9 +943,9 @@ fn a_planted_name_is_a_finding_only_in_the_library_this_round_clears() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const planted = 'let a = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::stop_push(child, grace, crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger::none());\n// a comment naming `wait_ceilings` is no use\n';
+    // const planted = 'let a = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::stop_push(child, grace, crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger::none());\n// a comment naming `longest_waits` is no use\n';
     // ```
-    let planted: &str = "let a_stop = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::stop_push(child, grace, crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger::none());\n// a comment naming `wait_ceilings` is no use\n";
+    let planted: &str = "let a_stop = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::stop_push(child, grace, crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger::none());\n// a comment naming `longest_waits` is no use\n";
     let sources: Vec<(String, String)> = files
         .iter()
         .map(|relative| return (relative.clone(), String::from(planted)))
@@ -969,7 +972,7 @@ fn a_planted_name_is_a_finding_only_in_the_library_this_round_clears() {
         sites,
         vec![
             String::from("lock/a_placed_module.rs:1 names `bounded_push`"),
-            String::from("lock/a_placed_module.rs:1 names `stopped_git_locks`"),
+            String::from("lock/a_placed_module.rs:1 names `locks_a_stopped_git_may_leave`"),
         ],
         "the planted names were read as {sites:?}, and only a file the plan places in this library may be a finding"
     );

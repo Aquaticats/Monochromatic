@@ -22,7 +22,7 @@
 /// type Severity = 'off' | 'warn' | 'error';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Severity {
+pub(crate) enum Severity {
     /// The policy does not run.
     Off,
     /// Findings are reported without blocking the Git command.
@@ -98,19 +98,19 @@ pub enum PolicyId {
 ///   warnSafe: boolean; acceptsOptions: boolean; offUnlessListed: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PolicyDescriptor {
+pub(crate) struct PolicyDescriptor {
     /// Typed identity used by Rust callers.
-    pub id: PolicyId,
+    pub(crate) id: PolicyId,
     /// Stable configuration key and JSONL `policyId`.
     pub name: &'static str,
     /// The incumbent policy definition's `defaultSeverity`.
     ///  A built-in policy the
     /// repository configuration does not name runs at this severity.
-    pub default_severity: Severity,
+    pub(crate) default_severity: Severity,
     /// Whether `warn` keeps the policy's protection (an unsafe `warn` earns a warning event).
-    pub warn_safe: bool,
+    pub(crate) warn_safe: bool,
     /// Whether the `["severity", { ... }]` form is accepted for this policy.
-    pub accepts_options: bool,
+    pub(crate) accepts_options: bool,
     /// Whether the policy runs only where `monochromatic-git-policy-cli.config.jsonc` names it.
     ///  The four
     /// policies that plugins used to provide are off everywhere else,
@@ -121,7 +121,7 @@ pub struct PolicyDescriptor {
     /// is optional the same way,
     /// so a configuration that does not
     /// name it behaves as it did before the policy shipped.
-    pub off_unless_listed: bool,
+    pub(crate) off_unless_listed: bool,
 }
 
 /// What:
@@ -147,7 +147,7 @@ pub struct PolicyDescriptor {
 /// ```ts
 /// export const POLICY_REGISTRY: readonly PolicyDescriptor[] = [ ... ];
 /// ```
-pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
+pub(crate) const POLICY_REGISTRY: &[PolicyDescriptor] = &[
     PolicyDescriptor {
         id: PolicyId::RequireRoot,
         name: "require-root",
@@ -258,7 +258,7 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
 /// ```ts
 /// function policyByName(name: string): PolicyDescriptor | undefined;
 /// ```
-pub fn policy_by_name(name: &str) -> Option<&'static PolicyDescriptor> {
+pub(crate) fn policy_by_name(name: &str) -> Option<&'static PolicyDescriptor> {
     // What: `usize` is the index type of every Rust list (siblings `u32`, `i64`);
     //       `&POLICY_REGISTRY[index]` borrows one row without copying it.
     // Why:  Ten rows make a linear scan cheaper than building a map, and an indexed
@@ -297,7 +297,7 @@ pub fn policy_by_name(name: &str) -> Option<&'static PolicyDescriptor> {
 /// ```ts
 /// function policyDescriptor(id: PolicyId): PolicyDescriptor;
 /// ```
-pub fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
+pub(crate) fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
     // `for descriptor in POLICY_REGISTRY` borrows each row in order; no index is needed
     // because the row itself is returned, not wrapped in `Some(...)`.
     for descriptor in POLICY_REGISTRY {
@@ -328,7 +328,7 @@ pub fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
 /// ```ts
 /// function severityFromName(name: string): Severity | undefined;
 /// ```
-pub fn severity_from_name(name: &str) -> Option<Severity> {
+pub(crate) fn severity_from_name(name: &str) -> Option<Severity> {
     if name == "off" {
         return Some(Severity::Off);
     }
@@ -350,7 +350,7 @@ pub fn severity_from_name(name: &str) -> Option<Severity> {
 /// ```ts
 /// function severityName(severity: Severity): string;
 /// ```
-pub fn severity_name(severity: Severity) -> &'static str {
+pub(crate) fn severity_name(severity: Severity) -> &'static str {
     if severity == Severity::Off {
         return "off";
     }

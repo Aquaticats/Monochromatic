@@ -138,7 +138,7 @@ pub(crate) enum LifecycleContent {
 /// ```ts
 /// class ContentState { #prepared?: PreparedCandidates | CandidateError }
 /// ```
-pub struct ContentState {
+pub(crate) struct ContentState {
     /// The prepared candidates,
     ///  or the failure of the one attempt to prepare them.
     prepared: Option<Result<PreparedCandidates, CandidateError>>,
@@ -173,7 +173,7 @@ pub struct ContentState {
 /// type Correction = { path: Uint8Array; mode: CandidateMode; before: Uint8Array; after: Uint8Array };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Correction {
+pub(crate) struct Correction {
     /// The pathname,
     ///  relative to the repository's top level,
     ///  as Git's raw bytes.

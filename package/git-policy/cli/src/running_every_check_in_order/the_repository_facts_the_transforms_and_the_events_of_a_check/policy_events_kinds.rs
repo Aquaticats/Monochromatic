@@ -31,7 +31,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// Import the lifecycle point an event belongs to.
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// The code of the warning for a `warn` severity on a policy whose protection `warn` removes.
-pub const WARN_UNSAFE_CODE: &str = "warn-unsafe";
+pub(crate) const WARN_UNSAFE_CODE: &str = "warn-unsafe";
 
 /// What:
 ///  A byte range inside a candidate.
@@ -50,11 +50,11 @@ pub const WARN_UNSAFE_CODE: &str = "warn-unsafe";
 /// type FindingLocation = { byteStart: number; byteEnd: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct FindingLocation {
+pub(crate) struct FindingLocation {
     /// Offset of the first byte.
-    pub byte_start: u64,
+    pub(crate) byte_start: u64,
     /// Offset one past the last byte.
-    pub byte_end: u64,
+    pub(crate) byte_end: u64,
 }
 
 /// What:
@@ -76,31 +76,31 @@ pub struct FindingLocation {
 /// type FindingEvent = { trigger; policyId; severity: 'warn' | 'error'; code; message; path?; pathBytes?; location?; fix: 'none' | 'available' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FindingEvent {
+pub(crate) struct FindingEvent {
     /// The lifecycle point that ran the policy.
-    pub trigger: Trigger,
+    pub(crate) trigger: Trigger,
     /// The policy that reported.
-    pub policy: PolicyId,
+    pub(crate) policy: PolicyId,
     /// The effective severity,
     ///  `Warn` or `Error`.
-    pub severity: Severity,
+    pub(crate) severity: Severity,
     /// The policy-local code;
     ///  rendering prefixes the policy name.
-    pub code: &'static str,
+    pub(crate) code: &'static str,
     /// The explanation for the person who ran the command.
-    pub message: String,
+    pub(crate) message: String,
     /// The repository path the finding is about,
     ///  when it has one.
     pub path: Option<EventPath>,
     /// The byte range the finding is about,
     ///  when it has one.
-    pub location: Option<FindingLocation>,
+    pub(crate) location: Option<FindingLocation>,
     /// Whether the engine holds a correction for this finding.
-    pub fix_available: bool,
+    pub(crate) fix_available: bool,
     /// What a commit that takes the bytes this finding names does with them,
     ///  when the hint of its code has to say it;
     ///  `None` for a finding whose hint never speaks of a commit.
-    pub commit_correction: Option<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
+    pub(crate) commit_correction: Option<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
 }
 
 /// What:
@@ -117,7 +117,7 @@ pub struct FindingEvent {
 /// type EngineFailureHint = { kind: 'of-code' } | { kind: 'chosen'; hint?: string };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EngineFailureHint {
+pub(crate) enum EngineFailureHint {
     /// The hint of the failure's code.
     OfCode,
     /// The failure's own hint,
@@ -139,7 +139,7 @@ pub enum EngineFailureHint {
 /// ```ts
 /// const STOPPED_READ_HINT = 'Hint: the wrapper ended a Git read that showed no sign of work, so no policy decided anything; the index, the worktree and the staged changes are as they were, so run the command again.';
 /// ```
-pub const STOPPED_READ_HINT: &str = "Hint: the wrapper ended a Git read that showed no sign of work, so no policy decided anything; the index, the worktree and the staged changes are as they were, so run the command again. If it stops again, check what that Git process waits for with `ps`, and raise the window with CLI_GIT_CHILD_WAIT_SECONDS.";
+pub(crate) const STOPPED_READ_HINT: &str = "Hint: the wrapper ended a Git read that showed no sign of work, so no policy decided anything; the index, the worktree and the staged changes are as they were, so run the command again. If it stops again, check what that Git process waits for with `ps`, and raise the window with CLI_GIT_CHILD_WAIT_SECONDS.";
 
 /// What:
 ///  The hint of a check that left some work alone rather than overwrite changes it
@@ -156,7 +156,7 @@ pub const STOPPED_READ_HINT: &str = "Hint: the wrapper ended a Git read that sho
 /// ```ts
 /// const LEFT_ALONE_HINT = 'Hint: this command is not stopped and nothing was discarded; ...';
 /// ```
-pub const LEFT_ALONE_HINT: &str = "Hint: this command is not stopped and nothing was discarded. The message names a file a policy left as it is, because changing it would overwrite the changes it holds; commit that file too, or restore it to match HEAD with `git restore --staged --worktree -- <path>`, and write the command again.";
+pub(crate) const LEFT_ALONE_HINT: &str = "Hint: this command is not stopped and nothing was discarded. The message names a file a policy left as it is, because changing it would overwrite the changes it holds; commit that file too, or restore it to match HEAD with `git restore --staged --worktree -- <path>`, and write the command again.";
 
 /// What:
 ///  The hint of a note whose dependent was left out because a repository read the check
@@ -173,7 +173,7 @@ pub const LEFT_ALONE_HINT: &str = "Hint: this command is not stopped and nothing
 /// ```ts
 /// const UNPROVEN_RIPPLE_HINT = 'Hint: this command is not stopped and nothing was discarded; the message names a dependent that keeps its version because a Git read failed, so correct what Git reported and write the command again.';
 /// ```
-pub const UNPROVEN_RIPPLE_HINT: &str = "Hint: this command is not stopped and nothing was discarded. The message names a dependent that keeps its version \
+pub(crate) const UNPROVEN_RIPPLE_HINT: &str = "Hint: this command is not stopped and nothing was discarded. The message names a dependent that keeps its version \
      because a Git read this policy needs failed, so this commit lands without that version bump; correct what Git \
      reported, then write the command again.";
 
@@ -193,7 +193,7 @@ pub const UNPROVEN_RIPPLE_HINT: &str = "Hint: this command is not stopped and no
 /// type PolicyEvent = FindingEvent | ConfigurationWarningEvent | CoreFindingEvent | EngineFailureEvent | FixSummaryEvent | CommitLandedEvent | WordMergedEvent;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum PolicyEvent {
+pub(crate) enum PolicyEvent {
     /// A policy reported something.
     Finding(FindingEvent),
     /// A policy that `warn` does not protect is configured as `warn`.
@@ -273,7 +273,7 @@ pub enum PolicyEvent {
 /// ```ts
 /// const blocks = event.type === 'core-finding' || (event.type === 'finding' && event.severity === 'error');
 /// ```
-pub fn event_blocks(event: &PolicyEvent) -> bool {
+pub(crate) fn event_blocks(event: &PolicyEvent) -> bool {
     // `match` picks one arm per variant; `{ .. }` ignores the fields a variant carries.
     match event {
         PolicyEvent::Finding(finding) => return finding.severity == Severity::Error,

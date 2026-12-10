@@ -82,10 +82,13 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
     let found: Vec<String> = scan(
         "boundary-scan-exempt-name",
         &[
-            ("lib.rs", "mod standards_review;\nmod nested;\n"),
+            (
+                "lib.rs",
+                "mod reviewing_landed_commits_against_standards;\nmod nested;\n",
+            ),
             (
                 "reviewing_landed_commits_against_standards/mod.rs",
-                "mod standards_review_client;\nmod standards_review_run;\n",
+                "mod the_one_https_call_of_a_review;\nmod running_a_review_end_to_end;\n",
             ),
             (
                 "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs",
@@ -93,7 +96,7 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
             ),
             (
                 "reviewing_landed_commits_against_standards/running_a_review_end_to_end.rs",
-                "use super::standards_review_client::post_decision;\n",
+                "use super::the_one_https_call_of_a_review::post_decision;\n",
             ),
             (
                 "nested/mod.rs",

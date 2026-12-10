@@ -74,7 +74,7 @@ use std::path::PathBuf;
 ///   | { kind: 'policy-needs'; policy: PolicyId; needs: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Unported {
+pub(crate) enum Unported {
     /// Recovering,
     ///  or waiting for,
     ///  the commit transactions recorded in this directory.
@@ -102,7 +102,7 @@ pub enum Unported {
 /// ```ts
 /// function unportedFromUnavailable(unavailable: Unavailable): Unported;
 /// ```
-pub fn unported_from_unavailable(unavailable: Unavailable) -> Unported {
+pub(crate) fn unported_from_unavailable(unavailable: Unavailable) -> Unported {
     // `match` picks one arm per variant and binds the fields each one carries.
     match unavailable {
         Unavailable::Lifecycle(trigger) => return Unported::Lifecycle(trigger),
@@ -172,7 +172,7 @@ fn unported_subject(what: &Unported) -> String {
 /// ```ts
 /// function unportedNotice(what: Unported, command: string): string;
 /// ```
-pub fn unported_notice(
+pub(crate) fn unported_notice(
     what: &Unported,
     command: &str,
 ) -> String {

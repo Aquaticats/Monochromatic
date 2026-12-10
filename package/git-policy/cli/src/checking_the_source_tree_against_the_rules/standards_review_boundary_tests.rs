@@ -50,18 +50,18 @@ fn names_http_library(text: &str) -> bool {
 /// the run that calls it,
 /// and the service handler that calls the run.
 const SERVICE_ONLY_MODULES: &[&str] = &[
-    "standards_review_client",
-    "standards_review_client_name_lookup_on_the_blocking_pool",
-    "standards_review_run",
+    "the_one_https_call_of_a_review",
+    "the_one_https_call_of_a_review_name_lookup_on_the_blocking_pool",
+    "running_a_review_end_to_end",
     "service_review",
 ];
 
 /// The path prefixes of the files of those modules and their tests,
 ///  relative to the source root.
 const SERVICE_ONLY_FILE_PREFIXES: &[&str] = &[
-    "standards_review/standards_review_client",
-    "standards_review/standards_review_run",
-    "service/service_review",
+    "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review",
+    "reviewing_landed_commits_against_standards/running_a_review_end_to_end",
+    "the_background_commit_helper/after_commit_work_of_the_service/service_review",
 ];
 
 /// Files outside the client path that may name the service-only modules:
@@ -83,10 +83,17 @@ const SERVICE_ONLY_FILE_PREFIXES: &[&str] = &[
 fn may_name_service_modules(file: &str) -> bool {
     return file == "lib.rs"
         || file == "checking_the_source_tree_against_the_rules/lint_attribute_tests.rs"
-        || file.starts_with("source_guard/standards_review_boundary_")
-        || file.starts_with("source_guard/no_control_takes_the_production_runner")
-        || file.starts_with("source_guard/blocking_code_off_the_runtime_rules_")
-        || file.starts_with("landing/service_work")
+        || file
+            .starts_with("checking_the_source_tree_against_the_rules/standards_review_boundary_")
+        || file.starts_with(
+            "checking_the_source_tree_against_the_rules/no_control_takes_the_production_runner",
+        )
+        || file.starts_with(
+            "checking_the_source_tree_against_the_rules/blocking_code_off_the_runtime_rules_",
+        )
+        || file.starts_with(
+            "the_background_commit_helper/after_commit_work_of_the_service/service_work",
+        )
         || SERVICE_ONLY_FILE_PREFIXES
             .iter()
             .any(|prefix| return file.starts_with(prefix));

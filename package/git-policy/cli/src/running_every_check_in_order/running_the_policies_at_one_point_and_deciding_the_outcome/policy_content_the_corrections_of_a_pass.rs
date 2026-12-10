@@ -78,7 +78,7 @@ impl ContentState {
     /// ```ts
     /// propose(correction: Correction): void;
     /// ```
-    pub fn propose(
+    pub(crate) fn propose(
         &mut self,
         correction: Correction,
     ) {
@@ -96,7 +96,7 @@ impl ContentState {
     /// ```ts
     /// takeProposals(): Correction[];
     /// ```
-    pub fn take_proposals(&mut self) -> Vec<Correction> {
+    pub(crate) fn take_proposals(&mut self) -> Vec<Correction> {
         return std::mem::take(&mut self.proposals);
     }
 
@@ -117,7 +117,7 @@ impl ContentState {
     /// ```ts
     /// apply(corrections: Correction[]): void;
     /// ```
-    pub fn apply(
+    pub(crate) fn apply(
         &mut self,
         corrections: Vec<Correction>,
     ) {
