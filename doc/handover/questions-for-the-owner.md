@@ -46,6 +46,19 @@ Items below wait here for that review.
   a `pnpm` script lacking a `#!` line currently runs through the shell via `exec()` on an ordinary verb,
   while `--version` refuses with exit status `126` (`ENOEXEC`) via `status()`.
   Awaits owner pick on whether both paths refuse or both fall back to the shell.
+- Held owner picks (`mpm-shadow`,
+  merge `90dc5a2239`,
+  Refs `#6935` and `#6919`):
+  `watchexec v2.9.0` published with zero release assets because its `mac-x86-64` build was cancelled in upstream run
+  `48280899149` (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`);
+  open choices are whether to wait for upstream,
+  pin `watchexec` to `2.8.0` meanwhile,
+  or allow `github:` lookups to fall back to an older release with assets.
+  Separately,
+  `doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md` records that `nodejs.org/dist` and
+  `unofficial-builds.nodejs.org` publish different bytes under the same `x64` musl filename;
+  open choice is whether `linux-x64-musl` may ever come from `nodejs.org` or stays exclusively on
+  `unofficial-builds.nodejs.org`.
 - Veto open and held filing choice (`oxlint 1.97.0` `**/uses` symlink walk,
   commits `444ecf75a0` and `74751dcba5`):
   `package/monorepo-task/core-exec/src/oxlint-wrapper.ts` now forwards `--ignore-pattern **/uses` beside the
