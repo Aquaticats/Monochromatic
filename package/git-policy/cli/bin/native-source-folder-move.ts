@@ -3147,8 +3147,8 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
 }
 
 /**
- The page that keeps the top docs of the indexes a move replaced, with each old paragraph appended under its folder and the
- commit the move is made on.
+ The page that keeps the top docs of the indexes a move replaced, with each record appended under the path of the index it
+ keeps and the commit the move is made on.
 
  An old index's `What:`/`Why:` paragraph is carried into no new index, because it speaks of a folder that no longer stands,
  and no sentence of it may be lost: the move appends it to
@@ -3156,8 +3156,8 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
  (`doc/planning/cli-git-source-layout-target-tree.md`, section "Round 7: what the index of a target folder opens with, and
  what becomes of an old index's top doc").
 
- @param options - the crate's root, the old index's folder, each index the split answered, the whole top doc of each index
- the move retires without carrying a line of it, and the message the move's one commit is made with
+ @param options - the crate's root, the folder this move was handed, each index the split answered, the whole top doc of
+ each index the move retires without carrying a line of it, and the message the move's one commit is made with
 
  @returns the page's path and new text with the count of records appended, and nothing when no index was replaced
 
@@ -3179,7 +3179,7 @@ async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, retiredIndex
    */
   const records: readonly { readonly source: string; readonly text: string; }[] = [...new Map<string, string>([
     ...splitIndexes.map(function paragraphOf(split): [string, string] {
-      return [split.oldParagraph, `${oldFolder}/mod.rs`,];
+      return [split.oldParagraph, split.source,];
     },),
     ...retiredIndexTopDocs.map(function retired(one): [string, string] {
       return [one.topDoc, one.source,];
