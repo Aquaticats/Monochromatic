@@ -71,7 +71,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 };
 /// Where the rows of the table a control hands come from,
 /// which is the seam the layout's reader takes.
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 
 /// What:
 ///  One gather over one fixture,

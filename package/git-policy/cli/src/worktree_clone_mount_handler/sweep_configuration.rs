@@ -50,12 +50,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
     text_of_member,
 };
 use crate::start_probe::probe_source_name::check_dataset_name;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     MountedDatasetInstance,
     MountedDatasets,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_refusal::MountedDatasetRefusal;
-use crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_refusal::MountedDatasetRefusal;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_designs_datasets_in_the_mount_table::{
     the_checkout_dataset_at,
     the_designs_container_beside,
     the_one_mount_of,

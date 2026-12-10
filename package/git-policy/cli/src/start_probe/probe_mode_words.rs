@@ -35,7 +35,7 @@ use super::probe_report::{
     ProbeReport,
     ProbeVerdict,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use std::path::Path;
 
 /// The line the mode says about a run it could not start.
@@ -122,7 +122,7 @@ fn blocked_hint(report: &ProbeReport) -> String {
             continue;
         };
         if *reason == "missing-source" {
-            let dataset: String = format!("<pool>/{}", crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_PROBE_DATASET_UNDER_THE_POOL);
+            let dataset: String = format!("<pool>/{}", crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_dataset_names_the_design_fixes::DESIGN_PROBE_DATASET_UNDER_THE_POOL);
             hint.push_str(&format!(
                 " The source that step asked for does not exist in this pool: this release carries no setup that creates it, so create it with `zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=false {dataset}` and its empty snapshot with `zfs snapshot {dataset}@ready`, naming the pool that holds the checkout."
             ));

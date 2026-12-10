@@ -16,7 +16,7 @@
 
 use crate::worktree_clone_mount_handler::sweep_checkout_mount::CheckoutMounts;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use std::path::PathBuf;
 
 /// What:

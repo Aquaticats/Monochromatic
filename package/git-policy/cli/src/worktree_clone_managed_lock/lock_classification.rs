@@ -67,7 +67,7 @@ use crate::worktree_clone_binding_record::lock_words::{
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_binding_record::registration_resume::EntryDecision;
 use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use std::path::{
     Path,
     PathBuf,

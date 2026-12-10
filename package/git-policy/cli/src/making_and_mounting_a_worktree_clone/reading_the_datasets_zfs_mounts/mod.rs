@@ -32,17 +32,10 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `the_dataset_names_the_design_fixes.rs`:
-//!   the three dataset names the design fixes.
-//! - `mounted_dataset_instance.rs`:
-//!   one row of the mount table that is a ZFS dataset's mount,
-//!   what a caller reads from it,
-//!   and the reader the release path and a control each supply.
-//! - `mounted_dataset_refusal.rs`:
-//!   why a design name found no dataset or several,
-//!   and the words a person reads for each.
-//! - `the_designs_datasets_in_the_mount_table.rs`:
-//!   the lookups that find the three names' datasets in the table.
+//! - `mounted_dataset_instance.rs`: One row of this process's mount table that is a ZFS dataset's mount, and the reader that answers.
+//! - `the_dataset_names_the_design_fixes.rs`
+//! - `mounted_dataset_refusal.rs`: Why a design name found no dataset, or found several, and the words a person reads for each.
+//! - `the_designs_datasets_in_the_mount_table.rs`: The three dataset names the design fixes, and the lookups that find the checkout, the container and.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

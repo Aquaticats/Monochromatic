@@ -65,7 +65,7 @@ use crate::worktree_clone_slot_state::slot_state_report::{
     SlotStateReport,
     report_of as slot_report_of,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
 };
@@ -230,7 +230,7 @@ fn the_links_report_of(
 pub fn the_links_report(
     common_dir: &Path,
     slot_path: &Path,
-    mounts: &dyn crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets,
+    mounts: &dyn crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets,
 ) -> Option<LinkRepairReport> {
     let slot: String = slot_of(slot_path).ok()?;
     let record = read_binding(home_folder(common_dir).as_path(), slot.as_str()).ok()?;

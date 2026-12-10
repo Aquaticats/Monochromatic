@@ -33,12 +33,12 @@ use crate::testing::mounted_dataset_table::{
     row,
     the_designs_table,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     MountedDatasetInstance,
     dataset_mounts_of,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_refusal::MountedDatasetRefusal;
-use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_refusal::MountedDatasetRefusal;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_dataset_names_the_design_fixes::{
     DESIGN_CONTAINER_DATASET_NAME,
     DESIGN_PROBE_DATASET_UNDER_THE_POOL,
 };

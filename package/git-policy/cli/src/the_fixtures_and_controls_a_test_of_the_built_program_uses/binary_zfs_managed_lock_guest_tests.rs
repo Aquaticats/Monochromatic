@@ -77,7 +77,7 @@ use git_policy_cli::worktree_clone_mount_protocol::{
     DatasetGuid,
     RequestNonce,
 };
-use git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+use git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::{
     Path,
     PathBuf,

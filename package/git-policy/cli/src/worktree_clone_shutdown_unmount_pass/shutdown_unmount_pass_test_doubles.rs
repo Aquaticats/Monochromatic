@@ -47,7 +47,7 @@ use crate::worktree_clone_unmount::staging_call_words::{
     StagingCallRefusal,
 };
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     MountedDatasetInstance,
     MountedDatasets,
 };
@@ -77,9 +77,9 @@ impl MountedDatasets for StatedMounts {
         &self,
         path: &Path,
     ) -> Result<
-        Option<crate::zfs_mounted_dataset::mounted_dataset_instance::MountHoldingAPath>,
+        Option<crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountHoldingAPath>,
         String,
-    > {
+    >{
         return Err(format!(
             "the scripted table has no answer for {}",
             path.display()

@@ -117,7 +117,7 @@ use git_policy_cli::worktree_clone_mount_protocol::{
     SweepState,
     read_intent,
 };
-use git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+use git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityStep,
     DEVICE_PATH,
@@ -1471,8 +1471,8 @@ fn clone_facts(
     let slot: PathBuf = PathBuf::from(format!("{CHECKOUT}/.claude/worktrees/one"));
     let intents: GatedCloneIntentReads<'_> =
         GatedCloneIntentReads::new(&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate);
-    let mounts: git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets =
-        git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+    let mounts: git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets =
+        git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
     let readings: git_policy_cli::worktree_clone_slot_state::slot_state_readings::SlotReadings =
         read_slot(
             common.as_path(),

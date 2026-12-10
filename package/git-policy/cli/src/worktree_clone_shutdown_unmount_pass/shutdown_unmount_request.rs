@@ -32,7 +32,7 @@ use crate::worktree_clone_unmount::slot_walk_calls::{
     SlotWalk,
 };
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 
 /// What:
 ///  Everything one shutdown pass reads and calls.

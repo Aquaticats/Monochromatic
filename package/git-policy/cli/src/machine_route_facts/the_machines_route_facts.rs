@@ -156,7 +156,7 @@ use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 /// Where the rows of the mount table come from,
 /// which this machine answers with its own table,
 /// and the reader this machine's own table is.
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
 };

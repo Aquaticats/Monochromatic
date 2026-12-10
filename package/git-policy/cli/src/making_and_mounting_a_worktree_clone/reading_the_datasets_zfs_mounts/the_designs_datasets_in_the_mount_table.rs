@@ -43,9 +43,9 @@ use super::mounted_dataset_instance::{
     MountedDatasets,
 };
 use super::mounted_dataset_refusal::MountedDatasetRefusal;
-use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_CHECKOUT_DATASET_NAME;
-use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_CONTAINER_DATASET_NAME;
-use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_PROBE_DATASET_UNDER_THE_POOL;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_dataset_names_the_design_fixes::DESIGN_CHECKOUT_DATASET_NAME;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_dataset_names_the_design_fixes::DESIGN_CONTAINER_DATASET_NAME;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_dataset_names_the_design_fixes::DESIGN_PROBE_DATASET_UNDER_THE_POOL;
 use std::path::{
     Path,
     PathBuf,

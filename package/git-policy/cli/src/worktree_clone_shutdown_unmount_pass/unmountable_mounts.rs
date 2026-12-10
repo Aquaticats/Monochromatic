@@ -31,7 +31,7 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use std::path::{
     Path,
     PathBuf,
@@ -75,7 +75,7 @@ pub(crate) struct CandidateMount {
 ///   The order is the kernel's,
 ///  so two passes over one machine read the same mounts in the same order and
 ///  a person comparing two journals reads them position by position
-///  (`crate::zfs_mounted_dataset::mounted_dataset_instance`:
+///  (`crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance`:
 ///  the rows are in mount order).
 ///
 /// In TS you'd write (pseudocode):

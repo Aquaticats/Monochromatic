@@ -37,7 +37,7 @@ use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration
 use crate::worktree_clone_mount_handler::sweep_configuration::read_configuration;
 /// Where the rows of a mount table come from,
 /// which is what a file naming no dataset is read against.
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 
 /// What:
 ///  The checkout's path,

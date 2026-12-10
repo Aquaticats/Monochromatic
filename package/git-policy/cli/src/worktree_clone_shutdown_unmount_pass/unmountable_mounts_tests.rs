@@ -28,7 +28,7 @@ use super::{
 };
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixture_values::CONTAINER;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use std::path::{
     Path,
     PathBuf,

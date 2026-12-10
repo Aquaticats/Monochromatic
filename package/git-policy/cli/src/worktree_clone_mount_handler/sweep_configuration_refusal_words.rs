@@ -26,8 +26,8 @@ use super::sweep_configuration::{
     PROBE_OBJECT_KEY,
 };
 use super::sweep_configuration_refusal::ConfigurationRefusal;
-use crate::zfs_mounted_dataset::mounted_dataset_refusal::MountedDatasetRefusal;
-use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_refusal::MountedDatasetRefusal;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_dataset_names_the_design_fixes::{
     DESIGN_CHECKOUT_DATASET_NAME,
     DESIGN_CONTAINER_DATASET_NAME,
 };

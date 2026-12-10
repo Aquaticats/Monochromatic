@@ -34,7 +34,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
     PoolVariables,
     SLOT,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 
 /// The variable naming the guest this arm may run in.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SETTLING_GUEST";
@@ -111,8 +111,8 @@ fn the_settling_command_guest_arms() {
         return;
     };
     let probe: ZfsDatasetReader = ZfsDatasetReader::open().expect("the guest has /dev/zfs");
-    let mounts: crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets =
-        crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+    let mounts: crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets =
+        crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
     let reads: SettlingReads<'_> = SettlingReads {
         probe: &probe,
         mounts: &mounts,

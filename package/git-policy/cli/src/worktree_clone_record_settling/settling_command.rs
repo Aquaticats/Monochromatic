@@ -90,7 +90,7 @@ use crate::worktree_clone_record_settling::settling_steps::{
     the_steps,
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use std::path::{
     Path,
     PathBuf,

@@ -53,7 +53,7 @@ use crate::worktree_clone_slot_state::slot_state_readings::{
     read_binding_reading,
     read_plan,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
 };

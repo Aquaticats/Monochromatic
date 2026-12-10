@@ -69,7 +69,7 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
 /// The way forward the unreadable record's sentence prints,
 ///  which this file's control asserts rather than spelling its words again.
 use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     MountHoldingAPath,
     MountedDatasetInstance,
     MountedDatasets,

@@ -372,18 +372,6 @@ pub mod worktree_clone_prune_pointer;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_link_repair;
 
-/// The ZFS datasets this process's own mount table shows mounted,
-///  and the design names the route finds the checkout,
-///  its container and the probe dataset by when the configuration leaves an
-///  entry out.
-/// The wrapper and the root modes both read it,
-///  and neither may read the other's folder,
-///  so it sits above both,
-///  and it is Linux only,
-///  like the table it reads.
-#[cfg(target_os = "linux")]
-pub mod zfs_mounted_dataset;
-
 /// The ZFS route's root modes:
 ///  the one start name and the group word,
 ///  the mode grammar,

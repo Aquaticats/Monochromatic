@@ -74,7 +74,7 @@ impl CloneIntentReads for ScriptedIntent {
 /// The readings of one published record and one scripted mount table.
 fn read(
     common: &Path,
-    table: &dyn crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets,
+    table: &dyn crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets,
     intent: &dyn CloneIntentReads,
 ) -> SlotReadings {
     let reads: SlotReadingSources<'_> = SlotReadingSources {

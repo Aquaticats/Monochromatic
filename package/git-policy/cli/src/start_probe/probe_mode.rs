@@ -323,7 +323,7 @@ impl<'a> ProbeMode<'a> {
             && let Some(sentence) = refusal_sentence(
                 word,
                 self.configuration,
-                &crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets,
+                &crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets,
             )
         {
             return Ok(format!("{line}\n{sentence}"));

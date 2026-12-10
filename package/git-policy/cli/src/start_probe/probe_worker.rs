@@ -63,7 +63,7 @@ use super::probe_worker_step_lines::{
     say,
 };
 use super::probe_worker_unmount_child::fork_unmount_child;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::os::fd::{
     OwnedFd,
     RawFd,

@@ -75,7 +75,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_slot_state::slot_state_mounts::CloneMount;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::cell::Cell;
 use std::path::{

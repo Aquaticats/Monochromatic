@@ -197,7 +197,7 @@ fn a_named_dataset_that_is_mounted_nowhere_is_refused() {
         &ScriptedMountTable::text(&the_designs_table(CHECKOUT, CHECKOUT_DATASET)),
     )
     .expect_err("nothing mounts that dataset");
-    assert!(matches!(refusal, ConfigurationRefusal::Discovery { refusal: crate::zfs_mounted_dataset::mounted_dataset_refusal::MountedDatasetRefusal::DatasetNotMounted { .. }, .. }), "{refusal:?}");
+    assert!(matches!(refusal, ConfigurationRefusal::Discovery { refusal: crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_refusal::MountedDatasetRefusal::DatasetNotMounted { .. }, .. }), "{refusal:?}");
     assert!(
         refusal.message().contains("unmounted"),
         "the refusal names the dataset: {}",

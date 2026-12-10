@@ -188,7 +188,7 @@ fn mount_evidence(
         } => lines.push(format!("mount table: cannot be read: {reason}")),
         MountRows::Rows(rows) => {
             let clone_rows: Vec<
-                &crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance,
+                &crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance,
             > = rows
                 .iter()
                 .filter(|row| return row.dataset == clone_dataset)

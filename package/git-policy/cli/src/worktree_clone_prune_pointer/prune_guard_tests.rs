@@ -340,13 +340,13 @@ fn a_home_with_no_record_does_nothing() {
 ///  and a table that fails when read proves the pass never looked.
 struct ATableNoControlReads;
 
-impl crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets
+impl crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets
     for ATableNoControlReads
 {
     fn mounted_datasets(
         &self
     ) -> Result<
-        Vec<crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance>,
+        Vec<crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance>,
         String,
     > {
         panic!("the prune pass read the mount table before it listed the records");
@@ -356,7 +356,7 @@ impl crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets
         &self,
         _path: &Path,
     ) -> Result<
-        Option<crate::zfs_mounted_dataset::mounted_dataset_instance::MountHoldingAPath>,
+        Option<crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountHoldingAPath>,
         String,
     > {
         panic!("the prune pass read the mount at a slot before it listed the records");

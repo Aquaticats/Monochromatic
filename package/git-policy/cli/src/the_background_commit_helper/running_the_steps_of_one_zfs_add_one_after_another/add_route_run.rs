@@ -98,7 +98,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_remo
     end_the_record,
     the_line_of_a_handed_on_removal,
 };
-use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::ffi::OsString;
 use std::io::Write as _;
 use std::path::PathBuf;

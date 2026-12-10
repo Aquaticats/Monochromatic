@@ -54,7 +54,7 @@ use crate::worktree_clone_mount_handler::sweep_probe_record::probe_record_path;
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
 use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::SweepContext;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptsFolder;
-use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::PathBuf;
 
 /// Module tag for diagnostics.
