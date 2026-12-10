@@ -23,7 +23,6 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
     ResolutionInputs,
     SearchedCandidate,
     candidate_identity,
-    common_git_paths,
     executable_names,
     lexically_tidied,
 };
