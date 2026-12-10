@@ -47,9 +47,10 @@ const HANDLER_MODULE_SOURCE: &str = include_str!(
     "../the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/mod.rs"
 );
 
-/// The crate root,
-/// which declares the folder the pinned module lives in.
-const CRATE_ROOT_SOURCE: &str = include_str!("../lib.rs");
+/// The index of the group the handler folder stands in,
+/// which declares that folder and decides whether a Linux build is the one that compiles it.
+const CRATE_ROOT_SOURCE: &str =
+    include_str!("../the_parts_that_run_as_root_and_the_scans_they_make/mod.rs");
 
 /// The paths module,
 /// read as text:
@@ -236,16 +237,20 @@ fn the_pinned_module_is_the_module_the_crate_compiles() {
 /// under the one attribute that makes it a Linux build's.
 #[test]
 fn the_handler_folder_is_declared_once_and_under_its_one_attribute() {
-    let (declarations, run): (usize, String) =
-        declaration_run(CRATE_ROOT_SOURCE, "pub mod worktree_clone_mount_handler;");
+    let (declarations, run): (usize, String) = declaration_run(
+        CRATE_ROOT_SOURCE,
+        "pub mod the_root_modes_that_attach_and_unmount_zfs_clones;",
+    );
     assert_eq!(
         declarations, 1,
-        "lib.rs must declare `pub mod worktree_clone_mount_handler;` exactly once, and it declares it {declarations} time(s)"
+        "the group index must declare `pub mod the_root_modes_that_attach_and_unmount_zfs_clones;` exactly once, and \
+         it declares it {declarations} time(s)"
     );
     assert_eq!(
         run,
         squeezed("#[cfg(target_os = \"linux\")]"),
-        "lib.rs's declaration of the handler folder must stand under `#[cfg(target_os = \"linux\")]` alone, and it stands under {run:?}"
+        "the group index's declaration of the handler folder must stand under `#[cfg(target_os = \"linux\")]` alone, \
+         and it stands under {run:?}"
     );
 }
 
