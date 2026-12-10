@@ -126,7 +126,7 @@ use std::rc::Rc;
 /// ```
 pub struct DependentCheck<'a, 'index, F: RepositoryFacts> {
     /// The shared candidate state.
-    pub content: &'a mut ContentState,
+    pub(crate) content: &'a mut ContentState,
     /// What the lifecycle asks the candidate layer for.
     pub(crate) lifecycle: &'a LifecycleContent,
     /// The repository facts this invocation reads.
@@ -175,7 +175,7 @@ pub struct DependentCheck<'a, 'index, F: RepositoryFacts> {
 /// ```ts
 /// async function checkDependentVersion(check: DependentCheck): Promise<PolicyOutcome>;
 /// ```
-pub fn check_dependent_version<F: RepositoryFacts>(
+pub(crate) fn check_dependent_version<F: RepositoryFacts>(
     check: DependentCheck<'_, '_, F>
 ) -> PolicyOutcome {
     let DependentCheck {

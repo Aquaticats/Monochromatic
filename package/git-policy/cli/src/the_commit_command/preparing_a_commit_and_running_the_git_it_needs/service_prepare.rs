@@ -111,7 +111,7 @@ pub struct PrepareInputs<'a> {
 }
 
 /// Prepares the commit once against the branch as it is now.
-pub fn prepare<F: RepositoryFacts>(
+pub(crate) fn prepare<F: RepositoryFacts>(
     invocation: &CommitInvocation<'_>,
     checks: &mut ShippedChecks<F>,
     request: &StageRequest,

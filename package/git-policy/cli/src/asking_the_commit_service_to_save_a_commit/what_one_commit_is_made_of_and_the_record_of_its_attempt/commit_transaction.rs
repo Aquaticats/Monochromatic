@@ -351,7 +351,7 @@ pub fn private_checks<'a, F: RepositoryFacts>(
 /// ```ts
 /// convergence.kind === 'settled' ? convergence.changedPasses : 0
 /// ```
-pub fn settled_passes(convergence: &Convergence) -> u64 {
+pub(crate) fn settled_passes(convergence: &Convergence) -> u64 {
     return match convergence {
         Convergence::Settled {
             changed_passes,

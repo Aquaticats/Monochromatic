@@ -83,7 +83,7 @@ pub fn git_mode(mode: CandidateMode) -> &'static str {
 /// ```ts
 /// await stageCorrections({ indexPath, corrections: [correction] });
 /// ```
-pub fn stage_correction(
+pub(crate) fn stage_correction(
     stage: &PrivateStage<'_>,
     correction: &Correction,
 ) -> Result<(), String> {

@@ -75,7 +75,7 @@ pub const COMMIT_CYCLE_MESSAGE: &str = "Policy patches repeated an exact prior c
 /// ```
 pub struct CommitConvergenceInput<'a, F: RepositoryFacts> {
     /// The pre-forward stage request the passes run under.
-    pub request: &'a StageRequest,
+    pub(crate) request: &'a StageRequest,
     /// The shipped checks whose facts read the private index.
     pub checks: &'a mut ShippedChecks<F>,
     /// The private index and object store the corrections are written to.
@@ -100,7 +100,7 @@ pub struct CommitConvergenceInput<'a, F: RepositoryFacts> {
 /// ```
 pub struct CommitConvergence {
     /// How the bounded loop ended.
-    pub convergence: Convergence,
+    pub(crate) convergence: Convergence,
     /// The pass whose events describe the outcome.
     pub pass: PassResult,
     /// Paths whose private-index entry a correction wrote,

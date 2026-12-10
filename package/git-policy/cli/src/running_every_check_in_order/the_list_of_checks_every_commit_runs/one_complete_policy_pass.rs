@@ -95,7 +95,7 @@ pub struct PassResult {
     ///  in emission order.
     pub events: Vec<PolicyEvent>,
     /// How the pass ended.
-    pub end: StageEnd,
+    pub(crate) end: StageEnd,
 }
 
 /// What:
@@ -149,7 +149,7 @@ pub fn policies_of_kind(optional: bool) -> Vec<PolicyId> {
 /// ```ts
 /// async function runPolicyPass(request: StageRequest, checks: ShippedChecks): Promise<PassResult>;
 /// ```
-pub fn run_policy_pass<F: RepositoryFacts>(
+pub(crate) fn run_policy_pass<F: RepositoryFacts>(
     request: &StageRequest,
     checks: &mut ShippedChecks<F>,
 ) -> PassResult {

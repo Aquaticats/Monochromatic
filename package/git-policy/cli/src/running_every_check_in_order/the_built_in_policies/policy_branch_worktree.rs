@@ -45,7 +45,7 @@ use std::ffi::OsString;
 /// ```ts
 /// async function checkBranchWorktree(facts, args): Promise<PolicyOutcome>;
 /// ```
-pub fn check_branch_worktree(
+pub(crate) fn check_branch_worktree(
     facts: &mut dyn RepositoryFacts,
     arguments: &[OsString],
 ) -> PolicyOutcome {

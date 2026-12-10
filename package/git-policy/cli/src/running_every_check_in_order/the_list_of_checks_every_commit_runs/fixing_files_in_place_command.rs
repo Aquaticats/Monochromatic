@@ -137,7 +137,7 @@ pub struct DirectFixPasses<'a, F: RepositoryFacts> {
 /// ```ts
 /// const convergencePass = (end) => end === 'proposed' ? 'proposed' : end === 'failed' || isUnavailable(end) ? 'failed' : 'stable';
 /// ```
-pub fn convergence_pass(end: StageEnd) -> ConvergencePass {
+pub(crate) fn convergence_pass(end: StageEnd) -> ConvergencePass {
     match end {
         StageEnd::Proposed => return ConvergencePass::Proposed,
         StageEnd::Failed | StageEnd::Unavailable(_) => return ConvergencePass::Failed,
@@ -463,7 +463,7 @@ fn with_notices(
 /// ```ts
 /// async function finishFix(convergence, pass, checks, root): Promise<PassResult>;
 /// ```
-pub fn finish_fix<F: RepositoryFacts>(
+pub(crate) fn finish_fix<F: RepositoryFacts>(
     convergence: Convergence,
     pass: PassResult,
     checks: &mut ShippedChecks<F>,
@@ -505,7 +505,7 @@ pub fn finish_fix<F: RepositoryFacts>(
 /// ```ts
 /// async function runDirectFix(request, checks, root): Promise<PassResult>;
 /// ```
-pub fn run_direct_fix<F: RepositoryFacts>(
+pub(crate) fn run_direct_fix<F: RepositoryFacts>(
     request: &StageRequest,
     checks: &mut ShippedChecks<F>,
     root: Option<&Path>,

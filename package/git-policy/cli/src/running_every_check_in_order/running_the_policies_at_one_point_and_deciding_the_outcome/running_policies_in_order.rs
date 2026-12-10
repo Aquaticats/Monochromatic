@@ -243,7 +243,7 @@ pub(crate) enum PolicyOutcome {
 /// ```ts
 /// interface PolicyChecks { check(policy: PolicyId, trigger: PolicyTrigger): Promise<PolicyOutcome> }
 /// ```
-pub trait PolicyChecks {
+pub(crate) trait PolicyChecks {
     /// Evaluate one policy for one lifecycle point.
     fn check(
         &mut self,

@@ -117,7 +117,7 @@ use std::time::Instant;
 /// ```ts
 /// await serviceCommit(invocation, checks, request, timing)
 /// ```
-pub fn service_commit<F: RepositoryFacts>(
+pub(crate) fn service_commit<F: RepositoryFacts>(
     invocation: &CommitInvocation<'_>,
     checks: &mut ShippedChecks<F>,
     request: &StageRequest,

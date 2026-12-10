@@ -83,7 +83,7 @@ use std::rc::Rc;
 /// ```ts
 /// const noted = (message) => ({ kind: 'findings-with-notes', findings: [], notes: [{ message }] });
 /// ```
-pub fn noted(message: &str) -> PolicyOutcome {
+pub(crate) fn noted(message: &str) -> PolicyOutcome {
     return PolicyOutcome::FindingsWithNotes {
         findings: Vec::new(),
         notes: vec![note_of(
@@ -108,7 +108,7 @@ pub fn noted(message: &str) -> PolicyOutcome {
 /// ```ts
 /// const noteOf = (message, path, hint) => ({ message, path: path && eventPath(path), hint });
 /// ```
-pub fn note_of(
+pub(crate) fn note_of(
     message: &str,
     path: Option<&[u8]>,
     hint: Option<&'static str>,
@@ -163,7 +163,7 @@ pub enum LeftBehind {
 /// ```ts
 /// const leftBehind = (bump, left) => noteOf(hintOf(left), messageOf(left), bump.path);
 /// ```
-pub fn left_behind(
+pub(crate) fn left_behind(
     bump: &ManifestBump,
     left: &LeftBehind,
 ) -> PolicyNote {
@@ -291,7 +291,7 @@ pub fn added_entries<F: RepositoryFacts>(
 /// ```ts
 /// async function committedCorrection({ bump, selected, workspace, root, real }): Promise<Correction | LeftBehind>;
 /// ```
-pub fn committed_correction(
+pub(crate) fn committed_correction(
     bump: &ManifestBump,
     selected: bool,
     workspace: &mut LifecycleWorkspace<'_>,

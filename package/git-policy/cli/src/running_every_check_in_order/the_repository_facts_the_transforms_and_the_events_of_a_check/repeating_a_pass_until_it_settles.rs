@@ -89,7 +89,7 @@ pub(crate) enum PassResult {
 /// ```ts
 /// interface FixPasses { runPass(version: number): PassResult; apply(snapshot: number): boolean; snapshotsEqual(a: number, b: number): boolean }
 /// ```
-pub trait FixPasses {
+pub(crate) trait FixPasses {
     /// Run every policy against the current state;
     ///  `candidate_version` counts earlier changes.
     fn run_pass(
