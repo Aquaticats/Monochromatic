@@ -469,7 +469,7 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T08:52:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T09:36:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
@@ -689,6 +689,18 @@ Changes since `c45ea5d3d7`:
   and `scan:branch`;
   Round 7 now reads `done`,
   bringing `split:left` to `11 read done, 2 not done`).
+- `56f296c1a8`:
+  `refactor/git-policy-cli-move-warm-request-control-window-to-break-the-last-loop`
+  (Round 9A,
+  order 823,
+  run 1,
+  tip `32323c9b0e`,
+  log `80037`;
+  whole read in `keep/read-80037-round-9a.md`;
+  moves `service_warm_request_control_window.rs` and its test sidecar into
+  `names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/`,
+  replaces its `crate::service_warn!` call with direct `log_entry`,
+  and drops both the sole remaining 6-folder loop and the sole remaining 16-group loop to 0).
 
 ### Rounds sent back and currently running or queued
 
@@ -766,10 +778,8 @@ Changes since `c45ea5d3d7`:
   - `refactor/git-policy-cli-move-warm-request-control-window-to-break-the-last-loop`
     (Round 9A,
     order 823):
-    moves `service_warm_request_control_window.rs` and its test sidecar into
-    `names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/`
-    and replaces its `crate::service_warn!` call,
-    eliminating the crate's sole remaining 6-folder loop and 16-group loop.
+    completed and merged as `56f296c1a8` (0 folder loops,
+    0 group loops).
   - `refactor/git-policy-cli-replace-crate-root-service-log-macros-with-module-calls`
     (Round 9B,
     order 824):
