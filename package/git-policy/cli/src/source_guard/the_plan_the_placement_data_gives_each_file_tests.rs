@@ -1,19 +1,22 @@
 //! What:
 //!  Where the placement data sends each of this crate's release files,
 //!  read once for every guard that asks it:
-//!  the planning data's row, then the split rule, then the one target of a source folder,
+//!  the planning data's row,
+//!  then the split rule,
+//!  then the one target of a source folder,
 //!  then a row a round decided,
 //!  and the library each answer names when that library is one the split lifts.
 //! Why:
 //!  Four guards read the same answer and each holds one ban to it,
-//!  so one reading answers all four and a reading that changed its mind changes every ban at once instead of one
-//!  silently.
+//!  so one reading answers all four,
+//!  and a reading that changed its mind changes every ban at once instead of one silently.
 //!  The order is the one `layout-placement/README.md` writes and the one the mover uses,
 //!  so a file this reader leaves unplaced is a file the mover would refuse.
 //! Scope:
 //!  every release source of this crate (`release_sources_in`),
 //!  read through `sources_with_text`;
-//!  the planning data (`doc/planning/cli-git-source-layout-groups.json`, `after_the_reformat`),
+//!  the planning data (`doc/planning/cli-git-source-layout-groups.json`,
+//!  `after_the_reformat`),
 //!  the rows under `layout-placement/decided/`,
 //!  and the lifted libraries (`layout-placement/the-libraries-the-split-lifts.json`).
 //!  A finding is a code line,
@@ -28,7 +31,8 @@
 //!  `a_file_with_both_a_decided_row_and_a_split_rule_match_is_placed_where_the_mover_places_it` hold the two rules that
 //!  disagree most easily with the mover,
 //!  and `a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_library` holds a guard's reading of
-//!  lines to the placement this reader answers, so a reading that reached nothing cannot pass for a tree with no use.
+//!  lines to the placement this reader answers,
+//!  so a reading that reached nothing cannot pass for a tree with no use.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -1015,7 +1019,8 @@ fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_pat
 
 /// What:
 ///  A file that has BOTH a decided row and a match of the split rule is placed where the mover places it:
-///  the planning data's row beside its own module wins, and the decided row is read last.
+///  the planning data's row beside its own module wins,
+///  and the decided row is read last.
 /// Why:
 ///  `layout-placement/README.md` gives the order the mover uses:
 ///  a row of the planning data,

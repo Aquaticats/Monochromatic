@@ -1,19 +1,23 @@
 # The paths the copied-folder repair library took out of the program crate
 
-Unapproved and non-final: this page is the lift's own record of where each file went,
-written by the round that moved them, with the owner's veto open.
+Unapproved and non-final:
+this page is the lift's own record of where each file went,
+written by the round that moved them,
+with the owner's veto open.
 Every path here is read from the repository's top level.
 
 The last lift of the crate split's round 11 took the library `fix-packages-after-copying-a-folder`
-out of `package/git-policy/cli` and into `package/fix-packages-after-copying-a-folder/core-rust`,
+out of `package/git-policy/cli`,
+and into `package/fix-packages-after-copying-a-folder/core-rust`
 as `monochromatic-fix-packages-after-copying-a-folder`
 (`doc/planning/cli-git-source-layout-target-tree.md`,
 section "Which libraries are lifted").
 The placement data gives every one of its files the one target folder `repairing_installed_packages`,
-so the old path named the source folder the file stood in
+so the old path named the source folder the file stood in,
 and the new path names that target folder inside the package.
 
-A record that cites an old path keeps its words, as rule `WR6` requires,
+A record that cites an old path keeps its words,
+as rule `WR6` requires,
 and this page is where a reader of such a citation is sent.
 
 ## Each file, by the path it stood at and the path it stands at now
@@ -72,9 +76,13 @@ src/worktree/shell_quote_tests.rs  ->  package/fix-packages-after-copying-a-fold
 
 ## What else the lift wrote
 
-- The package's own `Cargo.toml`, `Cargo.lock`, `README.md`, `mise.toml`, `LICENSES/` folder
-  and its two layout allow lists stand beside the folder, at
-  `package/fix-packages-after-copying-a-folder/core-rust/`.
+- The package's own `Cargo.toml`,
+  `Cargo.lock`,
+  `README.md`,
+  `mise.toml`,
+  `LICENSES/` folder,
+  and its two layout allow lists stand beside the folder,
+  at `package/fix-packages-after-copying-a-folder/core-rust/`.
 - `src/repairing_installed_packages/mod.rs` is the folder's index:
   it declares the library's modules and lists its release files in dependency order.
 - `src/lib.rs` declares the one folder.

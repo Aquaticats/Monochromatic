@@ -3,7 +3,7 @@
 Repairs the installed packages of a copied folder
 (linked `node_modules`,
 Cargo build state,
-toolchain launchers)
+and toolchain launchers),
 so they work at the new location.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
@@ -34,8 +34,8 @@ holding the three repairs and the words they print:
 
 Nothing here opens a Git repository or prints a line of its own.
 A caller hands the repair a request
-(`src/repairing_installed_packages/package_repair_request.rs`)
-that carries the paths of the repair,
+(`src/repairing_installed_packages/package_repair_request.rs`),
+which carries the paths of the repair,
 the person's switches,
 the environment a tool is started in,
 the list of manifest directories,
@@ -43,13 +43,12 @@ and the two calls the program keeps for itself:
 the exclusive write of one record
 and the exclusive copy of one file.
 The repair answers a report
-(`src/repairing_installed_packages/package_repair_report.rs`)
-that the caller prints.
+(`src/repairing_installed_packages/package_repair_report.rs`),
+which the caller prints.
 
 ## Tests
 
 Each sidecar stands beside its subject and is declared by it behind `#[cfg(test)]`,
 so a release build compiles none of them.
 A control that needs a fixture folder or a fixture child asks the test-folders library for one,
-and the two libraries this one uses answer their test hooks only when
-`test-only-switches` is on.
+and the two libraries this one uses answer their test hooks only when `test-only-switches` is on.
