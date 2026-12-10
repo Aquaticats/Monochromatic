@@ -469,7 +469,7 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T01:47:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T05:48:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
@@ -717,14 +717,21 @@ Changes since `c45ea5d3d7`:
   completed and merged as `275efc4a26`.
 - `refactor/git-policy-cli-split-group-into-folders`
   (Round 7 real folder sweep,
-  order 820,
-  prefix `lm`,
-  `kept-survey-tables-2026-12-02/round-seven-split-group-into-folders-2026-12-09.json`,
+  run 2,
+  order 41,
+  note `note-round-7-run-2.md`,
   **queued/starting**):
-  auto-queued once `913588ab76` and `275efc4a26` landed;
-  runs `native:move:every-source-folder` end-to-end,
-  mends any compile/clippy/test fallout on a rented machine,
-  and unlocks the four held post-move briefs for Rounds 2 and 9.
+  run 1 (`a385bdd91a`) completed the full 71-folder sweep (4257 files placed,
+  0 refused),
+  made `split:left` Round 7 read `done` (`11 read done, 2 not done`),
+  and passed `check`,
+  `clippy`,
+  `format`,
+  mover unit tests,
+  and whole executable (`1571/1571`);
+  run 2 fixes the remaining 27 red library tests (21 `checking_the_source_tree_against_the_rules` guards plus 6 others)
+  and the 41 folder index top docs (`rust/file-order-in-folder`),
+  then re-runs all six rented targets on the final tip so Round 7 can land green and unlock the four held post-move briefs for Rounds 2 and 9.
 
 ### Decisions taken and departures from this page
 
