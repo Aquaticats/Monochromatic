@@ -5,6 +5,51 @@ UNAPPROVED and NON-FINAL:
 this page states what one round measured and read,
 and only the project's owner approves it.
 
+## Correction of the root cause (2026-12-10T12:24:45-05:00)
+
+The outcome this page records stands,
+and the rules it names under "Root cause" do not.
+An `exec` that enters an AppArmor profile is measured to leave `AT_SECURE` at 0,
+so it is not a secure exec and `begin_new_exec()` never clears the signal for it,
+and `commit_creds()` changes nothing such an exec touches.
+AppArmor zeroes the parent-death signal itself,
+in `apparmor_bprm_committing_creds()`
+(`security/apparmor/lsm.c`,
+lines 953 to 973 of upstream commit `15e8f9651c2027eaee7a0db01a8a219876f47287`):
+
+```c
+	/* bail out if unconfined or not changing profile */
+	if ((new_label->proxy == label->proxy) ||
+	    (unconfined(new_label)))
+		return;
+
+	aa_inherit_files(bprm->cred, current->files);
+
+	current->pdeath_signal = 0;
+```
+
+So the rule is the label's:
+a task keeps the signal at an `exec` that stays in the label it had,
+and loses it at one that moves it into a confined label.
+SELinux clears it by the same rule
+(`security/selinux/hooks.c`,
+"Always clear parent death signal on SID transitions",
+line 2549 of that commit).
+A secure exec is a different clearing with a marker of its own:
+`fs/exec.c` clears under `if (bprm->secureexec)`,
+and `fs/binfmt_elf.c` passes that flag to the program as `AT_SECURE`.
+`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
+the part "Why a profiled child keeps no parent-death signal (2026-12-10T12:24:45-05:00)",
+measures both clearings on one host and reads that host's kernel code as disassembly.
+
+Two entries keep this page's record and are corrected here:
+the text under "Root cause",
+and the entry "Relying on the child's parent being confined already".
+an `exec` into the label the task already holds keeps the signal,
+and it is not a secure exec.
+The wrapper's own case is unchanged either way,
+because the process that starts the read is unconfined.
+
 ## What a person sees
 
 The wrapper ends the child of its early size read with `PR_SET_PDEATHSIG`,

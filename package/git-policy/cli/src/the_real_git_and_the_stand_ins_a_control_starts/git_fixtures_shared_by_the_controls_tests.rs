@@ -817,6 +817,12 @@ fn running(pid: i32) -> bool {
 ///  The child leads a process group of its own,
 ///  so nothing but that signal can end it here,
 ///  and a control that only worked through the group kill would fail this.
+///  The child runs this test binary,
+///  which carries no security module's profile on this machine and keeps the signal;
+///  a stand-in whose `exec` enters a profile keeps none,
+///  and the group kill is the only thing that ends it then
+///  (the part "Why a profiled child keeps no parent-death signal" of
+///  `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -368,6 +368,11 @@ pub(crate) fn build_command(
 ///  and a read that never writes again would outlive it for the whole step ceiling.
 ///  `PR_SET_PDEATHSIG` is set in the child between `fork` and `exec`,
 ///  so it is there before Git runs and is not inherited by Git's own children.
+///  A Git whose exec enters a security module's profile keeps no such signal,
+///  because the kernel clears it at that exec:
+///  this is the backstop for a Git at a path no profile attaches to,
+///  and the reading this step's own end rests on is in
+///  `doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

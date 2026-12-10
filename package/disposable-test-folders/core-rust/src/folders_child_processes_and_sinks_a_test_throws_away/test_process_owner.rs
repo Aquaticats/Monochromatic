@@ -12,12 +12,15 @@
 //!  and the kernel's parent-death signal is what still runs when a
 //!  process is killed outright.
 //!  That signal is the second guard and never the first:
-//!  an `exec` that enters an enforced AppArmor profile clears it,
-//!  so on this machine it does not reach a child that runs `/bin/sleep`
-//!  or `git`,
-//!  and it does reach one that runs a test binary or `tail`
+//!  Linux clears it at an `exec` that moves the task into a security module's domain.
+//!  AppArmor does that in `apparmor_bprm_committing_creds` for the `sleep` and `git` profiles here,
+//!  so the signal does not reach a child that runs `/bin/sleep` or `git`,
+//!  while it does reach one that runs a test binary or `tail`.
+//!  A secure exec clears it too,
+//!  and that clearing passes `AT_SECURE` of 1 where a domain change passes 0,
+//!  which is how one clearing is told from the other
 //!  (`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`,
-//!  the part "Why `/bin/sleep` outlived the parent-death signal here").
+//!  the part "Why a profiled child keeps no parent-death signal").
 //!  So a stand-in must be in a group this file owns,
 //!  whoever started it and whatever it runs.
 //!  Written once here,
@@ -409,6 +412,12 @@ pub fn own_group_of_number(number: u32) {
 ///  and a process ended by `SIGKILL` or by `run_progress`'s `abort` runs no guard,
 ///  so the helper also asks the kernel for a parent-death signal,
 ///  which ends it when the thread that started it is gone however the process ends.
+///  A signal the kernel cleared at an `exec` never fires:
+///  a stand-in whose `exec` entered a security module's domain keeps no signal,
+///  so the group kill at the thread's end is what ends it,
+///  and nothing this library starts ends it when the test process itself is killed outright
+///  (the module doc's Why,
+///  and the part it names).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -436,7 +445,8 @@ pub fn spawn_owned(command: &mut Command) -> std::io::Result<Child> {
     //  async-signal-safe calls are allowed; `prctl(PR_SET_PDEATHSIG, SIGKILL)` asks the kernel to kill the child when
     //  the thread that started it ends.
     // Why: a test binary ended by `SIGKILL`, or by the `abort`s of `run_progress`, runs no guard at all, so the group
-    //  kill at the thread's end never happens; the kernel's parent-death signal is what ends the child then.
+    //  kill at the thread's end never happens; the kernel's parent-death signal is what ends the child then,
+    //  except where the child's `exec` was a secure exec or entered a security module's domain, which zeroes it.
     //
     // In TS you'd write (pseudocode):
     // ```ts

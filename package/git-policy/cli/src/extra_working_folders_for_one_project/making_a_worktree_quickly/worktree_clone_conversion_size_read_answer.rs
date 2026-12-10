@@ -363,13 +363,12 @@ impl SizeReadBesideTheCheck {
 ///  The end of an add's read that nobody joined ends its Git child too.
 /// Why:
 ///   The child is spawned with `PR_SET_PDEATHSIG`,
-/// and the kernel clears that signal when a process's exec changes its security context
-/// (`fs/exec.c`,
-///  `begin_new_exec`:
-///  `if (bprm->secureexec) me->pdeath_signal = 0;`),
-/// which AppArmor does for every exec that attaches a profile
-/// (`security/apparmor/domain.c` sets `bprm->secureexec` for a transition):
-/// on this machine `/usr/bin/sleep` and `/usr/bin/git` are under enforced profiles,
+/// and the kernel clears that signal at an exec that moves the task into a security module's domain,
+/// which AppArmor does in `apparmor_bprm_committing_creds` for every exec that attaches a profile.
+/// A secure exec clears it too:
+/// `fs/exec.c` does that under `if (bprm->secureexec)`,
+/// and an attachment from an unconfined parent is not a secure exec.
+/// On this machine `/usr/bin/sleep` and `/usr/bin/git` are under enforced profiles,
 /// so an add that ended without settling its read left the read's `git ls-tree` running to its own end
 /// (the release pass over alpha.45's finding L1).
 /// A read the add joined or abandoned already swapped the cell,
