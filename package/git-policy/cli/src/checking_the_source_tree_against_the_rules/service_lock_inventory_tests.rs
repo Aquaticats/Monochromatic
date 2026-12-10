@@ -83,9 +83,13 @@ const COVERED_PREFIXES: &[&str] = &[
     "file_steps_that_report_why_they_failed",
     "work_item",
     "candidate_",
+    // The store the candidates live in, whose module the move renamed from `candidate_store`.
+    "owner_of_candidate",
     "policy_",
     "markdown_",
     "standards_review_",
+    // The standards review's own log line, whose module the move renamed from `standards_review_entry`.
+    "review_log_entries",
     "commit_",
     "diagnostic_",
     // The one queue mechanism both of the line queues above are made of
