@@ -203,11 +203,18 @@ fn no_line_of_the_layout_allow_list_names_zfs_compatibility_gate() {
         panic!("{} could not be read: {error}", list.display());
     });
     let lines: Vec<&str> = text.lines().collect();
+    // What: the list is the folder rule's own when it either tolerates a finding of the rule or names the rule in its
+    //       header.
+    // Why:  a list holding no finding is what the round that untangles the last loop leaves (`53a943d74d`, which
+    //       emptied `layout-allow-list/folder-rule.txt` on 2026-12-10), and a control that insisted on a finding line
+    //       then failed on the list's own emptied state.
     assert!(
         lines.iter().any(|line| {
-            return line.starts_with("uses ") || line.starts_with("missing-link ");
+            return line.starts_with("uses ")
+                || line.starts_with("missing-link ")
+                || line.contains("rust/folder-uses-links");
         }),
-        "{} holds no line of the shapes the folder rule reads, so it is not the list this control judges",
+        "{} holds neither a line of the shapes the folder rule reads nor a line naming that rule, so it is not the list this control judges",
         list.display()
     );
     let naming: Vec<(usize, String)> = lines_naming_the_folder(lines.as_slice(), THE_OLD_FOLDER);
