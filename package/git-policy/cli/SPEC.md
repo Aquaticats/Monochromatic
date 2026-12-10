@@ -427,7 +427,8 @@ the native engine already holds the corrected bytes,
 so it writes them directly.
 A commit transaction stores a pass's corrections in at most two Git starts,
 never two for each correction:
-an explicit-path commit's corrected bytes join the commit's own pack, which its staging wrote
+an explicit-path commit's corrected bytes join the commit's own pack,
+which its staging wrote
 (`commit_objects_pack.rs`),
 and the entries then point at them through one `git update-index --add -z --index-info`,
 whose NUL-terminated records carry a path of any bytes;
@@ -24580,7 +24581,8 @@ Preparation constructs candidate facts from the private index,
 writes each policy's corrections into the private index,
 and restarts the whole ordered policy sequence after exact candidate changes.
 An explicit-path commit writes each selected path step 3 names into that index before the policies run,
-with the bytes the worktree holds, the object name those bytes hash to and the file's own stat data
+with the bytes the worktree holds,
+the object name those bytes hash to and the file's own stat data
 (`commit_index_named_worktree_entries.rs`),
 so a policy reads the bytes the worktree held at a path the command names,
 and not a blob any start wrote.
@@ -24588,14 +24590,21 @@ Those blobs go into one pack file and its index in the commit's object directory
 written and renamed into place in this process and deflated on as many threads as the machine reports it can run
 (`commit_objects_pack.rs`),
 so the index names no object Git cannot read before the first Git start of the commit writes one.
-A path this route does not take is staged by `git add` before the policies run, exactly as before:
-a link, an executable file, a submodule, a path the worktree no longer holds, a path no entry holds,
+A path this route does not take is staged by `git add` before the policies run,
+exactly as before:
+a link,
+an executable file,
+a submodule,
+a path the worktree no longer holds,
+a path no entry holds,
 a directory and a pattern.
 A commit whose named paths the policies all correct therefore starts no `git add` at all.
 The owner's answer of 2026-12-07 builds this shape
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The 10,000-file commit is built inside the cost rule"),
-and keeps the bytes such a path is meant to hold by leaving it to Git: a path a clean filter rewrites, and a path whose
+and keeps the bytes such a path is meant to hold by leaving it to Git:
+a path a clean filter rewrites,
+and a path whose
 `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
 are asked of Git in one `git check-attr` start over the whole selection and staged by `git add`,
 which runs the filter and stores what Git stores.
@@ -24701,12 +24710,14 @@ For injected commit-only semantics:
     Native Git tracks these paths through the real index and takes their worktree content without asking an ignore rule,
     so the private index must track them too (issue 1807).
 3.  Write each selected element that names one plain file into that index in process,
-    with the bytes the worktree holds, the object name those bytes hash to and the file's own stat data,
+    with the bytes the worktree holds,
+    the object name those bytes hash to and the file's own stat data,
     so the path is a candidate before anything is staged;
     then add selected worktree paths to that index using Git pathspec semantics,
     and only the paths native Git takes for the same pathspecs.
-    What this writes, and what it leaves to `git add`, is exact
-    (`commit_index_named_worktree_entries.rs`):
+    What this writes,
+    and what it leaves to `git add`,
+    is exact (`commit_index_named_worktree_entries.rs`):
     an entry the index already holds at the path,
     with the plain-file mode `100644`,
     no mark of its own and no merge stage,
@@ -24714,9 +24725,11 @@ For injected commit-only semantics:
     Every other element is left to Git:
     a path no entry holds may be one an ignore rule covers and its refusal must stand,
     a path the worktree no longer holds is staged as its deletion,
-    a link, an executable file and a submodule are modes Git decides,
+    a link,
+    an executable file and a submodule are modes Git decides,
     and an element that names a directory or a pattern is a pathspec only Git resolves,
-    and those are staged here, before the policies read the candidates,
+    and those are staged here,
+    before the policies read the candidates,
     with the start and the words below.
     A path Git itself would store as other bytes than the worktree holds is left to Git,
     which is what the owner's answer of 2026-12-07 asks for where it records the give-up such a shape could otherwise
@@ -24724,7 +24737,8 @@ For injected commit-only semantics:
     a path whose `filter` attribute names a clean filter,
     and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
     are asked of Git in one `git check-attr -z --stdin` start over the whole selection
-    and staged by the start below, so the filter runs and the stored bytes are Git's
+    and staged by the start below,
+    so the filter runs and the stored bytes are Git's
     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:
@@ -24823,7 +24837,8 @@ For injected commit-only semantics:
     naming the path Git named;
     a pathspec file this wrapper cannot read is left to Git alone.
 4.  Apply policy patches to the commit index.
-    A corrected pass's bytes join the commit's own pack, which step 3 wrote and which holds the worktree's bytes at the
+    A corrected pass's bytes join the commit's own pack,
+    which step 3 wrote and which holds the worktree's bytes at the
     paths it took,
     and the pass then writes the entries in one `git update-index --add -z --index-info` start,
     so a correcting pass starts no `git hash-object` at all
