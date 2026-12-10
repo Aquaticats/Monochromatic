@@ -6,6 +6,7 @@ pub mod environment_variables_for_git_children;
 pub mod every_name_this_program_answers_to_and_keeps_on_disk;
 pub mod how_long_the_program_waits_for_git_steps;
 pub mod keeping_a_line_the_wrapper_printed_in_the_journal;
+pub mod lines_about_worktrees_and_large_files;
 pub mod lines_printed_for_the_person;
 pub mod opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path;
 pub mod reading_paths_and_listening_sockets_from_the_machine;

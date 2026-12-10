@@ -35,10 +35,10 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     resolve_forwarded_command,
 };
 /// The branches the push's discovery already read from its destination.
-use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Whether this repository asks for the upload at all.
-use crate::lfs::lfs_pre_push::uses_lfs;
-use crate::lfs::lfs_upload_settings::settings_from_snapshot;
+use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::uses_lfs;
+use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::settings_from_snapshot;
 use crate::lock::forwarded_lock_notice::{
     forwarded_lock_notice,
     is_covered,

@@ -25,7 +25,7 @@
 
 /// Masks the userinfo of any URL in Git's words,
 /// as every journal entry of the service is masked.
-use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The entry from a wrapper a person ran,
 /// which only Linux writes.
 #[cfg(target_os = "linux")]

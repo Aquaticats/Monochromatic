@@ -22,7 +22,7 @@
 //! ```ts
 //! logEntry('warning', 'cannot listen', [['CLI_GIT_REQUEST_ID', id]])
 //! ```
-use crate::lfs::lfs_output_mask::mask_url_secrets_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 use crate::service::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
 use crate::service::journald_native_the_sink::{
     Delivery,

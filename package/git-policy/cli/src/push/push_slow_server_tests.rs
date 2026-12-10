@@ -22,7 +22,7 @@
 //! ```
 #![cfg(unix)]
 
-use crate::lfs::lfs_bounded_push::run_push;
+use crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_bounded_push::run_push;
 /// The push that clears a stale reference lock before it runs.
 use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::auto_push_single_flight::PushGit;

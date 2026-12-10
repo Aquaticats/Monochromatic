@@ -82,7 +82,7 @@ fn a_diagnostic_line_hides_the_userinfo_of_a_url_in_its_message() {
             line.contains(
                 format!(
                     "'https://{}@example.invalid/team/repo.git/': 403",
-                    crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK
+                    crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK
                 )
                 .as_str()
             ),

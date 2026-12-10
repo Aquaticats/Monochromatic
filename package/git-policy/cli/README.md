@@ -11476,7 +11476,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   and the start,
   address and note of the service in `src/service/`.
 - `src/push/`,
-  `src/lfs/`,
+  `src/the_commit_command/running_the_typed_push_upload_on_the_persons_own_terminal/, src/uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/, src/uploading_large_files/reading_the_configuration_a_push_carries/, src/uploading_large_files/reading_what_a_push_would_upload/, src/uploading_large_files/running_the_large_file_upload_before_a_push/, src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/`,
   `src/merge/`,
   `src/reading_what_git_saved_on_disk/reading_branches_tags_and_markers/, src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_limits_of_the_saved_copies/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`:
   pushes and their waits,

@@ -2,3 +2,4 @@
 
 pub mod preparing_a_commit_and_running_the_git_it_needs;
 pub mod running_the_commit_command_and_saying_what_the_service_answered;
+pub mod running_the_typed_push_upload_on_the_persons_own_terminal;

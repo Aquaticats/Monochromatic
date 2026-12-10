@@ -259,7 +259,7 @@ fn credentials_are_masked_and_the_lfs_endpoint_line_stays() {
 fn the_wrappers_own_lfs_failure_line_keeps_its_status() {
     let said: String = format!(
         "batch response: 401\n{}",
-        crate::lfs::lfs_pre_push::failed_message("exited with status 2")
+        crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::failed_message("exited with status 2")
     );
     let text: String = push_failure_text(BRANCH, COMMIT, PushOutcome::Refused, said.as_str());
     assert!(text.contains("exited with status 2"), "{text}");

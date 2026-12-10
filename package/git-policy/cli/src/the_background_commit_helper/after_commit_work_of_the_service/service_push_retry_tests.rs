@@ -2297,8 +2297,8 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         tries: 0,
         transport: false,
     };
-    let plan: crate::lfs::lfs_upload_plan_itself::UploadPlan =
-        crate::lfs::lfs_upload_plan_itself::UploadPlan {
+    let plan: crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan =
+        crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan {
             remotes: vec![std::ffi::OsString::from("origin")],
             refs: vec![std::ffi::OsString::from("main")],
             everything: false,
@@ -2328,7 +2328,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         std::ffi::OsString::from("GIT_ASKPASS"),
         program.clone().into_os_string(),
     ));
-    let asked = crate::lfs::lfs_upload::run_upload_bounded(&named, &plan)
+    let asked = crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_upload::run_upload_bounded(&named, &plan)
         .expect("the arm's upload ran")
         .expect("the stand-in failed the arm's upload");
     assert_eq!(asked.exit_code, 2, "{}", asked.output);
@@ -2339,7 +2339,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
         asked.output
     );
     std::fs::remove_file(log.as_path()).expect("the arm's log goes before the control reads it");
-    let outcome = crate::lfs::lfs_upload::run_upload_bounded(&git, &plan);
+    let outcome = crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_upload::run_upload_bounded(&git, &plan);
     let failed = outcome
         .expect("the upload ran")
         .expect("the stand-in failed the upload");

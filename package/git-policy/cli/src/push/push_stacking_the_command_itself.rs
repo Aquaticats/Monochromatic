@@ -22,7 +22,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 /// The check that the upload can start,
 /// what the upload sends,
 /// and its run.
-use crate::lfs::lfs_interactive::{
+use crate::the_commit_command::running_the_typed_push_upload_on_the_persons_own_terminal::lfs_interactive::{
     InteractiveUpload,
     upload_first,
 };

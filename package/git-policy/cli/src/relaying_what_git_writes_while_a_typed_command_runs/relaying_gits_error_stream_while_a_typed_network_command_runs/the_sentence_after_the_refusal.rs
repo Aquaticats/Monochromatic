@@ -71,7 +71,7 @@ use super::the_remote_a_typed_command_names::{
 /// Why:
 ///  The reading is the shipped detector's,
 ///  so one refusal cannot be read two ways by two faces of the wrapper
-///  (`lfs/lfs_pre_push.rs`).
+///  (`uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/lfs_pre_push.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,15 +149,15 @@ pub fn remember_printed() {
 /// ```
 pub fn refusal_in(tail: &str) -> Option<Refusal> {
     // The three readings below drop what Git relayed from the far end themselves, so a server's hook writing the refusal's words
-    //  on a push that then lands is not read as a refusal `lfs/lfs_pre_push.rs`, `own_lines_of`).
+    //  on a push that then lands is not read as a refusal `uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/lfs_pre_push.rs`, `own_lines_of`).
     // A strict refusal is also an unknown key's own line, so it is asked first: its advice overrides the person's setting.
-    if crate::lfs::lfs_pre_push_host_key_refusal::reads_as_a_strict_host_key_refusal(tail) {
+    if crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push_host_key_refusal::reads_as_a_strict_host_key_refusal(tail) {
         return Some(Refusal::StrictChecking);
     }
-    if crate::lfs::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key(tail) {
+    if crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key(tail) {
         return Some(Refusal::HostKey);
     }
-    if crate::lfs::lfs_pre_push::reads_as_a_key_failure(tail) {
+    if crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::reads_as_a_key_failure(tail) {
         return Some(Refusal::KeyNotUsable);
     }
     return None;
@@ -260,7 +260,7 @@ pub fn print_after_a_refusal(
 ///  the parent that owned the child is this process still,
 ///  so it is the one to name it
 ///  (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`,
-///  and the reading `lfs/lfs_pre_push.rs`).
+///  and the reading `uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/lfs_pre_push.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
