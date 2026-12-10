@@ -42,9 +42,9 @@ use super::unmountable_mounts::CandidateMount;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::FreshSlotLookup;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_folder_identity::CloneFolderIdentity;
-use crate::worktree_clone_unmount::slot_walk_calls::SlotWalk;
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
-use crate::worktree_clone_unmount::unmount_checks::ZFS_FILE_SYSTEM_TYPE;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::SlotWalk;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::ZFS_FILE_SYSTEM_TYPE;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
@@ -55,7 +55,7 @@ use std::path::Path;
 ///  The unmount is named by the descriptor rather than by a path,
 ///  so the mount that goes is the one the comparisons proved and not whatever
 ///  a path resolves to when the call runs
-/// (`crate::worktree_clone_unmount::staging_calls::StagingCalls::unmount_top`).
+/// (`crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::StagingCalls::unmount_top`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

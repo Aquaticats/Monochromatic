@@ -12,7 +12,7 @@
 //!  `SPEC.md`,
 //!  "the wrapper creates the folder with mode `0700` only after the `user-cache`
 //!  pin check").
-//!  `worktree_clone_unmount::staging_cleanup::create_the_staging_folder` is the
+//!  `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder` is the
 //!  function the staging module holds for that duty,
 //!  and no release code called it,
 //!  so every removal of a real clone asked the handler to bind a folder nothing
@@ -30,10 +30,10 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_unmount::staging_cleanup::create_the_staging_folder;
-use crate::worktree_clone_unmount::user_cache_pin_home_and_cache::passwd_home_of;
-use crate::worktree_clone_unmount::user_cache_pin_record::USER_CACHE_PIN_PATH;
-use crate::worktree_clone_unmount::user_cache_pin_record::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::USER_CACHE_PIN_PATH;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
     UserCachePin,
     read_pin,
 };

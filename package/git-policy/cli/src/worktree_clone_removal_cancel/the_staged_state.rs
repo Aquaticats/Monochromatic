@@ -31,17 +31,17 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     parse_mount_table,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::worktree_clone_unmount::staging_claim::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::{
     CLAIM_FOLDER,
     staging_claim_path,
 };
-use crate::worktree_clone_unmount::staging_cleanup::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::{
     CleanupOutcome,
     CleanupRequest,
     clean_up_staging_folder,
     the_account_cache,
 };
-use crate::worktree_clone_unmount::staging_folder_name::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::{
     staging_folder_name,
     staging_record_name,
 };

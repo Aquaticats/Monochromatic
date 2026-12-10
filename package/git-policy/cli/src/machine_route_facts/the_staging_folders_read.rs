@@ -46,7 +46,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     is_derived_folder_name,
 };
 /// The prefix every staging folder's name begins with.
-use crate::worktree_clone_unmount::staging_folder_name::STAGING_FOLDER_PREFIX;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX;
 
 /// The folder a cache is reported under when the environment names no home,
 /// which is the one name the design would have used.

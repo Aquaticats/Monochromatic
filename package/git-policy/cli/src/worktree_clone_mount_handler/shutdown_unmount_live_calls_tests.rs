@@ -25,8 +25,8 @@ use super::{
     StoreOpenedWhenRead,
 };
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::STORE_FOLDER_MODE;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::DatasetGuids;
 use crate::worktree_clone_shutdown_unmount_pass::WorktreesFolder;
-use crate::worktree_clone_unmount::slot_walk_calls::DatasetGuids;
 /// The call that gives a folder an explicit mode,
 /// which the account's umask would otherwise decide.
 use std::os::unix::fs::PermissionsExt;

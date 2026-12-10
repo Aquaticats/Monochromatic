@@ -129,7 +129,7 @@ fn unmount_under_the_claim(
     // A descriptor on the clone would hold it busy, so the pass drops it before the
     // call and names the mount through a descriptor on the folder the slot hangs in:
     // the removal's own unmount drops its descriptor for the same reason
-    // (`worktree_clone_unmount/unmount_pair.rs`).
+    // (`making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_pair.rs`).
     let mount_id: u64 = checked.mount_id;
     drop(checked.target);
     return match request

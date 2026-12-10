@@ -6500,7 +6500,7 @@ and the slot's per-slot claim is its first step and its last:
    at mode `0700`,
    only after the `user-cache` pin check,
    through
-   `worktree_clone_unmount::staging_cleanup::create_the_staging_folder`
+   `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder`
    and the seam
    `worktree_clone_removal_proof_and_plan::removal_staging_folder`,
    which both ways into this order call
@@ -8032,7 +8032,7 @@ a namespace whose tasks it cannot weigh,
 and a locked namespace with no task this act may end,
 with the design's word and the sentence the refusal file prints
 (`src/worktree_clone_forced_removal/the_holders_before_the_first_mount_call.rs`,
-which the turn asks through `src/worktree_clone_unmount/unmount_turn_preflight.rs`;
+which the turn asks through `src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_turn_preflight.rs`;
 the order that read keeps,
 the namespaces it reads and the file it publishes are
 `package/git-policy/cli/doc/the-order-a-forced-removals-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07.md`).
@@ -9588,7 +9588,7 @@ crosses a mount only at the slot itself:
 the last hop keeps `RESOLVE_BENEATH`,
 `RESOLVE_NO_SYMLINKS` and `RESOLVE_NO_MAGICLINKS` and omits `RESOLVE_NO_XDEV`,
 while every folder above the slot still refuses a crossing.
-The unmount route's own final hop is built in `src/worktree_clone_unmount/slot_walk_calls.rs`
+The unmount route's own final hop is built in `src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/slot_walk_calls.rs`
 and described under "Unmount,
 staging and reattach of a ZFS worktree clone";
 this section owns only the hop the post-attach check reads.
@@ -11279,7 +11279,7 @@ the staging folder and reattach";
 "Answers of 2026-11-19" and "What a writer can settle without asking";
 `doc/decision/cli-git-zfs-staging-under-cache.md`,
 "Decision").
-The code is `package/git-policy/cli/src/worktree_clone_unmount/`,
+The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/`,
 and the sweep reaches it through one dispatch arm in
 `src/worktree_clone_mount_handler/sweep_one_clone_answers.rs`.
 
@@ -11472,15 +11472,15 @@ mount behind.
 
 #### The interface later steps call
 
-`worktree_clone_unmount::staged_unmount::unmount_the_staged_mount` takes a held folder descriptor,
+`making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::unmount_the_staged_mount` takes a held folder descriptor,
 the cache descriptor,
 the folder's name and the clone's source,
 and unmounts the clone then the bind with the checks above.
-`worktree_clone_unmount::staged_unmount::recover_a_staged_unmount` is the call the
+`making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::recover_a_staged_unmount` is the call the
 `unmount` arm makes before its own turn,
 and it is what a later run uses to finish an
 interrupted one.
-`worktree_clone_unmount::staged_unmount::finish_a_staged_unmount` takes the cache,
+`making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::finish_a_staged_unmount` takes the cache,
 its path,
 the GUID,
 this boot and the pin,

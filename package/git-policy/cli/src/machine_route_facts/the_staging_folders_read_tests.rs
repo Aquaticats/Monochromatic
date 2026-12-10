@@ -31,7 +31,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The staging prefix every folder's name begins with.
-use crate::worktree_clone_unmount::staging_folder_name::STAGING_FOLDER_PREFIX;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX;
 /// The owner and mode bits a fixture's folders are given.
 use std::os::unix::fs::PermissionsExt;
 /// The owned and borrowed paths these controls use.

@@ -70,9 +70,9 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
-use crate::worktree_clone_unmount::staging_cleanup::create_the_staging_folder;
-use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
-use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::UserCachePin;
 use crate::worktree_removal_deferred_origin_check::fixtures::{
     Answer,
     Pool,
@@ -195,7 +195,7 @@ impl RemovalUnmount for AnUnmountThatOpensThePoolsFolder {
 ///  The creation checks the account's cache against the pin before it makes anything,
 ///  and a control cannot read this account's own cache.
 fn the_fixture_pin(cache: &std::fs::File) -> UserCachePin {
-    let facts = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(cache)
+    let facts = crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::cache_mount_facts(cache)
         .expect("the fixture cache's mount reads");
     let opened: std::fs::Metadata = cache
         .metadata()

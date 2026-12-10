@@ -164,17 +164,6 @@ pub mod worktree_clone_mount_event_filter;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount_sweep_merge;
 
-/// The unmount half of the ZFS worktree clone route:
-///  one removal's staging folder under the account's `~/.cache`,
-///  the record beside it,
-///  the `user-cache` pin,
-///  the identity comparisons,
-///  the rollback and the checked reattach.
-/// It is Linux only,
-/// like the mount calls it makes.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_unmount;
-
 /// The snapshot half of a ZFS worktree clone's removal:
 ///  the verified set submitted as one `ZFS_IOC_DESTROY_SNAPS` request that
 ///  names no `defer` key,

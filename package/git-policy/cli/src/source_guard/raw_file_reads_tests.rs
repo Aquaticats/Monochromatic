@@ -358,7 +358,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "system",
     ),
-    ("worktree_clone_unmount/staging_calls.rs", 3, "system"),
+    (
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staging_calls.rs",
+        3,
+        "system",
+    ),
     (
         "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_interrupted_add_settlement.rs",
         1,

@@ -49,7 +49,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::worktree_clone_unmount::slot_walk_calls::DatasetGuids;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::DatasetGuids;
 use std::path::Path;
 
 /// What:
@@ -190,7 +190,7 @@ impl WorktreesFolder for LiveWorktreesFolder {
 ///  so the kernel answers `EBUSY` for the pass's own mount
 ///  (the removal's unmount writes the same down and drops its descriptor for
 ///  it:
-///  `worktree_clone_unmount/unmount_pair.rs`,
+///  `making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_pair.rs`,
 ///  "A descriptor on the clone would hold it busy").
 ///  The folder the slot hangs in is on the checkout dataset,
 ///  so a descriptor on it names the slot without keeping the clone busy,

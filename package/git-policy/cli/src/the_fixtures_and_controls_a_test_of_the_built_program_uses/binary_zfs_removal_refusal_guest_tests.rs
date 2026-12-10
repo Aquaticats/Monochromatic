@@ -539,7 +539,7 @@ fn the_plan_folder_holds(common: &Path) -> usize {
 ///  The handler opens the checkout owner's `.cache` and refuses with the
 ///  `user-cache` step when no dataset stands there,
 ///  and it reads the pin to prove the mount at `.cache` is that dataset's root
-///  (`worktree_clone_unmount/user_cache_pin.rs`,
+///  (`making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/user_cache_pin.rs`,
 ///  `open_cache` and `read_pin`).
 ///  The wrapper makes the per-clone staging folder under this dataset before it
 ///  asks for the unmount,

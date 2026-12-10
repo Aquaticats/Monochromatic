@@ -34,7 +34,7 @@
 //!  before anything acts (the design,
 //!  "A read the handler cannot make is a blind spot").
 //!  The unmount folder asks this file through a seam of its own
-//!  (`worktree_clone_unmount/unmount_turn_preflight.rs`),
+//!  (`making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_turn_preflight.rs`),
 //!  because the two folders sit in a loop the crate's `rust/folder-uses-links`
 //!  rule lets lose a use and never gain one.
 //!
@@ -93,8 +93,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     read_plain_text_at,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
-use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
-use crate::worktree_clone_unmount::unmount_turn_preflight::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::{
     ThePreflightBeforeTheBind,
     TheSlotTheBindIsAbout,
 };

@@ -214,7 +214,7 @@ fn staging_folder(
     guid: DatasetGuid,
 ) -> PathBuf {
     return cache
-        .join(crate::worktree_clone_unmount::staging_folder_name::staging_folder_name(guid));
+        .join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name(guid));
 }
 
 /// What:

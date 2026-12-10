@@ -99,9 +99,9 @@ use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_staging_folde
 use git_policy_cli::worktree_clone_slot_state::slot_state_classification::classify_slot;
 use git_policy_cli::worktree_clone_slot_state::slot_state_readings::SlotReadings;
 use git_policy_cli::worktree_clone_slot_state::slot_state_report::report_of;
-use git_policy_cli::worktree_clone_unmount::user_cache_pin_home_and_cache::passwd_home_of;
-use git_policy_cli::worktree_clone_unmount::user_cache_pin_record::write_pin;
-use git_policy_cli::worktree_clone_unmount::user_cache_pin_record::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::write_pin;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
     USER_CACHE_PIN_PATH,
     UserCachePin,
 };

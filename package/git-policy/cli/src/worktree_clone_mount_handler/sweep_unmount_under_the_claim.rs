@@ -38,19 +38,19 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::MountIntent;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::worktree_clone_unmount::slot_walk_calls::LiveSlotWalk;
-use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount;
-use crate::worktree_clone_unmount::staging_calls::LiveStagingCalls;
-use crate::worktree_clone_unmount::unmount_checks::ExpectedMount;
-use crate::worktree_clone_unmount::unmount_turn::unmount_the_clone;
-use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
-use crate::worktree_clone_unmount::unmount_turn_request::UnmountRequest;
-use crate::worktree_clone_unmount::user_cache_pin_home_and_cache::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::LiveSlotWalk;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery::recover_a_staged_unmount;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::ExpectedMount;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::unmount_the_clone;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_request::UnmountRequest;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::{
     open_cache,
     passwd_home_of,
 };
-use crate::worktree_clone_unmount::user_cache_pin_record::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
     USER_CACHE_PIN_PATH,
     UserCachePin,
     read_pin,
@@ -173,7 +173,7 @@ fn answer_unmount_under_the_claim(
     let calls = LiveStagingCalls;
     let cache_path = home.join(".cache");
     let recovery = recover_a_staged_unmount(
-        &crate::worktree_clone_unmount::staged_unmount_recovery_outcome::StagedSweep {
+        &crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::StagedSweep {
             cache: &cache,
             cache_path: cache_path.as_path(),
             guid: verified.dataset,
@@ -185,7 +185,7 @@ fn answer_unmount_under_the_claim(
         0,
     );
     match recovery {
-        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
+        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id,
         } => {
             return super::sweep_unmount_answers::answer_the_unmount(
@@ -199,9 +199,9 @@ fn answer_unmount_under_the_claim(
                 },
             );
         }
-        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::BindRemoved
-        | crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::NotStaged => {}
-        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Refused {
+        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::BindRemoved
+        | crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::NotStaged => {}
+        crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::Refused {
             step,
             said,
         } => {

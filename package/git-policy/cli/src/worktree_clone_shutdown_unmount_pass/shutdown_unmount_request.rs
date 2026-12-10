@@ -27,11 +27,11 @@ use super::shutdown_unmount_sources::{
     SlotUnmounts,
     WorktreesFolder,
 };
-use crate::worktree_clone_unmount::slot_walk_calls::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::{
     DatasetGuids,
     SlotWalk,
 };
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 
 /// What:
@@ -40,8 +40,8 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 ///   The pass makes the removal's own calls on a mount that stands where it
 ///  already is,
 ///  so it takes the same two seams the removal takes
-///  (`crate::worktree_clone_unmount::staging_calls::StagingCalls`,
-///  `crate::worktree_clone_unmount::slot_walk_calls::SlotWalk`)
+///  (`crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::StagingCalls`,
+///  `crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::SlotWalk`)
 ///  beside the four it adds,
 ///  and one value carries them so no caller can hand the pass a mount table
 ///  from one machine and a walk from another.

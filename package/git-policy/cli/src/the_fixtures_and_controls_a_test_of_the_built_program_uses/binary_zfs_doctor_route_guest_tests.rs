@@ -275,7 +275,7 @@ fn store_path() -> &'static str {
 
 /// The staging folder's name for this arm's clone GUID.
 fn stage_name() -> String {
-    return git_policy_cli::worktree_clone_unmount::staging_folder_name::staging_folder_name(
+    return git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name(
         DatasetGuid::parse("1837462836473829").expect("a canonical GUID"),
     );
 }
@@ -1146,7 +1146,7 @@ fn staging_facts() -> StagingFolderFacts {
     {
         let name: String = entry.file_name().to_string_lossy().into_owned();
         if !name.starts_with(
-            git_policy_cli::worktree_clone_unmount::staging_folder_name::STAGING_FOLDER_PREFIX,
+            git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX,
         ) {
             continue;
         }

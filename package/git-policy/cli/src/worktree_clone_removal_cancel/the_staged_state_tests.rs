@@ -18,7 +18,7 @@ use super::{
     StagedSettlement,
     of_the_cleanup,
 };
-use crate::worktree_clone_unmount::staging_cleanup::CleanupOutcome;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::CleanupOutcome;
 
 #[test]
 fn only_a_kept_folder_is_retained() {

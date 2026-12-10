@@ -49,7 +49,7 @@ pub(crate) const LIVE_BOOT: &str = "4c4c4544-0042-3510-8051-b4c04f4e4d32";
 /// The staging folder prefix,
 /// which a control's names carry.
 pub(crate) const STAGING_PREFIX: &str =
-    crate::worktree_clone_unmount::staging_folder_name::STAGING_FOLDER_PREFIX;
+    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX;
 
 /// The add nonce the healthy clone's managed Git lock names,
 /// which is step 13's own fixture nonce.

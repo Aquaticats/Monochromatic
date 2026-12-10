@@ -23,8 +23,8 @@ use crate::worktree_clone_mount_protocol::{
     ReceiptMountIdentity,
     ReceiptOutcome,
 };
-use crate::worktree_clone_unmount::slot_walk_calls::DatasetGuids;
-use crate::worktree_clone_unmount::unmount_turn_answers::{
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::DatasetGuids;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::{
     ReattachCause,
     UnmountOutcome,
 };

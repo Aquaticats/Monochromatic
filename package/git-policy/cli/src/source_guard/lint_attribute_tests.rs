@@ -155,31 +155,31 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[allow(clippy::disallowed_methods)]",
     ),
     (
-        "worktree_clone_unmount/staged_folder_record_text.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staged_folder_record_text.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),
     (
-        "worktree_clone_unmount/staged_unmount_held.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staged_unmount_held.rs",
         "#[allow(clippy::large_enum_variant)]",
     ),
     (
-        "worktree_clone_unmount/staging_claim.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staging_claim.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),
     (
-        "worktree_clone_unmount/unmount_checks.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_checks.rs",
         "#[allow(clippy::result_large_err)]",
     ),
     (
-        "worktree_clone_unmount/unmount_record.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_record.rs",
         "#[allow(clippy::result_large_err)]",
     ),
     (
-        "worktree_clone_unmount/unmount_record.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_record.rs",
         "#[allow(clippy::result_large_err)]",
     ),
     (
-        "worktree_clone_unmount/user_cache_pin_record.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/user_cache_pin_record.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),
 ];

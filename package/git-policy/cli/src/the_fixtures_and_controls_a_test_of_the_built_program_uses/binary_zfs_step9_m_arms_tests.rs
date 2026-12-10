@@ -24,24 +24,24 @@
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use git_policy_cli::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use git_policy_cli::worktree_clone_unmount::staged_folder_record::write_record;
-use git_policy_cli::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
-use git_policy_cli::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount;
-use git_policy_cli::worktree_clone_unmount::staged_unmount_recovery_outcome::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record::write_record;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery::recover_a_staged_unmount;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::{
     RecoveryOutcome,
     StagedSweep,
 };
-use git_policy_cli::worktree_clone_unmount::staging_calls::LiveStagingCalls;
-use git_policy_cli::worktree_clone_unmount::staging_calls_contract::StagingCalls;
-use git_policy_cli::worktree_clone_unmount::staging_cleanup::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::{
     CleanupOutcome,
     CleanupRequest,
     clean_up_staging_folder,
 };
-use git_policy_cli::worktree_clone_unmount::staging_folder_name::staging_folder_name;
-use git_policy_cli::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache;
-use git_policy_cli::worktree_clone_unmount::user_cache_pin_record::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::{
     USER_CACHE_PIN_PATH,
     UserCachePin,
     read_pin,
@@ -905,10 +905,10 @@ fn m5_ordering() {
     // Positive: the cache dataset is mounted, so the pin's two fields agree.
     let cache_file = cache();
     let facts =
-        git_policy_cli::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache_file)
+        git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::cache_mount_facts(&cache_file)
             .expect("the cache row");
     let pin_now = pin();
-    let live = git_policy_cli::worktree_clone_unmount::user_cache_pin::check_live_pin(
+    let live = git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin(
         &cache_file,
         &pin_now,
     )
@@ -925,7 +925,7 @@ fn m5_ordering() {
         device: pin_now.device,
     };
     let refused =
-        git_policy_cli::worktree_clone_unmount::user_cache_pin::check_live_pin(&cache_file, &wrong)
+        git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_live_pin(&cache_file, &wrong)
             .is_err();
     let underlay_after = std::fs::read_dir(CACHE)
         .map(|d| return d.count())
@@ -1134,7 +1134,7 @@ fn m6_interruption_and_cleanup() {
         .join(".git/monochromatic-git-policy-cli-worktree-copy/staging");
     std::fs::create_dir_all(&claim_dir).expect("the claim folder");
     let claims = std::fs::File::open(&claim_dir).expect("the claim folder opens");
-    let claim = git_policy_cli::worktree_clone_unmount::staging_claim::StagingClaim {
+    let claim = git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::StagingClaim {
         guid: DatasetGuid::parse(c.guid.as_str()).expect("guid"),
         nonce: String::from("00112233445566778899aabbccddeeff"),
         owner: String::from("dead-owner"),
@@ -1143,10 +1143,10 @@ fn m6_interruption_and_cleanup() {
         )
         .expect("the identity"),
     };
-    git_policy_cli::worktree_clone_unmount::staging_claim_file::write_claim(&claims, &claim)
+    git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_file::write_claim(&claims, &claim)
         .expect("the claim is written");
     let claim_path = claim_dir.join(
-        git_policy_cli::worktree_clone_unmount::staging_folder_name::staging_claim_name(
+        git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_claim_name(
             DatasetGuid::parse(c.guid.as_str()).expect("guid"),
         ),
     );

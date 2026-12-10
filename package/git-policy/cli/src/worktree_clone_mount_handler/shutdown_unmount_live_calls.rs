@@ -32,7 +32,7 @@ use crate::worktree_clone_shutdown_unmount_pass::{
     LiveWorktreesFolder,
     WorktreesFolder,
 };
-use crate::worktree_clone_unmount::slot_walk_calls::DatasetGuids;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::DatasetGuids;
 use std::path::{
     Path,
     PathBuf,

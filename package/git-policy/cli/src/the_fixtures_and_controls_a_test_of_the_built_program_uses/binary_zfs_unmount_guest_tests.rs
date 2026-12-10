@@ -45,15 +45,15 @@ use super::zfs_sweep_guest::{
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use git_policy_cli::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use git_policy_cli::worktree_clone_unmount::staged_folder_record::write_record;
-use git_policy_cli::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
-use git_policy_cli::worktree_clone_unmount::staged_record_reading::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record::write_record;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_record_text::StagedFolderRecord;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_record_reading::{
     RecordReading,
     read_staged_record,
 };
-use git_policy_cli::worktree_clone_unmount::staging_calls::LiveStagingCalls;
-use git_policy_cli::worktree_clone_unmount::staging_calls_contract::StagingCalls;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,
@@ -122,7 +122,7 @@ const A_HANDLERS_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "SKIP worktree_clone_unmount::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
+            "SKIP making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
         );
         return false;
     };
@@ -708,7 +708,7 @@ fn zfs_unmount_guest_kill_points() {
     let _ = make_the_cache_and_pin(sbin.as_str(), pool.as_str());
     let _wall: std::path::PathBuf = std::path::PathBuf::from("/home/ubuntu/.cache");
     let cache: std::fs::File =
-        git_policy_cli::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache(
+        git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache(
             Path::new("/home/ubuntu"),
         )
         .expect("the cache opens");
