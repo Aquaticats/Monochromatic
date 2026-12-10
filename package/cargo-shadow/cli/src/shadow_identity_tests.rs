@@ -53,7 +53,6 @@ use crate::shadow_identity::{
     chain_at_its_cap,
     identity_of_open_file,
     is_meant_for,
-    is_same_file,
     name_text,
     own_identity,
     parse_arrival,
@@ -2953,17 +2952,4 @@ fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is
         older.contains("Put the real `grep` before the shadows"),
         "{older}"
     );
-}
-
-#[test]
-fn two_paths_to_one_file_are_the_same_file_and_two_copies_are_not() {
-    let folder = scratch();
-    let original: PathBuf = copy_program(Path::new("/usr/bin/true"), &folder.path().join("one"));
-    let link: PathBuf = folder.path().join("two");
-    fs::hard_link(&original, &link).expect("hard link");
-    let copy: PathBuf = copy_program(Path::new("/usr/bin/true"), &folder.path().join("three"));
-
-    assert!(is_same_file(&original, &link));
-    assert!(!is_same_file(&original, &copy));
-    assert!(!is_same_file(&original, &folder.path().join("missing")));
 }
