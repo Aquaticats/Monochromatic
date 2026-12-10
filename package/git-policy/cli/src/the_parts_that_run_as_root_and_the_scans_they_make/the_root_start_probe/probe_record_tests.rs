@@ -16,7 +16,7 @@
 //! ```
 
 use super::super::probe_arms::ProbeStep;
-use super::super::probe_fingerprint::ProbeFingerprint;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::ProbeFingerprint;
 use super::super::probe_report::{
     ProbeReport,
     ProbeVerdict,

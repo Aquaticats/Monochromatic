@@ -16,12 +16,12 @@
 //! expect(cause(CLONE_GONE).step()).toBe('clone');
 //! ```
 
-use super::super::fixtures::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     CLONE,
     SLOT,
     every_cause,
 };
-use super::super::origin_refusals::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_refusals::{
     RefusalForm,
     WhatARefusalLeaves,
 };

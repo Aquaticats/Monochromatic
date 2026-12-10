@@ -28,11 +28,10 @@ use super::binding_words::{
 /// Why a line is not a field this record can hold.
 use super::record_refusal::RecordRefusal;
 /// The mount protocol's two typed values.
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     RequestNonce,
 };
-
 /// What:
 ///  One line's key and value recorded into the fields,
 ///  or the value the field cannot hold.

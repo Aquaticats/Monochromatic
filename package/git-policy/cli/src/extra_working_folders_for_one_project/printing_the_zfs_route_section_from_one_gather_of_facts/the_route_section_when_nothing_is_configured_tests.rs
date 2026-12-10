@@ -25,10 +25,10 @@
 
 /// The pool a control scripts,
 /// whose every answer this file states rather than reads.
-use super::super::a_scripted_pool_for_each_control::AScriptedPool;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
 /// One fixture of the places and readers a control gathers over,
 /// and the table a control removes the layout from.
-use super::super::one_fixtures_places_and_readers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     AStatedEntry,
     TheFixturesReaders,
     a_table_naming_no_checkout_dataset,
@@ -37,7 +37,7 @@ use super::super::one_fixtures_places_and_readers::{
 /// The value the whole gather answers,
 /// the refusal it answers instead,
 /// and the reads a control hands in.
-use super::super::the_machines_route_facts::{
+use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts::{
     MachineFactsRefusal,
     MachineRouteFacts,
     TheMachinesReads,

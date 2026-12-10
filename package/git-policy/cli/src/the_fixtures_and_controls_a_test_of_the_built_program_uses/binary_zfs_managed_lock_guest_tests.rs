@@ -48,7 +48,7 @@ use super::zfs_sweep_guest::{
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use git_policy_cli::worktree_clone_binding_record::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     BindingRecord,
     FolderIdentity,
     Phase,
@@ -59,7 +59,7 @@ use git_policy_cli::worktree_clone_binding_record::{
     open_or_create_home,
     write_binding,
 };
-use git_policy_cli::worktree_clone_managed_lock::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     DatasetGuidReads,
     InstallAnswer,
     LockOwnership,
@@ -73,7 +73,7 @@ use git_policy_cli::worktree_clone_managed_lock::{
     release_the_managed_lock,
     write_the_lost_lock,
 };
-use git_policy_cli::worktree_clone_mount_protocol::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     RequestNonce,
 };

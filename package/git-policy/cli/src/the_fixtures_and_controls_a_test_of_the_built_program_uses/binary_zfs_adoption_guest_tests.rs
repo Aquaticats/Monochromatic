@@ -44,7 +44,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files
     fill_entry_and_sync,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::worktree_clone_mount::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     PARENT_RECORD_NAME,
     RECORD_MODE,

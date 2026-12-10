@@ -16,9 +16,9 @@
 //! skipAfterGateRefusal(place, paths, 'member'); expect(read(place.result())).toContain('verdict skipped');
 //! ```
 
-use super::super::probe_fingerprint::FingerprintPaths;
-use super::super::probe_mode_words::skip_after_gate_refusal;
-use super::super::probe_record_files::RecordPlace;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::FingerprintPaths;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_mode_words::skip_after_gate_refusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record_files::RecordPlace;
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;

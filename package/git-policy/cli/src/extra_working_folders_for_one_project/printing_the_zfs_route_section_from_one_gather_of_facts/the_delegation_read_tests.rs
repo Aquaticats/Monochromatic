@@ -19,7 +19,7 @@
 //! ```
 
 /// The pool a control scripts.
-use super::super::a_scripted_pool_for_each_control::AScriptedPool;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
 /// The read a control judges.
 use super::the_delegation_facts;
 /// The check a failed read answers.

@@ -22,7 +22,7 @@
 //! ```
 
 /// One fixture of the whole route.
-use super::super::one_fixtures_places_and_readers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     THE_SLOT,
     TheFixturesReaders,
     write_file,

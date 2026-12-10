@@ -20,7 +20,7 @@
 //! const lines = passLines(fixture, liveFolder, gate, probe, settle);
 //! ```
 
-use crate::the_zfs_kernel_gate::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::{
     BeforeRequests,
     Verdict,
 };

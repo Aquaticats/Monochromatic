@@ -16,14 +16,14 @@
 //! expect(markOfReply(reply(1))).toEqual({ kind: 'marked', clones: 1, holds: { kind: 'counted', count: 0 } });
 //! ```
 
-use super::super::fixtures::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     Answer,
     CLONE,
     Pool,
     pair_number,
     pair_text,
 };
-use super::super::origin_mark::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_mark::{
     DEFER_DESTROY_PROPERTY,
     MARK_OFF,
     MARK_ON,
@@ -42,7 +42,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 /// The statistics a marked snapshot's reply carries,
 /// with this many clones of it.
 fn stats(clones: u64) -> DmuObjsetStats {
-    return super::super::fixtures::stats(11, true, 7, clones, "");
+    return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::stats(11, true, 7, clones, "");
 }
 
 /// One reply holding the mark's entry as a control wrote it,
@@ -233,9 +233,9 @@ fn a_failed_read_of_the_object_is_unreadable_with_the_kernels_words() {
 
 #[test]
 fn a_read_of_an_unmarked_object_reads_it_through_the_same_seam() {
-    let pool: Pool = super::super::fixtures::unmarked();
+    let pool: Pool = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::unmarked();
     assert_eq!(
-        origin_mark(&pool, super::super::fixtures::ORIGIN_SNAPSHOT),
+        origin_mark(&pool, crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::ORIGIN_SNAPSHOT),
         OriginMark::Unmarked
     );
 }

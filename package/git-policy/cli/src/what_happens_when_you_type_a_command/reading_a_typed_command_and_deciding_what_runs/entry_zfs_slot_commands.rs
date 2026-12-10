@@ -41,7 +41,7 @@ use crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_
     repair_paths,
     the_links_report,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+use crate::making_and_mounting_a_worktree_clone::extra_working_folders_for_one_project::refusing_a_worktree_move_that_would_rename_a_clone::{
     ManagedMoveRefusal,
     refuse_move_of_a_bound_slot,
 };

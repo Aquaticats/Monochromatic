@@ -44,12 +44,12 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// The folder the handler files its receipts in,
 /// and the GUID a receipt is filed under.
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     ReceiptsFolder,
 };
 /// The property a clone asks through and the three answers its read gives.
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     IntentReading,
     read_intent,
 };

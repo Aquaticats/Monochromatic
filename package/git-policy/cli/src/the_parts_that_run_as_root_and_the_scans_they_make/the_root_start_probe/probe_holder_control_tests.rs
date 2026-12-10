@@ -15,7 +15,7 @@
 //! const holder = Holder.start(place, 'pool/ds@ready'); expect(holder.drain(feed, report)).toEqual({ kind: 'attach', passed: false });
 //! ```
 
-use super::super::probe_record_files::RecordPlace;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record_files::RecordPlace;
 use super::super::probe_report::ProbeReport;
 use super::super::probe_status_line::LineFeed;
 use super::{

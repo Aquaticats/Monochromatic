@@ -50,7 +50,7 @@
 //! expect(deliveries.some((d) => d.decided === 'drop' && passesAfter === passesBefore)).toBe(true);
 //! ```
 
-use git_policy_cli::worktree_clone_mount_event_filter::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
     EventIdentity,
     ParentScope,
     decide_about_the_event,

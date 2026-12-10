@@ -77,7 +77,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// ```ts
 ///  publishParentIdentity(STORE, capture(open(join(checkout, '.claude/worktrees'))));
 /// ```
-use git_policy_cli::worktree_clone_mount::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     publish_parent_identity_under_root_control,
 };

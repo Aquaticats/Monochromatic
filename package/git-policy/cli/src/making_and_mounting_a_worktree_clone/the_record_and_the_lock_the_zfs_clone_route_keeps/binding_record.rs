@@ -29,7 +29,7 @@ use super::binding_words::{
     Phase,
     SettleReason,
 };
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     RequestNonce,
 };

@@ -19,11 +19,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     SettleReason,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_refusal::RecordRefusal;
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     RequestNonce,
 };
-
 /// The record a fixture writes,
 /// with every field its phase proves.
 fn record() -> BindingRecord {

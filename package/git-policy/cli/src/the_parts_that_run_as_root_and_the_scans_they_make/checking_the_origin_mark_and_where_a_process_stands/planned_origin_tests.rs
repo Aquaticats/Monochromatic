@@ -17,13 +17,13 @@
 //! expect(() => PlannedOrigin.require('fix-flaky-test', fields)).toThrow('the clone's dataset GUID');
 //! ```
 
-use super::super::fixtures::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     CLONE,
     PLAN_HOME,
     SLOT,
     fields,
 };
-use super::super::origin_refusals::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_refusals::{
     PlanField,
     RefusalForm,
     WhatARefusalLeaves,
@@ -40,7 +40,7 @@ fn a_whole_plan_gives_every_identity_the_check_compares() {
     assert_eq!(planned.clone_name, CLONE);
     assert_eq!(
         planned.origin_snapshot_name,
-        super::super::fixtures::ORIGIN_SNAPSHOT
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::ORIGIN_SNAPSHOT
     );
 }
 

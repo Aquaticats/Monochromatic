@@ -40,7 +40,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     healthy_tree,
     test_decision,
 };
-use crate::health::sanoid_coverage::{
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
     ConfigRefusal,
     CoverageAnswer,
     CoverageFacts,

@@ -24,7 +24,7 @@ use super::{
     HolderScanInvocation,
     run_with,
 };
-use crate::clone_holder_scan::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::{
     HolderScan,
     parse_holder_scan,
 };

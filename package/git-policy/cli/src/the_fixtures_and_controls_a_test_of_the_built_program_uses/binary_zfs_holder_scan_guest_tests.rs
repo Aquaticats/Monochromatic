@@ -37,7 +37,7 @@
 //! await unshareHolder(clone); expect(scan.holderNamespaces).toBe(1);
 //! ```
 
-use git_policy_cli::clone_holder_scan::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::{
     HolderScan,
     HolderScanRequest,
     parse_holder_scan,
@@ -55,7 +55,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
     RECORD_KIND,
     RECORD_VERSION,
 };
-use git_policy_cli::worktree_clone_mount::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     publish_parent_identity_under_root_control,
 };

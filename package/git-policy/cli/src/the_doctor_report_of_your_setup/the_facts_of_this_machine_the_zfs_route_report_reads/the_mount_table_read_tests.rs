@@ -16,7 +16,7 @@
 
 /// One fixture of the whole route,
 /// which writes this control's table.
-use super::super::one_fixtures_places_and_readers::TheFixturesReaders;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::TheFixturesReaders;
 /// The read a control judges.
 use super::the_mount_facts;
 /// The check a failed read answers.

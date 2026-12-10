@@ -43,7 +43,9 @@ const NAMES_SOURCE: &str = include_str!(
 
 /// The file that declares that module,
 /// and so decides which file the crate compiles as it.
-const HANDLER_MODULE_SOURCE: &str = include_str!("../worktree_clone_mount_handler/mod.rs");
+const HANDLER_MODULE_SOURCE: &str = include_str!(
+    "../the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/mod.rs"
+);
 
 /// The crate root,
 /// which declares the folder the pinned module lives in.

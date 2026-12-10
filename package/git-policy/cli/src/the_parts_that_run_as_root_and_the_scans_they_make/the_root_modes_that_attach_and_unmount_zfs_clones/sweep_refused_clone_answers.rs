@@ -31,13 +31,12 @@ use super::sweep_turn_context_and_outcome::{
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::LookAgainAtSlotRequest;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_refusals::CloneRefusal;
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     CloneMountReceipt,
     IntentReading,
     ReceiptOutcome,
     read_intent,
 };
-
 /// Module tag for diagnostics.
 const TAG: &str = "sweepRefusedCloneAnswers";
 

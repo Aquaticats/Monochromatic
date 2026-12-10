@@ -20,7 +20,7 @@
 
 /// The fixture that writes a record the reader accepts,
 /// and the file writer a refusal is made with.
-use super::super::one_fixtures_places_and_readers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     TheFixturesReaders,
     write_file,
 };

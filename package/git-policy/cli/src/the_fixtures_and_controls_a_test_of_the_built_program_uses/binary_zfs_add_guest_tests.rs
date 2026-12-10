@@ -58,7 +58,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     LineBound,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::worktree_clone_binding_record::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     BindingRecord,
     FolderIdentity,
     Phase,

@@ -38,7 +38,7 @@
 
 // The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
-use git_policy_cli::health::doctor_zfs_route::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     check_outcome::CheckOutcome,
     check_outcome::CheckReport,
     delegation_checks::check_delegation,
@@ -74,17 +74,17 @@ use git_policy_cli::health::doctor_zfs_route::{
     zfs_checks_machine_prerequisites::PoolFacts,
     zfs_checks_reading::Reading,
 };
-use git_policy_cli::machine_route_facts::{
+use git_policy_cli::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::{
     MachineRouteFacts,
     gather_the_machine_route_facts,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
-use git_policy_cli::the_zfs_kernel_gate::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::{
     BeforeRequests,
     LiveGate,
 };
-use git_policy_cli::worktree_clone_mount::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     CloneSlotRefusal,
     HoldCloneSlotRequest,
@@ -99,7 +99,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
 use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::read_configuration;
 use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::facts_of;
 use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
-use git_policy_cli::worktree_clone_mount_protocol::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     CloneMountReceipt,
     DESIRED_STATE_PROPERTY,
     DatasetGuid,
@@ -1017,7 +1017,7 @@ fn handler_facts() -> (
     git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts,
     ReadinessFacts,
 ){
-    use git_policy_cli::health::doctor_zfs_route::{
+    use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
         handler_checks_configuration::HandlerConfigurationFacts,
         handler_checks_folder_modes::FolderFacts,
         handler_checks_installation::HandlerInstallationFacts,
@@ -1433,7 +1433,7 @@ impl git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lo
 fn clone_facts(
     rows: &[git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts]
 ) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::CloneFacts{
-    use git_policy_cli::health::doctor_zfs_route::{
+    use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
         blocked_removal_checks::BlockedRemovalFacts,
         clone_origin_checks::CloneOriginFacts,
         clone_retention_checks::AccountingFacts,

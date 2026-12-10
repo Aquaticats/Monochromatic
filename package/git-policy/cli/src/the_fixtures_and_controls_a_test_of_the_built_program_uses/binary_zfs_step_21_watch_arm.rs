@@ -34,7 +34,7 @@ use super::zfs_step_21_guest_fixture::{
     Fixture,
 };
 use git_policy_cli::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
-use git_policy_cli::worktree_clone_watch_rebinding::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::{
     AfterTheMount,
     Watches,
     after_the_mount,

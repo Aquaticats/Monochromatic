@@ -39,7 +39,7 @@
 //! ```
 
 use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
-use git_policy_cli::health::sanoid_coverage::{
+use git_policy_cli::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
     AUTO_SNAPSHOT_OFF,
     AUTO_SNAPSHOT_PROPERTY,
     CoverageAnswer,

@@ -10,7 +10,7 @@
 //!  a fixture's places for each install path,
 //!  and a scripted pool for the kernel's answers.
 //!  The control drives the same gather `doctor` calls
-//!  (`super::super::the_machines_route_facts::the_machines_route_facts`).
+//!  (`crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts::the_machines_route_facts`).
 //!  No control here opens `/dev/zfs` or reads `/etc/systemd/system`:
 //!  the device is a scripted pool's answer,
 //!  and the unit folder is the fixture's own.
@@ -24,10 +24,10 @@
 
 /// The pool a control scripts,
 /// which answers the kernel's questions without a device.
-use super::super::a_scripted_pool_for_each_control::AScriptedPool;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
 /// The fixture whose places every install path is read under,
 /// and the two paths each of its installed files is known by.
-use super::super::one_fixtures_places_and_readers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     AStatedEntry,
     TheFixturesReaders,
     TheInstalledFile,
@@ -36,14 +36,14 @@ use super::super::one_fixtures_places_and_readers::{
 /// The gather `doctor` drives,
 /// the value it answers,
 /// and the reads a control hands in.
-use super::super::the_machines_route_facts::{
+use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts::{
     MachineRouteFacts,
     TheMachinesReads,
     the_machines_route_facts,
 };
 /// The section a person reads,
 /// whose service-unit line is this file's subject.
-use super::super::the_route_section::the_route_section;
+use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_route_section::the_route_section;
 /// The gate's install path,
 /// the provider it wants,
 /// the two bounds,

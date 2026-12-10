@@ -14,11 +14,11 @@
 //! expect(escapePath('/a b')).toBe('/a\\040b');
 //! ```
 
-use super::super::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use super::super::holder_scan::HolderScan;
 use super::super::holder_scan_parse::parse_holder_scan;
-use super::super::incomplete_reads::IncompleteRead;
-use super::super::namespace_holder::NamespaceHolder;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use super::{
     ABSENT_WORD,
     MAXIMUM_RESULT_BYTES,

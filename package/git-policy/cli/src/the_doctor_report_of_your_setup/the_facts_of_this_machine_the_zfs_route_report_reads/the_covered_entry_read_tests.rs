@@ -34,12 +34,12 @@
 
 /// The pool a control scripts,
 /// whose every answer this file states rather than reads.
-use super::super::a_scripted_pool_for_each_control::AScriptedPool;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
 /// One fixture of the whole route,
 /// the table a control hands a machine with no mount at the checkout path,
 /// the facts of an underlay entry,
 /// and the entry reader a control states.
-use super::super::one_fixtures_places_and_readers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     AStatedEntry,
     TheFixturesReaders,
     a_table_naming_no_checkout_dataset,
@@ -48,14 +48,14 @@ use super::super::one_fixtures_places_and_readers::{
 /// The gather `doctor` drives,
 /// the value it answers,
 /// and the reads a control hands in.
-use super::super::the_machines_route_facts::{
+use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts::{
     MachineRouteFacts,
     TheMachinesReads,
     the_machines_route_facts,
 };
 /// The section a person reads,
 /// whose boot-protection line is this file's subject.
-use super::super::the_route_section::the_route_section;
+use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_route_section::the_route_section;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{

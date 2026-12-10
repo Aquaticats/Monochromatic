@@ -41,7 +41,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_pr
     RECORD_KIND,
     RECORD_VERSION,
 };
-use crate::start_probe::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::{
     RECORD_DIRECTORY,
     RESULT_NAME,
 };

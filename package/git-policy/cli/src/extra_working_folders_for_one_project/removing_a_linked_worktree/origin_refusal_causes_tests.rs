@@ -15,13 +15,13 @@
 //! expect(whatTheDestroyDoes(1, 0)).toContain('in the same transaction');
 //! ```
 
-use super::super::origin_mark::UserHolds;
 use super::{
     holds_phrase,
     mark_numbers,
     noun,
     what_the_destroy_does,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::origin_mark::UserHolds;
 
 #[test]
 fn one_clone_and_no_hold_is_the_reap_the_kernel_performs() {

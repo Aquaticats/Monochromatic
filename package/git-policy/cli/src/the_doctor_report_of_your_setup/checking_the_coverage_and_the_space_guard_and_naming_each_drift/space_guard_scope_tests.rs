@@ -25,7 +25,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     WORKTREES,
     decided_guard,
 };
-use crate::health::sanoid_coverage::{
+use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and_the_corrections_it_writes::{
     FIELD_GUARD_DATASET,
     FIELD_GUARD_RECURSION,
     ScopeAnswer,

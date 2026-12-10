@@ -43,7 +43,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 /// The property a clone asks through,
 /// the nonce it asks under,
 /// and the boot this report judges records against.
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DESIRED_STATE_PROPERTY,
     ReceiptsFolder,
 };

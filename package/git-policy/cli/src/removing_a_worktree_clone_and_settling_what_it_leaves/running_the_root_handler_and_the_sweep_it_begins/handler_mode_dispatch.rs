@@ -37,14 +37,14 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_mode;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::write_boot_units_mode;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write;
-use crate::start_probe::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::{
     FingerprintPaths,
     ProbeMode,
     RecordPlace,
     skip_after_gate_refusal,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::Verdict;
-use crate::the_zfs_kernel_gate::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::{
     BeforeRequests,
     LiveGate,
     verdict_line,

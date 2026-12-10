@@ -18,10 +18,10 @@
 //! ```
 
 /// The pool a control scripts.
-use super::super::a_scripted_pool_for_each_control::AScriptedPool;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::a_scripted_pool_for_each_control::AScriptedPool;
 /// One fixture of the whole route,
 /// and the table a control removes the layout from.
-use super::super::one_fixtures_places_and_readers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::one_fixtures_places_and_readers::{
     AStatedEntry,
     TheFixturesReaders,
     a_table_naming_no_checkout_dataset,

@@ -19,7 +19,7 @@ use super::{
     run_at_with_the_step,
 };
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SLOT_IDENTITY_STORE_PATH;
-use crate::start_probe::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::{
     RECORD_DIRECTORY,
     RESULT_NAME,
 };
@@ -34,7 +34,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     PARENT_KEY,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::the_propagation_step_a_control_answers_tests::TheStepAControlAnswers;
-use crate::worktree_clone_mount_protocol::{
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     READINESS_NAME,
     ReadinessFile,
 };

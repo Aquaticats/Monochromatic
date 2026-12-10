@@ -86,7 +86,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
 };
 use git_policy_cli::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::mount_id_of;
 use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
-use git_policy_cli::worktree_clone_mount::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     HoldCloneSlotRequest,
     SlotIdentityStore,

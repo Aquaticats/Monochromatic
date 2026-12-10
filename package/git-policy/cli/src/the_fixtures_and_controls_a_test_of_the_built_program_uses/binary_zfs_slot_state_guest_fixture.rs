@@ -37,7 +37,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home;
-use git_policy_cli::worktree_clone_mount_protocol::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
     RequestNonce,
 };
