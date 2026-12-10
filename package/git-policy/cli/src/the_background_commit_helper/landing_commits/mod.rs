@@ -286,6 +286,10 @@
 //!   how a batch's intent becomes one,
 //!   and the records a Git directory holds.
 //!
+//! - `owed_index_record_report.rs`:
+//!   the lines `doctor` prints for those records,
+//!   and why they are written here rather than beside the report.
+//!
 //! - `service_land_follow_index_reset.rs`:
 //!   the answers service land follow index reset holds.
 //!
@@ -632,6 +636,10 @@ pub mod the_record_of_an_owed_index_update;
 
 /// The record of an index update a landed batch owes.
 pub mod owed_index_update;
+
+/// The lines `doctor` prints for the owed index records a worktree's Git directory holds,
+/// and what each record's own paths say about whether it can still be settled.
+pub mod owed_index_record_report;
 
 /// What the repair reads about one path:
 /// the entries in which the commit's own index differs from the live index,

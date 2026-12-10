@@ -151,7 +151,7 @@ pub fn doctor_action(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CheckoutViewpoint = { checkout?: string; layout: CheckoutLayout; home?: string };
+/// type CheckoutViewpoint = { checkout?: string; layout: CheckoutLayout; home?: string; gitDir: string };
 /// ```
 pub struct CheckoutViewpoint<'a> {
     /// The checkout Git reported for where the command runs,
@@ -162,24 +162,30 @@ pub struct CheckoutViewpoint<'a> {
     pub layout: CheckoutLayout,
     /// The home the invocation names.
     pub home: Option<&'a Path>,
+    /// The Git directory Git selected,
+    /// which is the worktree's own and holds the records a landing leaves there.
+    pub git_dir: &'a Path,
 }
 
 /// What:
-///  The two host sections the report appends after its notes,
+///  The host sections the report appends after its notes,
 ///  each read from the running system by the executable and from a control's
 ///  own text by a control:
-///  the filesystem section and the ZFS route's checks.
+///  the filesystem section,
+///  the ZFS route's checks,
+///  and the owed index records of the Git directory Git selected.
 /// Why:
-///  Both sections read this machine and neither changes its exit status,
-///  so both are handed in rather than called:
+///  Every one of them reads this machine and none changes its exit status,
+///  so all are handed in rather than called:
 ///  a control's exact output then does not depend on the host it runs on,
 ///  and no control of this report opens `/dev/zfs` or the route's store.
 ///  The route's section is printed last,
-///  after the filesystem facts a person reads first.
+///  after the filesystem facts a person reads first,
+///  and the records are named with the other notes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheDoctorsSections = { filesystem: (viewpoint: CheckoutViewpoint) => string; route: (viewpoint: CheckoutViewpoint) => string };
+/// type TheDoctorsSections = { filesystem: (viewpoint: CheckoutViewpoint) => string; route: (viewpoint: CheckoutViewpoint) => string; owedIndexRecords: (viewpoint: CheckoutViewpoint) => string };
 /// ```
 pub(crate) struct TheDoctorsSections<'a> {
     /// The filesystem section,
@@ -188,6 +194,9 @@ pub(crate) struct TheDoctorsSections<'a> {
     /// The ZFS route's checks,
     /// which read the same checkout's route.
     pub route: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    /// The owed index records the selected Git directory holds,
+    /// which this report names and leaves as they are.
+    pub owed_index_records: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
 }
 
 /// What:
@@ -257,6 +266,22 @@ pub(crate) fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> Strin
 /// const noRouteSection = (_viewpoint: CheckoutViewpoint) => '';
 /// ```
 pub(crate) fn no_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
+///  A records section that is always empty,
+///  for every caller that judges the report without reading the Git directory's records.
+/// Why:
+///   A control compares exact output,
+///  and the fixture it made holds no record of an earlier checkout,
+///  so the caller names this function where it wants none of those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noOwedIndexRecordsSection = (_viewpoint: CheckoutViewpoint) => '';
+/// ```
+pub(crate) fn no_owed_index_records_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
 
@@ -412,6 +437,7 @@ pub async fn doctor_action_with_section(
     let sections: TheDoctorsSections<'_> = TheDoctorsSections {
         filesystem: filesystem_section,
         route: &no_route_section,
+        owed_index_records: &no_owed_index_records_section,
     };
     return doctor_action_with_sections(context, cwd, home, sections).await;
 }
@@ -466,14 +492,6 @@ pub(crate) async fn doctor_action_with_sections(
         render_lfs_shims(shims.as_slice())
     };
     let findings: ConfigFindings = config_findings(context, cwd).await;
-    let notes: String = format!(
-        "{}{}",
-        render_notes(&findings),
-        fsmonitor_report(context, cwd).await
-    );
-    // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
-    // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
-    let discarded: String = doctor_section(location.common_directory.as_path(), findings.discarded);
     // The host facts read `statfs` and the mount table under their own ceiling, for the checkout Git named.
     let (checkout, layout): (Option<PathBuf>, CheckoutLayout) =
         checkout_of(context, cwd, &location).await;
@@ -481,7 +499,20 @@ pub(crate) async fn doctor_action_with_sections(
         checkout: checkout.as_deref(),
         layout,
         home,
+        git_dir: location.git_directory.as_path(),
     };
+    // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
+    // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
+    //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
+    let notes: String = format!(
+        "{}{}{}",
+        render_notes(&findings),
+        fsmonitor_report(context, cwd).await,
+        (sections.owed_index_records)(&viewpoint)
+    );
+    // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
+    // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
+    let discarded: String = doctor_section(location.common_directory.as_path(), findings.discarded);
     // What:     the filesystem section, then the route's section, in the order a person reads them.
     // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
     let section: String = format!(

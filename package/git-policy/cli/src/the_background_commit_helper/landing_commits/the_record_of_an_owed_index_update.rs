@@ -243,42 +243,102 @@ pub const SETTLED_EXTENSION: &str = "settled";
 /// recordsAndUnreadable(gitDir) // [records, unreadable]
 /// ```
 pub fn records_and_unreadable(git_dir: &Path) -> (Vec<Owed>, usize) {
-    let Ok(listing) = std::fs::read_dir(directory_of(git_dir)) else {
-        return (Vec::new(), 0);
+    let listing: Listing = listing_of(git_dir);
+    // The remains of a settled obligation: nothing is owed, and it goes.
+    for path in &listing.settled {
+        let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+    }
+    for (path, clause) in &listing.unreadable {
+        service_error_line(format!(
+            "the record of an owed index update at {} {clause}",
+            path.display()
+        ).as_str());
+    }
+    return (listing.records, listing.unreadable.len());
+}
+
+/// What:
+///  The owed records of one worktree and every record here that cannot be read,
+/// with the reason,
+/// read without removing the remains of a settled obligation and without saying anything.
+/// Why:
+///   A report of what stands on disk changes nothing and reads no journal,
+/// so it takes the records as they are:
+/// a caller that removed the settled names or wrote log lines would report on a folder it had just changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordsAndUnreadableReadOnly(gitDir) // [records, [[path, reason], ...]]
+/// ```
+pub fn records_and_unreadable_read_only(git_dir: &Path) -> (Vec<Owed>, Vec<(PathBuf, String)>) {
+    let listing: Listing = listing_of(git_dir);
+    return (listing.records, listing.unreadable);
+}
+
+/// What:
+///  One reading of the folder of owed records:
+/// the records it holds,
+/// the records that cannot be read with their reason,
+/// and the remains of the obligations that ended.
+/// Why:
+///   The service settles what it reads and a report only names it,
+/// and both start from the same listing,
+/// so the folder is read one way and the two callers differ in what they do about it.
+struct Listing {
+    /// The owed records,
+    /// in batch order.
+    records: Vec<Owed>,
+    /// The records that cannot be read,
+    /// in the order the folder lists them,
+    /// each with the clause that says what the read found.
+    unreadable: Vec<(PathBuf, String)>,
+    /// The names of the obligations that ended and are left to a command to remove.
+    settled: Vec<PathBuf>,
+}
+
+/// What:
+///  The folder of owed records of one Git directory,
+/// read once into the shapes a caller acts on.
+/// Why:
+///   Every record here is read as a plain file under a ceiling,
+/// so a name a person or a program swapped for a pipe answers at once instead of waiting,
+/// and a file past the ceiling is refused with its path named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listingOf(gitDir): { records, unreadable, settled }
+/// ```
+fn listing_of(git_dir: &Path) -> Listing {
+    let mut listing: Listing = Listing {
+        records: Vec::new(),
+        unreadable: Vec::new(),
+        settled: Vec::new(),
     };
-    let mut unreadable: usize = 0;
-    let mut found: Vec<Owed> = Vec::new();
-    for entry in listing.flatten() {
+    let Ok(entries) = std::fs::read_dir(directory_of(git_dir)) else {
+        return listing;
+    };
+    for entry in entries.flatten() {
         let path: PathBuf = entry.path();
         match path.extension().and_then(std::ffi::OsStr::to_str) {
             Some(OWED_EXTENSION) => {}
-            // The remains of a settled obligation: nothing is owed, and it goes.
             Some(SETTLED_EXTENSION) => {
-                let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+                listing.settled.push(path);
                 continue;
             }
             _ => continue,
         }
         match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()).map(decode_text) {
-            Ok(Ok(owed)) => found.push(owed),
-            Ok(Err(reason)) => {
-                service_error_line(format!(
-                    "the record of an owed index update at {} holds none and is kept: {reason}",
-                    path.display()
-                ).as_str());
-                unreadable += 1;
-            }
-            Err(error) => {
-                service_error_line(format!(
-                    "the record of an owed index update at {} cannot be read ({error}) and is kept",
-                    path.display()
-                ).as_str());
-                unreadable += 1;
-            }
+            Ok(Ok(owed)) => listing.records.push(owed),
+            Ok(Err(reason)) => listing
+                .unreadable
+                .push((path, format!("holds none and is kept: {reason}"))),
+            Err(error) => listing
+                .unreadable
+                .push((path, format!("cannot be read ({error}) and is kept"))),
         }
     }
-    found.sort_by_key(batch_number_of);
-    return (found, unreadable);
+    listing.records.sort_by_key(batch_number_of);
+    return listing;
 }
 
 /// What:

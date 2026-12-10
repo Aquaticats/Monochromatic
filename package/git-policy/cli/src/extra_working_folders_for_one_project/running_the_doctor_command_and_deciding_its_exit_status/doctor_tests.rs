@@ -1610,11 +1610,13 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     let filesystem_section =
         |_: &CheckoutViewpoint<'_>| -> String { return String::from(filesystem_text) };
     let route_section = |_: &CheckoutViewpoint<'_>| -> String { return route_text.clone() };
-    // What:     `TheDoctorsSections` holds the two sections the report appends last.
+    // What:     `TheDoctorsSections` holds the two sections the report appends last and the records section, which this
+    //           fixture's Git directory owes nothing to.
     // Why:      It is the value the executable hands the report, so the control takes the same path a real run does.
     let sections = TheDoctorsSections {
         filesystem: &filesystem_section,
         route: &route_section,
+        owed_index_records: &no_owed_index_records_section,
     };
     let finished: Finished = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         doctor_action_with_sections(&context, repo.as_path(), None, sections),
@@ -1683,4 +1685,76 @@ fn the_route_section_is_printed_only_where_the_route_can_serve_the_checkout() {
         section,
         "a checkout the route serves ends with its checks"
     );
+}
+
+/// What:
+///  A record of an owed index update that names a checkout which is not there any more is named by the report,
+///  the exit status stays 0,
+///  and the record is left byte for byte where it was.
+/// Why:
+///  Nothing settles such a record,
+///  so the person who asks what stands on disk would never learn it exists:
+///  the report is the one place it is named,
+///  and a report that removed it would discard the only statement of what that landing left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = owedOf(gone); write(record); const {code, stderr} = await doctor(repo); expect(stderr).toContain(`batch ${seq}`); expect(readFile(record).equals(before)).toBe(true);
+/// ```
+#[test]
+fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
+    let root: PathBuf = fixture("doctor-owed-record-named");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repo.join(".git");
+    let seq: u64 = 7;
+    let owed: crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed =
+        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+            seq,
+            repository: root.join("a-checkout-that-moved"),
+            git_dir: git_dir.clone(),
+            index: root
+                .join("a-checkout-that-moved")
+                .join(".git")
+                .join("index"),
+            reference: String::from("refs/heads/main"),
+            old: String::from("the value the branch held before the landing"),
+            new: String::from("the commit the landing published"),
+            paths: vec![b"one.txt".to_vec()],
+            derived: false,
+        };
+    let record: PathBuf =
+        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+            .expect("the record stands where a landing writes one");
+    let before: Vec<u8> = std::fs::read(record.as_path()).expect("the record");
+    let (code, stdout, stderr) = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
+        let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+            filesystem: &no_filesystem_section,
+            route: &no_route_section,
+            owed_index_records: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section,
+        };
+        return exit_parts(
+            doctor_action_with_sections(&git_context(), repo.as_path(), None, sections)
+                .await,
+        );
+    })
+    .expect("the runtime");
+    assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
+    assert!(
+        stderr.contains(format!("batch {seq} still holds the index update of refs/heads/main").as_str()),
+        "the batch and its branch are named: {stderr}"
+    );
+    assert!(
+        stderr.contains(record.display().to_string().as_str()),
+        "the record's own file is named: {stderr}"
+    );
+    assert!(
+        stderr.contains("the repository it names is not there any more"),
+        "the vanished checkout is named for what it is: {stderr}"
+    );
+    assert_eq!(
+        std::fs::read(record.as_path()).expect("the record is still there"),
+        before,
+        "the report changes nothing of the record"
+    );
+    remove(root.as_path());
 }
