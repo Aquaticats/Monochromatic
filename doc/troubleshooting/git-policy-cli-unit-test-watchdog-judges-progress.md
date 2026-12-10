@@ -2047,11 +2047,11 @@ so the value and the flag belong to one exec:
 
 ```text
 arm                              what the child printed after its exec
-reader-bare                      pdeath=9  getauxval_at_secure=0  profile=unconfined
-reader-file-capability           pdeath=0  getauxval_at_secure=1  profile=unconfined
-reader-under-sleep-profile       pdeath=0  getauxval_at_secure=0  profile=unreadable
-reader-under-unconfined-profile  pdeath=9  getauxval_at_secure=0  profile=unconfined
-reader-under-git-profile         pdeath=0  getauxval_at_secure=0  profile=unreadable
+reader-bare                      pdeath=9  dumpable=1  getauxval_at_secure=0  profile=unconfined
+reader-file-capability           pdeath=0  dumpable=2  getauxval_at_secure=1  profile=unconfined
+reader-under-sleep-profile       pdeath=0  dumpable=1  getauxval_at_secure=0  profile=unreadable
+reader-under-unconfined-profile  pdeath=9  dumpable=1  getauxval_at_secure=0  profile=unconfined
+reader-under-git-profile         pdeath=0  dumpable=1  getauxval_at_secure=0  profile=unreadable
 ```
 
 What the arms say,
@@ -2079,11 +2079,14 @@ one at a time:
 - The value the kernel holds agrees with the outcome on the same task:
   the reader under either profile reads 0 and outlives its middle,
   and the reader on the plain route reads 9 and dies with it.
-- A secure exec is the other clearing and it is marked.
-  A copy of the reader given `cap_net_raw+ep` by `setcap` read 0 with `AT_SECURE` at 1,
-  and the `/proc/<number>/auxv` of that child was unreadable to this account,
-  which is what a secure exec leaves behind,
-  where the profiled reader kept `AT_SECURE` at 0 and a readable `auxv`.
+- A secure exec is the other clearing and it is marked twice over.
+  A copy of the reader given `cap_net_raw+ep` by `setcap` read 0 with `AT_SECURE` at 1
+  and `PR_GET_DUMPABLE` at 2,
+  which is `suid_dumpable`'s value on this machine,
+  and its `/proc/<number>/auxv` was unreadable to this account.
+  The profiled reader kept `AT_SECURE` at 0,
+  `PR_GET_DUMPABLE` at 1,
+  and a readable `auxv`.
 
 ### The host's own kernel, read as code
 
@@ -2103,6 +2106,8 @@ using the types the kernel publishes in `/sys/kernel/btf/vmlinux`:
   tests the new label's unconfined flag,
   and then stores zero to the task's `pdeath_signal`,
   which is the clear this part measured.
+- `begin_new_exec` sets the task's dumpability from `suid_dumpable` under that same bit,
+  which is why the file-capability reader read 2 and the profiled reader read 1.
 - `commit_creds` stores zero to `pdeath_signal` only after comparing the effective and filesystem ids,
   the user namespace and the permitted capabilities,
   so it cannot be the clear of the profiled arms:
