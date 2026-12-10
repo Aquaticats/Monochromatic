@@ -18,7 +18,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(bareStarts(sources)).toEqual(ledgerSites());   // 176 sites today, and fewer every round
+//! expect(bareStarts(sources)).toEqual(ledgerSites());   // every site the ledger names, and fewer every round
 //! expect(selfSignals(sources)).toEqual([]);             // no site may stay
 //! ```
 
