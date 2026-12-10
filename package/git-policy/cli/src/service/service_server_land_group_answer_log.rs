@@ -137,7 +137,7 @@ pub(crate) fn landing_figures_of(times: &BatchTimes) -> LandingFigures {
 pub(crate) fn path_of_change(
     change: &crate::service::service_protocol_messages_and_name_checks::Change
 ) -> String {
-    return crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(
+    return crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(
         change.path.as_path(),
     ));
 }

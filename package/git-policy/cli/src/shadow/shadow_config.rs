@@ -37,7 +37,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::HOOK_EVENTS;
 /// The bytes of a path,
 /// for a file that names one.
-use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use crate::transaction::transaction_git::run_git_checked;
 /// One required Git start,
 /// and its failure text.

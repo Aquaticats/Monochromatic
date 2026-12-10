@@ -28,7 +28,7 @@
 //! const refused = [...stderr.matchAll(/pathspec '(.*)' did not match any files$/gm)].map((found) => found[1]);
 //! ```
 
-use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
+use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 use std::ffi::OsString;
 
 /// The core of the finding:

@@ -44,7 +44,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// Import the event form of a pathname.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 /// Import the lossy text of a pathname for the library's messages.
-use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
+use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 /// Import the lifecycle's candidates.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,

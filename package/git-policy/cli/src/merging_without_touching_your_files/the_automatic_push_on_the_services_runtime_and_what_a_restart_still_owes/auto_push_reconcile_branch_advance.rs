@@ -126,7 +126,7 @@ pub(crate) async fn fast_forward_recorded(
             .unwrap_or(named.stdout.as_slice());
         if named.code == Some(0) {
             Some(PathBuf::from(
-                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(printed),
+                crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
             ))
         } else {
             None

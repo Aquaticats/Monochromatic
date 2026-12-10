@@ -187,7 +187,7 @@ pub fn lock_of_a_reference(
     root: &Path,
     name: &[u8],
 ) -> PathBuf {
-    let mut lock: PathBuf = root.join(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(name));
+    let mut lock: PathBuf = root.join(crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(name));
     lock.as_mut_os_string().push(LOCK_SUFFIX);
     return lock;
 }

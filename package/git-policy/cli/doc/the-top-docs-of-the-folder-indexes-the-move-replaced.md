@@ -1019,3 +1019,16 @@ The commit `refactor(cli): the source folder 'reading_what_a_commit_would_save/p
 //! A correction reaches the disk either whole or not at all,
 //! so the preparation, the writes and the journal that proves them stand together.
 ````
+
+### `safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/mod.rs`
+
+The commit `refactor(cli): the source folder 'safe_file_saving/saving_files_so_a_crash_leaves_no_half_file' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//! Exact repository path bytes as the operating system takes them,
+//! and as text for messages.
+//! Why:
+//! A path that is not UTF-8 keeps its bytes to the last call that writes them,
+//! so the two spellings of one path stand together.
+````

@@ -110,7 +110,7 @@ pub fn changes_of(
         } else {
             u32::from_str_radix(new_mode, 8).unwrap_or(0)
         };
-        let path: PathBuf = PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(named));
+        let path: PathBuf = PathBuf::from(crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(named));
         if !is_plain_path(path.as_path())
             || !ALLOWED_MODES.contains(&mode)
             || (!deletion && !is_object_name(new_name))
@@ -248,7 +248,7 @@ fn names_a_file(
     value: crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionValue,
 ) -> PathBuf {
     let bytes: &[u8] = crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::value_bytes(arguments, value);
-    return PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(bytes));
+    return PathBuf::from(crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(bytes));
 }
 
 /// What:

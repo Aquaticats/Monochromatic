@@ -12,7 +12,7 @@
 //! Child folders,
 //! each using only child folders listed before it:
 //!
-//! - `saving_files_so_a_crash_leaves_no_half_file/`
+//! - `waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/`
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts

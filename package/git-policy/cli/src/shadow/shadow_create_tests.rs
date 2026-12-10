@@ -9,7 +9,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 #[cfg(test)]
 use crate::shadow::shadow_create_init::SHADOW_CREATION_ATTEMPTS;
 #[cfg(test)]
@@ -983,7 +983,7 @@ fn a_ref_name_that_is_not_text_does_not_stop_the_shadow() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let tag: std::ffi::OsString =
-        crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(b"refs/tags/nonutf-\xff");
+        crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(b"refs/tags/nonutf-\xff");
     git(
         repo.as_path(),
         &[

@@ -3,6 +3,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `paths_as_exact_bytes.rs`:
+//!   exact repository path bytes as the operating system takes them,
+//!   and as text for messages.
 //! - `plain_file.rs`:
 //!   reading a file only when it is a plain one:
 //!   never waiting for a writer,
@@ -18,3 +21,7 @@
 /// never following a link,
 /// never past a limit.
 pub mod plain_file;
+
+/// Exact repository path bytes as the operating system takes them,
+/// and as text for messages.
+pub mod paths_as_exact_bytes;

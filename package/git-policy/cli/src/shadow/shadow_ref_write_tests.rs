@@ -544,9 +544,9 @@ const NON_TEXT_ALIAS: &[u8] = b"refs/heads/alias-\xfe";
 fn byte_named_refs(root: &Path) -> (PathBuf, String) {
     let repo: PathBuf = repository(root, "repo");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let tag: OsString = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_TAG);
-    let branch: OsString = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_BRANCH);
-    let alias: OsString = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
+    let tag: OsString = crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_TAG);
+    let branch: OsString = crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_BRANCH);
+    let alias: OsString = crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
     for name in [&tag, &branch] {
         git(
             repo.as_path(),
@@ -620,7 +620,7 @@ fn assert_byte_named_refs(
             .expect("a listed ref");
         assert_eq!(*oid, head.as_bytes(), "{:?}", String::from_utf8_lossy(name));
     }
-    let alias: OsString = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
+    let alias: OsString = crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(NON_TEXT_ALIAS);
     let resolved = run_git_checked(
         &git_context(),
         &shadow_request(
@@ -1311,7 +1311,7 @@ fn build_store(
         }
         "name-that-is-not-text" => {
             let name: OsString =
-                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(b"refs/heads/nonutf-\xff");
+                crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(b"refs/heads/nonutf-\xff");
             git(
                 repo.as_path(),
                 &[

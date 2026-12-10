@@ -57,7 +57,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 };
 /// One path's exact bytes,
 /// as the system reads them.
-use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
+use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,

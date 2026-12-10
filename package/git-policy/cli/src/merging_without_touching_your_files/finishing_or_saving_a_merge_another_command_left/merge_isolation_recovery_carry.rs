@@ -264,7 +264,7 @@ pub(crate) fn the_work_could_not_be_carried(failure: &CarryFailure) -> String {
         CarryFailure::Foreign(path) | CarryFailure::Changed(path) => {
             format!(
                 "{} changed after the merge captured it",
-                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(path.as_slice())
+                crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(path.as_slice())
             )
         }
     };
