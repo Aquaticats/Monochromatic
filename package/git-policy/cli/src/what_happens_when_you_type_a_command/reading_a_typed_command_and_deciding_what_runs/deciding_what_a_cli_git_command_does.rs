@@ -82,11 +82,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_arguments::ConvertArguments;
 /// The two ZFS route words the grammar admits,
 /// and the answer each prints.
-use crate::worktree_clone_cancel_and_settle_commands::a_cancel_command_answered::a_cancel_command_answered;
-use crate::worktree_clone_cancel_and_settle_commands::a_settling_command_answered::a_settling_command_answered;
-use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints::AnAnswer;
-use crate::worktree_clone_cancel_and_settle_commands::the_place_the_two_commands_run_in::TheRoute;
-use crate::worktree_clone_cancel_and_settle_commands::the_settling_commands_word::SETTLE_COMMAND_WORD;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::a_cancel_command_answered::a_cancel_command_answered;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::a_settling_command_answered::a_settling_command_answered;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_answer_one_word_prints::AnAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_place_the_two_commands_run_in::TheRoute;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_settling_commands_word::SETTLE_COMMAND_WORD;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CANCEL_COMMAND_WORD;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`

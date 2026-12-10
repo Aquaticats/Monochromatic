@@ -14,9 +14,9 @@
 //! expect(aCancelCommandAnswered(parseCancelArguments([]), noPlace).code).toBe(2);
 //! ```
 
-use crate::worktree_clone_cancel_and_settle_commands::a_cancel_command_answered::a_cancel_command_answered;
-use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints::AnAnswer;
-use crate::worktree_clone_cancel_and_settle_commands::the_place_the_two_commands_run_in::TheRoute;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::a_cancel_command_answered::a_cancel_command_answered;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_answer_one_word_prints::AnAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_place_the_two_commands_run_in::TheRoute;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::{
     CancelInvocation,
     CancelMistake,

@@ -118,7 +118,7 @@ const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::waits_logs_names_and_
 fn in_the_guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "SKIP worktree_clone_cancel_and_settle_commands::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
+            "SKIP removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
         );
         return false;
     };

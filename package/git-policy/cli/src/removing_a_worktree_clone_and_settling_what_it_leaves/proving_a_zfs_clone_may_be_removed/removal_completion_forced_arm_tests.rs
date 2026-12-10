@@ -1768,8 +1768,8 @@ fn a_handed_on_removal_that_left_work_is_a_line_at_the_three_commands() {
     // expect(theFailedActsLineAWordSays({ commonDir, slot })).toContain('names something still to do');
     // ```
     assert!(
-        crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::the_failed_acts_line_a_word_says(
-            &crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::TheSlotAWordReads {
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_receipt_of_a_failed_act_a_word_says::the_failed_acts_line_a_word_says(
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_receipt_of_a_failed_act_a_word_says::TheSlotAWordReads {
                 common_dir: whole.fixture.common(),
                 slot: slot.as_str(),
             },

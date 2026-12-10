@@ -9,3 +9,4 @@ pub mod running_the_root_handler_and_the_sweep_it_begins;
 pub mod settling_the_records_of_a_zfs_clone;
 pub mod spelling_the_numbers_and_the_start_time_a_removal_plan_writes;
 pub mod taking_snapshots_for_the_zfs_clone_route;
+pub mod the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record;

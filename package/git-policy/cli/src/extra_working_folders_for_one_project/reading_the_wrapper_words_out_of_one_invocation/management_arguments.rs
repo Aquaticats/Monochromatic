@@ -30,7 +30,7 @@ use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::
     parse_convert_arguments,
 };
 /// The word the grammar reads for the settling command.
-use crate::worktree_clone_cancel_and_settle_commands::the_settling_commands_word::SETTLE_COMMAND_WORD;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_settling_commands_word::SETTLE_COMMAND_WORD;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 /// The grammar of `git monochromatic-git-policy-cli settle-worktree-clone-record`,
 /// which settles a slot whose recorded clone is gone.

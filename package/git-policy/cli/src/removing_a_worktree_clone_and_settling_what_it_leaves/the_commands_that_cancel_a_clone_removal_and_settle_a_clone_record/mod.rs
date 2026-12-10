@@ -27,33 +27,15 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `the_settling_commands_word.rs`:
-//!   the word the grammar reads for the settling command,
-//!   proved against the invocation the add's records print.
-//! - `the_status_a_settling_stop_ends_in.rs`:
-//!   the status each way the settling command stops ends in.
-//! - `the_answer_one_word_prints.rs`:
-//!   one answer's three fields,
-//!   and the line feed a text a person reads ends with.
-//! - `the_place_the_two_commands_run_in.rs`:
-//!   the checkout,
-//!   the common Git directory and the account's home one invocation runs in,
-//!   and the refusals of an invocation that names none.
-//! - `the_pool_a_command_reads.rs`:
-//!   the pool both commands read,
-//!   opened at the first read that needs it.
-//! - `the_mount_request_a_cancellation_files.rs`:
-//!   the reversing request a cancellation files,
-//!   opened from the slot's record when the command first asks for one.
-//! - `the_receipt_of_a_failed_act_a_word_says.rs`:
-//!   the one line both words print about a forced act of their slot,
-//!   read from the receipt beside the plan that still stands.
-//! - `a_cancel_command_answered.rs`:
-//!   what the `cancel-worktree-removal` word prints,
-//!   over the release's own seams.
-//! - `a_settling_command_answered.rs`:
-//!   what the `settle-worktree-clone-record` word prints,
-//!   over the release's own reads.
+//! - `the_answer_one_word_prints.rs`
+//! - `the_mount_request_a_cancellation_files.rs`
+//! - `the_place_the_two_commands_run_in.rs`
+//! - `the_pool_a_command_reads.rs`
+//! - `the_receipt_of_a_failed_act_a_word_says.rs`
+//! - `a_cancel_command_answered.rs`
+//! - `the_settling_commands_word.rs`
+//! - `the_status_a_settling_stop_ends_in.rs`
+//! - `a_settling_command_answered.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

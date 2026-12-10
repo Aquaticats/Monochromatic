@@ -25,15 +25,15 @@
 //! const answer = aSettlingCommandAnswered(parseSettlingArguments(rest), theRoute(word, ...));
 //! ```
 
-use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints::AnAnswer;
-use crate::worktree_clone_cancel_and_settle_commands::the_place_the_two_commands_run_in::TheRoute;
-use crate::worktree_clone_cancel_and_settle_commands::the_pool_a_command_reads::ThePoolACommandReadsWhenAsked;
-use crate::worktree_clone_cancel_and_settle_commands::the_receipt_of_a_failed_act_a_word_says::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_answer_one_word_prints::AnAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_place_the_two_commands_run_in::TheRoute;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_pool_a_command_reads::ThePoolACommandReadsWhenAsked;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_receipt_of_a_failed_act_a_word_says::{
     TheSlotAWordReads,
     the_failed_acts_line_a_word_says,
     with_the_acts_line,
 };
-use crate::worktree_clone_cancel_and_settle_commands::the_status_a_settling_stop_ends_in::exit_status_of;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_status_a_settling_stop_ends_in::exit_status_of;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::{
     SettlingReads,
     settle_the_records_of_a_slot,

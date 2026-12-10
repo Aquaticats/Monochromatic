@@ -8089,7 +8089,7 @@ which says it before the stop a standing plan leaves
 (`src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_plan_stop.rs`,
 `refuse_while_a_plan_stands`),
 and the two management words
-(`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record/the_receipt_of_a_failed_act_a_word_says.rs`,
 `the_failed_acts_line_a_word_says`,
 read by `a_cancel_command_answered.rs`,
 and by `a_settling_command_answered.rs`,
@@ -8129,7 +8129,7 @@ which reads the record before it writes the binding of the clone it fills and en
 `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
 and `git monochromatic-git-policy-cli settle-worktree-clone-record`,
 which read it before they run (`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs`,
-`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record/the_receipt_of_a_failed_act_a_word_says.rs`).
 A finish whose report names nothing a person has to act on prints nothing,
 a record whose removal has not finished prints nothing,
 and a record whose clone is not the clone the slot's own binding names is another clone's work and is not read as this slot's,
