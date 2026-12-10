@@ -36,7 +36,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// A pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::health::hooks_path_values::{
+use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };

@@ -44,14 +44,14 @@ use super::{
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 /// One check's stable name,
 /// and its report line.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// The checks over the facts this gather reads.
-use crate::health::doctor_zfs_route::route_checks::route_checks;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,

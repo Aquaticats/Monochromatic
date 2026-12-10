@@ -35,7 +35,7 @@
 
 use super::add_route_gate::RouteFacts;
 use super::add_zfs::OpenedDevice;
-use crate::health::doctor_zfs_route::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     check_outcome::Check,
     check_outcome::CheckOutcome,
     check_outcome::CheckReport,

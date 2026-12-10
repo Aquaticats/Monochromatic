@@ -26,7 +26,7 @@ use super::{
 };
 /// The traditional-hooks warning's code,
 /// whose hint names the doctor.
-use crate::health::traditional_hook_warning::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
+use crate::your_settings_for_this_wrapper::hooks_a_repository_configures::warning_about_hooks_in_the_hooks_folder::TRADITIONAL_HOOKS_UNSUPPORTED_CODE;
 /// The warn-unsafe hint the escaping control names.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::WARN_UNSAFE_HINT;
 

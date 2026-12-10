@@ -38,23 +38,23 @@ use super::the_machines_route_facts::{
 };
 /// The place the store is read from.
 use super::the_route_places::TheRoutePlaces;
+/// The store folder the removal acts on.
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 /// One check and its answer,
 /// which `line` spells as the report prints it.
-use crate::health::doctor_zfs_route::check_outcome::CheckReport;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckReport;
 /// Every check's answer from one set of facts,
 /// in the order the design prints them.
-use crate::health::doctor_zfs_route::route_checks::route_checks;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
 /// The removal of the two known staging forms,
 /// its request,
 /// its answer and its refusal.
-use crate::health::doctor_zfs_route::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     store_staging_removal::StagingRemoval,
     store_staging_removal::StagingRemovalRefusal,
     store_staging_removal::StagingRemovalRequest,
     store_staging_removal::remove_known_staging_forms,
 };
-/// The store folder the removal acts on.
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 
 /// What:
 ///  The words every line of this section starts with,

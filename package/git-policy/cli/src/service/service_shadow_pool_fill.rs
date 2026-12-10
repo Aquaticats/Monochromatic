@@ -38,7 +38,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     spawn_named,
 };
 /// One answer without the line feed that ends it.
-use crate::health::hooks_path_values::without_the_terminator;
+use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 /// What a commit request names,
 /// and the facts a shadow is made from.
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;

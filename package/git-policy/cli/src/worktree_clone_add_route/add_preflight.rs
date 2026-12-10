@@ -49,7 +49,7 @@ use super::add_zfs::{
     OpenedDevice,
     TheDeviceOpened,
 };
-use crate::health::doctor_zfs_route::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     check_outcome::CheckOutcome,
     zfs_checks_dataset_properties::check_dataset,
     zfs_checks_dataset_roles::DatasetFacts,

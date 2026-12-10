@@ -115,7 +115,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "own-record",
     ),
-    ("health/doctor_filesystem.rs", 1, "system"),
+    (
+        "the_doctor_report_of_your_setup/checking_that_your_setup_works/doctor_filesystem.rs",
+        1,
+        "system",
+    ),
     ("invocation/started_as_git.rs", 2, "system"),
     ("landing/earlier_service_command_line_read.rs", 1, "system"),
     (

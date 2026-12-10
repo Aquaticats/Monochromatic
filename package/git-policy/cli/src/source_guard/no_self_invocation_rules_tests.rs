@@ -156,7 +156,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "identification only: the record pins the running handler's own path, size, times, device and inode so a record another build wrote reads as stale; nothing is started from it",
     },
     Allowed {
-        file: "health/lfs_shims.rs",
+        file: "the_doctor_report_of_your_setup/checking_that_your_setup_works/lfs_shims.rs",
         rule: "shell-text",
         why: "the text git-lfs itself writes as its hook shim, held only to recognise that shim; the wrapper never writes it",
     },

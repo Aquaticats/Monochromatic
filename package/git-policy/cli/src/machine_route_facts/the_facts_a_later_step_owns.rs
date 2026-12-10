@@ -31,16 +31,16 @@
 
 /// What the checkout's covered entry answered,
 /// and the account the route requires it to belong to.
-use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::boot_protection_checks::BootProtectionFacts;
 /// The boot setup's facts,
 /// which the gather read from this machine's places and pool.
-use crate::health::doctor_zfs_route::boot_setup_facts::BootSetupFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::boot_setup_facts::BootSetupFacts;
 /// The cancel command's word and its usage line.
-use crate::health::doctor_zfs_route::cancel_command_checks::CancelCommandFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::cancel_command_checks::CancelCommandFacts;
 /// The three states a report keeps apart.
-use crate::health::doctor_zfs_route::check_outcome::CheckOutcome;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 /// Sanoid's coverage comparison as the coverage folder answered it.
-use crate::health::doctor_zfs_route::sanoid_report::SanoidReport;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report::SanoidReport;
 /// The command's own grammar,
 /// which is the one fact its line reads.
 use crate::worktree_clone_removal_cancel::cancel_arguments::{

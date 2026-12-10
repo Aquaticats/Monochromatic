@@ -19,7 +19,7 @@
 //!  `route_checks` takes one `RouteFacts` value and answers every check from
 //!  it,
 //!  so the facts are gathered once here and never re-read between two checks
-//!  (`crate::health::doctor_zfs_route::route_checks`;
+//!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks`;
 //!  plan step 18,
 //!  "What it builds").
 //!  A fact nobody could read does not stop the report:
@@ -111,24 +111,24 @@ use super::the_store_and_the_identities::{
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// What the covered entry answered,
 /// and the account it must belong to.
-use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::boot_protection_checks::BootProtectionFacts;
 /// One check's stable name,
 /// and the report line a check answers.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
-use crate::health::doctor_zfs_route::checkout_record_checks::CheckoutRecordFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;
 /// What every check plan step 18 adds reads,
 /// with each managed clone's group left to the sibling round.
-use crate::health::doctor_zfs_route::route_checks::RouteFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts;
 /// One live staging bind.
-use crate::health::doctor_zfs_route::staging_folder_checks::StagingBind;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingBind;
 /// The staging binds the caller's rows hold,
 /// read from the cache's own name.
-use crate::health::doctor_zfs_route::staging_folder_checks::staging_binds;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::staging_binds;
 /// The store folder the route reads under root control,
 /// and the refusal of one that could not be opened.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
@@ -278,7 +278,7 @@ pub(crate) fn the_machines_route_facts(
     let pool: &dyn TheMachinesPool = reads.pool;
     let mut unread: Vec<CheckReport> = Vec::new();
     let device = the_device_facts(places, pool);
-    let abi: crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::AbiFacts =
+    let abi: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::AbiFacts =
         pool.the_layouts_verdict();
     let pool_facts = the_pool_facts(&layout, pool);
     let datasets = the_dataset_facts(&layout, pool, &mut unread);
@@ -291,12 +291,12 @@ pub(crate) fn the_machines_route_facts(
         unread: &mut unread,
     });
     let handler: TheHandlerPaths = the_handler_paths_read(places, &mut unread);
-    let readiness: crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts =
+    let readiness: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts =
         the_readiness_facts(reads.readiness);
     let live_boot: String = the_live_boot(places, &mut unread);
     let requests = the_request_facts(datasets.as_slice(), reads.receipts, &mut unread);
     let account: u32 = this_account();
-    let staging: crate::health::doctor_zfs_route::staging_folder_checks::StagingFolderFacts =
+    let staging: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::StagingFolderFacts =
         the_staging_facts(places, account);
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
     // What:     the boot setup's plan, read at each install path, with the key unit and the datasets under the checkout.

@@ -49,12 +49,12 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 /// The folder systemd reads a unit from,
 /// which the plan's paths hang under.
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
-use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.
-use crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
     LIVE_BOOT,

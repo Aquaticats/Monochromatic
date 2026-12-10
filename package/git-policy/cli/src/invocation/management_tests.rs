@@ -844,7 +844,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
     let inputs: ResolutionInputs = with_git(root.as_path());
     let global: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
     let asked: std::cell::RefCell<Vec<PathBuf>> = std::cell::RefCell::new(Vec::new());
-    let supplier = |viewpoint: &crate::health::doctor::CheckoutViewpoint<'_>| -> String {
+    let supplier = |viewpoint: &crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_>| -> String {
         asked.borrow_mut().push(
             viewpoint
                 .checkout
@@ -918,7 +918,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
             &no_controls(),
             environment.as_slice(),
             &inputs,
-            &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
+            &|_: &crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_>| {
                 return String::new();
             },
             &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(
@@ -1272,7 +1272,7 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
                 &no_controls(),
                 seen.as_slice(),
                 &inputs,
-                &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
+                &|_: &crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_>| {
                     return String::new();
                 },
                 &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(
@@ -1358,7 +1358,7 @@ fn the_status_follows_the_dash_c_options_of_the_invocation() {
         &no_controls(),
         environment.as_slice(),
         &nameless,
-        &|_: &crate::health::doctor::CheckoutViewpoint<'_>| {
+        &|_: &crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_>| {
             return String::new();
         },
         &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(
@@ -1429,10 +1429,10 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
     std::fs::create_dir_all(&not_a_mount).expect("mount point stand-in");
     let link: PathBuf = root.join("repolink");
     std::os::unix::fs::symlink(not_a_mount.join("r/M"), &link).expect("dangling link");
-    let nowhere: crate::health::doctor::CheckoutViewpoint<'_> =
-        crate::health::doctor::CheckoutViewpoint {
+    let nowhere: crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_> =
+        crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint {
             checkout: None,
-            layout: crate::health::checkout_layout::CheckoutLayout::Main,
+            layout: crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout::Main,
             home: Some(home.as_path()),
         };
     assert_eq!(
@@ -1551,10 +1551,10 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
         ),
     )
     .expect("identity file");
-    let viewpoint: crate::health::doctor::CheckoutViewpoint<'_> =
-        crate::health::doctor::CheckoutViewpoint {
+    let viewpoint: crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_> =
+        crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint {
             checkout: None,
-            layout: crate::health::checkout_layout::CheckoutLayout::Main,
+            layout: crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout::Main,
             home: Some(home.as_path()),
         };
     let without_a_report: String = host_section_with(&viewpoint, &String::new, true);
@@ -1598,10 +1598,10 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
     let root: PathBuf = fixture("doctor-host-section-no-zfs-route")
         .canonicalize()
         .expect("root");
-    let viewpoint: crate::health::doctor::CheckoutViewpoint<'_> =
-        crate::health::doctor::CheckoutViewpoint {
+    let viewpoint: crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint<'_> =
+        crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint {
             checkout: Some(root.as_path()),
-            layout: crate::health::checkout_layout::CheckoutLayout::Main,
+            layout: crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout::Main,
             home: None,
         };
     let report: String = String::from(

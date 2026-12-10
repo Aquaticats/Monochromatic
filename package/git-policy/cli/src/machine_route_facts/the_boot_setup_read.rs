@@ -72,7 +72,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 };
 /// Every fact this file answers,
 /// and the states one file's path may be in.
-use crate::health::doctor_zfs_route::boot_setup_facts::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::boot_setup_facts::{
     BootSetupFacts,
     FileAtInstallPath,
     NestedDatasetSetting,
@@ -80,18 +80,18 @@ use crate::health::doctor_zfs_route::boot_setup_facts::{
 };
 /// The check these facts answer,
 /// and the report line a failed read leaves in its place.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// One path's state.
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 /// The path the root-owned file is installed at,
 /// which the plan's texts name.
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
 /// Every dataset the gather read,
 /// whose checkout entry answers the key-loading unit.
-use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
 /// A borrowed path,
 /// and the owned ones this file keeps.
 use std::path::{

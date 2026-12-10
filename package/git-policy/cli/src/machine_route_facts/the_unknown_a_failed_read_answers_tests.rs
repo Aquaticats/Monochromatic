@@ -19,7 +19,7 @@ use super::{
     the_unknowns_of,
 };
 /// The checks and report lines they build.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckOutcome,
     CheckReport,

@@ -34,22 +34,22 @@ use super::the_route_places::TheRoutePlaces;
 /// The name the generator gives a key-loading unit.
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::key_load_unit_name;
 /// The delegation reply the route's grant model is built from.
-use crate::health::doctor_zfs_route::delegation_reply::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::delegation_reply::{
     Grant,
     grants_of,
 };
 /// What one dataset's read answered,
 /// and the rule that reads a failed read.
-use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
 };
-use crate::health::doctor_zfs_route::zfs_checks_limits::ENCRYPTION_OFF;
-use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_limits::ENCRYPTION_OFF;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::{
     AbiFacts,
     DeviceState,
 };
-use crate::health::doctor_zfs_route::zfs_checks_reading::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
 };

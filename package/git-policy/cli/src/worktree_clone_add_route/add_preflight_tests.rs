@@ -64,9 +64,9 @@ use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
-use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
-use crate::health::doctor_zfs_route::route_test_facts_names::CONTAINER_DATASET;
-use crate::health::doctor_zfs_route::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::DatasetBuilder;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CONTAINER_DATASET;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     zfs_checks_dataset_roles::DatasetFacts,
     zfs_checks_dataset_roles::DatasetRole,
     zfs_checks_reading::Reading,
@@ -908,7 +908,7 @@ fn a_container_the_design_does_not_serve_is_refused_before_any_write() {
     ];
     for (facts, found, required) in cases {
         let container: DatasetFacts =
-            crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(
+            crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::dataset(
                 DatasetRole::Container,
                 facts,
             );
@@ -976,7 +976,7 @@ fn a_container_that_inherits_legacy_is_refused_before_any_write() {
             .inherits_mountpoint_from(THE_ANCESTOR_DATASET)
             .build();
     let container: DatasetFacts =
-        crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(
+        crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::dataset(
             DatasetRole::Container,
             facts,
         );
@@ -1030,7 +1030,7 @@ fn a_container_that_inherits_legacy_is_refused_before_any_write() {
 #[test]
 fn a_container_the_design_serves_passes_the_check() {
     let container: DatasetFacts =
-        crate::health::doctor_zfs_route::route_test_facts_datasets::dataset(
+        crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::dataset(
             DatasetRole::Container,
             DatasetBuilder::container().build(),
         );
@@ -1147,7 +1147,7 @@ fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
         dds_num_clones: 0,
         dds_creation_txg: 42,
         dds_guid: 9_000_000_000_000_000_002,
-        dds_type: crate::health::doctor_zfs_route::zfs_checks_limits::FILESYSTEM_OBJECT_SET,
+        dds_type: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_limits::FILESYSTEM_OBJECT_SET,
         dds_is_snapshot: 0,
         dds_inconsistent: 0,
         dds_redacted: 0,

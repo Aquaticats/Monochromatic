@@ -37,7 +37,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
-use git_policy_cli::health::lfs_shims::lfs_shim_text;
+use git_policy_cli::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::lfs_shim_text;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;

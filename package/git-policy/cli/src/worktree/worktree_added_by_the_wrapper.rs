@@ -29,7 +29,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
-use crate::health::hooks_path_values::without_the_terminator;
+use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 use crate::worktree::worktree_registration_proof::{
     RegistrationRefusal,
     read_record_here,

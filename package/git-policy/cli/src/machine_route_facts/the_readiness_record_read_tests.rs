@@ -17,9 +17,9 @@
 /// The read a control judges.
 use super::the_readiness_facts;
 /// What the latest record answered.
-use crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::LIVE_BOOT;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::LIVE_BOOT;
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The account this process runs as.

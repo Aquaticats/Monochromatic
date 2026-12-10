@@ -58,21 +58,21 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 };
 /// The dataset facts builder every control of this crate reads,
 /// so a scripted pool answers the kernel's own shape.
-use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// The design's pool and checkout dataset,
 /// which the fixture's own layout names.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     POOL,
 };
 /// The two `canmount` values the owner's answer V4 decides between.
-use crate::health::doctor_zfs_route::zfs_checks_limits::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_limits::{
     CANMOUNT_NOAUTO,
     CANMOUNT_ON,
 };
 /// What one dataset's read answered,
 /// which the scripted pool's table holds.
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control wrote,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;

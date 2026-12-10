@@ -56,16 +56,16 @@ use super::{
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::mount_unit_name;
 /// The clone dataset's name,
 /// which is the one dataset a machine with no clone has none of.
-use crate::health::doctor_zfs_route::route_test_facts_names::CLONE_DATASET;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CLONE_DATASET;
 /// The device's state and the layout gate's answer,
 /// which this file states for a machine nothing configured.
-use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::{
     AbiFacts,
     DeviceState,
 };
 /// What one dataset's read answered,
 /// which the scripted pool's table holds.
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control writes,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;

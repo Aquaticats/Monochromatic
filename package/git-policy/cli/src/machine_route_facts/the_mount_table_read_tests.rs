@@ -20,14 +20,14 @@ use super::super::one_fixtures_places_and_readers::TheFixturesReaders;
 /// The read a control judges.
 use super::the_mount_facts;
 /// The check a failed read answers.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// The rows and the two names the checks read.
-use crate::health::doctor_zfs_route::mount_checks::MountCheckFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::mount_checks::MountCheckFacts;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
 };

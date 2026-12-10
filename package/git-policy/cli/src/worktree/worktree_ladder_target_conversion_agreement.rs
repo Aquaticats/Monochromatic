@@ -20,7 +20,7 @@
 
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry;
 /// A pathname from the bytes a configuration value holds.
-use crate::health::hooks_path_values::path_answer;
+use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::path_answer;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{

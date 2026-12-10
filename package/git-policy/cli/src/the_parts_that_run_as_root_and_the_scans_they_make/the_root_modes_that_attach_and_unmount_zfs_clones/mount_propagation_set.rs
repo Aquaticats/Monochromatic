@@ -132,7 +132,7 @@ impl MountPropagation {
     ///  `unbindable` mount option,
     ///  so the row answers the same three flags the kernel's answer does
     ///  (`proc_pid_mountinfo(5)`;
-    ///  `src/health/doctor_zfs_route/mount_checks.rs`,
+    ///  `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/mount_checks.rs`,
     ///  which reads the same two fields).
     ///
     /// In TS you'd write (pseudocode):

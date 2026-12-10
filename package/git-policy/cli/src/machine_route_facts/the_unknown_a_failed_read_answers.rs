@@ -26,7 +26,7 @@
 
 /// One check's stable name,
 /// and the report line a check answers.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
     unknown,

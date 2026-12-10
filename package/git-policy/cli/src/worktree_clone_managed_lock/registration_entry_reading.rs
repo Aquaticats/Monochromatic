@@ -38,7 +38,7 @@ use super::reading_a_bounded_file::{
     read_a_bounded_file,
 };
 use super::registration_proof_two_facts::REGISTRATION_RECORD_MAXIMUM_BYTES;
-use crate::health::hooks_path_values::without_trailing_newlines;
+use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
 use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
 use std::os::unix::ffi::OsStrExt as _;

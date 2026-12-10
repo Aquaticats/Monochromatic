@@ -518,8 +518,10 @@ pub mod repository_link_check;
 /// Package-manager and toolchain repair after a worktree is created.
 pub mod repair;
 
-/// The `doctor` report and the checks of hooks and configuration it runs.
-pub mod health;
+/// What the doctor command prints about this machine and this checkout: the hooks, settings and file watching,
+/// the ZFS route's device, dataset and mount checks, the sanoid.conf sections that cover the home folder,
+/// and the coverage check with the corrections it writes and what the space guard can prune.
+pub mod the_doctor_report_of_your_setup;
 
 /// Every fact of this machine the ZFS route's `doctor` checks read.
 ///  The folder names modules this crate compiles only on Linux:

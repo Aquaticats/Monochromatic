@@ -23,20 +23,20 @@ use super::super::a_scripted_pool_for_each_control::AScriptedPool;
 /// The read a control judges.
 use super::the_delegation_facts;
 /// The check a failed read answers.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// Everything the delegation check reads,
 /// one grant and who it names.
-use crate::health::doctor_zfs_route::delegation_reply::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::delegation_reply::{
     DelegationFacts,
     Grant,
     Inheritance,
     Who,
 };
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
 };

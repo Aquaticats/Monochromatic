@@ -36,36 +36,36 @@ use super::{
 };
 /// Every check's answer,
 /// which a control compares the section's lines with.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
     unknown,
 };
 /// The checks over the healthy facts,
 /// so a control knows the lines the section should hold without spelling them.
-use crate::health::doctor_zfs_route::route_checks::route_checks;
-use crate::health::doctor_zfs_route::route_test_facts::healthy_route_facts;
-use crate::health::doctor_zfs_route::route_test_facts_clone::healthy_clone;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::healthy_clone;
 /// One healthy dataset of each role,
 /// one managed clone,
 /// and the whole fact set every control starts from.
-use crate::health::doctor_zfs_route::route_test_facts_datasets::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::{
     DatasetBuilder,
     dataset,
 };
 /// The checkout's path,
 /// which the rebuilt dataset names as its mount point.
-use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CHECKOUT;
 /// A dataset's role and the snapshot directory's own words,
 /// which the command a finding carries is built from.
-use crate::health::doctor_zfs_route::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     snapshot_directory_checks::SNAPDIR_HIDDEN,
     snapshot_directory_checks::SNAPDIR_PROPERTY,
     zfs_checks_dataset_roles::DatasetRole,
 };
 /// The removal's answer and its refusal,
 /// which the line about it spells.
-use crate::health::doctor_zfs_route::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     store_staging_removal::StagingRemoval,
     store_staging_removal::StagingRemovalRefusal,
 };

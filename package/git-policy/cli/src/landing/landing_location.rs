@@ -12,7 +12,7 @@
 //!  Each pathname is asked for on its own,
 //! and each answer loses exactly its one terminating line feed,
 //! because a pathname may hold the line feed that would have separated two answers of one report.
-//!  `health/doctor.rs` reads its path answers the same way (`locate_hooks`).
+//!  `extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor.rs` reads its path answers the same way (`locate_hooks`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -98,7 +98,7 @@ fn index_arguments() -> [&'static str; 4] {
 ///   Exactly one line feed is the terminator;
 ///  a pathname that ends with a line feed of its own keeps it,
 ///  and a pathname that holds one in the middle keeps that too,
-///  reading answers the way `health/doctor.rs` reads them.
+///  reading answers the way `extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor.rs` reads them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

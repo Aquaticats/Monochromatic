@@ -29,14 +29,14 @@ use super::the_checkout_record;
 /// The record's facts,
 /// the three states,
 /// and the record as its reader answers one.
-use crate::health::doctor_zfs_route::checkout_record_checks::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::{
     CheckoutRecordFacts,
     TheRecordAtThePath,
 };
-use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// The names the design's layout fixes,
 /// which the record a control wrote holds.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
     POOL,

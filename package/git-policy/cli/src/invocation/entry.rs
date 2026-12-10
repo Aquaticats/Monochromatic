@@ -35,7 +35,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 /// The two host sections the doctor's report ends with,
 /// read from this machine,
 /// which the plan below hands to the report.
-use crate::health::doctor::{
+use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     TheDoctorsSections,
     host_route_section,
 };

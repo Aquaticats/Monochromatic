@@ -101,11 +101,11 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'a hook switched off by name is reported',
-    file: 'src/health/external_hooks.rs',
+    file: 'src/your_settings_for_this_wrapper/hooks_a_repository_configures/hooks_set_in_git_settings.rs',
     // The `matches!` arms sit on lines of their own since the crate was formatted (`57bf0918fc`).
     from: '        if matches!(\n            snapshot.bool_value(format!("hook.{}.enabled", hook.name).as_str()),\n            Lookup::Found(false)\n        ) {',
     to: '        if matches!(\n            snapshot.bool_value(format!("hook.{}.enabled", hook.name).as_str()),\n            Lookup::Found(true)\n        ) {',
-    failing: 'health::external_hooks::tests::a_hook_switched_off_by_name_is_not_reported',
+    failing: 'your_settings_for_this_wrapper::hooks_a_repository_configures::hooks_set_in_git_settings::tests::a_hook_switched_off_by_name_is_not_reported',
   },
 
 ];

@@ -7,6 +7,7 @@ pub mod how_long_the_program_waits_for_git_steps;
 pub mod keeping_a_line_the_wrapper_printed_in_the_journal;
 pub mod lines_printed_for_the_person;
 pub mod opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path;
+pub mod reading_the_pathnames_git_prints_and_the_hook_paths_it_configures;
 pub mod recording_the_write_the_program_is_stuck_in;
 pub mod saving_files_so_a_crash_leaves_no_half_file;
 pub mod sha_1_and_sha_256_of_bytes;

@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     ReadRefusal,
     read_regular_file,
 };
-use crate::health::hooks_path_values::without_trailing_newlines;
+use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,

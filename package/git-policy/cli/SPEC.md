@@ -770,7 +770,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   A value counts as the wrapper's own only when Git reported it in the `command` scope and it names the
   wrapper's own directory (see "Commit hooks"),
   so a configuration file that merely spells such a path stays the person's and is scanned
-  (`src/health/doctor.rs`).
+  (`src/extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor.rs`).
 - It scans `<git-common-dir>/hooks` and,
   when `core.hooksPath` is set,
   the directory it names.
@@ -988,7 +988,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
 
 #### The ZFS route's checks
 
-The checks plan step 18 adds to `doctor` are built in `src/health/doctor_zfs_route/`:
+The checks plan step 18 adds to `doctor` are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`:
 the device,
 ABI and dataset facts,
 the checkout mount and its propagation,
@@ -1040,7 +1040,7 @@ the checkout it names,
 and the command that records one where none stands;
 the checkout's covered entry answers the underlay entry's own verdict;
 the cancel command's line answers from the command's own usage;
-and Sanoid's coverage answers from the comparison in `src/health/sanoid_coverage/`,
+and Sanoid's coverage answers from the comparison in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`,
 with the correction for each confirmed drift below its line.
 The backup coverage is the one line that answers unknown,
 because the arm that reads which paths a configured backup job can see,
@@ -11083,7 +11083,7 @@ so the pair's trigger is read but never fired.
 
 #### Sanoid coverage and the space guard's scope, built and reached by no command
 
-Plan step 20's checks live in `src/health/sanoid_coverage/`:
+Plan step 20's checks live in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`:
 the `sanoid.conf` sections that cover home recursively and name the nine exclusions in the order that takes
 effect,
 the `com.sun:auto-snapshot=false` marker every exclusion carries,
@@ -11521,7 +11521,7 @@ its staging row says how many stand under the account's cache,
 and names any that is not the account's,
 is not mode `0700`,
 or holds an entry
-(`src/health/doctor_zfs_route/staging_folder_checks.rs`).
+(`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/staging_folder_checks.rs`).
 Nothing removes them yet
 (issue 6678).
 A removal that cancels itself reads the same cleanup,
@@ -15371,7 +15371,7 @@ on the commit path:
   `git rev-parse --path-format=absolute --absolute-git-dir` and then `--git-path index`,
   each asked on its own and each answer read as bytes with only its one terminating line feed removed,
   because a pathname may hold a line feed,
-  the reading `src/landing/landing_location.rs` and `src/health/doctor.rs` both make.
+  the reading `src/landing/landing_location.rs` and `src/extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor.rs` both make.
   The in-process reader answers first,
   so a command in a plain checkout starts no query for it.
 - A service that is still starting at `START_CEILING` ends the command with "The commit service did not start" and the

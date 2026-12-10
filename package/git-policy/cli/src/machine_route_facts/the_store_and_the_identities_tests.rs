@@ -35,19 +35,19 @@ use super::{
     the_store_and_the_identities,
 };
 /// The check a failed read answers.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// What the parent's record answered.
-use crate::health::doctor_zfs_route::identity_checks::RecordedIdentity;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::RecordedIdentity;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::{
     CHECKOUT_DATASET,
     CONTAINER_DATASET,
 };
 /// What the store's listing answered.
-use crate::health::doctor_zfs_route::store_listing::RecordFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::store_listing::RecordFacts;
 /// The store folder a control opened.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 /// The three names a layout holds.

@@ -24,7 +24,7 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 /// Import the sibling modules the decision combines.
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::health::external_hooks::external_hooks_warning;
+use crate::your_settings_for_this_wrapper::hooks_a_repository_configures::hooks_set_in_git_settings::external_hooks_warning;
 use crate::invocation::action::{
     Action,
     PushForward,

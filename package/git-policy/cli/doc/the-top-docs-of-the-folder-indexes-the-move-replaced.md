@@ -338,3 +338,56 @@ The commit `refactor(cli): the source folder 'group_drop_report' moves into the 
 //!  the probe's calls and its words back onto the companion's own
 //!  (`group_drop_probe.rs` says which).
 ````
+
+### `health/mod.rs`
+
+The commit `refactor(cli): the source folder 'health' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The `doctor` report and the checks of hooks and configuration it runs.
+//! Why:
+//!  A report reads many subsystems but is one feature.
+````
+
+### `health/sanoid_coverage/mod.rs`
+
+The commit `refactor(cli): the source folder 'health' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Plan step 20 of the ZFS route,
+//!  built ahead and unwired:
+//!  the `sanoid.conf` sections that cover home recursively and name the eight
+//!  exclusions in the order that takes effect,
+//!  the `com.sun:auto-snapshot=false` marker every exclusion carries,
+//!  `doctor`'s comparison of the measured dataset tree and store against that
+//!  coverage with the concrete correction for confirmed drift,
+//!  and the report of what the space guard can actually prune.
+//! Why:
+//!  Three silences cost space or history:
+//!  an exclusion section written before its recursive ancestor is snapshotted
+//!  anyway,
+//!  `recursive = zfs` cannot leave any child out,
+//!  and the guard prunes one dataset's `autosnap_*` names only,
+//!  so recursive home snapshots outgrow what it can free
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Snapshots and setup reporting";
+//!  `doc/planning/cli-git-zfs-worktree.md`,
+//!  lines 355 to 385).
+//!  Every check takes its facts as a value,
+//!  so the wording and the decision are tested on built facts and a control
+//!  never opens this machine's `/dev/zfs`,
+//!  its configuration or its datasets,
+//!  and nothing here is applied to a machine:
+//!  writing `sanoid.conf`,
+//!  setting the marker or changing a property is the owner's act on the
+//!  owner's authorisation,
+//!  printed by `doctor` and never run by this code.
+//!  Nothing on a command path,
+//!  the mount handler or a boot unit reaches this folder until step 20 is
+//!  wired,
+//!  which is the project's answer of 2026-11-23
+//!  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
+//!  "Building later pieces ahead of the plan's order").
+````

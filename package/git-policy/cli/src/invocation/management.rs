@@ -21,13 +21,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_t
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`,
 /// and the words of a report that could not be started.
-use crate::health::doctor::{
+use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     CheckoutViewpoint,
     doctor_failure,
 };
 /// The two host sections the report ends with,
 /// which this file hands to it.
-use crate::health::doctor::{
+use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     TheDoctorsSections,
     doctor_action_with_sections,
     no_filesystem_section,
@@ -434,7 +434,7 @@ pub fn host_filesystem_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // What: whether this checkout is where the ZFS clone route can serve an add.
     // Why: the group drop's report says every managed ZFS add goes ahead, so it is a sentence about such a host.
     let the_route_applies: bool =
-        crate::health::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+        crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     return host_section_with(
         viewpoint,
         &crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::group_drop_report_line::group_drop_report,
@@ -480,7 +480,7 @@ pub fn host_section_with(
 pub fn filesystem_section_with_link_line(viewpoint: &CheckoutViewpoint<'_>) -> String {
     let facts: String = match viewpoint.checkout {
         Some(checkout) => {
-            crate::health::doctor_filesystem::checkout_section(checkout, viewpoint.layout)
+            crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::checkout_section(checkout, viewpoint.layout)
         }
         None => String::new(),
     };

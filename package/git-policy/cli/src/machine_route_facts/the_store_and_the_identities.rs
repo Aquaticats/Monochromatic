@@ -15,7 +15,7 @@
 //!  Nothing here removes anything:
 //!  the two staging forms a killed writer left are plan step 18's removal and
 //!  the report reads first
-//!  (`crate::health::doctor_zfs_route::store_staging_removal`).
+//!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::store_staging_removal`).
 //!  The store's own descriptor is opened by the caller,
 //!  because the route reads it under root control and a control reads a
 //!  fixture folder through the grammar's own open,
@@ -38,20 +38,20 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::health::doctor_zfs_route::check_outcome::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// What the store's parent record answered,
 /// and the live folder the walk held.
-use crate::health::doctor_zfs_route::identity_checks::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::{
     LiveIdentity,
     ParentIdentityFacts,
     RecordedIdentity,
     SlotIdentityFacts,
 };
 /// What the store's folder listing answered.
-use crate::health::doctor_zfs_route::store_listing::{
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::store_listing::{
     ListedEntry,
     RecordFacts,
     SlotRecordFacts,

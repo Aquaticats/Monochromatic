@@ -3634,7 +3634,7 @@ and deciding between a re-registration at a commit a person names and removing t
 
 `git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
 that gathers a clone's removal facts lands.
-The route's checks are built in `src/health/doctor_zfs_route/`,
+The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
 and `doctor` reaches them in this release:
 it gathers the machine's own route facts once in `src/machine_route_facts/`
 and prints one line per check on standard error,
@@ -3679,7 +3679,7 @@ and the command that records one where none stands,
 which is the file the boot's nested-dataset unit reads before it mounts under the checkout.
 The checkout's covered entry answers the underlay entry's own verdict,
 the cancel command's line answers from the command's own usage,
-and Sanoid's coverage answers from the comparison in `src/health/sanoid_coverage/`
+and Sanoid's coverage answers from the comparison in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`
 with the correction for each confirmed drift.
 The backup coverage is the line that answers unknown,
 because the arm that reads which paths a configured backup job can see,
@@ -3981,7 +3981,7 @@ and this release ships neither the trigger nor its findings.
 
 #### Sanoid coverage and the space guard's scope, built and reached by no command
 
-Plan step 20's checks are built in `src/health/sanoid_coverage/`:
+Plan step 20's checks are built in `src/the_doctor_report_of_your_setup/checking_the_coverage_and_the_space_guard_and_naming_each_drift/, src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/`:
 the recursive coverage of home,
 the nine exclusions in the order Sanoid reads them,
 the marker every exclusion carries,
@@ -11493,7 +11493,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   `src/worktree_copying/`,
   `src/converting_the_main_checkout/, src/extra_working_folders_for_one_project/walking_one_directory_of_a_copy_pass/, src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/, src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/, src/linux_file_and_disk_calls/the_failure_of_one_linux_filesystem_call/, src/linux_file_and_disk_calls/which_disk_a_folder_is_on/, src/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/, src/waits_logs_names_and_checksums_used_everywhere/sha_1_and_sha_256_of_bytes/`,
   `src/repair/`,
-  `src/health/`:
+  `src/extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/, src/the_doctor_report_of_your_setup/checking_that_your_setup_works/, src/waits_logs_names_and_checksums_used_everywhere/reading_the_pathnames_git_prints_and_the_hook_paths_it_configures/, src/your_settings_for_this_wrapper/hooks_a_repository_configures/`:
   worktree commands,
   the ignored-state copy,
   btrfs subvolumes and the filesystem primitives under them,

@@ -3206,7 +3206,7 @@ where a step's duration is its whole step:
   it printed its 25 claims and passed.
 - The same step runs the gatherer's arm,
   `zfs_doctor_clone_facts_guest` in
-  `src/health/doctor_zfs_route/clone_facts_guest_arm_tests.rs`,
+  `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/clone_facts_guest_arm_tests.rs`,
   in the same bound and the same guest:
   it builds six managed clones in one repository
   (mounted,
