@@ -61,6 +61,7 @@ use std::sync::{
     Mutex,
 };
 use std::time::SystemTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Lock kept:
 ///  whether this service is already drawing one shadow,
@@ -213,15 +214,18 @@ pub fn start(
             draw_one(&own, &common_dir, &git_dir, &repository, held.as_ref());
         DRAWING.store(false, Ordering::Release);
         if let Err(error) = outcome {
-            crate::service_warn!(
-                "the shadow drawn ahead for {named} was not drawn: {}",
-                error.0
+            warn(
+                format!(
+                    "the shadow drawn ahead for {named} was not drawn: {}",
+                    error.0
+                )
+                .as_str(),
             );
         }
     });
     if let Err(error) = started {
         DRAWING.store(false, Ordering::Release);
-        crate::service_warn!("{}", refused_thread_sentence("draw a shadow ahead", &error));
+        warn(format!("{}", refused_thread_sentence("draw a shadow ahead", &error)).as_str());
     }
 }
 

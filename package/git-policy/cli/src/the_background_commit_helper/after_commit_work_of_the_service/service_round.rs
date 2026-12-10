@@ -73,6 +73,7 @@ use std::path::{
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  One directory of a round,
@@ -437,14 +438,14 @@ pub async fn drain_directories_awaiting<H: WorkHandlers + Sync + Send + 'static>
     let lanes: Vec<Vec<usize>> = match lane_keys_awaiting(directories).await {
         TheAnswerOfAJobAwaited::Ran(keys) => lanes_of(keys.as_slice()),
         TheAnswerOfAJobAwaited::NotRun => {
-            crate::service_warn!(
-                "the common directory of each repository of this round was not read, because the system gave no thread for it, so the round drains its directories one after another"
+            warn(
+                "the common directory of each repository of this round was not read, because the system gave no thread for it, so the round drains its directories one after another",
             );
             one_lane_of(directories.len())
         }
         TheAnswerOfAJobAwaited::NoAnswer => {
-            crate::service_warn!(
-                "the common directory of each repository of this round gave no answer, so the round drains its directories one after another"
+            warn(
+                "the common directory of each repository of this round gave no answer, so the round drains its directories one after another",
             );
             one_lane_of(directories.len())
         }
@@ -509,12 +510,12 @@ pub fn drain_directories<H: WorkHandlers + Sync + Send + 'static>(
     )) {
         Ok((answer, stopped)) => {
             if let Some(reason) = stopped {
-                crate::service_warn!("the round of the service's work did not finish: {reason}");
+                warn(format!("the round of the service's work did not finish: {reason}").as_str());
             }
             answer
         }
         Err(refusal) => {
-            crate::service_warn!("the round of the service's work was not run: {refusal}");
+            warn(format!("the round of the service's work was not run: {refusal}").as_str());
             RoundAnswer::default()
         }
     };

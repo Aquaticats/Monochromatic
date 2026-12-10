@@ -65,6 +65,7 @@ use std::time::{
     Duration,
     Instant,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// What:
 ///  Starts the shutdown task on the process's runtime,
@@ -92,7 +93,7 @@ pub(crate) fn start_shutdown_after_a_stop_or_exit() {
     )
     .is_none()
     {
-        crate::service_error!("{}", no_worker_words("the shutdown after a stop"));
+        error(format!("{}", no_worker_words("the shutdown after a stop")).as_str());
         std::process::exit(EXIT_NO_WORKER);
     }
 }

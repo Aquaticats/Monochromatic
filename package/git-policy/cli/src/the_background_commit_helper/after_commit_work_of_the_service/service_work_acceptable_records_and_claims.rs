@@ -24,6 +24,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     WorkItem,
 };
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Whether an item is one this service should act on for this repository.
@@ -61,7 +62,7 @@ pub(crate) fn settle_all(
 ) {
     for item in claimed {
         if let Err(reason) = held.settle(work_dir, item.id.as_str(), state) {
-            crate::service_warn!("{reason}");
+            warn(format!("{reason}").as_str());
         }
     }
 }
@@ -96,10 +97,10 @@ pub(crate) fn still_held(
         }
     }
     for item in lost {
-        crate::service_warn!(
+        warn(format!(
             "the claim on {} ran out before this instance could run it, so another instance took the work over and it is not run here",
             item.id
-        );
+        ).as_str());
         held.release(item.id.as_str());
     }
     return mine;

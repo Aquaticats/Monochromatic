@@ -92,6 +92,7 @@ use tokio::sync::mpsc::{
     UnboundedSender,
     unbounded_channel,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 
 /// What:
 ///  Runs the service until it is told to retire.
@@ -298,10 +299,11 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
     );
     if pruned > 0 {
-        crate::service_log!(
+        log(format!(
             "removed the records of {pruned} old finished batches from {}",
             in_the_landing.journal.display()
-        );
+        )
+        .as_str());
     }
     let mut landed: HashMap<String, String> = landed_commits(in_the_landing.journal.as_path());
     // What the earlier release's helper of this worktree finished counts as landed too: a client it never answered asks again.
@@ -416,8 +418,8 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         }
         // A lock this thread could not settle names this process: the restart reclaims it once this process is gone.
         if unsettled_locks() > 0 {
-            crate::service_error!(
-                "ending, because an index lock could not be settled; the next connection starts the service again and its recovery reclaims the lock"
+            error(
+                "ending, because an index lock could not be settled; the next connection starts the service again and its recovery reclaims the lock",
             );
             return;
         }

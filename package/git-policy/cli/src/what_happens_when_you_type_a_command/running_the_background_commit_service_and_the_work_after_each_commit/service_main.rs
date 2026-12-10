@@ -76,6 +76,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The words,
 /// first in the arguments,
@@ -313,13 +315,11 @@ pub fn run(arguments: &[String]) -> i32 {
     if matches!(address, Bind::Inherited)
         && !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::socket_passed_in()
     {
-        crate::service_error!(
-            "monochromatic-git-policy-cli service run is started by the service manager, which passes it the listening socket of one worktree's commit service; no socket was passed in and no address was named, so nothing was started. Nothing needs starting by hand: the first commit in a worktree sets the service up. For a development run name an address with --path <socket> or --abstract <name>"
-        );
+        service_error_line("monochromatic-git-policy-cli service run is started by the service manager, which passes it the listening socket of one worktree's commit service; no socket was passed in and no address was named, so nothing was started. Nothing needs starting by hand: the first commit in a worktree sets the service up. For a development run name an address with --path <socket> or --abstract <name>");
         return EXIT_NOT_LISTENING;
     }
     let Some(journal) = option(arguments, "--journal").map(PathBuf::from) else {
-        crate::service_error!("--journal <directory> is required");
+        service_error_line("--journal <directory> is required");
         return EXIT_REFUSED;
     };
     // The worktree of this unit is read before anything is created or bound: a service of a worktree that no longer exists
@@ -344,23 +344,26 @@ pub fn run(arguments: &[String]) -> i32 {
         None => PathBuf::from("/usr/bin/git"),
     };
     if git_is_wrapper(git.as_path()) {
-        crate::service_error!(
+        service_error_line(format!(
             "--git {} is the monochromatic-git-policy-cli executable itself, a copy of it or a toolchain launcher of it, so every Git the service started would start monochromatic-git-policy-cli again; pass the real Git executable (for example /usr/bin/git), or remove the unit that names this path and let the next monochromatic-git-policy-cli command write it again",
             git.display()
-        );
+        ).as_str());
         return EXIT_REFUSED;
     }
     if let Err(error) = std::fs::create_dir_all(&journal) {
-        crate::service_error!(
-            "cannot create the journal directory {}: {error}",
-            journal.display()
+        service_error_line(
+            format!(
+                "cannot create the journal directory {}: {error}",
+                journal.display()
+            )
+            .as_str(),
         );
         return EXIT_REFUSED;
     }
     let listener = match bind(&address) {
         Ok(listener) => listener,
         Err(error) => {
-            crate::service_error!("cannot listen: {error}");
+            service_error_line(format!("cannot listen: {error}").as_str());
             return EXIT_NOT_LISTENING;
         }
     };
@@ -383,9 +386,9 @@ pub fn run(arguments: &[String]) -> i32 {
             git.as_path(),
         )
     {
-        crate::service_warn!(
+        warn(format!(
             "the record of the real Git this service runs cannot be written: {error}"
-        );
+        ).as_str());
     }
     let context: LandContext = LandContext {
         git: GitContext {
@@ -446,7 +449,7 @@ pub fn run(arguments: &[String]) -> i32 {
             &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
         );
     }
-    crate::service_log!("ready");
+    log("ready");
     // The repository this service served before warms its compiled rules now, on the blocking pool, so an upgrade's new cache is
     //  filled before the first commit that would compile it.
     crate::the_background_commit_helper::landing_commits::service_rules_precompile::warm_remembered(

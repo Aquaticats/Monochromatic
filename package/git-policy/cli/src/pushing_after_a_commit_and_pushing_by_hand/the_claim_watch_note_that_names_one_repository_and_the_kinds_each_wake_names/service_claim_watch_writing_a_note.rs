@@ -33,6 +33,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  The point at which the landing writes its note for the service that starts next,
@@ -89,10 +90,10 @@ pub fn note_for_the_next_service(
         return;
     }
     if let Err(reason) = write_down(store, git_dir) {
-        crate::service_warn!(
+        warn(format!(
             "{} could not be kept for a restart, so a service that starts may not look at it: {reason}",
             git_dir.display()
-        );
+        ).as_str());
     }
 }
 

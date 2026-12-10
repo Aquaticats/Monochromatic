@@ -40,6 +40,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::time::Instant;
 use tokio::net::unix::OwnedWriteHalf;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 /// What:
 ///  Answers a commit's question about the finished shadow drawn ahead of it:
 ///  the tree,
@@ -204,7 +205,7 @@ pub(crate) async fn answer_request(
             }
         }
         Err(reason) => {
-            crate::service_warn!("refused a request line: {reason}");
+            warn(format!("refused a request line: {reason}").as_str());
             send(
                 write_half,
                 &ServiceMessage::Failed {

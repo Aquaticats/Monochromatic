@@ -18,6 +18,7 @@
 
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// Whether `git_dir` belongs to an instance other than `instance`.
 /// Why:
@@ -63,9 +64,12 @@ pub fn refused_for_another_instance(
     if !of_another_instance(instance, git_dir) {
         return false;
     }
-    crate::service_warn!(
-        "{} belongs to another instance and is not kept for a restart",
-        git_dir.display()
+    warn(
+        format!(
+            "{} belongs to another instance and is not kept for a restart",
+            git_dir.display()
+        )
+        .as_str(),
     );
     return true;
 }

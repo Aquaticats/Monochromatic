@@ -50,6 +50,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What:
 ///  Makes the commits a batch lands:
@@ -152,16 +153,16 @@ pub(crate) fn objects_of_batch(
         return match written {
             ASideRefWrite::Written => Ok((vec![built.to_string()], built.to_string())),
             ASideRefWrite::Refused(words) => {
-                crate::service_error!(
+                service_error_line(format!(
                     "batch {seq}: the commit Git built lands without its own reference: Git refused the write of {scratch} ({words})"
-                );
+                ).as_str());
                 remember_why_it_has_none(format!("Git refused the write of {scratch} ({words})"));
                 Ok((vec![built.to_string()], built.to_string()))
             }
             ASideRefWrite::LeftRunning => {
-                crate::service_error!(
+                service_error_line(format!(
                     "batch {seq}: the commit Git built lands without its own reference: the write of {scratch} was left running, so whether it names the commit is not known"
-                );
+                ).as_str());
                 remember_why_it_has_none(format!(
                     "this command stopped waiting for the write of {scratch}, so whether that reference names it is not known"
                 ));
@@ -170,9 +171,9 @@ pub(crate) fn objects_of_batch(
             // Git could not be run, or the service's stop ended the write: the branch write that would name the commit cannot run
             //  either, so the commit is kept beside the failure (`keep_what_a_side_reference_write_left`).
             ASideRefWrite::Ended(code) => {
-                crate::service_error!(
+                service_error_line(format!(
                     "batch {seq}: the commit Git built cannot be kept on {scratch}, because the write of it was ended ({code:?})"
-                );
+                ).as_str());
                 remember_the_tip_a_side_reference_does_not_hold(
                     built,
                     format!("the write of {scratch} was ended ({code:?})"),
@@ -250,9 +251,9 @@ pub(crate) fn objects_of_batch(
                 return Err(classify(&imported));
             };
             let last: String = made.last().cloned().ok_or(FailureCode::Unavailable)?;
-            crate::service_error!(
+            service_error_line(format!(
                 "batch {seq}: the batch without its own reference: the import could not write {scratch} ({refused})"
-            );
+            ).as_str());
             refused_reference = Some(format!(
                 "the import of this batch could not write {scratch} ({told})"
             ));
@@ -281,7 +282,7 @@ pub(crate) fn objects_of_batch(
                 "the import of this batch built {first_made} on another base than the one this attempt found ({})",
                 expected.unwrap_or("no parent")
             );
-            crate::service_error!("batch {seq}: {why}, so this batch is not landed");
+            service_error_line(format!("batch {seq}: {why}, so this batch is not landed").as_str());
             remember_the_tip_a_side_reference_does_not_hold(last.as_str(), why);
             return Err(FailureCode::Unavailable);
         }
@@ -385,10 +386,10 @@ fn fresh_marks_file(
         Ok(()) => true,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "batch {seq}: the marks file {} of an earlier attempt could not be removed ({error}), so no marks are read for this attempt",
                 marks.display()
-            );
+            ).as_str());
             false
         }
     };

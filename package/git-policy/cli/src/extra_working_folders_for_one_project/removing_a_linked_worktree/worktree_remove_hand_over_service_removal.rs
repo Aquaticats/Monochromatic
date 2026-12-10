@@ -78,6 +78,7 @@ use std::path::{
 
 /// Import the tag every log line of this subject carries.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::TAG;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// What:
 ///  The service's own delete of one handed-over record:
@@ -227,7 +228,7 @@ pub(crate) fn remove_the_worktree_of(
     // A commit no reference can keep stops the removal, because nothing else would name it once the directory is gone.
     let kept: KeptCommits = keep_held_commits(item.git_dir.as_path(), &context);
     for line in &kept.said {
-        crate::service_log!("{line}");
+        log(format!("{line}").as_str());
     }
     if !kept.refused.is_empty() {
         return keep_the_worktree(
@@ -275,10 +276,10 @@ pub(crate) fn remove_the_worktree_of(
     // The merge's own line named each of these already, and this record's outcome is what its reader looks at, so the
     // journal says it here too.
     for name in &past {
-        crate::service_log!(
+        log(format!(
             "the removal of {} went on past a listed program named {name}, whose working folder the kernel hides",
             target.display()
-        );
+        ).as_str());
     }
     // A subvolume or mount point that is not this removal's is removed around on this route too, and for the same reason as on
     // the person's: Git's own removal would delete what is mounted at a mount point and unlink the files of a nested worktree,

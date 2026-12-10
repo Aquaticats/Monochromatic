@@ -3061,8 +3061,12 @@ await describe({
          What round 9 answers for this checkout.
          */
         const tip = await roundNine({ root: REPOSITORY_ROOT, },);
-        expect(findingsStillTolerated({ reason: tip.reason, },),).toBe(entryLines({ text, },).length,);
-        expect(tip.done,).toBe(false,);
+        /**
+         How many allow-list entries the checkout still holds; round 9 reads done once the list is empty.
+         */
+        const tipEntryCount = entryLines({ text, },).length;
+        expect(findingsStillTolerated({ reason: tip.reason, },),).toBe(tipEntryCount,);
+        expect(tip.done,).toBe(tipEntryCount === 0,);
         /**
          The one folder this case writes, holding that list and nothing else.
          */

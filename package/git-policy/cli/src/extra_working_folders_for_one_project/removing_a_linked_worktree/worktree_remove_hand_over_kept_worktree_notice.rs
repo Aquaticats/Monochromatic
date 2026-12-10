@@ -22,6 +22,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::record_kept_worktree;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The branch a notice names when nothing it reads says which branch the worktree has.
 ///
@@ -86,10 +87,10 @@ pub(crate) fn keep_the_worktree(
         branch.as_str(),
         said.as_str(),
     ) {
-        crate::service_warn!(
+        warn(format!(
             "the worktree {} was left in place and the notice about it could not be written: {reason}",
             target.display()
-        );
+        ).as_str());
     }
     return Verdict::Failed(format!(
         "the worktree was left in place, and the next command of this repository names it: {said}"

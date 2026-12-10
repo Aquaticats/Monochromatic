@@ -34,6 +34,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
 ///  Write `git_dir` down as a repository to look at when this service starts again,
@@ -78,19 +79,19 @@ pub(crate) async fn remember_awaiting(
         // The system gave no thread, so nothing was written and the watch is as it was: this directory is kept as one whose
         //  note may be missing, so `retry` writes it after the pause and the work goes on either way.
         TheAnswerOfAJobAwaited::NotRun => {
-            crate::service_warn!(
+            warn(format!(
                 "{} could not be written down for a restart, because the system gave no thread for it; it is tried again after a pause",
                 git_dir.display()
-            );
+            ).as_str());
             a_watch_that_tries_again(unchanged, git_dir)
         }
         // The job started on another thread or gave no answer within its ceiling, so whether the note was written is not
         //  known; writing it again at worst writes the same note twice.
         TheAnswerOfAJobAwaited::NoAnswer => {
-            crate::service_warn!(
+            warn(format!(
                 "{} may not have been written down for a restart, because the note gave no answer; it is tried again after a pause",
                 git_dir.display()
-            );
+            ).as_str());
             a_watch_that_tries_again(unchanged, git_dir)
         }
     };
@@ -154,8 +155,8 @@ pub(crate) async fn retry_awaiting(watch: ClaimWatch) -> (ClaimWatch, Vec<PathBu
         // Nothing was read or written, so the pause for this failure is not grown either: the next round of the schedule
         //  tries the same notes again.
         TheAnswerOfAJobAwaited::NotRun => {
-            crate::service_warn!(
-                "the notes this service keeps for a restart could not be tried again, because the system gave no thread for it"
+            warn(
+                "the notes this service keeps for a restart could not be tried again, because the system gave no thread for it",
             );
             (unchanged, Vec::new())
         }
@@ -163,8 +164,8 @@ pub(crate) async fn retry_awaiting(watch: ClaimWatch) -> (ClaimWatch, Vec<PathBu
         //  the schedule keeps this pause, so they are tried again after it,
         //  and the job that gave no answer still holds a place of the blocking bound, so that pause grows.
         TheAnswerOfAJobAwaited::NoAnswer => {
-            crate::service_warn!(
-                "the notes this service keeps for a restart gave no answer, so they are tried again after a longer pause"
+            warn(
+                "the notes this service keeps for a restart gave no answer, so they are tried again after a longer pause",
             );
             (notes_owed_again(unchanged), Vec::new())
         }
@@ -220,16 +221,16 @@ pub(crate) async fn restore_the_plan(retries: PushRetries) -> (PushRetries, Vec<
     {
         TheAnswerOfAJobAwaited::Ran((back, found)) => (back, found),
         TheAnswerOfAJobAwaited::NotRun => {
-            crate::service_warn!(
-                "the plan of the pushes waiting for a new try could not be read again, because the system gave no thread for it; it is read again after a pause"
+            warn(
+                "the plan of the pushes waiting for a new try could not be read again, because the system gave no thread for it; it is read again after a pause",
             );
             (unchanged, Vec::new())
         }
         // The job may have read the journal before its answer was lost, and the plan it read is not known here: the files are
         //  still there, so the next read names the same pushes and loses none of them.
         TheAnswerOfAJobAwaited::NoAnswer => {
-            crate::service_warn!(
-                "the plan of the pushes waiting for a new try gave no answer to its second read, so it is read again after a longer pause"
+            warn(
+                "the plan of the pushes waiting for a new try gave no answer to its second read, so it is read again after a longer pause",
             );
             (plan_owed_again(unchanged), Vec::new())
         }

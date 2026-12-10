@@ -54,6 +54,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// The start of the name of a private copy's directory;
 /// a random identifier follows it.
@@ -90,10 +91,11 @@ fn hold(directory: &Path) -> Option<std::fs::File> {
         Ok(()) => Some(opened),
         Err(std::fs::TryLockError::WouldBlock) => None,
         Err(std::fs::TryLockError::Error(error)) => {
-            crate::service_log!(
+            log(format!(
                 "the private copy {} cannot be tested for an owner ({error}), so it stays",
                 directory.display()
-            );
+            )
+            .as_str());
             None
         }
     };
@@ -398,10 +400,10 @@ impl PrivateCopy {
                 Ok(()) => return Ok((directory, Some(opened))),
                 Err(std::fs::TryLockError::WouldBlock) => continue,
                 Err(std::fs::TryLockError::Error(error)) => {
-                    crate::service_log!(
+                    log(format!(
                         "the private copy {} cannot be held with flock ({error}); a later sweep leaves it",
                         directory.display()
-                    );
+                    ).as_str());
                     return Ok((directory, None));
                 }
             }

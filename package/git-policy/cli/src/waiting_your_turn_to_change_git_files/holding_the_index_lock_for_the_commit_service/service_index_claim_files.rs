@@ -32,6 +32,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// The longest claim this reader looks at,
 /// as long as the longest marker it reads from a lock.
@@ -88,10 +89,10 @@ pub(super) fn look_at(path: &Path) -> Slot {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Slot::Free,
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the claim file {} of a reclaim cannot be opened ({error}), so its maker is not judged",
                 path.display()
-            );
+            ).as_str());
             return Slot::Unjudged(None);
         }
     };
@@ -101,10 +102,10 @@ pub(super) fn look_at(path: &Path) -> Slot {
         // Bytes that are not text are no marker: the file is a stranger's.
         Err(error) if error.kind() == std::io::ErrorKind::InvalidData => return Slot::Dead,
         Err(error) => {
-            crate::service_error!(
+            service_error_line(format!(
                 "the claim file {} of a reclaim cannot be read ({error}), so its maker is not judged",
                 path.display()
-            );
+            ).as_str());
             return Slot::Unjudged(None);
         }
     }

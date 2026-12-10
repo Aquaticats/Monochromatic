@@ -24,6 +24,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// What:
 ///  The index update one landed batch still owes.
@@ -261,17 +262,17 @@ pub fn records_and_unreadable(git_dir: &Path) -> (Vec<Owed>, usize) {
         match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()).map(decode_text) {
             Ok(Ok(owed)) => found.push(owed),
             Ok(Err(reason)) => {
-                crate::service_error!(
+                service_error_line(format!(
                     "the record of an owed index update at {} holds none and is kept: {reason}",
                     path.display()
-                );
+                ).as_str());
                 unreadable += 1;
             }
             Err(error) => {
-                crate::service_error!(
+                service_error_line(format!(
                     "the record of an owed index update at {} cannot be read ({error}) and is kept",
                     path.display()
-                );
+                ).as_str());
                 unreadable += 1;
             }
         }

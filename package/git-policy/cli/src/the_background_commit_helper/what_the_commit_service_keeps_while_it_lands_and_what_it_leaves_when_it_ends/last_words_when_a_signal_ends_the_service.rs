@@ -45,6 +45,7 @@ use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The signals that end the service without a word otherwise.
 pub const HANDLED: &[libc::c_int] = &[libc::SIGTERM, libc::SIGINT, libc::SIGHUP];
@@ -373,9 +374,9 @@ pub fn install() {
     if let Err(error) =
         monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::prepare_to_notice()
     {
-        crate::service_warn!(
+        warn(format!(
             "the stop of this service cannot wake its shutdown ({error}), so a stop ends the service at once and does not end the Git processes it is waiting for"
-        );
+        ).as_str());
     }
     for &signal in HANDLED {
         // SAFETY: `on_signal` has the signature a handler needs and only calls functions that are safe in a handler.

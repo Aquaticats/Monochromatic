@@ -31,6 +31,7 @@ use std::collections::{
     HashMap,
     HashSet,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// How many withdrawn identities the service remembers before it forgets them all:
 /// the same count as the finished batches it
@@ -136,10 +137,11 @@ pub(super) fn group_the_batch(
                 crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release(
                     request.id.as_str(),
                 );
-                crate::service_log!(
+                log(format!(
                     "dropped the request {} that its client withdrew",
                     request.id
-                );
+                )
+                .as_str());
             }
             Job::Retire => retiring = true,
             Job::Activity => {}
