@@ -199,14 +199,14 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the program behind a hold and the journal folder it names, in the service log",
     },
     ASentence {
-        file: "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches.rs",
+        file: "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches_the_sentences.rs",
         function: "unsure_program_sentences",
         wrapping: "Backticks",
         names: 2,
         why: "the program behind a hold and the journal folder it named, in the command's answer",
     },
     ASentence {
-        file: "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches.rs",
+        file: "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches_the_sentences.rs",
         function: "unreadable_process_sentences",
         wrapping: "Backticks",
         names: 1,

@@ -18,11 +18,9 @@
 #![cfg(unix)]
 
 /// The lifecycle under test,
-///  its inputs and the scripted facts.
-use super::{
-    WrappedOutcome,
-    run_wrapped_command,
-};
+///  and the shape every ending it answers with has.
+use super::run_wrapped_command;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::{
     StagedSelection,

@@ -1,0 +1,50 @@
+{
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does_the_host_sections.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_a_cli_git_command_does_the_host_sections",
+    "why": "It is a module split from `management`, which the plan places in this folder under the name `deciding_what_a_cli_git_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the host sections."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does_the_direct_and_service_plans.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_a_cli_git_command_does_the_direct_and_service_plans",
+    "why": "It is a module split from `management`, which the plan places in this folder under the name `deciding_what_a_cli_git_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the service words' plans."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans",
+    "why": "It is a module split from `management`, which the plan places in this folder under the name `deciding_what_a_cli_git_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the conversion and doctor plans."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does_the_endings.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_a_wrapped_command_does_the_endings",
+    "why": "It is a module split from `wrapped_command`, which the plan places in this folder under the name `deciding_what_a_wrapped_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the endings of a wrapped command."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does_the_preparation.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_a_wrapped_command_does_the_preparation",
+    "why": "It is a module split from `wrapped_command`, which the plan places in this folder under the name `deciding_what_a_wrapped_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the preparation of a wrapped command."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does_a_forwarded_command_is_planned.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_one_git_command_does_a_forwarded_command_is_planned",
+    "why": "It is a module split from `entry`, which the plan places in this folder under the name `deciding_what_one_git_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the plan of a forwarded command."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does_the_endings_a_running_command_becomes.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_one_git_command_does_the_endings_a_running_command_becomes",
+    "why": "It is a module split from `entry`, which the plan places in this folder under the name `deciding_what_one_git_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the endings a running command becomes."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does_the_run_and_the_steps_it_drives.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "deciding_what_one_git_command_does_the_run_and_the_steps_it_drives",
+    "why": "It is a module split from `entry`, which the plan places in this folder under the name `deciding_what_one_git_command_does`; the split rule matches a placed module by the name the plan holds, and the name that file now carries is the target name the row gives it, so this row names the target the split gives the run of one invocation and the loop that drives its steps."
+  }
+}

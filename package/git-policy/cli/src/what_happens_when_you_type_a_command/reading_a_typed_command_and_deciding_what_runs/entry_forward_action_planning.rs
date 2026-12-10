@@ -37,8 +37,8 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::{add_is_quiet, parse_add_plan, start_directory};
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::{copy_start_directory, parse_copy_destination};
+/// Whether an add's own words ask for quiet.
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::add_is_quiet;
 /// The facts a forward carries,
 /// and whether the copy applies to its words.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
@@ -50,10 +50,14 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     WorktreeIdentity,
     common_directory,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::{
-    count_of_the_force,
-    parse_removal_target,
-    parse_remove_plan,
+/// The count of forces a removal carries.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::count_of_the_force;
+/// The worktree plans this decision reads from the resolved command.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
+    plan_copy_destination,
+    plan_removal_target,
+    plan_worktree_add,
+    plan_worktree_remove,
 };
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::copy_applies_with;
 /// What:
@@ -280,10 +284,9 @@ pub(crate) fn forward_action(
     {
         return ending;
     }
-    // An invalid configuration refuses an index writer; a main checkout's worktree copy reads none.
-    if configuration_needed(writes_index)
-        && let Err(error) = load_identity_config(&location.identity)
-    {
+    // An invalid configuration refuses an index writer; a main checkout's worktree copy reads none,
+    //  so a command that only creates a worktree loads nothing.
+    if writes_index && let Err(error) = load_identity_config(&location.identity) {
         // The words the stage printed lead the report, as they lead every refusal in this file.
         return Action::Exit {
             code: ENGINE_FAILURE_EXIT_CODE,
@@ -403,142 +406,6 @@ pub(crate) fn forward_action(
         }),
         stderr,
     };
-}
-
-/// What:
-///  The plan of a `git worktree add` in a form the cheap-worktree ladder serves,
-/// read from the resolved command and the
-///  directory this command was started in.
-/// Why:
-///   The destination is relative to the directory Git starts in,
-/// which the global `-C` options move;
-/// a directory the caller could
-///  not name or a form outside the table leaves the command to plain Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planWorktreeAdd(command: ResolvedCommand, current?: string): AddPlan | undefined;
-/// ```
-fn plan_worktree_add(
-    command: &ResolvedCommand,
-    current: Option<&Path>,
-) -> Option<AddPlan> {
-    let start: PathBuf = start_directory(&command.arguments[..command.subcommand_index], current?)?;
-    return parse_add_plan(
-        command.arguments.as_slice(),
-        command.subcommand_index,
-        start.as_path(),
-    );
-}
-
-/// What:
-///  The destination of a `git worktree add` in any form of Git's documented options,
-/// read from the resolved command and the
-///  directory this command was started in.
-/// Why:
-///   The ignored-state copy goes to the worktree this command created,
-/// which the command line names;
-/// a form the reading
-///  does not know leaves the destination unknown,
-/// and the copy then says it did not run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planCopyDestination(command: ResolvedCommand, current?: string): string | undefined;
-/// ```
-fn plan_copy_destination(
-    command: &ResolvedCommand,
-    current: Option<&Path>,
-) -> Option<PathBuf> {
-    let start: PathBuf =
-        copy_start_directory(&command.arguments[..command.subcommand_index], current?)?;
-    return parse_copy_destination(
-        command.arguments.as_slice(),
-        command.subcommand_index,
-        start.as_path(),
-    );
-}
-
-/// What:
-///  The plan of a plain `git worktree remove <directory>`,
-/// read from the resolved command and the directory this
-///  command was started in.
-/// Why:
-///   The directory is relative to where Git starts,
-/// which the global `-C` options move,
-/// and Git picks a
-///  registered worktree by the last components of its path before it reads the name as a path,
-/// so the common
-///  directory that holds that list is passed beside the start directory.
-/// Anything else is Git's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planWorktreeRemove(command: ResolvedCommand, commonDir?: string, current?: string): RemovePlan | undefined;
-/// ```
-fn plan_worktree_remove(
-    command: &ResolvedCommand,
-    common_dir: Option<&Path>,
-    current: Option<&Path>,
-) -> Option<RemovePlan> {
-    let start: PathBuf = start_directory(&command.arguments[..command.subcommand_index], current?)?;
-    return parse_remove_plan(
-        command.arguments.as_slice(),
-        command.subcommand_index,
-        start.as_path(),
-        common_dir,
-    );
-}
-
-/// What:
-///  The worktree a `git worktree remove` names in any form Git accepts,
-///  read from the resolved command and the directory this
-///  command was started in.
-/// Why:
-///   The refusal of a removal of a bound slot reads the command whatever its
-///  options,
-///  and the operand's relation to the directory Git starts in is the same one
-///  the plan reads.
-///  The start directory is read over Git's whole global table rather than the
-///  ladder's short list,
-///  because `-c`,
-///  `--no-optional-locks` and a `--git-dir` change nothing about
-///  where the operand lies and must not hide it from the refusal;
-///  a spelling that table does not know still names a registered worktree,
-///  which is what Git matches first (`parse_removal_target`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planRemovalTarget(command, commonDir?, current?): string | undefined;
-/// ```
-fn plan_removal_target(
-    command: &ResolvedCommand,
-    common_dir: Option<&Path>,
-    current: Option<&Path>,
-) -> Option<PathBuf> {
-    let start: Option<PathBuf> =
-        copy_start_directory(&command.arguments[..command.subcommand_index], current?);
-    return parse_removal_target(
-        command.arguments.as_slice(),
-        command.subcommand_index,
-        start.as_deref(),
-        common_dir,
-    );
-}
-
-/// What:
-///  Whether the forwarded command needs the repository configuration.
-/// Why:
-///   An index writer reads its patience from it;
-/// the copy of a main checkout's ignored state reads none,
-///  so a command that only creates a worktree loads nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// isIndexWriter(command)
-/// ```
-fn configuration_needed(writes_index: bool) -> bool {
-    return writes_index;
 }
 
 /// The two failures that print the policy stage's lines first.

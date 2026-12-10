@@ -17,10 +17,14 @@
 
 /// Import the decision under test and shared fixtures.
 use super::{
-    Selection,
     plan_management,
     plan_management_with_section,
     retired_explanation,
+};
+/// The repository a service command means,
+///  and the reader that answers which one it is.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_repository_selection::{
+    Selection,
     status_git_dir,
 };
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
@@ -1423,7 +1427,7 @@ fn a_selection_git_fails_on_is_unresolved_and_not_outside_a_repository() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
-    use super::filesystem_section_with_link_line;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::filesystem_section_with_link_line;
     let root: PathBuf = fixture("doctor-host-section-link")
         .canonicalize()
         .expect("root");
@@ -1472,7 +1476,7 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_doctors_link_line_reads_the_home_the_invocation_names() {
-    use super::host_filesystem_section;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_filesystem_section;
     let root: PathBuf = fixture("doctor-invocation-home")
         .canonicalize()
         .expect("root");
@@ -1532,7 +1536,7 @@ fn the_doctors_link_line_reads_the_home_the_invocation_names() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_doctors_host_section_ends_with_the_group_drop_report() {
-    use super::host_section_with;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_section_with;
     let root: PathBuf = fixture("doctor-host-section-group-drop")
         .canonicalize()
         .expect("root");
@@ -1598,6 +1602,10 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_cannot_apply() {
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::{
+        filesystem_section_with_link_line,
+        host_section_with,
+    };
     let root: PathBuf = fixture("doctor-host-section-no-zfs-route")
         .canonicalize()
         .expect("root");
@@ -1610,17 +1618,17 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
     let report: String = String::from(
         "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)\n",
     );
-    let elsewhere: String = super::host_section_with(&viewpoint, &|| return report.clone(), false);
+    let elsewhere: String = host_section_with(&viewpoint, &|| return report.clone(), false);
     assert!(
         !elsewhere.contains("account companion:"),
         "a checkout the route cannot serve reads nothing about its group drop: {elsewhere}"
     );
     assert_eq!(
         elsewhere,
-        super::filesystem_section_with_link_line(&viewpoint),
+        filesystem_section_with_link_line(&viewpoint),
         "the section still carries the filesystem facts and the link line"
     );
-    let served: String = super::host_section_with(&viewpoint, &|| return report.clone(), true);
+    let served: String = host_section_with(&viewpoint, &|| return report.clone(), true);
     assert_eq!(
         served,
         format!("{elsewhere}{report}"),
