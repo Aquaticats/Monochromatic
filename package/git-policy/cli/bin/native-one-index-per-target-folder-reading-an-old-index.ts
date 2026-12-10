@@ -460,3 +460,42 @@ function trimmedEnds({ lines, }: {
   );
 }
 //endregion
+
+//region The top doc an index a move retires leaves behind
+
+/**
+ One old index's top doc without the list of files the folder it names held, every other line whole and unchanged.
+
+ An index a move retires carried no line into any target folder, so no new index holds its top doc: the parts of that top
+ doc no index carries are the paragraph that says what the folder does, the note some folders write after their list, and
+ the pseudocode fence that describes the folder's own index. The list itself is left out, because it names files of a
+ folder that is no longer that index's own, and the page of replaced top docs keeps sentences rather than file names
+ (`doc/planning/cli-git-source-layout-target-tree.md`, "No sentence of an old index is lost").
+
+ @param options - the old index's whole text
+
+ @returns its paragraph, note and fence, each whole, one blank line between any two, and empty when it holds none
+
+ @example
+ ```ts
+ theTopDocWithoutTheList({ text }); // '//! What:\n//!  A folder of the crate.\n\n//! In TS you\'d write (pseudocode):\n//! ```ts\n//! ```'
+ ```
+ */
+export function theTopDocWithoutTheList({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The index read into its top doc's parts, of which the list's entries are no part of this answer.
+   */
+  const parsed = parseOldIndex({ text, },);
+  return [parsed.paragraph, parsed.noteAfterTheList, parsed.fence,]
+    .map(function partOf(lines): string {
+      return lines.join('\n',);
+    },)
+    .filter(function holdsASentence(part): boolean {
+      return part.trim() !== '';
+    },)
+    .join('\n\n',);
+}
+
+//endregion
