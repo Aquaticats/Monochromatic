@@ -65,17 +65,17 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     parse_full_index,
 };
 /// The index parser and its entry.
-use crate::repo_read::repo_read_index::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
 /// The repository layout and the object format it names.
-use crate::repo_read::repo_read_layout::RepoLayout;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
 /// The same layout read beside an environment that sets a pathspec mode,
 ///  which none of the four mode variables can move.
-use crate::repo_read::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes;
 /// The length of one object name in the repository's hash.
-use crate::repo_read::repo_read_object::name_length;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The context a question runs in:
 ///  the real Git and the caller's environment additions.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -109,7 +109,7 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 /// ```
 fn entries_by_path(
     index: &Path,
-    format: crate::repo_read::repo_read_object_format::ObjectFormat,
+    format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
 ) -> Option<BTreeMap<Vec<u8>, IndexEntry>> {
     let bytes: Vec<u8> = match read_regular_file(index, INDEX_LIMIT_BYTES) {
         Ok(bytes) => bytes,
@@ -144,7 +144,7 @@ fn entries_by_path(
 /// ```
 fn full_entries_by_path(
     index: &Path,
-    format: crate::repo_read::repo_read_object_format::ObjectFormat,
+    format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
 ) -> Option<BTreeMap<Vec<u8>, FullEntry>> {
     let bytes: Vec<u8> = match read_regular_file(index, INDEX_LIMIT_BYTES) {
         Ok(bytes) => bytes,
@@ -218,7 +218,7 @@ pub(crate) fn layout_and_base(
     context: &GitContext,
     cwd: &Path,
 ) -> Option<(RepoLayout, std::path::PathBuf)> {
-    let overlay: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
+    let overlay: Vec<(OsString, OsString)> = crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
         context.overlay.as_slice(),
         context.real_git.as_path(),
     );

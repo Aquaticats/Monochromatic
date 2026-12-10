@@ -8,6 +8,9 @@
 //!   the last Git step of this process that failed,
 //!   and the status it exited with,
 //!   for the timing record.
+//! - `the_output_a_captured_query_gives.rs`:
+//!   what one captured Git query produced:
+//!   its exit status and the exact bytes of each stream.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,3 +24,7 @@ pub mod git_step_failure;
 /// The one option the wrapper adds to the word that names no command,
 ///  in a file of its own so the resolution beside it stays inside the line budget.
 pub(crate) mod forwarded_command_without_autocorrection;
+
+/// What one captured Git query produced:
+/// its exit status and the exact bytes of each stream.
+pub mod the_output_a_captured_query_gives;

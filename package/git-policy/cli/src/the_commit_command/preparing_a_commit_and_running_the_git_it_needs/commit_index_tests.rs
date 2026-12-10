@@ -27,7 +27,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The request builder and the starts the private-index steps are driven with.
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -1613,7 +1613,7 @@ fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
     let written: Vec<u8> =
         std::fs::read(indexes.commit_index.as_path()).expect("the private index");
     let trailer_at: usize =
-        written.len() - crate::repo_read::repo_read_object::name_length(ObjectFormat::Sha256);
+        written.len() - crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length(ObjectFormat::Sha256);
     // What:  the digest the format's own arm computes over the bytes before the trailer.
     // Why:  naming it in a `Vec<u8>` of its own is what says both sides of the comparison are byte slices.
     let expected: Vec<u8> =
@@ -1821,7 +1821,7 @@ fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
     // const at = carried.length - 32; const expected = sha256(carried.subarray(0, at));
     // ```
     let trailer_at: usize =
-        carried.len() - crate::repo_read::repo_read_object::name_length(ObjectFormat::Sha256);
+        carried.len() - crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length(ObjectFormat::Sha256);
     let expected: Vec<u8> =
         crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(carried[..trailer_at].as_ref()).to_vec();
     assert_eq!(

@@ -356,7 +356,7 @@ fn a_git_whose_status_is_late(
         // The in-process readers are off, so the read this control times is the Git process the person waits on.
         overlay: isolated_overlay()
             .into_iter()
-            .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
+            .chain(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off())
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,
@@ -503,7 +503,7 @@ fn a_git_whose_status_ignores_the_request_to_end(root: &Path) -> GitContext {
         // The in-process readers are off, so the read this control times is the Git process the person waits on.
         overlay: isolated_overlay()
             .into_iter()
-            .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
+            .chain(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off())
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,

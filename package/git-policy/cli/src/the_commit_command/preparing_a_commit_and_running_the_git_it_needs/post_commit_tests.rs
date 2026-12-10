@@ -22,7 +22,7 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
     PolicyId,
     Severity,
 };
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::PathBuf;

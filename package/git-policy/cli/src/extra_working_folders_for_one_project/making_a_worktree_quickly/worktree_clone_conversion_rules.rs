@@ -32,7 +32,7 @@
 //! ```
 
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry;
-use crate::repo_read::repo_read_config_text::parse_bool;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_bool;
 
 //region attribute values and the line-ending action Git makes of them
 

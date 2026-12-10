@@ -28,10 +28,10 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::NoChildRecorded;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-use crate::repo_read::repo_read_object::from_hex;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::the_fields_and_subject_of_a_commit::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::{
     parse_commit,
     subject_of,
 };

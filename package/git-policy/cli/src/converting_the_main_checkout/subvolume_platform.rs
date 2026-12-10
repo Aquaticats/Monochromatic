@@ -24,7 +24,7 @@
 //! interface Platform { filesystemKind(path): Kind; isSubvolumeRoot(path): boolean; createSubvolume(path): void; ... }
 //! ```
 
-use crate::repo_read::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
     subvolume_create_at,
     subvolume_destroy_at,
@@ -211,10 +211,10 @@ impl LinuxPlatform {
     pub fn with_its_conversion_environment_settled(mut self) -> LinuxPlatform {
         self.settled_conversion_environment = Some(ConversionEnvironment::from_variables(
             self.git_environment.as_slice(),
-            crate::repo_read::git_system_config::system_default_for(
+            crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(
                 self.git_environment.as_slice(),
             ),
-            crate::repo_read::git_system_config::system_attributes_default_for(
+            crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_attributes_default_for(
                 self.git_environment.as_slice(),
             ),
         ));
@@ -230,10 +230,10 @@ impl Platform for LinuxPlatform {
             Some(settled) => settled.clone(),
             None => ConversionEnvironment::from_variables(
                 self.git_environment.as_slice(),
-                crate::repo_read::git_system_config::system_default_for(
+                crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(
                     self.git_environment.as_slice(),
                 ),
-                crate::repo_read::git_system_config::system_attributes_default_for(
+                crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_attributes_default_for(
                     self.git_environment.as_slice(),
                 ),
             ),

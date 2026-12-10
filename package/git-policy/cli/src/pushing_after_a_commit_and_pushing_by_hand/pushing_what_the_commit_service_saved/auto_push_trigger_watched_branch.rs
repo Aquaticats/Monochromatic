@@ -22,12 +22,12 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// Import the reader that learns the system configuration file from the real Git the child would run,
 /// the record's shape for the watched worktree,
 /// the repository's layout and the refs it holds.
-use crate::repo_read::git_system_config::with_real_git;
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
     read_layout_after_success,
 };
-use crate::repo_read::repo_read_refs::{
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
     RefValue,
     Refs,
 };

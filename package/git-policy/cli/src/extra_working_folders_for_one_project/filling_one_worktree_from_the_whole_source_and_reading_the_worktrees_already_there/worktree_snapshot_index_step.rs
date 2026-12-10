@@ -24,8 +24,8 @@
 //! const state = installIndex({ source, stage, admin, ownIndex, environment }); // 'agrees' | 'changed-under-copy'
 //! ```
 
-use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
     open_directory_at,
     open_file_at,

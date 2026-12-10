@@ -14,8 +14,8 @@
 //! const fixed = judge.loadFixed(); // the attribute files that apply whatever the path is
 //! ```
 
-use crate::repo_read::repo_read_config_list::list_config;
-use crate::repo_read::repo_read_config_text::{
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::merged_configuration_listing::list_config;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::{
     ConfigEntry,
     last_entry,
 };

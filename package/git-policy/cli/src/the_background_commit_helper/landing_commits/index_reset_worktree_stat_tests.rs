@@ -21,7 +21,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     IndexStamp,
     StatData,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,

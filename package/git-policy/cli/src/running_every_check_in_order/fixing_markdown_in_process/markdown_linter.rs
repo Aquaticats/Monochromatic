@@ -51,7 +51,7 @@ use crate::running_every_check_in_order::fixing_markdown_in_process::policy_mark
 /// When a long run prints its notices.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 /// Import the conversion of Git's pathname bytes to a path.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// The linter library's in-process entry and its types.
 use monochromatic_lint::run_embedded::{
     EmbeddedFailure,

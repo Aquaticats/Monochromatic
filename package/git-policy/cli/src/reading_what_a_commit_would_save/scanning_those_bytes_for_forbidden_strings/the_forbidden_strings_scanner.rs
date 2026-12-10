@@ -33,7 +33,7 @@
 /// Import the candidate whose pathname and identity each scan carries.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::Candidate;
 /// Import the byte-preserving conversion from Git path bytes to a native path.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// What:
 ///  The scanner library's public types:
 ///  its fixed-token cache diagnostic,

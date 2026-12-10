@@ -63,9 +63,9 @@ impl StartDirectory {
     ///  `the_commit_command/running_the_typed_push_upload_on_the_persons_own_terminal/lfs_interactive.rs`,
     ///  `extra_working_folders_for_one_project/clearing_the_locks_before_a_fetch_or_push_goes_to_git/forwarded_lock_notice.rs`,
     ///  `saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discard_audit.rs`,
-    ///  `repo_read/repo_read_query.rs`,
-    ///  `repo_read/repo_read_layout_disk_and_directory_facts.rs` and
-    ///  `repo_read/git_directory_roots.rs`.
+    ///  `running_the_real_git_program/answering_questions_without_starting_git/answers_to_the_wrappers_own_git_queries.rs`,
+    ///  `reading_what_git_saved_on_disk/finding_the_git_folders/disk_and_directory_facts.rs` and
+    ///  `reading_what_git_saved_on_disk/finding_the_git_folders/git_folder_roots.rs`.
     ///  A test that changed the process's directory would still be seen by those,
     ///  which is what the source guard against changing it exists for.
     ///

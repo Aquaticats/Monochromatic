@@ -13832,7 +13832,7 @@ not of one request.
 Every Git step a command or a landing starts is also listed with its duration (`src/transaction/transaction_step_durations.rs`):
 `steps` in the commit timing record (`name`,
 and the read-only queries the in-process readers decline count here too,
-because a commit that waits on one must name it (`src/repo_read/git_metadata.rs`);
+because a commit that waits on one must name it (`src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_metadata.rs`);
 the program and the subcommand,
 then `arguments` for a step that ran `NAMED_STEP` (1,000 ms) or longer
 (`src/transaction/git_step_arguments.rs`:
@@ -14381,8 +14381,8 @@ A standard output a program still holds open stays a failure,
 because the answer itself may be incomplete.
 
 A read-only query the wrapper asks of Git ends at a ceiling of its own.
-The metadata questions (`src/repo_read/git_metadata.rs`) and the two one-shot questions of the
-invocation (`src/repo_read/git_system_config.rs`,
+The metadata questions (`src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_metadata.rs`) and the two one-shot questions of the
+invocation (`src/reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config.rs`,
 `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_repository_selection.rs`) run with their output in anonymous files,
 so no pipe can fill and no reader is needed,
 and their end is awaited on a thread with a deadline of `PLUMBING_STEP_CEILING`.
@@ -14752,7 +14752,7 @@ in `src/service/wait_ceilings.rs` with the measurement beside each:
   the candidate listings,
   the `git add` replay,
   the real-index query and the rule facts run through the same watch as the service's steps
-  (`src/repo_read/git_metadata.rs`).
+  (`src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_metadata.rs`).
   It is `PLUMBING_STEP_CEILING`:
   the longest read step of the service's landings over 1,651 landings was
   9,663 ms,
@@ -17832,7 +17832,7 @@ a release before
 0.5.23) blocked every later `git fetch` and `git push` of the same reference with "Unable to create ... File exists"
 until someone deleted the file by hand.
 This entry extends the same code (`src/running_the_real_git_program/clearing_leftover_reference_locks/locks_a_stopped_git_may_leave.rs` for the pid-file reader and the sweep after a stop,
-`src/repo_read/git_directory_roots.rs`
+`src/reading_what_git_saved_on_disk/finding_the_git_folders/git_folder_roots.rs`
 for the Git directories it shares,
 `src/running_the_real_git_program/clearing_leftover_reference_locks/clearing_all_stale_reference_locks.rs` and the `stale_ref_lock_*` modules for the judgement) to those
 locks,
@@ -20275,7 +20275,7 @@ A listing that cannot start,
 fails or reaches the read ceiling never blocks the command:
 the add runs unchanged,
 and one line on standard error says the check could not be made with the reason Git gave.
-The read is bounded by `READ_CEILING` in `src/repo_read/git_metadata.rs`,
+The read is bounded by `READ_CEILING` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_metadata.rs`,
 which is `PLUMBING_STEP_CEILING` in `src/service/wait_ceilings.rs`,
 two minutes,
 and the person is never held longer.
@@ -23866,7 +23866,7 @@ these private entries:
   It contains the private `HEAD`,
   a snapshot of every real ref taken at invocation
   (read from `packed-refs` and the loose ref files by the wrapper's own reader,
-  `src/repo_read/repo_read_refs.rs`,
+  `src/reading_what_git_saved_on_disk/reading_branches_tags_and_markers/refs_in_files.rs`,
   with `refs/bisect`,
   `refs/worktree` and `refs/rewritten` read from the worktree's own Git directory in a linked worktree,
   and one `git for-each-ref` in the owning worktree whenever that reader cannot prove the answer:

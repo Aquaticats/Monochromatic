@@ -8,8 +8,8 @@
 //! and the bytes that are hashed are the bytes of the one file that was judged.
 
 use super::*;
-use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read::repo_read_index::parse_index;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
     backdate,

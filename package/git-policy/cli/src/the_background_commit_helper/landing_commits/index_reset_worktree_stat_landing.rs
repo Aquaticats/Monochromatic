@@ -43,7 +43,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     StatData,
 };
 /// The object hash of the repository.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The held directories,
 /// the files opened below them and the components of one path.
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::entry_metadata_at;

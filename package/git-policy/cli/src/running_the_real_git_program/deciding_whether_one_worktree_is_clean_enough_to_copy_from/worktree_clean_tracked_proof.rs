@@ -24,8 +24,8 @@
 //! ```
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
-use crate::repo_read::repo_read_index::IndexEntry;
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     FlatEntry,
     MODE_GITLINK,
 };

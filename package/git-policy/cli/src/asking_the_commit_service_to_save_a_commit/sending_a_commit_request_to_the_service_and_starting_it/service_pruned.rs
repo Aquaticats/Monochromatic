@@ -43,9 +43,9 @@ use super::service_pruned_tree_closures::tree_closures_missing;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_long_lived_cat_file_process::OBJECT_MISSING_PREFIX;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_object::from_hex;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 use crate::service::service_protocol_messages_and_name_checks::{Change, CommitRequest};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_phase::{

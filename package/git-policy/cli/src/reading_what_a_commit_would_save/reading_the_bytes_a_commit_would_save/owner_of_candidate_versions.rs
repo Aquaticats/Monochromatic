@@ -50,12 +50,12 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateVersion,
     build_version,
 };
-use crate::repo_read::git_metadata::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::{
     read_stopped_text,
     run_metadata_git_without,
 };
 /// The captured-query runner and the two helpers of its output.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.

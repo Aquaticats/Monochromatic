@@ -18,8 +18,8 @@
 //! checkoutIndexThroughGit(admin, destination, context, paths, hashLength);
 //! ```
 
-use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -133,7 +133,7 @@ fn zero_the_entries(
         if !wanted.contains(entry.path.as_slice()) || entry.mode & MODE_TYPE_MASK == MODE_SYMLINK {
             continue;
         }
-        let object: String = crate::repo_read::repo_read_object::to_hex(entry.id.as_slice());
+        let object: String = crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::to_hex(entry.id.as_slice());
         input.extend_from_slice(format!("{:o} {object}\t", entry.mode).as_bytes());
         input.extend_from_slice(entry.path.as_slice());
         input.push(0);

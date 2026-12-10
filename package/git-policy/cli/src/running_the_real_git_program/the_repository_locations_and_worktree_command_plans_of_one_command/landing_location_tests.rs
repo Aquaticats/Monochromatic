@@ -151,7 +151,7 @@ fn a_line_feed_in_the_repository_name_keeps_its_own_paths() {
         &["init", "--quiet"],
     );
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
-    overlay.extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
+    overlay.extend(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off());
     let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         crate::transaction::transaction_git_request_and_reply_types::GitContext {
             real_git: PathBuf::from(REAL_GIT),

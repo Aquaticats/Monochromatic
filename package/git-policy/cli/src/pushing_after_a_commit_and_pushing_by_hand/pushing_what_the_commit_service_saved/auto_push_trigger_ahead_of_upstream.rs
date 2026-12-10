@@ -26,27 +26,27 @@ use super::auto_push_trigger_watched_branch::{
 };
 /// Import the configuration listing the branch's upstream is read from,
 /// with the scope a value is resolved in.
-use crate::repo_read::repo_read_config_list::{
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::merged_configuration_listing::{
     ListedEntry,
     list_config,
 };
-use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment;
 /// Import the layout the objects and refs are found through,
 /// the object kinds and object names the walk reads,
 /// and the store it reads them from.
-use crate::repo_read::repo_read_layout::RepoLayout;
-use crate::repo_read::repo_read_object::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     ObjectKind,
     from_hex,
 };
-use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 /// Import the rule that turns a configured remote and merge into a tracking ref,
 /// and the refs themselves.
-use crate::repo_read::repo_read_query_refs::tracking_ref;
-use crate::repo_read::repo_read_refs::Refs;
+use crate::running_the_real_git_program::answering_questions_without_starting_git::reference_and_configuration_answers::tracking_ref;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs;
 /// Import the reader of a commit object's parents,
 /// which is what the walk follows.
-use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::parse_commit;
 /// Import the queue of object names still to walk and the set of those already walked.
 use std::collections::{
     HashSet,
@@ -112,7 +112,7 @@ fn upstream_tip(
     };
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         watch.variables(),
-        crate::repo_read::git_system_config::system_default_for(watch.variables()),
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(watch.variables()),
     );
     let Some(listed) = list_config(
         watch.layout().common_dir.as_path(),

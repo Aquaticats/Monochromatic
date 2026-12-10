@@ -41,7 +41,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// Import the per-invocation owner of versions and bytes.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions::CandidateStore;
 /// Import the captured-query runner and its byte helpers.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Which pathspec names a pushed scope has already listed,
 ///  so each pathname answers with the commit or tree that listed it first.
 use std::collections::HashMap;

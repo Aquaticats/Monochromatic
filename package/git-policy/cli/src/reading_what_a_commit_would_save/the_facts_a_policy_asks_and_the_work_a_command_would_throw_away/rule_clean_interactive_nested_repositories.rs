@@ -50,9 +50,9 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 };
 /// The directory the paths Git prints are below,
 ///  and the one it printed them in.
-use crate::repo_read::repository_location::effective_directory;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::effective_directory;
 /// The facts interface this transform asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;

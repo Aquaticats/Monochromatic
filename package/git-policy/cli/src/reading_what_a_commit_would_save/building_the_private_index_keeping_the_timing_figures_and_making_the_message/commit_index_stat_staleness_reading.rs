@@ -36,11 +36,11 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
 };
 /// The worktree layout the walk reads,
 ///  and the repository's object hash length.
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
     read_layout_in,
 };
-use crate::repo_read::repo_read_object::name_length;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The context the reading runs in.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
@@ -108,7 +108,7 @@ pub(crate) fn read_in_process(
     // const overlay = withRealGit(context.overlay, context.realGit);
     // ```
     let overlay: Vec<(std::ffi::OsString, std::ffi::OsString)> =
-        crate::repo_read::git_system_config::with_real_git(
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
             context.overlay.as_slice(),
             context.real_git.as_path(),
         );

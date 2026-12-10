@@ -39,9 +39,9 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Where a command runs.
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// The path with every link resolved as far as it exists,
 ///  for comparing two spellings of one file,
 ///  and the directory a command runs in,

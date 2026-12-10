@@ -185,7 +185,7 @@ const THE_STEPS: Requirement = Requirement {
             "one control measures the step a stretch took out of itself",
         ),
         (
-            "repo_read/git_metadata_tests.rs",
+            "running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_metadata_tests.rs",
             "one control states the step a declined in-process read ran",
         ),
         (

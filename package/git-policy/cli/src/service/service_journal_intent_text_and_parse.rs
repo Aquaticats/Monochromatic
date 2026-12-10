@@ -23,7 +23,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::HEX_SUFFIX;
-use crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_git_entry_and_head::dot_git_target;
 use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 use std::path::{
     Path,

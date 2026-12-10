@@ -3,6 +3,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `git_metadata.rs`:
+//!   captured read-only real-Git queries over raw bytes.
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the_word_a_typed_line_names_and_running_git_for_it/index.ts: one `export * from './file'` per module below.
@@ -28,3 +30,6 @@ pub mod git_version;
 /// The Git command a forwarded invocation runs,
 ///  after ordinary alias expansion.
 pub mod forwarded_command;
+
+/// Captured read-only real-Git queries over raw bytes.
+pub mod git_metadata;

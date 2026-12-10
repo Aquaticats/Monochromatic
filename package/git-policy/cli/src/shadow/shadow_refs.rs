@@ -52,7 +52,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 
 /// The package's own reader of Git's ref files,
 /// which answers without a Git start.
-use crate::repo_read::repo_read_refs::{
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
     RefValue,
     Refs,
 };
@@ -162,7 +162,7 @@ impl SnapshotSources {
             git_dir,
             common_dir,
             ref_format,
-            hex_length: crate::repo_read::ref_files::hex_length(object_format),
+            hex_length: crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::hex_length(object_format),
         };
     }
 }

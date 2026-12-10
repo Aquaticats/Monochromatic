@@ -25,7 +25,7 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 use std::ffi::{
     OsStr,
     OsString,

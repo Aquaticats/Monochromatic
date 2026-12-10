@@ -418,7 +418,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "repo_read/git_system_config_asking.rs",
+        "reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_asking.rs",
         3,
         "a-name-in-another-grammar",
     ),

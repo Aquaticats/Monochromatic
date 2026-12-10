@@ -8,6 +8,9 @@
 //!   the real index and the registry.
 //! - `worktree_identity.rs`:
 //!   repository and worktree identity as reported by real Git.
+//! - `repository_location.rs`:
+//!   the one query for repository identity,
+//!   top level and the path below it.
 //! - `worktree_command_facts.rs`:
 //!   the plain facts of one worktree command that several folders pass around.
 //!
@@ -26,3 +29,7 @@ pub mod worktree_identity;
 ///  what a forwarded run must copy,
 ///  and the plans of a `git worktree add` and a `git worktree remove`.
 pub mod worktree_command_facts;
+
+/// The one query for repository identity,
+///  top level and the path below it.
+pub mod repository_location;

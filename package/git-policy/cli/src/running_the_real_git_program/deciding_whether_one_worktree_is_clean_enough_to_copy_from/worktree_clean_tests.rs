@@ -669,13 +669,13 @@ fn walk_inputs_of(
     bytes: &[u8]
 ) -> (
     Vec<StatEntry>,
-    Vec<crate::repo_read::repo_read_index::IndexEntry>,
-) {
+    Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry>,
+){
     let entries: Vec<StatEntry> = stored_stats(bytes, 20).expect("entries");
-    let indexed: Vec<crate::repo_read::repo_read_index::IndexEntry> =
-        crate::repo_read::repo_read_index::parse_index(
+    let indexed: Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry> =
+        crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index(
             bytes,
-            crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1,
         )
         .expect("the index of the fixture is a plain one");
     return (entries, indexed);
@@ -686,8 +686,8 @@ fn walk_inputs(
     clean: &CleanSource
 ) -> (
     Vec<StatEntry>,
-    Vec<crate::repo_read::repo_read_index::IndexEntry>,
-) {
+    Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry>,
+){
     return walk_inputs_of(clean.index_bytes.as_slice());
 }
 
@@ -703,7 +703,7 @@ fn content_target<'a>(
         git_dir,
         common_dir: git_dir,
         environment,
-        format: crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
+        format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1,
     };
 }
 

@@ -40,10 +40,10 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::is_a_blob_a_
     decode_pointer,
 };
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_pointer_scan_object_reads::Scan;
-use crate::repo_read::repo_read_object::ObjectKind;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::the_fields_and_subject_of_a_commit::CommitFields;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::ObjectKind;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::CommitFields;
 use std::collections::{
     BTreeSet,
     HashMap,

@@ -208,10 +208,10 @@ pub fn run_query(
     arguments: &[OsString],
 ) -> Result<QueryOutput, SingleFlightError> {
     // An exact read-only command line the in-process readers know costs no Git process.
-    if let Some((code, stdout, stderr)) = crate::repo_read::repo_read_hook::try_complete(
+    if let Some((code, stdout, stderr)) = crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_complete(
         arguments,
         git.cwd.as_path(),
-        crate::repo_read::git_system_config::with_real_git(
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
             git.environment.as_slice(),
             git.real_git.as_path(),
         )
@@ -253,10 +253,10 @@ pub async fn run_query_awaiting(
     arguments: &[OsString],
 ) -> Result<QueryOutput, SingleFlightError> {
     // An exact read-only command line the in-process readers know costs no Git process.
-    if let Some((code, stdout, stderr)) = crate::repo_read::repo_read_hook::try_complete(
+    if let Some((code, stdout, stderr)) = crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_complete(
         arguments,
         git.cwd.as_path(),
-        crate::repo_read::git_system_config::with_real_git(
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
             git.environment.as_slice(),
             git.real_git.as_path(),
         )

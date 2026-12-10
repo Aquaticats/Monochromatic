@@ -40,7 +40,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// A corrected file.
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 /// The object name of a revision.
-use crate::repo_read::git_metadata::strip_git_line;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::strip_git_line;
 /// Shared fixture directories and real Git.
 use crate::testing::test_support::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};

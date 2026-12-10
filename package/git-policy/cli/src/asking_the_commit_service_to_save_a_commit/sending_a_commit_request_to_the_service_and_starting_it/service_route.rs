@@ -41,7 +41,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
     without_the_terminator,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::non_empty_path_variable;
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
     read_layout_in,
 };

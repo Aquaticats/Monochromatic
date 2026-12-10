@@ -40,7 +40,7 @@ use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_w
     write_full_index,
 };
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
-use crate::repo_read::repo_read_tree::FlatEntry;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,

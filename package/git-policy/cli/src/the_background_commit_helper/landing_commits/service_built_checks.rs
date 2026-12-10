@@ -27,21 +27,21 @@
 //! ```
 
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
-use crate::repo_read::repo_read_object::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     ObjectKind,
     from_hex,
     name_length,
     to_hex,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     MODE_GITLINK,
     TreeEntry,
     is_tree_mode,
     parse_tree,
 };
-use crate::repo_read::the_fields_and_subject_of_a_commit::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::{
     CommitFields,
     parse_commit,
 };

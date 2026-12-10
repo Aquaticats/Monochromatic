@@ -1,7 +1,7 @@
 //! Controls for the settings the in-process index update follows.
 
 use super::*;
-use crate::repo_read::repo_read_config_text::ConfigEntry;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::ConfigEntry;
 
 /// One listed entry from a global file.
 fn entry(

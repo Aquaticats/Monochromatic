@@ -63,7 +63,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     PolicyOutcome,
 };
 /// The pathname conversion every worktree read uses.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

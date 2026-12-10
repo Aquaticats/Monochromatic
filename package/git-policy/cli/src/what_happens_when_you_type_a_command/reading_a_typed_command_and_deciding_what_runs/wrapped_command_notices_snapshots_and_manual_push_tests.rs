@@ -298,14 +298,14 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         ],
     );
     // The identity the invocation's own location query answers for that repository.
-    let asked: Vec<OsString> = crate::repo_read::repository_location::location_query_arguments(&[]);
+    let asked: Vec<OsString> = crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::location_query_arguments(&[]);
     let answered: std::process::Output =
         crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
             bare.as_path(),
             asked.as_slice(),
         );
-    let location: crate::repo_read::repository_location::RepositoryLocation =
-        crate::repo_read::repository_location::parse_location_output(
+    let location: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation =
+        crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::parse_location_output(
             answered.status.success(),
             answered.stdout.as_slice(),
         )

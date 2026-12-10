@@ -22,7 +22,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     refused_thread_sentence,
     spawn_named,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit;

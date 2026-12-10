@@ -36,19 +36,19 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 };
 /// The sentence a command with an index of its own is told.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_words::an_index_of_its_own_words;
-use crate::repo_read::repo_read_index::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
     read_layout_after_success_for,
 };
 /// The start directory of a command line whose global options may name the repository.
-use crate::repo_read::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::start_directory_after_every_option;
 /// The layout of a repository whose places Git already answered.
-use crate::repo_read::repo_read_layout_from_identity::layout_from_identity;
-use crate::repo_read::repo_read_object::to_hex;
+use crate::running_the_real_git_program::building_the_layout_from_the_places_git_answered::repo_read_layout_from_identity::layout_from_identity;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::to_hex;
 use std::collections::BTreeSet;
 /// Owned operating-system text (sibling `&OsStr` borrows it).
 use std::ffi::OsString;

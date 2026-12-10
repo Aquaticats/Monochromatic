@@ -19,13 +19,13 @@
 ///  one of whose failed start is an answer.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation_git_questions::probe;
 /// The files-backend `HEAD` reader and where one worktree's ref files live.
-use crate::repo_read::ref_files::{
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::{
     RefFilesLayout,
     read_symbolic_head,
 };
 /// Proof that a sequencer marker names nothing,
 /// without a Git process.
-use crate::repo_read::sequencer_marker::markers_maybe_present;
+use crate::running_the_real_git_program::deciding_without_git_whether_a_marker_name_may_exist::sequencer_marker::markers_maybe_present;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,

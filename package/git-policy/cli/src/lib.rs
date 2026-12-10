@@ -317,13 +317,6 @@ pub mod the_doctor_report_of_your_setup;
 
 //region Reading and locking the repository, processes and shared building blocks
 
-/// In-process repository reads:
-///  objects,
-///  packs,
-///  refs,
-///  layout and configuration without starting Git.
-pub mod repo_read;
-
 /// The background helper itself: lands commits in batches, pushes them and tidies up,
 /// settles the batches an earlier helper accepted and retires the units it left,
 /// runs one command and the package repair a new worktree hands it,

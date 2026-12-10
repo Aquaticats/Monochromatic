@@ -39,7 +39,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 #[cfg(unix)]
-use crate::repo_read::object_abbreviation::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::short_object_names::{
     Setting,
     abbreviate,
     setting_of,

@@ -41,8 +41,8 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     INDEX_LIMIT_BYTES,
     index_holds_conflict_stages,
 };
-use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::{
     helper_directory,
     in_a_helper_then,
@@ -876,7 +876,7 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
         // ```
         let bytes: Vec<u8> = std::fs::read(index.as_path()).expect("an index file");
         // The entries the whole-file parser reads, or nothing when it declines the file.
-        let parsed: Option<Vec<crate::repo_read::repo_read_index::IndexEntry>> =
+        let parsed: Option<Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry>> =
             parse_index(bytes.as_slice(), format);
         // What: the whole-file answer: the file parses and one of its entries carries a stage.
         // Why:  it is the answer every other path of the wrapper acts on.

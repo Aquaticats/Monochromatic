@@ -29,7 +29,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// The guarded forms,
 ///  and the shape of one submodule's own changes.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use crate::repo_read::the_facts_a_repository_reads::SubmoduleWork;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::SubmoduleWork;
 
 /// What:
 ///  How a text names the mark or marks the form writes over.

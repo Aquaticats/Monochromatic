@@ -847,7 +847,7 @@ fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
         "saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/branch_delete_audit.rs",
         "running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs",
         "running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs",
-        "repo_read/repo_read_refs.rs",
+        "reading_what_git_saved_on_disk/reading_branches_tags_and_markers/refs_in_files.rs",
     ];
     for file in files {
         let text: String = std::fs::read_to_string(root.join(file)).expect("a release file");

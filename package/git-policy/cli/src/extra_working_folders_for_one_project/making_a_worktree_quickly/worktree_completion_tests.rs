@@ -14,7 +14,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The correction a fix hands its install.
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 /// The object format a repository names its blobs under.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The child that runs a control's body in a process of its own,
 ///  and the program that runs it.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
@@ -689,7 +689,7 @@ mod a_commit_reads_each_corrected_copy_once {
             real_git: shim,
             overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
                 .into_iter()
-                .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
+                .chain(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off())
                 .collect(),
             global_prefix: Vec::new(),
             // What: the folder beside the repository where a Git command's own input file is made.

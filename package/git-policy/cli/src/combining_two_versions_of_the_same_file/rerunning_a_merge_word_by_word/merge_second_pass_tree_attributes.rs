@@ -28,12 +28,12 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     AttributeSource,
     is_attributes_path,
 };
-use crate::repo_read::repo_read_config_list::{
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::merged_configuration_listing::{
     canonical_key,
     list_config,
 };
-use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read::repo_read_layout::read_layout_after_success_with;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success_with;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -83,7 +83,7 @@ pub struct AttributeProbe<'a> {
 async fn configured_attribute_tree(probe: &AttributeProbe<'_>) -> Option<Option<String>> {
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         probe.variables,
-        crate::repo_read::git_system_config::system_default_for(probe.variables),
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(probe.variables),
     );
     let listed = match read_layout_after_success_with(probe.directory, probe.variables, &scope) {
         Some(layout) => list_config(

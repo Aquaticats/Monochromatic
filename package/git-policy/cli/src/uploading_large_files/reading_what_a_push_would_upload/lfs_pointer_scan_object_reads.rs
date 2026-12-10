@@ -23,22 +23,22 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 
 /// The kind of an object,
 /// and the length of a name in this format.
-use crate::repo_read::repo_read_object::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     ObjectKind,
     name_length,
 };
 /// The object format the names and the entries are read in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The objects themselves.
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     MODE_GITLINK,
     is_tree_mode,
     parse_tree,
 };
 /// The parsed commit and tree,
 /// and the modes an entry can have.
-use crate::repo_read::the_fields_and_subject_of_a_commit::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::{
     CommitFields,
     parse_commit,
 };
@@ -148,7 +148,7 @@ impl<'a> Scan<'a> {
     fn tree(
         &self,
         name: &[u8],
-    ) -> Option<Vec<crate::repo_read::repo_read_tree::TreeEntry>> {
+    ) -> Option<Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::TreeEntry>>{
         let object = self.database.read(name)?;
         if object.kind != ObjectKind::Tree {
             return None;
@@ -201,7 +201,7 @@ impl<'a> Scan<'a> {
                 continue;
             }
             // The entry of the same name in each parent that has one, in parent order.
-            let mut counterparts: Vec<&crate::repo_read::repo_read_tree::TreeEntry> = Vec::new();
+            let mut counterparts: Vec<&crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::TreeEntry> = Vec::new();
             for list in &parent_entries {
                 for candidate in list {
                     if candidate.name == entry.name {

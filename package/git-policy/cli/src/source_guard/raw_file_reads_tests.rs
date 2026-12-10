@@ -220,8 +220,16 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "person-path",
     ),
-    ("repo_read/repo_read_odb.rs", 1, "git-directory"),
-    ("repo_read/sequencer_marker.rs", 1, "git-directory"),
+    (
+        "reading_what_git_saved_on_disk/reading_saved_commits_and_files/the_object_database.rs",
+        1,
+        "git-directory",
+    ),
+    (
+        "running_the_real_git_program/deciding_without_git_whether_a_marker_name_may_exist/sequencer_marker.rs",
+        1,
+        "git-directory",
+    ),
     (
         "repository_link_check/repository_move_freeze.rs",
         1,

@@ -27,7 +27,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     operation_name,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
-use crate::repo_read::the_facts_a_repository_reads::DiscardBaseline;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::DiscardBaseline;
 
 /// What:
 ///  The command an operation's abort or skip is spelled with.
@@ -261,7 +261,7 @@ pub fn discarded_list(
     staged: &[Vec<u8>],
     conflicted: &[Vec<u8>],
 ) -> String {
-    let union: Vec<Vec<u8>> = crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::both_listings(
+    let union: Vec<Vec<u8>> = crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::both_listings(
         worktree.to_vec(),
         staged.to_vec(),
     );

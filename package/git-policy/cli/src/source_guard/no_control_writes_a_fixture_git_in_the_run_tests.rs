@@ -38,7 +38,7 @@
 //! ```ts
 //! // every control of waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs that names copy_git(, std::fs::copy(,
 //! // std::fs::write( or OpenOptions::new(), and every control of
-//! // repo_read/git_system_config_tests.rs that names copy_git(,
+//! // reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs that names copy_git(,
 //! // must also name run_the_body_in_a_child_of_its_own(.
 //! ```
 
@@ -101,10 +101,10 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_VERSION_CACHE_FILE = 'waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs';
-/// const THE_SYSTEM_CONFIG_FILE = 'repo_read/git_system_config_tests.rs';
+/// const THE_SYSTEM_CONFIG_FILE = 'reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs';
 /// ```
 const THE_VERSION_CACHE_FILE: &str = "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs";
-const THE_SYSTEM_CONFIG_FILE: &str = "repo_read/git_system_config_tests.rs";
+const THE_SYSTEM_CONFIG_FILE: &str = "reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs";
 
 /// What:
 ///  `THE_VERSION_CACHE` is the ban itself:

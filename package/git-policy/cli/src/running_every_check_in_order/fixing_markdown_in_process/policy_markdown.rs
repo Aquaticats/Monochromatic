@@ -78,11 +78,11 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 ///  a direct fix and a commit's patch-enabled pass correct.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Import the conversion of Git's pathname bytes to a path.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Import the facts interface for the repository's top level.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the repository location answer.
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// Import the worktree's top level from Git's answer.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

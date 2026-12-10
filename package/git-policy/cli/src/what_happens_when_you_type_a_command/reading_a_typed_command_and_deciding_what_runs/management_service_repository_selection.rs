@@ -20,8 +20,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
     path_answer,
     without_the_terminator,
 };
-use crate::repo_read::git_system_config::with_real_git;
-use crate::repo_read::repo_read_layout::read_layout_after_success_for;
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success_for;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

@@ -28,9 +28,9 @@
 /// The whole index file reader and writer this pack's entries are described by, and the checksum of its bytes.
 use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::checksum_of;
 /// The number of object-name bytes the format takes.
-use crate::repo_read::repo_read_object::name_length;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The repository's object format, which decides the object-name length and the checksum.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// `Vec<u8>` is the owned byte list every part of the pack is built from.
 use std::io::Write as _;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

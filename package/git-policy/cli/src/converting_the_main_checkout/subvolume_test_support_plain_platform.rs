@@ -93,9 +93,9 @@ impl Platform for PlainPlatform {
         &self
     ) -> crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment{
         return crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment {
-            scope: crate::repo_read::repo_read_config_scan::ScopeEnvironment {
+            scope: crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment {
                 no_system: true,
-                ..crate::repo_read::repo_read_config_scan::ScopeEnvironment::default()
+                ..crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment::default()
             },
             variables: Vec::new(),
             system_attributes: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::SystemAttributes::Disabled,

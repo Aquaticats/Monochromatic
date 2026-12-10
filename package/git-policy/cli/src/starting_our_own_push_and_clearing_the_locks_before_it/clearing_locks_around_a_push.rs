@@ -37,7 +37,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
     SingleFlightError,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
-use crate::repo_read::git_directory_roots::roots_of_command;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::git_folder_roots::roots_of_command;
 use std::ffi::OsString;
 use std::process::Command;
 use std::time::Duration;

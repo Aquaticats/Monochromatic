@@ -29,7 +29,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     git,
     os_arguments,
 };
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::{

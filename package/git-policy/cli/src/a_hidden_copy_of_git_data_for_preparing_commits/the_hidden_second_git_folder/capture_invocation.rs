@@ -39,17 +39,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// A reference name as the bytes Git printed it.
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The Git start a repository layout is read with the real Git of the invocation named.
-use crate::repo_read::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 /// Where one worktree's ref files live.
-use crate::repo_read::ref_files::RefFilesLayout;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::RefFilesLayout;
 /// The in-process repository layout,
 /// tried before the `rev-parse` report,
 ///  and the report shape it answers with.
-use crate::repo_read::repo_read_adapter::{
+use crate::rules_about_what_a_command_may_do::turning_a_read_layout_into_the_shapes_callers_hold::repo_read_adapter::{
     InvocationReport,
     invocation_report,
 };
-use crate::repo_read::repo_read_layout::read_layout_in;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_in;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure its answer is reported as.

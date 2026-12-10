@@ -38,7 +38,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     still_the_same,
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_worktree_watch::conflicts_of_index;
-use crate::repo_read::repo_read_index::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
@@ -400,7 +400,7 @@ fn entries_of(repo: &Path) -> Vec<IndexEntry> {
     let bytes: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the index");
     return parse_index(
         bytes.as_slice(),
-        crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1,
     )
     .expect("an index the in-process reader takes");
 }

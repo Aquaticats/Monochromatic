@@ -47,7 +47,7 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
     policy_descriptor,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts_git_provider::git_facts;
+use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::git_facts;
 /// Owned OS strings for the replayed global options and the child environment.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

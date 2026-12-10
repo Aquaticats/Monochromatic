@@ -71,7 +71,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
     pid_named_by,
 };
 /// The Git directory a working directory belongs to.
-use crate::repo_read::git_directory_roots::git_directory_of;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::git_folder_roots::git_directory_of;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

@@ -151,7 +151,7 @@ fn reads_itself_as_the_base(
         Some(indexes.commit_index.as_path()),
         Some(indexes.object_directory.as_path()),
     );
-    return match crate::repo_read::repo_read_hook::try_request(context, &request) {
+    return match crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_request(context, &request) {
         Some(answer) => answer.code == Some(0) && answer.stdout.is_empty(),
         None => false,
     };

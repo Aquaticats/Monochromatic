@@ -35,7 +35,7 @@
 //! const split = splitTheTree({ entries, tree, root, indexSeconds }); // throws the reason a clone cannot serve
 //! ```
 
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     FlatEntry,
     MODE_GITLINK,
 };
@@ -190,7 +190,7 @@ fn flags_refusal(
 /// function judgeable(entry: StatEntry, shown: string): void; // throws
 /// ```
 fn judgeable(
-    indexed: &crate::repo_read::repo_read_index::IndexEntry,
+    indexed: &crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry,
     entry: &StatEntry,
     shown: &str,
 ) -> Result<(), CleanRefusal> {
@@ -270,7 +270,7 @@ fn the_file_is_the_entry(
 /// ```
 pub fn split_the_tree(
     entries: &[StatEntry],
-    indexed: &[crate::repo_read::repo_read_index::IndexEntry],
+    indexed: &[crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry],
     tree: &[FlatEntry],
     root: &Path,
     index_seconds: u32,

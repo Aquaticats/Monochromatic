@@ -57,9 +57,9 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     parse_object_id,
 };
 /// The pathname conversion the worktree copy is found through.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// The repository location Git answered for the invocation the listing serves.
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// The exact path bytes a Git command is given.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use crate::transaction::transaction_git::run_git_checked;

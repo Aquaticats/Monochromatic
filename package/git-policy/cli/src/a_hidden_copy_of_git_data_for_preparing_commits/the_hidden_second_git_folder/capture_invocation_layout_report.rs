@@ -28,7 +28,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 };
 /// The in-process repository layout,
 ///  and the report shape it answers with.
-use crate::repo_read::repo_read_adapter::InvocationReport;
+use crate::rules_about_what_a_command_may_do::turning_a_read_layout_into_the_shapes_callers_hold::repo_read_adapter::InvocationReport;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,

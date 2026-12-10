@@ -17,7 +17,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 ///  read by the control that hands the report reader its own answers.
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::repo_read::ref_files::tests::{
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::tests::{
     Probe,
     probe,
 };
@@ -665,7 +665,7 @@ fn the_report_git_prints_is_read_as_bytes() {
     let mut context: GitContext = git_context();
     context
         .overlay
-        .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
+        .extend(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off());
     let layout: InvocationLayout = capture_invocation_layout(&context, repo.as_path(), false)
         .expect("the report Git printed for a repository whose name is not UTF-8");
     require_layout_inside(repo.as_path(), &layout);
@@ -687,7 +687,7 @@ fn a_pathname_holding_a_line_feed_is_asked_for_on_its_own() {
     let mut context: GitContext = git_context();
     context
         .overlay
-        .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
+        .extend(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off());
     let layout: InvocationLayout = capture_invocation_layout(&context, repo.as_path(), false)
         .expect("the report Git printed for a repository whose name holds a line feed");
     require_layout_inside(repo.as_path(), &layout);

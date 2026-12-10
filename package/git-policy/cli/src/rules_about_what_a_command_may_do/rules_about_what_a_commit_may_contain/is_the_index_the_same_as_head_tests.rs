@@ -119,7 +119,7 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 /// index equal to `HEAD` and 1 for a staged change.
 #[test]
 fn the_index_check_starts_no_git() {
-    use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+    use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,

@@ -27,7 +27,7 @@
 //! const narrowed = narrowPlan(plan, layout); // undefined: nothing to upload; same plan: ask git-lfs
 //! ```
 
-use crate::repo_read::repo_read_layout::RepoLayout;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan;
 
 /// What:
@@ -85,15 +85,15 @@ mod unix {
         new_pointer_objects,
     };
     use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan;
-    use crate::repo_read::repo_read_layout::RepoLayout;
-    use crate::repo_read::repo_read_object::{
+    use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
+    use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
         ObjectKind,
         from_hex,
         name_length,
         to_hex,
     };
-    use crate::repo_read::repo_read_odb::ObjectDatabase;
-    use crate::repo_read::repo_read_refs::{
+    use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+    use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
         Lookup,
         RefValue,
         Refs,

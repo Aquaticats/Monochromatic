@@ -80,9 +80,9 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     unported_from_unavailable,
     unported_notice,
 };
-use crate::repo_read::repository_facts_git_provider::{GitFacts, git_facts};
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::{GitFacts, git_facts};
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 /// The worktree's top level,
 ///  where a fix installs corrected files.

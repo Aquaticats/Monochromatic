@@ -94,7 +94,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     StatData,
 };
 /// The object hash the staged index is read in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// A path's bytes,
 /// which the index spells `/` separated.
 use std::os::unix::ffi::OsStrExt;

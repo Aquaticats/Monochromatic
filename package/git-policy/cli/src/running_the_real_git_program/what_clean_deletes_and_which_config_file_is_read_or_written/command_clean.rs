@@ -47,7 +47,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// ```
 use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The captured answer of a query Git ran.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

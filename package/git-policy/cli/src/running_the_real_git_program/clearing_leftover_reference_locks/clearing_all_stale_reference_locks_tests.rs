@@ -1128,7 +1128,7 @@ fn the_roots_of_a_command_are_found_without_git() {
     let mut command: Command = Command::new("git");
     command.current_dir(stage.repo.as_path());
     assert_eq!(
-        crate::repo_read::git_directory_roots::roots_of_command(&command),
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::git_folder_roots::roots_of_command(&command),
         stage.roots()
     );
     stage.finish();

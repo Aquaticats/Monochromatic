@@ -70,9 +70,9 @@ const NAME_MASK: usize = 0x0fff;
 /// const checksumOf = (format: ObjectFormat) => (data: Uint8Array) => nameLength(format) === 20 ? sha1Bytes(data) : sha256Bytes(data);
 /// ```
 pub fn checksum_of(
-    format: crate::repo_read::repo_read_object_format::ObjectFormat
+    format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat
 ) -> fn(&[u8]) -> Vec<u8> {
-    if crate::repo_read::repo_read_object::name_length(format) == 20 {
+    if crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length(format) == 20 {
         return sha1_bytes;
     }
     return sha256_bytes;

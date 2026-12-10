@@ -71,12 +71,12 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
 /// a split index,
 /// a sparse index,
 /// and an extension this crate does not read are each a file Git alone may rewrite.
-use crate::repo_read::repo_read_index::parse_index;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 /// The object-name length the file's trailer takes.
-use crate::repo_read::repo_read_object::name_length;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The repository's object format,
 /// which decides that length.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The order two paths are compared in.
 use std::cmp::Ordering;
 /// `Path` is a borrowed filesystem path.

@@ -81,7 +81,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 };
 /// The reader that turns the bytes Git prints or receives into a path,
 ///  whose form differs per platform.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path of the same bytes.

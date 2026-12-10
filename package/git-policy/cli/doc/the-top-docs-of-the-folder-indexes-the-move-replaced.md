@@ -988,3 +988,18 @@ The commit `refactor(cli): the source folder 'push' moves into the folders the p
 //! Why:
 //!  Push has a long lifecycle with many waits.
 ````
+
+### `repo_read/mod.rs`
+
+The commit `refactor(cli): the source folder 'repo_read' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  In-process repository reads:
+//!  objects,
+//!  packs,
+//!  refs,
+//!  layout and configuration without starting Git.
+//! Why:
+//!  Reading without a Git process is one capability.
+````

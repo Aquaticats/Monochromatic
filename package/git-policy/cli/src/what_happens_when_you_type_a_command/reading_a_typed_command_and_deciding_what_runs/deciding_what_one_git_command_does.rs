@@ -111,7 +111,7 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
 /// A forwarded command starts with no candidate content.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::typed_push_that_lost_a_race::STACKED_PUSH_MARKER;
-use crate::repo_read::repository_facts_git_provider::{GitFacts, git_facts};
+use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::{GitFacts, git_facts};
 /// The environment variable that makes the executable run the runtime probe instead of a command.
 /// It lives here,
 /// in the program,

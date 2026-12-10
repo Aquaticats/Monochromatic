@@ -33,11 +33,11 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
-use crate::repo_read::repository_location::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::saving_copies_of_what_a_command_would_throw_away::the_facts_one_worktree_removal_audit_line_carries::worktree_audit::{
     removal_facts,

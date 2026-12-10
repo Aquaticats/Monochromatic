@@ -57,7 +57,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 };
 /// The captured-query runner's line helper,
 /// which trims the newline Git prints.
-use crate::repo_read::git_metadata::strip_git_line;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::strip_git_line;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::collections::HashSet;
 use std::ffi::OsString;

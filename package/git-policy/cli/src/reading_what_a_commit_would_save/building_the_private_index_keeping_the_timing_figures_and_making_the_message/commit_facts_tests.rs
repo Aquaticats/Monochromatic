@@ -5,7 +5,7 @@
 use super::*;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::repo_read::repository_facts_git_provider::git_facts;
+use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::git_facts;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -18,7 +18,7 @@ use std::path::PathBuf;
 
 /// The names of the candidates a request lists.
 fn names(
-    facts: &mut PrivateIndexFacts<crate::repo_read::repository_facts_git_provider::GitFacts>,
+    facts: &mut PrivateIndexFacts<crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts>,
     scope: &str,
 ) -> Vec<String> {
     let request: CandidateRequest = CandidateRequest::StagedAtBase {

@@ -65,11 +65,11 @@ use crate::the_background_commit_helper::landing_commits::index_reset_worktree_s
 /// The index paths a caller hands the landing.
 use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 /// The length of one object name in the repository's hash.
-use crate::repo_read::repo_read_object::name_length;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The object hash the file is written in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// One entry of the commit's tree.
-use crate::repo_read::repo_read_tree::FlatEntry;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 /// The Git context the worktree's attributes are read in,
 /// and the paths a caller resets.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

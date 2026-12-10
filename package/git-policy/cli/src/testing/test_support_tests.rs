@@ -1811,7 +1811,7 @@ fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
             });
             return text.is_some_and(|entry_name| {
                 return entry_name
-                    .starts_with(crate::repo_read::git_system_config::SYSTEM_ATTRIBUTES_KIND);
+                    .starts_with(crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::SYSTEM_ATTRIBUTES_KIND);
             });
         })
         .collect();

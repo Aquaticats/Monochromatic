@@ -20,24 +20,24 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateError,
     CandidateFailure,
 };
-use crate::repo_read::git_metadata::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::{
     path_from_git_bytes,
     read_stopped_text,
     run_metadata_git_without,
     strip_git_line,
 };
 /// The real Git executable is put first in the child environment.
-use crate::repo_read::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 /// The in-process repository layout,
 /// tried before the `rev-parse --git-path` query.
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     git_path,
     read_layout,
 };
 /// The captured output of a Git run,
 /// the run itself,
 /// and the helpers that read a printed path.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.

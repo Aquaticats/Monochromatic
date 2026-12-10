@@ -15,8 +15,8 @@
 //! const macros = convertingMacros(files); // names of macros that lead to a converting attribute
 //! ```
 
-use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read::repo_read_config_text::parse_bool;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_bool;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_attributes::{
     AttributeLine,
     CONVERTING_ATTRIBUTES,
@@ -152,14 +152,14 @@ pub fn for_context(
             own.as_slice(),
             context.overlay.as_slice(),
         );
-    let variables: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
+    let variables: Vec<(OsString, OsString)> = crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
         inherited.as_slice(),
         context.real_git.as_path(),
     );
     return ConversionEnvironment::from_variables(
         variables.as_slice(),
-        crate::repo_read::git_system_config::system_default_for(variables.as_slice()),
-        crate::repo_read::git_system_config::system_attributes_default_for(variables.as_slice()),
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(variables.as_slice()),
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_attributes_default_for(variables.as_slice()),
     );
 }
 

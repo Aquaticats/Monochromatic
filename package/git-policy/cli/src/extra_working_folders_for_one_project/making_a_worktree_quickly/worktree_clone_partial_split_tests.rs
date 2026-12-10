@@ -9,7 +9,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };
-use crate::repo_read::repo_read_index::IndexEntry;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::fields_of;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::{
     StatFields,

@@ -26,6 +26,10 @@
 //! - `rule_abort_operation.rs`:
 //!   the operation each abort form undoes,
 //!   and whether that operation waits.
+//! - `repository_facts_abort_discard_query_arguments_and_readings.rs`:
+//!   the questions one abort form asks Git,
+//!   the argument list of each,
+//!   and the reading of its answer.
 //! - `rule_linked_worktree_dirty_refusal.rs`:
 //!   the state a dirty refusal names,
 //!   and that refusal's text.
@@ -100,3 +104,8 @@ pub mod rule_branch_worktree_only;
 /// The guarded decision about the command Git will really run,
 /// alias expansion included.
 pub mod guarded_forwarded_command;
+
+/// The questions one abort form asks Git,
+/// the argument list of each,
+/// and the reading of its answer.
+pub mod repository_facts_abort_discard_query_arguments_and_readings;

@@ -251,9 +251,9 @@ fn dirty_repository(root: &Path) -> Dirty {
 fn target_of(dirty: &Dirty) -> Target {
     let hash_length: usize = dirty.source.clean.hash_length;
     let format = if hash_length == 32 {
-        crate::repo_read::repo_read_object_format::ObjectFormat::Sha256
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
     } else {
-        crate::repo_read::repo_read_object_format::ObjectFormat::Sha1
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
     };
     let commit: String = head_commit(
         dirty.admin.as_path(),

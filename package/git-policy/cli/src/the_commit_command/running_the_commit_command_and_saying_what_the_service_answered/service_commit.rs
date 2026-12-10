@@ -90,7 +90,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_replay::conflict_result;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::service::service_client_settings_and_watches::ClientConfig;
 use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Provisioning the service before the first submission.

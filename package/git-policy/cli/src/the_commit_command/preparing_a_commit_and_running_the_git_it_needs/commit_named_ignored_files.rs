@@ -49,7 +49,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     ReadRefusal,
     read_regular_file,
 };
-use crate::repo_read::repo_read_index::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
@@ -179,15 +179,15 @@ fn untracked_among<'named>(
     real_index: &Path,
     named: &[&'named OsString],
 ) -> Option<Vec<&'named OsString>> {
-    let overlay: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
+    let overlay: Vec<(OsString, OsString)> = crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
         context.overlay.as_slice(),
         context.real_git.as_path(),
     );
     // A pathspec mode in the environment moves what a listing matches and none of the structure this answer rests on,
     //  and the question is asked once per named path when the reader declines here: the read tolerates a mode
     //  (`repo_read_layout_beside_a_pathspec_mode.rs`).
-    let layout: crate::repo_read::repo_read_layout::RepoLayout =
-        crate::repo_read::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes(
+    let layout: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout =
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes(
             cwd,
             overlay.as_slice(),
         )?;

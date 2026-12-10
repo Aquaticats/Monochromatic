@@ -30,7 +30,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateSource,
     CandidateVersion,
 };
-use crate::repo_read::git_metadata::strip_git_line;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::strip_git_line;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -59,7 +59,7 @@ pub(super) fn store_with(
     return CandidateStore::new(
         program,
         &[OsString::from("-C"), directory.as_os_str().to_os_string()],
-        &crate::repo_read::the_switch_that_turns_the_answers_off::switch_off(),
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off(),
     );
 }
 

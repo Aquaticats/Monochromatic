@@ -17,14 +17,14 @@
 //! const tree = rootTreeOf(db, commit); const entries = entriesAt(db, tree, names); const paths = changedPaths(db, oldTree, newTree);
 //! ```
 
-use crate::repo_read::repo_read_object::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     ObjectKind,
     from_hex,
     name_length,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     FlatEntry,
     TreeEntry,
     flatten_pair,
@@ -32,7 +32,7 @@ use crate::repo_read::repo_read_tree::{
     is_tree_mode,
     parse_tree,
 };
-use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::parse_commit;
 
 #[cfg(test)]
 thread_local! {

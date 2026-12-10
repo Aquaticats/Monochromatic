@@ -969,7 +969,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
         crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(context).with_push_environment(
             &[(
-                crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
+                crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
                 "off",
             )],
         );

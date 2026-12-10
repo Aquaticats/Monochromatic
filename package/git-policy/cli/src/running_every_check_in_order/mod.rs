@@ -26,3 +26,4 @@ pub mod fixing_markdown_in_process;
 pub mod running_policies_and_settling_their_corrections;
 pub mod the_built_in_policies;
 pub mod the_list_of_checks_every_commit_runs;
+pub mod the_repository_facts_the_transforms_and_the_events_of_a_check;

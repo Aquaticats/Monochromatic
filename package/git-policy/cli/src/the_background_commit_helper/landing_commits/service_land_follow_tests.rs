@@ -10,7 +10,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_copy::Pri
 use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_git_questions::classify;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
-use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

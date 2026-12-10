@@ -62,7 +62,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     scripted_facts,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 
 /// What:
 ///  The dirty refusal of one scripted location,
@@ -142,7 +142,9 @@ fn one(
 }
 
 /// Facts whose location is the given one.
-fn located(location: crate::repo_read::repository_location::RepositoryLocation) -> ScriptedFacts {
+fn located(
+    location: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation
+) -> ScriptedFacts {
     let mut facts: ScriptedFacts = scripted_facts();
     facts.location = Ok(location);
     return facts;
@@ -174,7 +176,7 @@ fn asked(names: &[&str]) -> Vec<String> {
 /// Facts that answer the dirtiness question as given,
 /// in the given location.
 fn dirty_in(
-    location: crate::repo_read::repository_location::RepositoryLocation,
+    location: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation,
     dirty: bool,
 ) -> ScriptedFacts {
     let mut facts: ScriptedFacts = located(location);
@@ -362,7 +364,7 @@ fn linked_worktree_exempts_an_allowed_tool_cache() {
     let clone: PathBuf = cache.join("clone");
     std::fs::create_dir_all(clone.join(".git")).expect("cache clone");
     let mut facts: ScriptedFacts = scripted_facts();
-    facts.location = Ok(crate::repo_read::repository_location::RepositoryLocation {
+    facts.location = Ok(crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation {
         identity: WorktreeIdentity::MainWorktree {
             common_dir: clone.join(".git"),
             git_dir: clone.join(".git"),

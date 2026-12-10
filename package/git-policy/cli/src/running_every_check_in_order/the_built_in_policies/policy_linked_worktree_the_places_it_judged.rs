@@ -17,7 +17,7 @@
 /// The form a dirty refusal names,
 /// and whether the Git directory and the worktree are one place.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::DirtyWorktree;
-use crate::repo_read::repository_location::RepositoryLocation;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// The two places an identity names.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     git_directory,
@@ -87,7 +87,7 @@ fn the_worktree_uses_this_git_directory(
     git_directory: &Path,
 ) -> bool {
     let Some(Some((named, _is_a_file))) =
-        crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target(worktree_root)
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_git_entry_and_head::dot_git_target(worktree_root)
     else {
         return false;
     };

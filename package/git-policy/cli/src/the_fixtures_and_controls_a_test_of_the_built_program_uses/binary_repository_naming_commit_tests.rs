@@ -607,7 +607,7 @@ fn a_commit_moved_by_a_relative_directory_change_lands() {
         ],
     );
     served_command.env(
-        git_policy_cli::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
+        git_policy_cli::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
         "off",
     );
     // What: the bound the wrapped commit's own line states, read from that line.

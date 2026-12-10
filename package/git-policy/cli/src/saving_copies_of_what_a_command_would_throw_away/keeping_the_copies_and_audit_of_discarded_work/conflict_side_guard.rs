@@ -42,8 +42,8 @@ use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::op
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
-use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
     read_layout,
 };

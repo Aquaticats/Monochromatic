@@ -8,8 +8,8 @@
 //! and the swap leaves the stage name holding what Git made.
 
 use super::*;
-use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -562,7 +562,7 @@ fn btrfs_the_snapshot_is_checked_against_the_frozen_index() {
         CopyState::ChangedUnderCopy,
         "the copy is restored, not taken for equal"
     );
-    let installed: Vec<crate::repo_read::repo_read_index::IndexEntry> = parse_index(
+    let installed: Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry> = parse_index(
         std::fs::read(admin.join("index"))
             .expect("index")
             .as_slice(),
@@ -572,7 +572,7 @@ fn btrfs_the_snapshot_is_checked_against_the_frozen_index() {
     assert!(
         !installed
             .iter()
-            .any(|entry: &crate::repo_read::repo_read_index::IndexEntry| {
+            .any(|entry: &crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry| {
                 return entry.path == b"later.txt";
             }),
         "the installed index is the snapshot's own, one instant with the files the copy holds"

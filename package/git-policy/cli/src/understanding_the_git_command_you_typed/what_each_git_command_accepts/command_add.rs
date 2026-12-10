@@ -422,7 +422,7 @@ pub fn literal_pathspecs_enabled(
 /// Why:
 ///  A named function keeps the check out of a closure the linter cannot keep.
 fn read_as_true(value: &OsStr) -> bool {
-    return crate::repo_read::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes()))
+    return crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes()))
         == Some(true);
 }
 

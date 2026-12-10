@@ -25,18 +25,18 @@ use crate::reading_what_git_saved_on_disk::settings_that_decide_how_the_index_is
     IndexSettings,
     read_settings,
 };
-use crate::repo_read::repo_read_config_list::list_config;
-use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::merged_configuration_listing::list_config;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment;
 /// The layout,
 /// the configuration listing and the settings made from it.
-use crate::repo_read::repo_read_layout::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
     read_layout_with,
 };
 /// The objects the reset's entries are read from.
-use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 /// The hook the update declines on.
-use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
 /// The environment Git would be started with,
 /// which the update reads instead of starting it.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -101,7 +101,7 @@ pub(super) fn surroundings(
     git: &GitContext,
     repository: &Path,
 ) -> Option<Surroundings> {
-    let added: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
+    let added: Vec<(OsString, OsString)> = crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
         git.overlay.as_slice(),
         git.real_git.as_path(),
     );
@@ -115,7 +115,7 @@ pub(super) fn surroundings(
     }
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         effective.as_slice(),
-        crate::repo_read::git_system_config::system_default_for(effective.as_slice()),
+        crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(effective.as_slice()),
     );
     let layout: RepoLayout = read_layout_with(repository, effective.as_slice(), &scope)?;
     let listed = list_config(

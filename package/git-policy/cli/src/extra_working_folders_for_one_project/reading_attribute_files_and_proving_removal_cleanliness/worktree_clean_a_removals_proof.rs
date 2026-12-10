@@ -95,9 +95,9 @@
 //! checkCleanForARemovalByContent(context, { root, gitDir, commonDir }); // the same, settling by content
 //! ```
 
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ref_store_is_reftable_in_the_repository;
-use crate::repo_read::repo_read_tree::FlatEntry;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ref_store_is_reftable_in_the_repository;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{

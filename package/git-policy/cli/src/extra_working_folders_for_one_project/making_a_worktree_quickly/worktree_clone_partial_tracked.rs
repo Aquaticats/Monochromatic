@@ -22,10 +22,10 @@
 //! const recorded = theRecordedStats(made, split, entries, written);
 //! ```
 
-use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     FlatEntry,
     flatten_tree,
 };
@@ -64,7 +64,7 @@ pub(crate) struct Tracked {
     pub entries: Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>,
     /// The same entries as the plain index reader gives them,
     /// with their stage and extended flags.
-    pub indexed: Vec<crate::repo_read::repo_read_index::IndexEntry>,
+    pub indexed: Vec<crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry>,
     /// The flattened tree of the source's `HEAD`.
     pub tree: Vec<FlatEntry>,
 }

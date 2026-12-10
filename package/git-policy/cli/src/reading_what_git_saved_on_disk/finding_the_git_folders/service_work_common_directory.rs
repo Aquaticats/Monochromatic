@@ -28,7 +28,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::repo_read::repo_read_config_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::{
     last_entry,
     parse_bool,
     parse_config_text,

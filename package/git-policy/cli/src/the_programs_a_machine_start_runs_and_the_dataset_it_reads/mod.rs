@@ -5,3 +5,4 @@ pub mod reading_the_limits_of_the_saved_copies;
 pub mod the_boot_units_that_reconcile_zfs_clones;
 pub mod the_dataset_the_checkout_sits_on;
 pub mod the_errno_and_reason_words_a_status_line_carries;
+pub mod turning_the_text_of_a_git_settings_file_into_entries;

@@ -32,10 +32,10 @@ await describe({
           argv: [
             '/work/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/85367b807f819bb5/out/git_policy_cli-85367b807f819bb5',
             '--exact',
-            'repo_read::repo_read_config_typed::tests::an_empty_value_over_every_documented_key_declines_or_equals_git',
+            'reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git',
             '--nocapture',
           ],
-        }),).toBe('repo_read::repo_read_config_typed::tests::an_empty_value_over_every_documented_key_declines_or_equals_git',);
+        }),).toBe('reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git',);
       },
     }),
     it({

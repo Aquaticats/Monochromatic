@@ -59,8 +59,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// and its grace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// The repository found from the files.
-use crate::repo_read::git_system_config::with_real_git;
-use crate::repo_read::repo_read_layout::read_layout_after_success_for;
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success_for;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.

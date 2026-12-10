@@ -56,7 +56,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     PolicyOutcome,
 };
 /// Import the facts interface that prepares candidates.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The shared rule:
 ///  its entry for a manifest's bytes,
 ///  its entry for a file name alone,

@@ -25,7 +25,7 @@
 //! const reasons = hiddenEditsBeneath(context, places, commonDir); // string[], or the reason nothing was proven
 //! ```
 
-// What:     `use crate::repo_read::repo_read_index::{IndexEntry, parse_index};` imports one parsed index entry and the reader of
+// What:     `use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{IndexEntry, parse_index};` imports one parsed index entry and the reader of
 //           an index file.
 // Why:      The mark and the blob each entry names are read from the worktree's own index.
 //
@@ -33,18 +33,18 @@
 // ```ts
 // import { parseIndex, type IndexEntry } from '../repo_read/repo_read_index';
 // ```
-use crate::repo_read::repo_read_index::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
-// What:     `use crate::repo_read::repo_read_layout::ObjectFormat;` imports the two object-name lengths a repository can have.
+// What:     `use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::ObjectFormat;` imports the two object-name lengths a repository can have.
 // Why:      An index file is written for one of them, and its entries cannot be read without knowing which.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { ObjectFormat } from '../repo_read/repo_read_layout';
 // ```
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 // What:     `use crate::converting_the_main_checkout::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
 //           object format out of its configuration.
 // Why:      The index does not say which format it was written in, and the configuration does.

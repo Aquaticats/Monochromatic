@@ -34,7 +34,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
     rules_file,
     run_isolated,
 };
-use crate::repo_read::git_metadata::strip_git_line;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::strip_git_line;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;

@@ -59,12 +59,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
     path_answer,
     without_trailing_newlines,
 };
-use crate::repo_read::git_metadata::{
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::{
     path_from_git_bytes,
     run_metadata_git,
     run_metadata_git_within,
 };
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsString`/`OsStr` are owned/borrowed operating-system text of raw bytes,
 ///  and `Path`/`PathBuf` owned/borrowed paths.

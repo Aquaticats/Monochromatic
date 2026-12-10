@@ -37,12 +37,12 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
 /// which decides whether an entry is racily clean.
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::IndexStamp;
 /// The length of one object name in that hash.
-use crate::repo_read::repo_read_object::name_length;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 /// The object hash the file's own checksum is computed in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// One entry of the commit's tree,
 /// whose `.gitattributes` the index may hold.
-use crate::repo_read::repo_read_tree::FlatEntry;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 /// The index file's path.
 use std::path::Path;
 /// The index of the file,

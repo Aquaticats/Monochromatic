@@ -23,21 +23,21 @@
 //! const source = state.intoSource(indexBytes);
 //! ```
 
-use crate::repo_read::repo_read_index::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_refs::{
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
     RefValue,
     Refs,
 };
-use crate::repo_read::repo_read_tree::{
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     FlatEntry,
     flatten_tree,
 };
-use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::parse_commit;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_bytes::{
     be32,
     walk_entries,
@@ -508,7 +508,7 @@ pub(crate) fn read_state(
         "the object database has a layout the reader does not know",
     )?;
     let commit_name: Vec<u8> = or_unreadable(
-        crate::repo_read::repo_read_object::from_hex(commit.as_bytes(), format),
+        crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex(commit.as_bytes(), format),
         "HEAD names no object",
     )?;
     let commit_object = or_unreadable(

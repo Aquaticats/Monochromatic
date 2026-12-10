@@ -69,8 +69,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::strip_one_line_break;
 /// The repository found from the files.
-use crate::repo_read::git_system_config::with_real_git;
-use crate::repo_read::repo_read_layout::read_layout_after_success;
+use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// The directory the worktree's layout is read from.

@@ -11,7 +11,7 @@
 //! const environment = contentEnvironment(); // no system or global file, no system attributes file
 //! ```
 
-use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::ScopeEnvironment;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::{
     ConversionEnvironment,
     SystemAttributes,

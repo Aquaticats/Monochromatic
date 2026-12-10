@@ -40,7 +40,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// Import the conversion of Git's pathname bytes to a path.
-use crate::repo_read::git_metadata::path_from_git_bytes;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// What:
 ///  `Gitignore` is a compiled pattern list;
 ///  `GitignoreBuilder` compiles one.

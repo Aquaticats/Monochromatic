@@ -16,7 +16,7 @@
 //! const conflicted = new Set(entries.filter((entry) => entry.stage !== 0).map((entry) => entry.path));
 //! ```
 
-use crate::repo_read::repo_read_index::IndexEntry;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry;
 use std::collections::BTreeSet;
 use std::path::Path;
 

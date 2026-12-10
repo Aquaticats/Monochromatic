@@ -80,8 +80,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 /// The object format a repository hashes its blobs under.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::service::service_protocol_messages_and_name_checks::Change;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::{
