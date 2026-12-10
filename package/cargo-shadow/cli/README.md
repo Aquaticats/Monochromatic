@@ -5044,7 +5044,7 @@ and the `69` ending rests on the controls above.
   `src/test_scratch/a_folder_whose_mount_records_reads.rs` starts each of them again
   inside a user and mount namespace with a tmpfs at the fixture's build folder
   (issue 6738,
-  and [Removal by age: a unit goes once nothing read it for the bar](#removal-by-age-a-unit-goes-once-nothing-read-it-for-the-bar)).
+  and the age rule's subsection of "Keeping the build folders lean").
   Where a host lets no unprivileged user namespace,
   each of those controls prints `cargo-shadow tests: not run [<name>]: ...`
   and a degraded run leaves it out rather than counting it as passed.

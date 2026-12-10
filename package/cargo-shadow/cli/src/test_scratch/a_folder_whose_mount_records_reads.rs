@@ -221,6 +221,9 @@ pub(crate) fn in_a_folder_whose_mount_records_reads(folder: &Path) -> bool {
     // ```
     let found: Option<(std::path::PathBuf, ReadRecording)> =
         crate::lean_age_record::recording_of(folder);
+    // What: `if let Some((_mount, ReadRecording::Recorded)) = found` destructures the present variant and tests whether its
+    //  recording is `Recorded`, running the block only then.
+    // Why: a folder whose mount already records reads needs no namespace, so most hosts pay nothing for this file.
     if let Some((_mount, ReadRecording::Recorded)) = found {
         return true;
     }
