@@ -39,11 +39,11 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destinat
 /// Whether this repository asks for the upload at all.
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::uses_lfs;
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::settings_from_snapshot;
-use crate::lock::forwarded_lock_notice::{
+use crate::extra_working_folders_for_one_project::clearing_the_locks_before_a_fetch_or_push_goes_to_git::forwarded_lock_notice::{
     forwarded_lock_notice,
     is_covered,
 };
-use crate::lock::stale_ref_lock_judge::Judge;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::push::push_stacking::STACKED_PUSH_MARKER;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// What:

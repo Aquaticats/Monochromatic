@@ -1403,11 +1403,11 @@ fn the_scan_sees(
     lock: &Path,
     pid: u32,
 ) -> bool {
-    let Ok(Some(metadata)) = git_policy_cli::lock::index_lock_evidence::read_lock_metadata(lock)
+    let Ok(Some(metadata)) = git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata(lock)
     else {
         return false;
     };
-    let seen = git_policy_cli::lock::index_lock_evidence::the_bounded_holder_scan(
+    let seen = git_policy_cli::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan(
         lock,
         metadata.device,
         metadata.inode,

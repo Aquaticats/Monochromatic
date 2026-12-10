@@ -632,7 +632,7 @@ fn a_landing_names_the_lock_of_another_machine() {
     // The removal is printed through the crate's one quoter, which leaves a path that needs no quotes bare.
     let removal: String = format!(
         "rm -- {}",
-        crate::lock::stale_ref_lock_message::shell_quote(&lock)
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(&lock)
     );
     assert!(
         lines.contains("another machine") && lines.contains(&removal),

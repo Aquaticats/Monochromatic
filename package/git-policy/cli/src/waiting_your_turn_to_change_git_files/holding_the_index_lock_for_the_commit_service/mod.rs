@@ -3,59 +3,69 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `the_names_of_the_index_lock.rs`:
-//!   the path of an index lock,
-//!   how often a holder's line is repeated,
-//!   what the wait tells the clients,
-//!   why a wait gave up,
-//!   and the code a storage error stands for.
+//! - `index_lock_holder_words.rs`:
+//!   the sentences about a lock's holder:
+//!   its program,
+//!   start time and the way to end it,
+//!   and a summary of unreadable processes.
+//! - `index_lock_evidence_words.rs`:
+//!   the sentences a lock's evidence is reported in:
+//!   the line naming a holder,
+//!   the line at a wait's ceiling,
+//!   and the diagnostic for a PID number this process table does not have.
 //! - `is_the_lock_still_ours.rs`:
 //!   whether the index lock is still the file the holder placed,
 //!   and the record of a lock that could not be settled.
-//! - `service_index_refused_lock.rs`:
-//!   the foreign index lock that already outlasted a commit's wait,
-//!   so the commits queued behind it are not made to wait again.
 //! - `is_the_new_index_the_live_one.rs`:
 //!   whether a new index file holds the live index's bytes.
 //! - `holding_the_lock_after_it_is_placed.rs`:
 //!   the service's hold on a placed index lock:
 //!   the check that it is still the holder's,
 //!   the release and the removal.
+//! - `service_index_claim_files.rs`:
+//!   what the file at one slot of the claim chain is,
+//!   read without following a link or waiting on a pipe.
+//! - `service_index_holder_look.rs`:
+//!   what one look at the held index lock proves,
+//!   and the words the person is told about its holder.
+//! - `service_index_prestage_making_control_window.rs`:
+//!   the one instant of a making a control may hold:
+//!   the step the service's last sweep also takes.
+//! - `service_index_refused_lock.rs`:
+//!   the foreign index lock that already outlasted a commit's wait,
+//!   so the commits queued behind it are not made to wait again.
+//! - `staging_files_of_the_lock.rs`:
+//!   the staging files of the index lock.
+//! - `the_names_of_the_index_lock.rs`:
+//!   the path of an index lock,
+//!   how often a holder's line is repeated,
+//!   what the wait tells the clients,
+//!   why a wait gave up,
+//!   and the code a storage error stands for.
 //! - `watching_the_lock_folder.rs`:
 //!   the inotify watch the wait for the index lock blocks on.
 //! - `putting_the_marked_file_in_place_as_the_lock.rs`:
 //!   how the service's marked file becomes the index lock,
 //!   and the cleanup of staging files.
-//! - `staging_files_of_the_lock.rs`:
-//!   the staging files of the index lock.
-//! - `service_index_next_wake.rs`:
-//!   how long one wait for the held index lock blocks before it looks again.
-//! - `service_index_holder_look.rs`:
-//!   what one look at the held index lock proves,
-//!   and the words the person is told about its holder.
-//! - `service_index_claim_files.rs`:
-//!   what the file at one slot of the claim chain is,
-//!   read without following a link or waiting on a pipe.
 //! - `choosing_one_reclaimer_of_a_stale_lock.rs`:
 //!   the claim chain that keeps two reclaimers apart where the file system gives no `flock`.
+//! - `marker_of_the_next_batch.rs`:
+//!   the marker of the next batch's index lock,
+//!   made and flushed while the service is idle.
 //! - `removing_a_stale_index_lock.rs`:
 //!   the removal of a stale index lock,
 //!   by a rename and a second look,
 //!   and the pass that reclaims one whose holder is gone.
+//! - `service_index_lock_without_a_wait.rs`:
+//!   the one attempt to take the lock that never waits,
+//!   and the stale lock it may remove before it tries again.
+//! - `service_index_next_wake.rs`:
+//!   how long one wait for the held index lock blocks before it looks again.
 //! - `service_index_unheld_removal.rs`:
 //!   the removal of an index lock that no process holds and no Git lock PID file stands behind,
 //!   on a proof written to the service journal.
 //! - `attempts_and_waiting_for_the_index_lock.rs`:
 //!   the attempts and the wait of an acquisition of the index lock.
-//! - `service_index_prestage_making_control_window.rs`:
-//!   the one instant of a making a control may hold:
-//!   the step the service's last sweep also takes.
-//! - `marker_of_the_next_batch.rs`:
-//!   the marker of the next batch's index lock,
-//!   made and flushed while the service is idle.
-//! - `service_index_lock_without_a_wait.rs`:
-//!   the one attempt to take the lock that never waits,
-//!   and the stale lock it may remove before it tries again.
 //! - `service_index_lock_with_a_wait.rs`:
 //!   the attempt that waits for a foreign holder:
 //!   the watch set before the first placement,
@@ -142,3 +152,20 @@ pub mod choosing_one_reclaimer_of_a_stale_lock;
 
 /// Whether a new index file holds the live index's bytes.
 pub mod is_the_new_index_the_live_one;
+
+/// The sentences about a lock's holder:
+/// its program,
+/// start time and the way to end it,
+/// and a summary of unreadable processes.
+pub mod index_lock_holder_words;
+
+/// The sentences a lock's evidence is reported in:
+/// the line naming a holder,
+/// the line at a wait's ceiling,
+/// and the diagnostic for a PID number this process table does not have.
+pub mod index_lock_evidence_words;
+
+/// Controls of the records a command writes of itself and its children.
+#[cfg(test)]
+#[path = "lock_holder_records_tests.rs"]
+mod lock_holder_records_tests;

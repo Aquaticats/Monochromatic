@@ -154,7 +154,7 @@ const THE_NAMES_NO_RELEASE_FILE_DEFINES: &[ANameNoReleaseFileDefines] = &[
     ANameNoReleaseFileDefines {
         retired: "run_coordinated_action",
         stands_instead: "the_end_of_the_run",
-        why: "the status of a coordinated run is answered by `the_end_of_the_run` in `lock/index_writer_forward_after_the_run.rs`, which raises Git's own signal through `end_as_git_ended`, so a name put back sends a reader to a function nothing defines",
+        why: "the status of a coordinated run is answered by `the_end_of_the_run` in `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/index_writer_forward_after_the_run.rs`, which raises Git's own signal through `end_as_git_ended`, so a name put back sends a reader to a function nothing defines",
     },
     ANameNoReleaseFileDefines {
         retired: "an_installation_whose_link_names_another_program_is_not_in_place",

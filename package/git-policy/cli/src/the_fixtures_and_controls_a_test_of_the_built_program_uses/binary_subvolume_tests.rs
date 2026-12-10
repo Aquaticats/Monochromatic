@@ -370,7 +370,7 @@ const SECONDS_BEFORE_ANY_CATCH_UP: u64 = 5;
 /// sorted,
 /// read from the folder the writer keeps them in.
 fn records_of(tree: &Path) -> Vec<PathBuf> {
-    let folder: PathBuf = git_policy_cli::lock::lock_holder_records::folder_of(&tree.join(".git"));
+    let folder: PathBuf = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(&tree.join(".git"));
     let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
         return Vec::new();
     };

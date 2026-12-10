@@ -190,7 +190,7 @@
     "git_system_config::system_config_for": "(removed)",
     "deciding_what_one_git_command_does::plan_invocation": "(removed)",
     "deciding_what_one_git_command_does::run_process": "(removed)",
-    "stopped_git_locks::LockLedger": "(removed)",
+    "locks_a_stopped_git_may_leave::LockLedger": "(removed)",
     "shadow_git::SHADOW_NO_HOOKS_NAME": "traditional_hook_warning",
     "shadow_git::SHADOW_ROOT_NAME": "traditional_hook_warning",
     "worktree_identity::WorktreeIdentity": "effective_target",

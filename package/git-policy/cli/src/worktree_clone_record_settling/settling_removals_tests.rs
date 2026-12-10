@@ -5,7 +5,7 @@
 //!  a person's lock refuses,
 //!  and a name that still answers after its removal stops the run.
 
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
@@ -48,8 +48,8 @@ fn ready(name: &str) -> (TheFixture, OwnerClaim) {
     let claim: OwnerClaim = match take_claim(home.as_path(), claim_prefix(SLOT).as_os_str())
         .expect("the claim is taken")
     {
-        crate::lock::single_owner_claim::ClaimOutcome::Held(held) => held,
-        crate::lock::single_owner_claim::ClaimOutcome::Busy(owner) => {
+        crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(held) => held,
+        crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Busy(owner) => {
             panic!("the fixture's claim is busy with process {}", owner.pid)
         }
     };

@@ -629,12 +629,12 @@ fn the_holder_kind_follows_what_the_notice_says() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
     use crate::service::service_client_wait_for_the_answer::holder_kind_of;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
-    let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
-        crate::lock::index_lock_evidence_words::WaitEnd {
+    let end: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
             ending: COMMIT_WITHDRAWN,
         };
-    let proven: String = crate::lock::index_lock_evidence_words::proven_holder_line(
+    let proven: String = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::proven_holder_line(
         42,
         true,
         Some("git"),
@@ -644,7 +644,7 @@ fn the_holder_kind_follows_what_the_notice_says() {
     assert_eq!(holder_kind_of(proven.as_str()), "proven-alive");
     assert_eq!(
         holder_kind_of(
-            crate::lock::index_lock_evidence_words::unproven_wait_line(
+            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::unproven_wait_line(
                 Path::new("/r/.git/index.lock"),
                 None,
                 end
@@ -655,11 +655,11 @@ fn the_holder_kind_follows_what_the_notice_says() {
     );
     assert_eq!(
         holder_kind_of(
-            crate::lock::index_lock_evidence_words::dead_owner_diagnostic(
+            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::dead_owner_diagnostic(
                 Path::new("/r/.git/index.lock"),
                 9,
                 "this commit was not made",
-                crate::lock::index_lock_evidence_words::DEAD_OWNER_LOCK_LEFT
+                crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::DEAD_OWNER_LOCK_LEFT
             )
             .as_str()
         ),
@@ -786,19 +786,19 @@ fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
     use crate::service::service_client_wait_for_the_answer::holder_kind_after;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
-    let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
-        crate::lock::index_lock_evidence_words::WaitEnd {
+    let end: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
             ending: COMMIT_WITHDRAWN,
         };
-    let proven: String = crate::lock::index_lock_evidence_words::proven_holder_line(
+    let proven: String = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::proven_holder_line(
         7,
         true,
         None,
         Path::new("/r/.git/index.lock"),
         end,
     );
-    let unproven: String = crate::lock::index_lock_evidence_words::unproven_wait_line(
+    let unproven: String = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::unproven_wait_line(
         Path::new("/r/.git/index.lock"),
         None,
         end,

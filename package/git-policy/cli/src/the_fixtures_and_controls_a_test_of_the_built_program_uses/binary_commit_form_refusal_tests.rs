@@ -473,7 +473,7 @@ fn wrapped_here(
 ///  the composition that landed a commit in an unrelated repository changed a
 ///  tree this way.
 ///  The holder records are the wrapper's own account of the Gits it started
-///  (`lock/lock_holder_records.rs`),
+///  (`waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`),
 ///  which a later pass removes once every process it names is gone,
 ///  so they say nothing about what a refusal did to a repository.
 ///
@@ -499,7 +499,7 @@ fn everything_under(root: &Path) -> Vec<(String, Vec<u8>)> {
                 continue;
             }
             // The wrapper's own record of the Gits it started, in a repository's common Git directory
-            //  (`lock/lock_holder_records.rs`, `HOLDER_FOLDER`): it is written before the first child may take a lock and
+            //  (`waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`, `HOLDER_FOLDER`): it is written before the first child may take a lock and
             //  removed by the pass that finds every holder it names gone, so it is the wrapper's bookkeeping and not a
             //  change a refusal made to the repository.
             if name.split('/').any(|part| {

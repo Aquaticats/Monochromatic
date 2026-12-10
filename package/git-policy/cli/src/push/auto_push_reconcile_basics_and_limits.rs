@@ -28,7 +28,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// which only the control that compares the two faces still asks,
 /// and which clears a stale reference lock before it runs.
 #[cfg(test)]
-use crate::lock::push_lock_clearing::run_bounded_push;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push;
 use crate::push::auto_push_destination_settings::Destination;
 /// The synchronous reading of a start's output,
 /// which only the controls that compare the two faces still ask.

@@ -36,7 +36,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     BusyOwner,
     live_owner_of,
 };

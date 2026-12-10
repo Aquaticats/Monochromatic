@@ -24,7 +24,7 @@
 
 use crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_bounded_push::run_push;
 /// The push that clears a stale reference lock before it runs.
-use crate::lock::push_lock_clearing::run_bounded_push;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;

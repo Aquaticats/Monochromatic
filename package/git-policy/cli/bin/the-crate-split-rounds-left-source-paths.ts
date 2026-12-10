@@ -101,7 +101,7 @@ export function isOldIndexFile({ pathUnderSource, }: {
 
  @example
  ```ts
- const follows = isSidecar({ pathUnderSource: 'native/lock/index_lock_evidence_tests.rs' });
+ const follows = isSidecar({ pathUnderSource: 'native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence_tests.rs' });
  ```
  */
 export function isSidecar({ pathUnderSource, }: {
@@ -312,7 +312,7 @@ export function folderOf({ pathUnderSource, }: {
 
  @example
  ```ts
- const placed = isPlacedByItsOwnRow({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const placed = isPlacedByItsOwnRow({ pathUnderSource: 'native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs' });
  ```
  */
 export function isPlacedByItsOwnRow({ pathUnderSource, }: {

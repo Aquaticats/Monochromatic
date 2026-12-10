@@ -26,14 +26,14 @@
 //! expect(liveOwnerOf(home, prefix)).toBeUndefined(); first.release();
 //! ```
 
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     live_owner_of,
     plant_claim_for_tests,
     take_claim,
     unused_pid_for_tests,
 };
-use crate::lock::single_owner_claim_record::{
+use crate::converting_the_main_checkout::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };

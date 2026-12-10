@@ -96,7 +96,7 @@ pub const SYSTEM: Platform<'static> = Platform {
     unlink: &unlink_file,
     identity: &own_identity,
     watch: &Watch::on,
-    scan: crate::lock::index_lock_evidence::the_bounded_holder_scan,
+    scan: crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan,
     sync: &sync_file,
     inspect: inspect_ownership,
     release: unlink_file,

@@ -474,3 +474,17 @@ The commit `refactor(cli): the source folder 'lfs' moves into the folders the pl
 //! Why:
 //!  LFS is an optional feature with its own vocabulary.
 ````
+
+### `lock/mod.rs`
+
+The commit `refactor(cli): the source folder 'lock' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Locks and their owners:
+//!  the index lock,
+//!  stale reference locks,
+//!  and the claims that let one command work on a worktree.
+//! Why:
+//!  Every lock question has one answer in one place.
+````

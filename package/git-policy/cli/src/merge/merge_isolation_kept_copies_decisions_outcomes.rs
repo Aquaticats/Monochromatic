@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// The proof that no program can write into a file,
 /// which the lock folder gathers.
-use crate::lock::abandoned_lock_proving::ProofNothingCanWrite;
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_lock_proving::ProofNothingCanWrite;
 /// The copies a merge kept,
 /// and the record of each.
 use crate::merge::merge_isolation_kept_copies::{

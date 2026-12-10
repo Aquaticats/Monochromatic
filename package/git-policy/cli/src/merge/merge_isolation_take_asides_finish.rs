@@ -33,13 +33,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// The proof that no program can write into a file,
 /// which the lock folder gathers.
-use crate::lock::abandoned_lock_proving::{
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_lock_proving::{
     ProofNothingCanWrite,
     the_proof_that_nothing_can_write_into,
 };
 /// Scanning every readable process for a descriptor on the file about to lose its name.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
 /// The identity of a file the take read after the rename.
 use crate::merge::merge_isolation_changes::FileIdentity;
 /// Where a command's recovery runs Git,

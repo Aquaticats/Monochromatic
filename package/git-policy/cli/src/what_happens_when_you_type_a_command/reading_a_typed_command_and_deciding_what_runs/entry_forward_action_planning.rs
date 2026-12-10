@@ -28,7 +28,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{ResolvedCommand, Route, creates_worktrees, resolve_forwarded_command, the_command_git_runs, the_directory_a_commands_operands_are_read_from};
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::forwarded_command_without_autocorrection::without_autocorrection;
-use crate::lock::index_writer_commands::is_index_writer;
+use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::does_a_command_write_the_index::is_index_writer;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.

@@ -239,7 +239,7 @@ pub const LANDING_LOCK_CEILING: Duration = whole_minutes_at_least(Duration::from
 ///  which took 17 to 28 seconds and said nothing true
 ///  (2026-11-09,
 ///  a killed `git update-ref --stdin` holding `refs/heads/main.lock`).
-pub const REFERENCE_LOCK_WAIT: Duration = crate::lock::stale_ref_lock_judge_limits::MARGIN;
+pub const REFERENCE_LOCK_WAIT: Duration = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::MARGIN;
 
 /// The slowest `git commit` step of the scratch repository that ended by itself,
 /// in this repository's commit timing log and every generation the rotation kept.

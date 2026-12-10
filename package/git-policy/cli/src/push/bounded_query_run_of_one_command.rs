@@ -24,7 +24,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
-use crate::lock::stopped_git_locks::LockLedger;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger;
 /// A child this process owns through its pidfd.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,

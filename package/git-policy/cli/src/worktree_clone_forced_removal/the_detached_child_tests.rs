@@ -36,7 +36,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheClaimTheChildTakesOver,
     TheForcedActsTrace,
 };
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     BusyOwner,
     plant_claim_for_tests,
 };
@@ -1321,17 +1321,20 @@ fn the_child_takes_the_slots_claim_over_before_it_acts() {
     // ```ts
     // const owner = liveOwnerOf(folder, prefix);   // names the child, with the moment
     // ```
-    let owner: BusyOwner = match crate::lock::single_owner_claim::take_claim(
-        request.folder.as_path(),
-        OsStr::new(THE_CLAIMS_PREFIX),
-    )
-    .expect("the claim answers")
-    {
-        crate::lock::single_owner_claim::ClaimOutcome::Busy(owner) => owner,
-        crate::lock::single_owner_claim::ClaimOutcome::Held(_claim) => {
-            panic!("a second command took the claim while the child still acts")
-        }
-    };
+    let owner: BusyOwner =
+        match crate::converting_the_main_checkout::single_owner_claim::take_claim(
+            request.folder.as_path(),
+            OsStr::new(THE_CLAIMS_PREFIX),
+        )
+        .expect("the claim answers")
+        {
+            crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Busy(owner) => {
+                owner
+            }
+            crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(_claim) => {
+                panic!("a second command took the claim while the child still acts")
+            }
+        };
     assert_eq!(
         owner.pid,
         i64::from(child.number),

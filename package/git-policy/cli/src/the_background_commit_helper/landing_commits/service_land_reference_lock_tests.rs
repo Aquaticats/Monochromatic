@@ -22,7 +22,7 @@ use super::{
     wait_out_the_reference_locks,
 };
 /// A judgement that takes any lock as old enough and plants the processes it judges.
-use crate::lock::stale_ref_lock_killed_git::judge;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::judge;
 /// The wait that reaps a child this control has killed,
 /// under a bound of its own.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -145,8 +145,8 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
         );
         std::thread::sleep(Duration::from_millis(20));
     }
-    let seeing: crate::lock::stale_ref_lock_judge::Judge =
-        crate::lock::stale_ref_lock_judge::Judge {
+    let seeing: crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge =
+        crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge {
             scan_scope: Some(vec![holder_pid]),
             ..judge()
         };
@@ -230,7 +230,7 @@ fn a_young_lock_is_looked_at_again_until_the_deadline_and_then_named() {
     let began: Instant = Instant::now();
     let outcome: Waiting = wait_out_the_reference_locks(
         std::slice::from_ref(&git_dir),
-        &crate::lock::stale_ref_lock_judge::Judge::here(),
+        &crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge::here(),
         began + Duration::from_millis(60),
     );
     assert!(

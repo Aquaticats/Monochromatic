@@ -939,9 +939,9 @@ fn a_planted_name_is_a_finding_only_in_the_library_this_round_clears() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const planted = 'let a = crate::push::bounded_push::stop_push(child, grace, crate::lock::stopped_git_locks::LockLedger::none());\n// a comment naming `wait_ceilings` is no use\n';
+    // const planted = 'let a = crate::push::bounded_push::stop_push(child, grace, crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger::none());\n// a comment naming `wait_ceilings` is no use\n';
     // ```
-    let planted: &str = "let a_stop = crate::push::bounded_push::stop_push(child, grace, crate::lock::stopped_git_locks::LockLedger::none());\n// a comment naming `wait_ceilings` is no use\n";
+    let planted: &str = "let a_stop = crate::push::bounded_push::stop_push(child, grace, crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger::none());\n// a comment naming `wait_ceilings` is no use\n";
     let sources: Vec<(String, String)> = files
         .iter()
         .map(|relative| return (relative.clone(), String::from(planted)))

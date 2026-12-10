@@ -320,7 +320,7 @@ fn a_live_claim_refuses_naming_its_process() {
     let (made, reads) = ready("settling-command-claim");
     let home: std::path::PathBuf =
         crate::worktree_clone_binding_record::registration_home::home_folder(made.common.as_path());
-    let _held = crate::lock::single_owner_claim::take_claim(
+    let _held = crate::converting_the_main_checkout::single_owner_claim::take_claim(
         home.as_path(),
         crate::worktree_clone_binding_record::registration_home::claim_prefix("topic").as_os_str(),
     )

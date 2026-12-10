@@ -26,7 +26,7 @@ use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_wi
     Refused,
     on_the_landing_state,
 };
-use crate::lock::index_lock_evidence::read_lock_metadata;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata;
 use std::path::Path;
 use std::time::Duration;
 

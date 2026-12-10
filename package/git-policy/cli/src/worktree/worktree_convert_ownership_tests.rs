@@ -351,7 +351,7 @@ fn a_conversion_held_by_an_older_release_is_not_started_twice() {
 /// and a live process's claim does.
 #[test]
 fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion() {
-    use crate::lock::single_owner_claim::{
+    use crate::converting_the_main_checkout::single_owner_claim::{
         plant_claim_for_tests,
         unused_pid_for_tests,
     };
@@ -482,7 +482,7 @@ fn a_resumed_conversion_takes_the_index_lock_before_the_rewrite() {
 /// and writes nothing.
 #[test]
 fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
-    use crate::lock::single_owner_claim::plant_claim_for_tests;
+    use crate::converting_the_main_checkout::single_owner_claim::plant_claim_for_tests;
     use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
     use crate::converting_the_main_checkout::subvolume_preflight_paths::layout_of;
     let (parent, root, worktree) = quiet_worktree("ownership-migration-running");

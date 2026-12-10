@@ -34,7 +34,9 @@ fn the_merge_waits_the_measured_ceiling() {
         MERGE_LOCK_CEILING,
         derived(LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT)
     );
-    let source: &str = include_str!("../lock/index_holder_wait.rs");
+    let source: &str = include_str!(
+        "../waiting_your_turn_to_change_git_files/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go/index_holder_wait.rs"
+    );
     assert!(source.contains("MERGE_LOCK_CEILING"));
 }
 

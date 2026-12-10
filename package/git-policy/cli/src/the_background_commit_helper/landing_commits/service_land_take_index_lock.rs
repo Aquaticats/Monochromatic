@@ -70,8 +70,8 @@ pub(crate) fn take_index_lock(
     // Why:  A restarted service meets the lock of the service that was killed holding it. The service's own reclaimer removes a
     //       marked lock whose holder is gone, and the wrapper's record proves a Git the wrapper started is gone, so the commit
     //       lands at once instead of the wait reaching its ceiling and withdrawing the change.
-    let _cleared: usize = crate::lock::abandoned_locks::clear_abandoned_locks_telling(
-        crate::lock::abandoned_locks::roots_of_git_directory(
+    let _cleared: usize = crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::clear_abandoned_locks_telling(
+        crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::roots_of_git_directory(
             first.index.parent().unwrap_or(repository),
         )
         .as_slice(),

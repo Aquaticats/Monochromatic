@@ -49,7 +49,7 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the
 };
 /// The bounded push of the fetch,
 /// which clears a stale reference lock before it runs.
-use crate::lock::push_lock_clearing::run_bounded_push;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push;
 use crate::push::auto_push_single_flight::{
     PushGit,
     git_command,

@@ -90,10 +90,10 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
 use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_real_git::deciding_if_a_path_is_real_git::same_file;
 /// The locks a killed command of this repository left,
 /// which are met before this command reaches Git.
-use crate::lock::abandoned_locks::meet_the_locks_of_the_working_directory;
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::meet_the_locks_of_the_working_directory;
 /// The coordinated run and its one command,
 /// which are steps of their own.
-use crate::lock::index_writer_forward_step::{
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_step::{
     CoordinatedForwardStep,
     CoordinatedStep,
     a_coordinated_run_started,

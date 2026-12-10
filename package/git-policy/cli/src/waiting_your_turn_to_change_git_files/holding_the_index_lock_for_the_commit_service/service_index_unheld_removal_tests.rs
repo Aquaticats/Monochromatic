@@ -26,7 +26,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     lock_path_of,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
-use crate::lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders_stopping,

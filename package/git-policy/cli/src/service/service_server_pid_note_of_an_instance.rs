@@ -17,7 +17,7 @@
 //! which is the fact `process/process_tree.rs` reads as `TreeMember::started`
 //! and the fact a pidfd is made beside (`process/member_signalled_through_its_pidfd.rs`).
 //! The note records that birth the way every lock in this program records an owner
-//! (`lock/lock_holder_records.rs`):
+//! (`waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`):
 //! the birth identity,
 //! this boot's identifier,
 //! the PID namespace and the machine.
@@ -278,7 +278,7 @@ pub(crate) fn text(pid: i32) -> Option<String> {
     // ```ts
     // const identity = identityOfProcess(pid); if (identity === undefined) return undefined;
     // ```
-    let identity: String = crate::lock::lock_holder_records::identity_of_process(i64::from(pid))?;
+    let identity: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_process(i64::from(pid))?;
     // What: `Some(...)` is the present variant of `Option`, wrapping the text; with no `;` it is this function's return.
     // Why: the caller writes this exact text and keeps it for the comparison at the end.
     //

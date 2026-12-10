@@ -68,7 +68,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_evidence::{
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::{
     LockMetadata,
     PidFile,
     host_pid_process,

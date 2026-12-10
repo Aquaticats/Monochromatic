@@ -555,11 +555,10 @@ pub mod repo_read;
 /// runs the steps of one ZFS add, and asks systemd's user manager for the unit it runs in.
 pub mod the_background_commit_helper;
 
-/// Locks and their owners:
-///  the index lock,
-///  stale reference locks,
-///  and the claims that let one command work on a worktree.
-pub mod lock;
+/// Starts the wrapper's own push and fetch: where the real Git is and with which environment,
+/// the command line each of its children gets, the read-only questions it asks through,
+/// and the stale lock files judged and cleared before it runs.
+pub mod starting_our_own_push_and_clearing_the_locks_before_it;
 
 /// Processes:
 ///  identities,

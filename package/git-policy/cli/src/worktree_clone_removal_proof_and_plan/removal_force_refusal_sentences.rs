@@ -72,7 +72,7 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
                 // ```ts
                 // const quotedSlot = shellQuote(slot);
                 // ```
-                let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(
+                let quoted_slot: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(
                     std::path::Path::new(slot.as_str()),
                 );
                 format!(
@@ -115,7 +115,7 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             // ```ts
             // const quotedSlot = shellQuote(slot);
             // ```
-            let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(
+            let quoted_slot: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(
                 std::path::Path::new(slot.as_str()),
             );
             Some(format!(
@@ -135,7 +135,7 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             // ```ts
             // const quotedSlot = shellQuote(slot);
             // ```
-            let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(
+            let quoted_slot: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(
                 std::path::Path::new(slot.as_str()),
             );
             Some(format!(
@@ -161,7 +161,7 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             // ```ts
             // const quotedSlot = shellQuote(slot);
             // ```
-            let quoted_slot: String = crate::lock::stale_ref_lock_message::shell_quote(
+            let quoted_slot: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(
                 std::path::Path::new(slot.as_str()),
             );
             Some(format!(
@@ -237,7 +237,7 @@ fn the_ways_forward_after_the_plan_could_not_be_written(
     // const quotedSlot = shellQuote(Path.from(slot));
     // ```
     let quoted_slot: String =
-        crate::lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
     // What: the clause a person reads first, which says what this run did to the clone.
     // Why:  the four states differ in it, and a person who reads that nothing was unmounted after the clone left its
     //  slot works in an underlay the next mount covers.

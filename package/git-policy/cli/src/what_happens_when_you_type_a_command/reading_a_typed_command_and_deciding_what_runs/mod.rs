@@ -3,6 +3,18 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `index_writer_forward.rs`:
+//!   running a coordinated forwarded index writer:
+//!   the landing lock held while real Git runs as a child.
+//! - `index_writer_forward_after_the_run.rs`:
+//!   the watch of a branch a commit-adding command may move,
+//!   the marks of the rules text,
+//!   and the status every ending of a coordinated run answers with.
+//! - `index_writer_forward_step.rs`:
+//!   that run as a step:
+//!   the command,
+//!   the second pass over what it left,
+//!   and the commands that end a stopped operation.
 //! - `kept_reference_command.rs`:
 //!   the command that prints the listing,
 //!   and the one that runs a pruning when a person asks.
@@ -120,3 +132,16 @@ pub mod first_step_of_a_command;
 /// The command that prints the listing,
 /// and the one that runs a pruning when a person asks.
 pub mod kept_reference_command;
+
+/// Running a coordinated forwarded index writer:
+///  the landing lock held while real Git runs as a child.
+pub mod index_writer_forward;
+
+/// What a coordinated run reads before its command and does after its status.
+pub mod index_writer_forward_after_the_run;
+
+/// A coordinated forwarded index writer as a step:
+/// the command,
+/// the second pass over what it left,
+/// and the commands of a finish.
+pub mod index_writer_forward_step;

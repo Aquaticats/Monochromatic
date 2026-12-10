@@ -18,7 +18,7 @@
 //!  so a held slot is refused rather than queued,
 //!  and the sweep that refused is free to try the slot on its next trigger.
 //!  The claim is the repository's own lock-free claim
-//!  (`lock/single_owner_claim.rs`,
+//!  (`converting_the_main_checkout/single_owner_claim.rs`,
 //!  `take_claim`):
 //!  a record made whole in a private file and published under the next
 //!  generation number with one exclusive `link`,
@@ -47,7 +47,7 @@
 //! const claims = SlotClaimDirectory.live(); const claim = claims.claim('one');
 //! ```
 
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,

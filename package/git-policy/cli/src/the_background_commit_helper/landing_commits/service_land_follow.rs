@@ -39,8 +39,8 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
 use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
-use crate::lock::index_holder_wait::wait_for_index_release_within;
-use crate::lock::index_wait_outcome::IndexWait;
+use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_within;
+use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
 use crate::service::service_protocol_messages_and_name_checks::{
     Cleanup,

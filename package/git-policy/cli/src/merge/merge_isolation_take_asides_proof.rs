@@ -17,7 +17,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The proof that no program can write into a file,
 /// which the kernel gives where it offers leases and the scan gives elsewhere.
-use crate::lock::abandoned_lock_proving::{
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_lock_proving::{
     ProofNothingCanWrite,
     the_proof_that_nothing_can_write_into,
 };
@@ -27,7 +27,7 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     Holder,
     HolderEvidence,
 };
-use crate::lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
 use crate::merge::merge_isolation_changes::{
     FileIdentity,
     file_identity,

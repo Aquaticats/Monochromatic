@@ -22,18 +22,18 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Unheld,
     remove_if_the_owner_is_gone,
 };
-use crate::lock::index_holder_wait::wait_for_index_release_while_finishing_a_merge;
-use crate::lock::index_lock_evidence::the_bounded_holder_scan;
-use crate::lock::index_lock_evidence_words::{
+use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_while_finishing_a_merge;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::{
     THE_ENDING_SAYS_IT,
     dead_owner_diagnostic,
 };
-use crate::lock::index_lock_looks::{
+use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::{
     CLEARS_A_DEAD_OWNERS_LOCK,
     IndexLook,
     look_at_the_index_lock_once,
 };
-use crate::lock::index_wait_outcome::IndexWait;
+use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use std::io::Write;
 use std::path::Path;
 

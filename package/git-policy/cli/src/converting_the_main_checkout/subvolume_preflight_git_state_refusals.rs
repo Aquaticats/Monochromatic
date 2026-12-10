@@ -14,7 +14,7 @@
 //! ```
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
-use crate::lock::single_owner_claim::live_owner_of;
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
 use crate::converting_the_main_checkout::subvolume_journal::Journal;
 use crate::converting_the_main_checkout::subvolume_lock::{
     is_ours,

@@ -390,7 +390,7 @@ pub fn stale_lock_words(
          The commit waits as for any held lock. Once no git command and no commit of this service is running in this repository, and the first line of the file \
          still reads `{first_line}`, remove it yourself (`rm -- {}`).",
         lock.display(),
-        crate::lock::stale_ref_lock_message::shell_quote(lock)
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(lock)
     );
 }
 
@@ -438,7 +438,7 @@ pub fn foreign_words(
         "The file {} was written by {who} {why}. The commit waits as for any held lock. \
          If that service is not running and no git command and no commit of any release's service runs in this repository, remove it yourself (`rm -- {}`).",
         file.display(),
-        crate::lock::stale_ref_lock_message::shell_quote(file)
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(file)
     );
 }
 
@@ -476,6 +476,6 @@ pub fn unjudged_words(
         "The claim file {} {who}cannot be judged here (its maker is in another PID namespace, or the file cannot be read), so it is neither removed nor passed over, and it keeps the stale index lock from being reclaimed. \
          The commit waits as for any held lock. If that reclaimer is gone and no git command and no commit of any service runs in this repository, remove it yourself (`rm -- {}`).",
         file.display(),
-        crate::lock::stale_ref_lock_message::shell_quote(file)
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(file)
     );
 }

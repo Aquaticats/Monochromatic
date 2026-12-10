@@ -41,7 +41,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The proof that no program can write into a file,
 /// which the lock folder gathers.
-use crate::lock::abandoned_lock_proving::ProofNothingCanWrite;
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_lock_proving::ProofNothingCanWrite;
 /// The person's own work a merge captured,
 /// which holds the bytes of a path the take of a carry moved aside.
 use crate::merge::merge_isolation_carry_parts::Capture;

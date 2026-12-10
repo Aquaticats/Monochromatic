@@ -12,7 +12,7 @@
 //!  "The principle" and "What a taker does";
 //!  veto entry V4).
 //!  The claim is the repository's own lock-free claim
-//!  (`lock/single_owner_claim.rs`,
+//!  (`converting_the_main_checkout/single_owner_claim.rs`,
 //!  `take_claim`):
 //!  the kernel lets exactly one process create the next generation,
 //!  the owner is named by process birth rather than by a reused process id,
@@ -27,7 +27,7 @@
 //! const answer = takeTheRunClaim(folder); // { held } | { heldByAnother } | { unreadable }
 //! ```
 
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     BusyOwner,
     ClaimOutcome,
     OwnerClaim,

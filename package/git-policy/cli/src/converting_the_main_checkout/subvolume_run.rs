@@ -78,7 +78,7 @@ pub const INDEX_LOCK: &str = ".git/index.lock";
 /// const folder = folderOf('.git'); // '.git/cli-git-lock-holders'
 /// ```
 fn own_record_folder() -> PathBuf {
-    return crate::lock::lock_holder_records::folder_of(Path::new(".git"));
+    return crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(Path::new(".git"));
 }
 
 /// What:

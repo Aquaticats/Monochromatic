@@ -3,12 +3,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `service_index_prestage_the_markers_made_ahead.rs`:
-//!   the marker this service keeps made ahead:
-//!   the marked file,
-//!   its slot,
-//!   the record of every file made,
-//!   and the step that makes and records one.
 //! - `service_index_marker.rs`:
 //!   the marker the service writes into the index lock and the questions asked of a marker.
 //! - `service_index_identity.rs`:
@@ -17,6 +11,15 @@
 //!   and the answers a reader gives (gone,
 //!   running,
 //!   unknown).
+//! - `lock_holder_records.rs`:
+//!   the record a command writes about the processes it starts in a repository,
+//!   and the proof that one of them is gone.
+//! - `service_index_prestage_the_markers_made_ahead.rs`:
+//!   the marker this service keeps made ahead:
+//!   the marked file,
+//!   its slot,
+//!   the record of every file made,
+//!   and the step that makes and records one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,3 +42,7 @@ pub mod service_index_prestage_the_markers_made_ahead;
 /// running,
 /// unknown).
 pub mod service_index_identity;
+
+/// The record a command writes about the processes it starts in a repository,
+/// and the proof that one of them is gone.
+pub mod lock_holder_records;

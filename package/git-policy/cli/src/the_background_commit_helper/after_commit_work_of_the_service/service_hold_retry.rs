@@ -180,7 +180,7 @@ fn run_once(
     command.stderr(Stdio::from(captured));
     let mut child: std::process::Child = command.spawn_retrying()?;
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-    crate::lock::lock_holder_records::note_child_started(child.id());
+    crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
     let status: std::process::ExitStatus = child.wait()?;
     return Ok(outcome_of(status));
 }

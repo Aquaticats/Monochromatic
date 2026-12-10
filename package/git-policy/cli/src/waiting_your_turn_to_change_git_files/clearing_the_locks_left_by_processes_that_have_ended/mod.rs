@@ -1,0 +1,51 @@
+//! Proves that the holder of a Git lock file has ended, from the records the wrapper keeps of the processes it started and from Git's own PID file, and removes the lock once that proof holds, with the lines a person reads about the lock that was cleared and the lock that stands.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `git_retry_schedule_for_lock_files.rs`:
+//!   waiting for a foreign index.lock under the classification rules and Git's backoff schedule.
+//! - `lock_holder_record_reads.rs`:
+//!   what the wrapper's records of the processes it started say about a lock's holder.
+//! - `abandoned_lock_proving.rs`:
+//!   the proof that one lock file is abandoned,
+//!   and the one removal that acts on it.
+//! - `abandoned_lock_words.rs`:
+//!   the two lines a person reads about a lock:
+//!   what was cleared,
+//!   and what stands.
+//! - `abandoned_locks.rs`:
+//!   the pass a command makes over its repository's lock files.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // clearing_the_locks_left_by_processes_that_have_ended/index.ts: one `export * from './file'` per module below.
+//! ```
+/// Waiting for a foreign index.lock under the classification rules and Git's backoff schedule.
+pub mod git_retry_schedule_for_lock_files;
+
+/// What a read of the abandoned lock's PID file reports,
+/// with the arm a control changes one term of.
+#[cfg(test)]
+#[path = "lock_metadata_arm.rs"]
+pub(crate) mod lock_metadata_arm;
+
+/// What the wrapper's records of the processes it started say about a lock's holder.
+pub mod lock_holder_record_reads;
+
+/// The proof that one lock file is abandoned,
+/// and the one removal that acts on it.
+pub mod abandoned_lock_proving;
+
+/// The two lines a person reads about a lock:
+/// what was cleared,
+/// and what stands.
+pub mod abandoned_lock_words;
+
+/// Controls for the proof and the removal.
+#[cfg(test)]
+#[path = "abandoned_lock_proving_tests.rs"]
+mod abandoned_lock_proving_tests;
+
+/// The pass a command makes over its repository's lock files.
+pub mod abandoned_locks;

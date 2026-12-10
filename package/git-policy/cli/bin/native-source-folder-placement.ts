@@ -379,7 +379,7 @@ export function moduleOfFile({ file, }: {
 
  @example
  ```ts
- isSidecar({ file: 'lock/index_lock_evidence_tests.rs' }); // true
+ isSidecar({ file: 'waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence_tests.rs' }); // true
  ```
  */
 export function isSidecar({ file, }: {

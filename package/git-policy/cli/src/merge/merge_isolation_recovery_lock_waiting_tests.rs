@@ -27,7 +27,7 @@ use super::readings::{
     snapshot,
     the_action_for,
 };
-use crate::lock::index_wait_outcome::IndexWait;
+use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use crate::merge::merge_isolation_journal::parse_merge_intent;
 use crate::merge::merge_isolation_recovery_index_lock::may_install;
 /// The three facts that decide what a command says about an index it cannot write.
@@ -261,7 +261,7 @@ fn a_held_index_defers_a_merge_that_installed_nothing_and_stops_an_installed_one
     .expect("the PID file of a process that runs");
     let mut installed_said: Vec<u8> = Vec::new();
     let settled =
-        crate::lock::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
+        crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
             shortened.set(Some(std::time::Duration::from_millis(100)));
             return settle_failed_merge(
                 &place(&installed),

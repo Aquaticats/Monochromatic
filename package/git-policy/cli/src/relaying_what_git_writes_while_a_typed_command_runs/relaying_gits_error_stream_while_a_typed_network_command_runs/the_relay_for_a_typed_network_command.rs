@@ -307,7 +307,7 @@ pub fn relay_when_ssh_carries(
         Err(error) => return Some(Err(error)),
     };
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-    crate::lock::lock_holder_records::note_child_started(relayed.child_number);
+    crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(relayed.child_number);
     // What: `match` picks by variant: a code passes through and a signal is kept for the caller to end by.
     // Why:   The sentence is printed for every non-zero end before the caller decides how to end.
     //

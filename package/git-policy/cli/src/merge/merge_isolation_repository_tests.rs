@@ -11,7 +11,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     ResolvedCommand,
     Route,
 };
-use crate::lock::stale_ref_lock_killed_git::Helper;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::Helper;
 /// The entry an isolated merge comes through,
 /// which lives in the file that loops over rounds.
 use crate::merge::merge_isolation::run_isolated_merge;
@@ -1938,10 +1938,10 @@ fn the_scan_sees(
     lock: &Path,
     pid: i64,
 ) -> bool {
-    let Ok(Some(metadata)) = crate::lock::index_lock_evidence::read_lock_metadata(lock) else {
+    let Ok(Some(metadata)) = crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = crate::lock::index_lock_evidence::the_bounded_holder_scan(
+    let seen = crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan(
         lock,
         metadata.device,
         metadata.inode,

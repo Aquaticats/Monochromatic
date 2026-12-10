@@ -1468,13 +1468,13 @@ fn trace_after(
 
 /// The notice that names a holder proven alive.
 fn proven_notice() -> ServiceMessage {
-    let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
-        git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
+    let end: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
+        git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
             ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     return ServiceMessage::Waiting {
-        text: git_policy_cli::lock::index_lock_evidence_words::proven_holder_line(
+        text: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::proven_holder_line(
             4242,
             true,
             Some("git commit"),
@@ -1786,13 +1786,13 @@ fn a_holder_proven_alive_stays_proven_when_a_later_notice_names_no_proof() {
 /// the proof counts when it comes.
 #[test]
 fn an_unproven_wait_that_a_later_notice_proves_is_recorded_as_proven() {
-    let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
-        git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
+    let end: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
+        git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
             ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     let unproven: ServiceMessage = ServiceMessage::Waiting {
-        text: git_policy_cli::lock::index_lock_evidence_words::unproven_wait_line(
+        text: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::unproven_wait_line(
             Path::new("/r/.git/index.lock"),
             None,
             end,

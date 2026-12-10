@@ -15,7 +15,7 @@
 //!  steps 1 and 14;
 //!  `SPEC.md`,
 //!  "The per-slot claim").
-//!  The claim is the add's own (`lock/single_owner_claim.rs`),
+//!  The claim is the add's own (`converting_the_main_checkout/single_owner_claim.rs`),
 //!  keyed by the same `<slot>.claim.<generation>` name in the same folder,
 //!  so a removal and an add of one slot meet each other rather than interleave.
 //!  It is taken at the order's step 1,
@@ -40,7 +40,7 @@
 //! const end = releaseAtTheLastStep(claim);
 //! ```
 
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,

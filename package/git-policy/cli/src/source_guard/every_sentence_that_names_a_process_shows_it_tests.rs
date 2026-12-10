@@ -142,28 +142,28 @@ struct ASentence {
 /// ```
 const THE_SENTENCES: &[ASentence] = &[
     ASentence {
-        file: "lock/index_lock_evidence_words.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/index_lock_evidence_words.rs",
         function: "holder_name",
         wrapping: "Parentheses",
         names: 1,
         why: "the PID with its program in parentheses, which every waiting line repeats",
     },
     ASentence {
-        file: "lock/index_lock_evidence_words.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/index_lock_evidence_words.rs",
         function: "evidence_words",
         wrapping: "Parentheses",
         names: 2,
         why: "the sentence about a Git lock PID file, in the arm for a reused number and the arm for a live owner",
     },
     ASentence {
-        file: "lock/index_lock_holder_words.rs",
+        file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/index_lock_holder_words.rs",
         function: "holder_way_out",
         wrapping: "Parentheses",
         names: 1,
         why: "the way out for a holder that is stuck, which names the program to end",
     },
     ASentence {
-        file: "lock/stale_ref_lock_judge.rs",
+        file: "running_the_real_git_program/clearing_leftover_reference_locks/judging_one_reference_lock.rs",
         function: "a_held_file_verdict",
         wrapping: "Parentheses",
         names: 1,

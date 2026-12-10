@@ -6,6 +6,9 @@
 //! - `a_command_to_run_next.rs`:
 //!   the command a step hands the top level to run next:
 //!   its arguments and the environment it runs with.
+//! - `git_command_name.rs`:
+//!   whether a process's command name is Git's,
+//!   shared by both lock judgements.
 //! - `git_report_answers.rs`:
 //!   the answers of one `git rev-parse` report the invocation capture reads.
 //! - `starting_git_with_the_callers_arguments.rs`
@@ -24,3 +27,7 @@ pub mod git_report_answers;
 /// Starting real Git with unchanged arguments,
 ///  streams and exit status.
 pub mod starting_git_with_the_callers_arguments;
+
+/// Whether a process's command name is Git's,
+/// shared by both lock judgements.
+pub mod git_command_name;

@@ -31,7 +31,7 @@ use super::{
     SLOT_CLAIM_FILE_MODE,
     SlotClaimDirectory,
 };
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     plant_claim_for_tests,
     unused_pid_for_tests,
 };

@@ -29,11 +29,11 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     remove_if_the_owner_is_gone,
 };
 /// Scanning every readable process for a descriptor on that lock.
-use crate::lock::index_lock_evidence::the_bounded_holder_scan;
-use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge;
 /// Waiting for any program's hold on the index lock before the checkout changes,
 /// and what the wait proved.
-use crate::lock::index_wait_outcome::IndexWait;
+use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 /// Why a merge is saved for a later command instead of applied now.
 use crate::merge::merge_isolation_apply_findings::WhyTheMergeIsSaved;
 /// The dropping of the ref that keeps the person's captured bytes.

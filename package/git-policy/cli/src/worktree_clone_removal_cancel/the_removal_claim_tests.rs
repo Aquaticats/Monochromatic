@@ -19,7 +19,7 @@ use super::{
     LiveTheRemovalClaim,
     TheRemovalClaim,
 };
-use crate::lock::single_owner_claim::live_owner_of;
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::registration_home::{
     claim_prefix,

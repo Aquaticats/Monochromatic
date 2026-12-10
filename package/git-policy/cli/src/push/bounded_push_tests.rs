@@ -8,7 +8,7 @@
 use super::*;
 /// The push that clears a stale reference lock before it runs,
 /// which this module's own run no longer reaches.
-use crate::lock::push_lock_clearing::run_bounded_push;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push;
 use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     TreeMember,
     member_of,
@@ -400,7 +400,7 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
         .env("LOCK", lock.as_os_str())
         .env("PIDFILE", heads.join("late~pid.lock").as_os_str());
     let locks: LockLedger = LockLedger::before_start(&command)
-        .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
+        .with_judge(crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::judge());
     let child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the child");
     let member: TreeMember =
@@ -420,9 +420,9 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     // The judgement that this sweep ran is the one the earlier rounds pinned; here the outcome is what the person meets:
     // the lock is still on disk, and the notice of the next command names it with the command that clears it.
     let git_dir: std::path::PathBuf = root.join(".git");
-    let judged = crate::lock::stale_ref_locks::clear_stale_ref_locks(
+    let judged = crate::running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::clear_stale_ref_locks(
         std::slice::from_ref(&git_dir),
-        &crate::lock::stale_ref_lock_killed_git::judge(),
+        &crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::judge(),
     );
     assert!(
         judged.notice().contains("rm -- ") && judged.notice().contains("late.lock"),
@@ -482,7 +482,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     let mut command: Command = Command::new("true");
     command.current_dir(root.as_path());
     let locks: LockLedger = LockLedger::before_start(&command)
-        .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
+        .with_judge(crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::judge());
     // What: `test_process_owner::spawn_owned` starts the process in a group of its own and hands it to the test
     //       thread's fixtures, and the child is bound without `mut` because the bounded wait below takes it by value.
     // Why: `wait_within` owns the child, so nothing here changes it after the start.
@@ -557,9 +557,9 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         "its pid file stays with it"
     );
     let git_dir: std::path::PathBuf = root.join(".git");
-    let judged = crate::lock::stale_ref_locks::clear_stale_ref_locks(
+    let judged = crate::running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::clear_stale_ref_locks(
         std::slice::from_ref(&git_dir),
-        &crate::lock::stale_ref_lock_killed_git::judge(),
+        &crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::judge(),
     );
     assert!(
         judged.notice().contains("rm -- ") && judged.notice().contains("lingering.lock"),

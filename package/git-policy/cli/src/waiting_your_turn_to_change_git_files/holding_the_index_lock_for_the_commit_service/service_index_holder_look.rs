@@ -25,7 +25,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::open_by_text;
-use crate::lock::index_lock_evidence::{
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::{
     HoldersWalk,
     Verdict,
     classify_index_lock,
@@ -35,14 +35,14 @@ use crate::lock::index_lock_evidence::{
 };
 /// The sentences a holder look reports the evidence in,
 /// and the two ends a line names.
-use crate::lock::index_lock_evidence_words::{
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::{
     WaitEnd,
     blocker_words,
     proven_holder_line,
     proven_holder_progress_line,
     unproven_wait_line,
 };
-use crate::lock::index_lock_holder_words::holder_way_out;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_holder_words::holder_way_out;
 use std::path::Path;
 use std::time::Duration;
 

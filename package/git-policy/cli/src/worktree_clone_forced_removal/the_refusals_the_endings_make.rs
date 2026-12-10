@@ -244,7 +244,7 @@ pub(super) fn the_act_that_could_not_end_every_holder(
     // const quotedSlot = shellQuote(Path.from(request.slot));
     // ```
     let quoted_slot: String =
-        crate::lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and this removal of the slot `{slot}` ({dataset}) could not end every holder the holder scan named.\n\
          {why}\n\

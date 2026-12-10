@@ -88,7 +88,7 @@ use crate::uploading_large_files::running_the_large_file_upload_before_a_push::l
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan;
 /// The push that clears a stale reference lock before it runs,
 /// named with the server a stop of the upload must say.
-use crate::lock::push_lock_clearing::run_bounded_push_naming;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push_naming;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::push::auto_push_single_flight::PushGit;
 /// The grace a stopped child gets,

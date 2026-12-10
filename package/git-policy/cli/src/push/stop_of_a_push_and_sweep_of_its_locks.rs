@@ -28,7 +28,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The lock files a stopped push leaves,
 /// and the ledger that finds them.
-use crate::lock::stopped_git_locks::LockLedger;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger;
 /// A child owned until it is reaped,
 /// awaited through its pidfd.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{

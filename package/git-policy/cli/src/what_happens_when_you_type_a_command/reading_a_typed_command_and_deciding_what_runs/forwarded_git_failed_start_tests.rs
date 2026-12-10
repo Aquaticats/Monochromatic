@@ -43,7 +43,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     ResolvedCommand,
     Route,
 };
-use crate::lock::index_writer_forward_step::a_coordinated_run_started;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_step::a_coordinated_run_started;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     finished,

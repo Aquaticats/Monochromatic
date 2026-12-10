@@ -20,7 +20,7 @@
 //! ```
 #![cfg(unix)]
 
-use crate::lock::push_lock_clearing::run_bounded_push;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::clearing_locks_around_a_push::run_bounded_push;
 use crate::push::one_push_attempt_and_its_failure::PushAttempt;
 use crate::push::push_deadline_and_patience_settings::{
     DEFAULT_PUSH_DEADLINE,

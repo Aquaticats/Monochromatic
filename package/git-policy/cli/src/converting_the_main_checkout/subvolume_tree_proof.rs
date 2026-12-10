@@ -74,7 +74,7 @@ pub(crate) fn is_bookkeeping_of_this_program(relative: &Path) -> bool {
     }
     // The folder the writer itself names, so the folder this program leaves alone and the folder it fills cannot drift apart.
     if relative
-        .starts_with(crate::lock::lock_holder_records::folder_of(Path::new(".git")).as_path())
+        .starts_with(crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(Path::new(".git")).as_path())
     {
         return true;
     }

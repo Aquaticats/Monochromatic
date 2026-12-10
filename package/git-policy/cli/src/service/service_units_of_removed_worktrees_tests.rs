@@ -101,7 +101,7 @@ fn an_instance_a_killed_service_left_is_ended_already() {
         note.as_path(),
         format!(
             "1 {}\n",
-            crate::lock::lock_holder_records::identity_of_birth("linux:000000")
+            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
     )
     .expect("a killed service's note");

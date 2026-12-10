@@ -376,10 +376,15 @@ fn run_the_route(
 pub(crate) fn take_the_claim(
     home: &std::path::Path,
     slot: &str,
-) -> Result<crate::lock::single_owner_claim::OwnerClaim, StepRefusal> {
-    return match crate::lock::single_owner_claim::take_claim(home, claim_prefix(slot).as_os_str()) {
-        Ok(crate::lock::single_owner_claim::ClaimOutcome::Held(claim)) => Ok(claim),
-        Ok(crate::lock::single_owner_claim::ClaimOutcome::Busy(owner)) => {
+) -> Result<crate::converting_the_main_checkout::single_owner_claim::OwnerClaim, StepRefusal> {
+    return match crate::converting_the_main_checkout::single_owner_claim::take_claim(
+        home,
+        claim_prefix(slot).as_os_str(),
+    ) {
+        Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => {
+            Ok(claim)
+        }
+        Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Busy(owner)) => {
             Err(StepRefusal::refused(format!(
                 "another command holds the claim on {slot} (process {}), so this add changed nothing. Ways forward: wait for that command to end, or stop it if it is not running",
                 owner.pid

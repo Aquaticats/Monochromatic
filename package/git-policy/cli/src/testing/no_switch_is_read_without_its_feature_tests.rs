@@ -42,7 +42,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_BUILD_PAUSE_VARIABLE;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_PROBE_VARIABLE;
-use crate::lock::lock_birth_times::{
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::{
     BIRTH_TIME_VARIABLE,
     BirthTimes,
     times_in_force,

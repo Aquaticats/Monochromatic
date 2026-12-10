@@ -170,10 +170,26 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "own-record",
     ),
-    ("lock/index_lock_evidence.rs", 1, "system"),
-    ("lock/index_lock_holder_words.rs", 1, "system"),
-    ("lock/single_owner_claim.rs", 1, "system"),
-    ("lock/stale_ref_lock_judge.rs", 1, "system"),
+    (
+        "waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs",
+        1,
+        "system",
+    ),
+    (
+        "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/index_lock_holder_words.rs",
+        1,
+        "system",
+    ),
+    (
+        "converting_the_main_checkout/single_owner_claim.rs",
+        1,
+        "system",
+    ),
+    (
+        "running_the_real_git_program/clearing_leftover_reference_locks/judging_one_reference_lock.rs",
+        1,
+        "system",
+    ),
     ("merge/merge_isolation_editor.rs", 1, "own-record"),
     ("merge/merge_isolation_kept_copies.rs", 1, "own-record"),
     (

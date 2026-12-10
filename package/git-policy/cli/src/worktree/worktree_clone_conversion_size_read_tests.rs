@@ -1459,7 +1459,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             let root: PathBuf = fixture("abandon");
             let repo: PathBuf = a_clean_source(root.as_path(), "abandon");
             // The repository's per-process record names every Git this process starts, so arm it before the read.
-            crate::lock::lock_holder_records::remember_repository(repo.join(".git").as_path());
+            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::remember_repository(repo.join(".git").as_path());
             let fake: PathBuf = root.join("git-that-holds-the-size-read");
             let wrote: PathBuf = root.join("size-read-started");
             std::fs::write(fake.as_path(), a_git_whose_size_read_holds(wrote.as_path()))
@@ -1509,7 +1509,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             //  read had not reached yet (issue 6535).
             wait_for_the_record_naming(common.as_path(), child, THE_RECORD_NAMES_THE_CHILD_WITHIN);
             // The sweep is the pass every command that may meet a lock runs; a record it can no longer explain goes.
-            crate::lock::lock_holder_record_reads::sweep(common.as_path(), &[]);
+            crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::sweep(common.as_path(), &[]);
             assert!(
                 !the_record_folder_exists(&common),
                 "the line a killed read's child left is swept once every holder it names is gone"
@@ -1550,7 +1550,7 @@ fn wait_for_the_record_naming(
     child: i32,
     within: Duration,
 ) {
-    let folder: PathBuf = crate::lock::lock_holder_records::folder_of(common);
+    let folder: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(common);
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         let text: String = the_records_that_are_there(folder.as_path());
@@ -1602,7 +1602,7 @@ fn the_records_that_are_there(folder: &Path) -> String {
 /// const held = (common) => existsSync(folderOf(common)) && readdirSync(folderOf(common)).length > 0;
 /// ```
 fn the_record_folder_exists(common: &Path) -> bool {
-    let folder: PathBuf = crate::lock::lock_holder_records::folder_of(common);
+    let folder: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(common);
     return std::fs::read_dir(folder.as_path())
         .is_ok_and(|entries| return entries.flatten().next().is_some());
 }

@@ -35,7 +35,7 @@
 //! console.log(done.lines.join('\n'));
 //! ```
 
-use crate::lock::single_owner_claim::{
+use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,

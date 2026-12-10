@@ -2563,7 +2563,7 @@ The rungs of the add keep the stat-only check.
 A real run takes no lock.
 It owns the conversion through a numbered claim file in the administrative directory
 (`cli-git-convert.owner.<generation>`,
-`src/lock/single_owner_claim.rs`) that it takes before it reads the journal and gives
+`src/converting_the_main_checkout/single_owner_claim.rs`) that it takes before it reads the journal and gives
 back when it ends,
 so two commands never read,
 write or resume one journal.
@@ -6465,7 +6465,7 @@ and the slot's per-slot claim is its first step and its last:
    in the add's own folder and under the add's own name,
    the claim an add of the same slot takes
    (`worktree_clone_removal_proof_and_plan::removal_slot_claim`,
-   `src/lock/single_owner_claim.rs`),
+   `src/converting_the_main_checkout/single_owner_claim.rs`),
    then the add's binding record for the slot,
    its registration's own identity,
    and the origin-side inventory the add recorded.
@@ -7899,16 +7899,16 @@ The act is `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
   a child that has taken the claim keeps the slot,
   because its record names its own process number and the birth identity the kernel gives that process,
   read afresh and never the copy the command made before it forked
-  (`src/lock/single_owner_claim_liveness.rs`,
+  (`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
   `own_record_of_a_forced_acts_child`),
   and a removal or a cancel of the slot is refused with the child's process,
   a child that has not taken it yet takes it only while the command's own file is still the newest generation,
   and stops without acting when another command took the slot
-  (`src/lock/single_owner_claim.rs`,
+  (`src/converting_the_main_checkout/single_owner_claim.rs`,
   `take_claim_over`),
   and a child that never comes leaves a claim that names the command,
   which the next command takes over once that command has ended
-  (`src/lock/single_owner_claim_liveness.rs`,
+  (`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
   `live_owner`).
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
   with its own sentence,
@@ -10210,7 +10210,7 @@ The window between the two is root's to use and nobody else's:
 `/run` is a root-owned tmpfs and the claim folder is root-owned `0755`,
 the name has already passed the slot rule so it cannot steer the path,
 and closing the window needs a descriptor-relative `take_claim` in
-`src/lock/single_owner_claim.rs`,
+`src/converting_the_main_checkout/single_owner_claim.rs`,
 which two shipped commands share.
 The sweep therefore takes the claim as it is built.
 
@@ -10450,7 +10450,7 @@ and no claim proves anything about another account's actions.
 The claim holds no lock,
 because rule `NLK` allows one only where it cannot be avoided and the
 repository already has the lock-free claim this needs
-(`src/lock/single_owner_claim.rs`,
+(`src/converting_the_main_checkout/single_owner_claim.rs`,
 `take_claim`,
 used by the worktree conversion and the subvolume command).
 A claim record is made whole in a private file and published under the next
@@ -12521,7 +12521,7 @@ native Git keeps the whole index in `index.lock` through its hooks and editor wi
 and writes no PID file unless `core.lockfilePid` is on,
 so a person's own `git commit` at its editor leaves the evidence a killed Git leaves,
 and a merge that waited for it would wait a minute for the person sitting at the machine
-(`look_at_the_index_before_a_merge` in `src/lock/index_holder_wait.rs`).
+(`look_at_the_index_before_a_merge` in `src/waiting_your_turn_to_change_git_files/looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go/index_holder_wait.rs`).
 
 A merge whose paths hold the person's own work carries it forward
 (owner's answer "Carry edits forward (Recommended)",
@@ -17414,7 +17414,7 @@ and the command that meets such a lock removes it and goes on.
 #### The record
 
 The wrapper writes one file per process under `<common-git-dir>/cli-git-lock-holders/`
-(`src/lock/lock_holder_records.rs`),
+(`src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`),
 named by that process's number and a digest of its identity,
 and holding one line per process:
 `self <pid> <identity>` for the wrapper itself,
@@ -17440,7 +17440,7 @@ which makes the judgement unknown instead of wrong.
 
 One reading of that folder serves a whole pass,
 and it is a bounded window of the folder's entries and not the whole folder
-(`src/lock/lock_holder_record_reads.rs`,
+(`src/waiting_your_turn_to_change_git_files/clearing_the_locks_left_by_processes_that_have_ended/lock_holder_record_reads.rs`,
 `MOST_ENTRIES_READ`):
 the reading stops the folder's own listing at that many entries,
 sorts those names,
@@ -17462,7 +17462,7 @@ the bounded wait and its own line about the holder are as they were.
 
 #### The proof
 
-A lock is abandoned when all of these hold (`src/lock/abandoned_lock_proving.rs`):
+A lock is abandoned when all of these hold (`src/waiting_your_turn_to_change_git_files/clearing_the_locks_left_by_processes_that_have_ended/abandoned_lock_proving.rs`):
 
 - its PID file names a number,
   and that file is bound to this lock by one of two readings
@@ -17831,10 +17831,10 @@ a reboot,
 a release before
 0.5.23) blocked every later `git fetch` and `git push` of the same reference with "Unable to create ... File exists"
 until someone deleted the file by hand.
-This entry extends the same code (`src/lock/stopped_git_locks.rs` for the pid-file reader and the sweep after a stop,
+This entry extends the same code (`src/running_the_real_git_program/clearing_leftover_reference_locks/locks_a_stopped_git_may_leave.rs` for the pid-file reader and the sweep after a stop,
 `src/repo_read/git_directory_roots.rs`
 for the Git directories it shares,
-`src/lock/stale_ref_locks.rs` and the `stale_ref_lock_*` modules for the judgement) to those
+`src/running_the_real_git_program/clearing_leftover_reference_locks/clearing_all_stale_reference_locks.rs` and the `stale_ref_lock_*` modules for the judgement) to those
 locks,
 with one rule:
 a lock is removed only when its holder is
@@ -18552,7 +18552,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   the stacked push,
   the Git LFS
   upload's pushes) all start through `run_bounded_push`,
-  which judges and clears first (`src/lock/push_lock_clearing.rs`).
+  which judges and clears first (`src/starting_our_own_push_and_clearing_the_locks_before_it/clearing_locks_around_a_push.rs`).
   Every repetition of a push starts through it too,
   so the service's repetitions after a refused tracking reference
   (`PUSH_LOCK_RETRIES`) clear again before each one;
@@ -18582,7 +18582,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   the
   wrapper judges and clears before it hands over,
   and the notice (standard error) precedes Git's own words
-  (`src/lock/forwarded_lock_notice.rs`,
+  (`src/extra_working_folders_for_one_project/clearing_the_locks_before_a_fetch_or_push_goes_to_git/forwarded_lock_notice.rs`,
   called from `stack_if_push` in `entry.rs`).
   The repository is the one the wrapper's `-C` options and `GIT_DIR` name.
   A push that the wrapper runs as a child (stacked or with an LFS upload) goes through the first item.

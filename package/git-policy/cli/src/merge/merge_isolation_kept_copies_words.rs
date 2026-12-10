@@ -20,7 +20,7 @@
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
 /// `PID <n> (<command>)`,
 /// the one shape a process is named in.
-use crate::lock::index_lock_evidence_words::holder_name;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::holder_name;
 /// One copy a merge kept,
 /// with the worktree path it belongs to.
 use crate::merge::merge_isolation_kept_copies::KeptCopy;

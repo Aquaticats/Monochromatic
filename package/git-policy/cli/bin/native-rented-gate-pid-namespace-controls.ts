@@ -93,7 +93,7 @@ export const PID_NAMESPACE_CONTROLS: readonly PidNamespaceControl[] = [
   },
   {
     targetWords: LIBRARY_TARGET_WORDS,
-    control: 'lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone',
+    control: 'running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone',
   },
   {
     targetWords: BINARY_TARGET_WORDS,

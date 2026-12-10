@@ -56,17 +56,17 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'PID file proof skips the holder scan',
-    file: 'src/lock/index_lock_evidence.rs',
+    file: 'src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs',
     from: '    if let PidFile::Owner(pid, process) = &pid_file\n        && process.names_git()\n    {',
     to: '    if let PidFile::Owner(pid, _process) = &pid_file\n    {',
-    failing: 'lock::index_lock_evidence::tests::gathering_skips_the_scan_only_for_a_proven_live_owner',
+    failing: 'waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::gathering_skips_the_scan_only_for_a_proven_live_owner',
   },
   {
     name: 'open descriptor precedence over the PID file',
-    file: 'src/lock/index_lock_evidence.rs',
+    file: 'src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs',
     from: 'if let Some(scan) = &evidence.holders',
     to: 'if let Some(scan) = &None::<HolderEvidence>',
-    failing: 'lock::index_lock_evidence::tests::classification_prefers_a_descriptor_then_the_pid_file',
+    failing: 'waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::classification_prefers_a_descriptor_then_the_pid_file',
   },
   {
     name: 'safe-integer bound on process start ticks',

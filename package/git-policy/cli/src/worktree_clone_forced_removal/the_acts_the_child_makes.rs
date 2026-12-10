@@ -33,7 +33,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheClaimTheChildTakesOver,
     TheForcedActsTrace,
 };
-use crate::lock::single_owner_claim::take_claim_over;
+use crate::converting_the_main_checkout::single_owner_claim::take_claim_over;
 use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
     the_requester_of_this_process,

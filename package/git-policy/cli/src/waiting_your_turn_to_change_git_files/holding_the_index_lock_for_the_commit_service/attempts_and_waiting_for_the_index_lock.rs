@@ -81,9 +81,9 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 /// The walk of the process table one look makes,
 ///  with the answers it gave.
-use crate::lock::index_lock_evidence::HoldersWalk;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::HoldersWalk;
 /// The sentences a wait's ceiling and an unproven removal are reported in.
-use crate::lock::index_lock_evidence_words::{
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::{
     ceiling_line,
     unproven_removal_advice,
 };

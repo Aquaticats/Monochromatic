@@ -30,7 +30,7 @@
 //! ```
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
-use crate::lock::stale_ref_lock_message::shell_quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::the_accounts_own_session_bus;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::the_stop_wait;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;

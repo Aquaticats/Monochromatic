@@ -61,7 +61,7 @@ impl StartDirectory {
     ///  Six places of the release executable still read it themselves,
     ///  which this type does not serve yet:
     ///  `the_commit_command/running_the_typed_push_upload_on_the_persons_own_terminal/lfs_interactive.rs`,
-    ///  `lock/forwarded_lock_notice.rs`,
+    ///  `extra_working_folders_for_one_project/clearing_the_locks_before_a_fetch_or_push_goes_to_git/forwarded_lock_notice.rs`,
     ///  `saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discard_audit.rs`,
     ///  `repo_read/repo_read_query.rs`,
     ///  `repo_read/repo_read_layout_disk_and_directory_facts.rs` and

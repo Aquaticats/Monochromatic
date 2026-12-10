@@ -220,13 +220,13 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
         // The merge's own apply never waits for another program's command: one look names the dead owner whose lock it clears,
         //  and a live one ends the step so the merge is saved for a later finish instead (a cross-vendor audit of alpha.12).
         LockWait::BeforeTheApply => {
-            crate::lock::index_lock_looks::look_at_the_index_before_a_merge(
+            crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge(
                 git_dir.join("index").as_path(),
                 out,
             )
         }
         LockWait::WhileFinishing => {
-            crate::lock::index_holder_wait::wait_for_index_release_while_finishing_a_merge(
+            crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_while_finishing_a_merge(
                 git_dir.join("index").as_path(),
                 out,
             )

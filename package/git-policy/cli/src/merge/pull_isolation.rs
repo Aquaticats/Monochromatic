@@ -47,7 +47,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::waiting_for_the_services_hold::wait_for_service_hold_here;
 /// The wait for any program's hold on the index lock,
 /// and for the commit service's own hold.
-use crate::lock::index_holder_wait::wait_for_index_release_here;
+use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
 /// The heads `FETCH_HEAD` lists for merging.
 use crate::merge::merge_isolation_message::fetch_head_merge_heads;
 /// Whether the pull is stated to merge,

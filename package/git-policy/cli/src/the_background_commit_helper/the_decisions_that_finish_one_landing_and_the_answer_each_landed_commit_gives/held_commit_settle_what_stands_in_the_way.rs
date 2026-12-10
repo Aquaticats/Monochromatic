@@ -47,7 +47,9 @@ fn lock_roots(held: &Held) -> Vec<PathBuf> {
 }
 
 /// The locks of `candidates` that stand now.
-fn standing_locks(candidates: &[crate::lock::stale_ref_lock_walk::Candidate]) -> Vec<PathBuf> {
+fn standing_locks(
+    candidates: &[crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::Candidate]
+) -> Vec<PathBuf> {
     let mut locks: Vec<PathBuf> = Vec::new();
     for candidate in candidates {
         if candidate.lock.symlink_metadata().is_ok() {
@@ -77,8 +79,8 @@ pub(crate) fn readiness(
     held: &Held,
     clearing: Clearing,
 ) -> Result<(), Vec<PathBuf>> {
-    let candidates: Vec<crate::lock::stale_ref_lock_walk::Candidate> =
-        crate::lock::stale_ref_lock_walk::locks_that_can_refuse_a_write(
+    let candidates: Vec<crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::Candidate> =
+        crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::locks_that_can_refuse_a_write(
             lock_roots(held).as_slice(),
             held.reference.bytes(),
             crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq).as_bytes(),
@@ -86,7 +88,7 @@ pub(crate) fn readiness(
     if matches!(clearing, Clearing::Proved) {
         let waiting = crate::the_background_commit_helper::landing_commits::service_land_reference_lock::wait_out_the_reference_locks_of(
             candidates.as_slice(),
-            &crate::lock::stale_ref_lock_judge::Judge::here(),
+            &crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge::here(),
             Instant::now(),
         );
         if matches!(

@@ -11,7 +11,7 @@
 //! the reconcile of the auto-push runs it as a task of the runtime
 //! (`push/auto_push_reconcile_merge_commit.rs`),
 //! and a person's own `git merge` reaches it through one synchronous face that enters the runtime
-//! (`lock/index_writer_forward.rs`).
+//! (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/index_writer_forward.rs`).
 //! A trait with an `async` method cannot be a `dyn` value,
 //! so a start is handed back as a boxed future,
 //! as the awaited query of the Git LFS step is

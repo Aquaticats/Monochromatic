@@ -253,7 +253,7 @@ fn landed(
 
 /// The folder a command keeps its account of the processes it started in,
 /// inside a repository's common Git directory
-/// (`lock/lock_holder_records.rs`,
+/// (`waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`,
 /// `HOLDER_FOLDER`,
 /// and `binary_root_mode_name_tests.rs`'s `LOCK_HOLDERS` spells it the same).
 /// Why a literal:

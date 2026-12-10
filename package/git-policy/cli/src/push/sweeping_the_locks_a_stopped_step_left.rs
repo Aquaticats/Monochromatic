@@ -18,7 +18,7 @@
 //! ```
 
 /// The ledger of one watched step.
-use crate::lock::stopped_git_locks::LockLedger;
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped_git_may_leave::LockLedger;
 /// The value a caller hands the watch,
 /// and what it runs.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::AfterTheStop;

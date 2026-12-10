@@ -3,6 +3,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `single_owner_claim_record.rs`:
+//!   the text of one claim file and the record it reads back as.
 //! - `subvolume_anchor.rs`:
 //!   an open directory that every operation inside it is addressed through,
 //!   so a replaced path cannot redirect them.
@@ -13,8 +15,30 @@
 //!   from which the free space a migration needs follows.
 //! - `subvolume_error.rs`:
 //!   the failure type of the subvolume migration and its simulated-kill hook.
+//! - `single_owner_claim_liveness.rs`:
+//!   the owner a claim names and whether that process still runs.
 //! - `subvolume_file_write_steps.rs`:
 //!   write-and-flush and directory-flush steps that the migration's writers share.
+//! - `single_owner_claim_files.rs`:
+//!   the numbered claim files one item's claims are kept in:
+//!   their generation names,
+//!   the private file every write goes through,
+//!   and the publishing,
+//!   reading and releasing of one.
+//! - `single_owner_claim.rs`:
+//!   the numbered claim files that let exactly one command work on one worktree or checkout,
+//!   without a lock.
+//! - `subvolume_index.rs`:
+//!   the stat rewrite of a Git index file's bytes.
+//! - `subvolume_index_file_rewrite_and_install.rs`:
+//!   the rewrite of one index's stat fields and the install that replaces the index with it.
+//! - `subvolume_index_file_zeroed_stat.rs`:
+//!   an index with the stat data of named paths zeroed,
+//!   so Git hashes those files instead of trusting them.
+//! - `subvolume_index_install_into_new_worktree.rs`:
+//!   the first index of a new worktree:
+//!   written into `index.lock` and linked under its name,
+//!   nothing replaced.
 //! - `subvolume_journal_leftover_names.rs`:
 //!   the names a killed journal write may leave beside the journal.
 //! - `subvolume_journal_writes.rs`:
@@ -26,39 +50,37 @@
 //! - `subvolume_lock.rs`:
 //!   the index locks the migration holds,
 //!   marked with a token that names the migration.
+//! - `subvolume_index_files.rs`:
+//!   the index stat rewrite applied to the checkout's index and to those of its linked worktrees.
 //! - `subvolume_platform.rs`:
 //!   the operating-system operations of the migration behind one trait,
 //!   and the Linux implementation.
+//! - `subvolume_preflight.rs`:
+//!   the paths of a migration and the refusals that stop it before anything is created.
 //! - `subvolume_preflight_paths.rs`:
 //!   the paths of a migration and the free space its metadata needs.
 //! - `subvolume_preflight_refusal.rs`:
 //!   one refusal and the two texts it is built from.
+//! - `subvolume_migrate_options.rs`:
+//!   what a person asked a migration to do,
+//!   and how one ended.
 //! - `subvolume_preflight_git_state_refusals.rs`:
 //!   the refusals about Git's own state in a checkout and its linked worktrees.
 //! - `subvolume_preflight_migration_refusals.rs`:
 //!   the refusals that stop a fresh or resumed migration before anything is created.
 //! - `subvolume_preflight_rollback_refusals.rs`:
 //!   the refusals of a rollback and of deleting the old tree.
-//! - `subvolume_preflight.rs`:
-//!   the paths of a migration and the refusals that stop it before anything is created.
 //! - `subvolume_registered_worktrees.rs`:
 //!   the linked worktrees of a main checkout and the registrations that are not one of them.
-//! - `subvolume_index.rs`:
-//!   the stat rewrite of a Git index file's bytes.
-//! - `subvolume_index_install_into_new_worktree.rs`:
-//!   the first index of a new worktree:
-//!   written into `index.lock` and linked under its name,
-//!   nothing replaced.
-//! - `subvolume_index_file_zeroed_stat.rs`:
-//!   an index with the stat data of named paths zeroed,
-//!   so Git hashes those files instead of trusting them.
-//! - `subvolume_index_file_rewrite_and_install.rs`:
-//!   the rewrite of one index's stat fields and the install that replaces the index with it.
-//! - `subvolume_index_files.rs`:
-//!   the index stat rewrite applied to the checkout's index and to those of its linked worktrees.
 //! - `subvolume_index_refresh_of_every_worktree.rs`:
 //!   the index rewrite of a checkout and of every linked worktree inside it,
 //!   side by side within the host's budget.
+//! - `subvolume_sync_attrs.rs`:
+//!   copying owner,
+//!   permissions,
+//!   times and extended attributes onto a copy.
+//! - `subvolume_sync_attrs_fifo.rs`:
+//!   opening and creating the named pipes of a copied tree.
 //! - `subvolume_sync_attrs_losses.rs`:
 //!   what a copy of one entry could not carry,
 //!   counted by kind.
@@ -69,37 +91,19 @@
 //!   the owner,
 //!   permission bits and times of a copy,
 //!   set in the order that keeps them.
-//! - `subvolume_sync_attrs_fifo.rs`:
-//!   opening and creating the named pipes of a copied tree.
-//! - `subvolume_sync_attrs.rs`:
-//!   copying owner,
-//!   permissions,
-//!   times and extended attributes onto a copy.
 //! - `subvolume_sync_pass_state_and_checks.rs`:
 //!   the pieces every step of a tree sync shares:
 //!   options,
 //!   statistics,
 //!   work entries,
 //!   the pass state and the entry checks.
-//! - `subvolume_sync_source_child.rs`:
-//!   the dispatch of one source child by what it is.
+//! - `subvolume_pass_report.rs`:
+//!   the lines a tree pass says about what it could not carry into the destination.
 //! - `subvolume_sync.rs`:
 //!   one idempotent pass that makes a directory tree match another,
 //!   in process.
-//! - `subvolume_tree_proof.rs`:
-//!   whether one entry of a tree that is about to be deleted is proved to stand,
-//!   byte for byte,
-//!   in the tree that is kept.
-//! - `subvolume_what_a_deletion_keeps.rs`:
-//!   the entries of a tree about to be deleted that cannot be proved to stand in the tree that is kept,
-//!   moved into a folder beside the checkout.
-//! - `subvolume_pass_report.rs`:
-//!   the lines a tree pass says about what it could not carry into the destination.
 //! - `subvolume_run.rs`:
 //!   the state a migration command carries between its steps.
-//! - `subvolume_migrate_options.rs`:
-//!   what a person asked a migration to do,
-//!   and how one ended.
 //! - `subvolume_migrate_steps.rs`:
 //!   the steps that change the checkout:
 //!   create,
@@ -120,23 +124,11 @@
 //! - `subvolume_rollback_stage.rs`:
 //!   which directory the rollback deletes as the migration's stage,
 //!   and the refusal when it is not the subvolume the migration made.
+//! - `subvolume_rollback_refusals.rs`:
+//!   the refusals a rollback and a deletion of the old tree answer with.
 //! - `subvolume_rollback_subvolume_removal.rs`:
 //!   removing a subvolume and every subvolume nested in it,
 //!   deepest first.
-//! - `subvolume_rollback_refusals.rs`:
-//!   the refusals a rollback and a deletion of the old tree answer with.
-//! - `subvolume_rollback_carry_back.rs`:
-//!   carrying the person's work back out of the new subvolume.
-//! - `subvolume_rollback_removal.rs`:
-//!   deleting the old tree once the person asks for it.
-//! - `subvolume_rollback_swap.rs`:
-//!   the exchange that turns the checkout back into the original tree.
-//! - `subvolume_rollback.rs`:
-//!   undoing a migration and deleting the old tree.
-//! - `subvolume_command.rs`:
-//!   `git monochromatic-git-policy-cli migrate-to-subvolume`:
-//!   root discovery,
-//!   modes and exit statuses.
 //! - `subvolume_sync_copy_link_record.rs`:
 //!   the bookkeeping of a file with several names in a tree pass:
 //!   whether a destination file is one of the recorded copies,
@@ -147,6 +139,27 @@
 //!   symbolic link,
 //!   named pipe) into the destination,
 //!   as methods of the pass.
+//! - `subvolume_sync_source_child.rs`:
+//!   the dispatch of one source child by what it is.
+//! - `subvolume_tree_proof.rs`:
+//!   whether one entry of a tree that is about to be deleted is proved to stand,
+//!   byte for byte,
+//!   in the tree that is kept.
+//! - `subvolume_rollback_carry_back.rs`:
+//!   carrying the person's work back out of the new subvolume.
+//! - `subvolume_what_a_deletion_keeps.rs`:
+//!   the entries of a tree about to be deleted that cannot be proved to stand in the tree that is kept,
+//!   moved into a folder beside the checkout.
+//! - `subvolume_rollback_removal.rs`:
+//!   deleting the old tree once the person asks for it.
+//! - `subvolume_rollback_swap.rs`:
+//!   the exchange that turns the checkout back into the original tree.
+//! - `subvolume_rollback.rs`:
+//!   undoing a migration and deleting the old tree.
+//! - `subvolume_command.rs`:
+//!   `git monochromatic-git-policy-cli migrate-to-subvolume`:
+//!   root discovery,
+//!   modes and exit statuses.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -418,3 +431,24 @@ pub(crate) mod subvolume_test_support;
 /// and the three faults the same issue names beside them.
 #[cfg(all(test, target_os = "linux"))]
 mod subvolume_no_data_is_lost_tests;
+
+/// The text of one claim file and the record it reads back as.
+#[cfg(target_os = "linux")]
+pub mod single_owner_claim_record;
+
+/// The numbered claim files one item's claims are kept in:
+/// their generation names,
+/// the private file every write goes through,
+/// and the publishing,
+/// reading and releasing of one.
+#[cfg(target_os = "linux")]
+pub mod single_owner_claim_files;
+
+/// The owner a claim names and whether that process still runs.
+#[cfg(target_os = "linux")]
+pub mod single_owner_claim_liveness;
+
+/// The numbered claim files that let exactly one command work on one worktree or checkout,
+/// without a lock.
+#[cfg(target_os = "linux")]
+pub mod single_owner_claim;

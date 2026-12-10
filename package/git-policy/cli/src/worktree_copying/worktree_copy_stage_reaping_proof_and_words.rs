@@ -217,7 +217,7 @@ pub(crate) fn kept_stage_words(
     container: &Path,
     reason: &str,
 ) -> String {
-    let quoted: String = crate::lock::stale_ref_lock_message::shell_quote(container);
+    let quoted: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(container);
     return format!(
         "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; when no `git` command of this repository is finishing a copy into that worktree, make its directories writable and remove it yourself: `chmod -R u+w -- {quoted}` and then `rm -r -- {quoted}`, or `btrfs subvolume delete -- {quoted}` when it is a snapshot.",
         quote(container.to_string_lossy().as_ref())

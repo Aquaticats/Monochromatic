@@ -36,7 +36,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::lock::single_owner_claim::plant_claim_for_tests;
+use crate::converting_the_main_checkout::single_owner_claim::plant_claim_for_tests;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::{

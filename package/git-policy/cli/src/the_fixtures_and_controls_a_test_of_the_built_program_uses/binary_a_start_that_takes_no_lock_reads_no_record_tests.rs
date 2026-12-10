@@ -81,7 +81,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 /// The record folder of a repository and the text one record holds,
 ///  so a planted record is written the writer's own way.
-use git_policy_cli::lock::lock_holder_records::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     folder_of,
     record_text,
 };

@@ -24,7 +24,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_evidence::the_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_holder_scan;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
     ObjectId,
     identity_at,
@@ -268,7 +268,7 @@ fn destination_holds_only_the_sources_bytes(
 ///   An open holder and a descriptor the scan could not identify both answer no,
 /// because either may be the writer and a name is no proof otherwise;
 /// that is the bar `classify_index_lock` sets for a lock no command may clear
-/// (`src/lock/index_lock_evidence.rs`).
+/// (`src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence.rs`).
 /// A lock that stands where the published index stands is not asked this:
 /// that file is the index itself,
 /// and taking the lock's name away takes no data.

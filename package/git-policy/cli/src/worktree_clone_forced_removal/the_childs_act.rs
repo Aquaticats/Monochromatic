@@ -278,7 +278,7 @@ fn the_line_naming_a_child(
     // Gotcha: this folder may not take `monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command` itself,
     //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
     //       line may be added, so the line asks the delegation the crate already keeps beside the quoter,
-    //       `lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and
+    //       `waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and
     //       decides no spelling of its own.
     //       A slot is a name, so a bare name that begins with a dash cannot dodge the option reading;
     //       `--` is what makes such a name the operand.
@@ -288,7 +288,7 @@ fn the_line_naming_a_child(
     // const quotedSlot = shellQuote(Path.from(request.slot));
     // ```
     let quoted_slot: String =
-        crate::lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its answer in the receipt file {receipt} and the lines of what it ended and destroyed in the lines file {lines}.\n\
@@ -349,7 +349,7 @@ fn the_line_naming_a_child_that_may_be_running(
     // const quotedSlot = shellQuote(Path.from(request.slot));
     // ```
     let quoted_slot: String =
-        crate::lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
+        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(Path::new(request.slot));
     return format!(
         "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) was handed to a child of its own session, and that child did not say which session it started ({refusal}), so the act may be running.\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child's receipt at {receipt} and the lines it files at {lines} are the record of what it ended and destroyed: read them before anything else.\n\
