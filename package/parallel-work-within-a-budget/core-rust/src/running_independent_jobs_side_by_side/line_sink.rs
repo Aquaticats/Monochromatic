@@ -50,9 +50,11 @@ impl LineSink for Vec<String> {
 ///   a closure is no one's own type,
 ///   so only the crate that declares the trait may implement it for one:
 ///   a program that hands a closure to a runner of this crate can write neither `impl LineSink for F` nor
-///   `impl LineSink for |text: &str|` of its own, and the blanket impl that stood in a control file of the
+///   `impl LineSink for |text: &str|` of its own,
+/// and the blanket impl that stood in a control file of the
 ///   program's own crate does not follow the trait across the crate boundary.
-///   It stays behind the switch a test target turns on, because a release caller has no closure to hand in.
+///   It stays behind the switch a test target turns on,
+/// because a release caller has no closure to hand in.
 #[cfg(any(test, feature = "test-only-switches"))]
 impl<Say: FnMut(&str)> LineSink for Say {
     fn say(

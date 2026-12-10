@@ -454,7 +454,8 @@ where
 }
 
 /// Whether the build that missed its deadline has arrived;
-/// a control of the late build reads it, in this crate or in the program's own tests.
+/// a control of the late build reads it,
+/// in this crate or in the program's own tests.
 #[cfg(any(test, feature = "test-only-switches"))]
 pub fn late_build_arrived() -> bool {
     return the_late_runtime().is_some();
