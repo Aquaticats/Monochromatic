@@ -60,10 +60,6 @@ pub mod reading_what_a_commit_would_save;
 ///  and the words meant only for this wrapper.
 pub mod understanding_the_git_command_you_typed;
 
-/// Exact repository path bytes,
-///  the library `safe-file-saving`’s first folder while it still lives here.
-pub mod safe_file_saving;
-
 /// The standards-review shadow run:
 ///  its request,
 ///  the patch it covers,
