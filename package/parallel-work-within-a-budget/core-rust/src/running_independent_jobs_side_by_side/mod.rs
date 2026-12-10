@@ -29,6 +29,9 @@
 //! - `what_a_built_runtime_is.rs`:
 //!   a runtime as this process has it,
 //!   and how its build came out.
+//! - `how_many_jobs_may_run_together.rs`:
+//!   how many workers a set of independent items may use together,
+//!   and the number a caller may state.
 //! - `runtime_plan.rs`:
 //!   how many worker threads and blocking-pool threads a runtime gets.
 //! - `blocking_job.rs`:
@@ -42,11 +45,10 @@
 //! - `lazy_runtime.rs`:
 //!   the process's one tokio runtime,
 //!   built on first need.
-//! - `how_many_jobs_may_run_together.rs`:
-//!   how many workers a set of independent items may use together,
-//!   and the number a caller may state.
 //! - `line_sink.rs`:
 //!   the place one line of progress goes.
+//! - `starting_a_job_on_a_helper_thread.rs`:
+//!   start a job on a scoped thread and take its answer back.
 //! - `side_by_side_threads.rs`:
 //!   run jobs on scoped threads beside each other or beside the calling thread.
 //! - `running_jobs_side_by_side.rs`:
@@ -59,8 +61,6 @@
 //!   side by side on the calling task.
 //! - `side_by_side_on_the_runtime.rs`:
 //!   run independent items as jobs of the process's blocking pool.
-//! - `starting_a_job_on_a_helper_thread.rs`:
-//!   start a job on a scoped thread and take its answer back.
 //! - `work_awaited_within_a_ceiling.rs`:
 //!   a blocking job run on a thread of its own,
 //!   awaited no longer than a ceiling.
