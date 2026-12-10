@@ -9,7 +9,7 @@
 //!  without the `test-only-switches` feature the reads below answer nothing at all,
 //!  and only a build made for a control turns the feature on
 //!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`,
-//!  as `start_probe/probe_deadline.rs` gates the probe's raised deadline).
+//!  as `the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_deadline.rs` gates the probe's raised deadline).
 //!  The feature decides what is compiled,
 //!  never a check after the read,
 //!  so a release build holds no read to gate.

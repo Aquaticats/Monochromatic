@@ -904,7 +904,7 @@ fn instance_of(path: &Path) -> u64 {
 /// and the kernel's call names the mount the answer is about,
 ///  so the arm asks the kernel directly,
 /// as the start probe does for its own namespace
-///  (`start_probe/probe_mount_calls.rs`,
+///  (`the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_mount_calls.rs`,
 /// `make_mounts_private`).
 ///
 /// In TS you'd write (pseudocode):

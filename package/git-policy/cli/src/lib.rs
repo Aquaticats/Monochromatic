@@ -434,18 +434,6 @@ pub mod worktree_clone_shutdown_unmount_pass;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_forced_removal;
 
-/// The root start probe the kernel-release answer asks for:
-/// the private namespace and the scratch tmpfs,
-/// the exclusive attach,
-/// the holder in a second namespace,
-/// the move and the unmount from a second process,
-/// the record under `/run` and the mode's one deadline.
-/// It sits beside the gate and replaces none of it,
-/// and it is Linux only,
-/// like the mount calls it makes.
-#[cfg(target_os = "linux")]
-pub mod start_probe;
-
 /// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;

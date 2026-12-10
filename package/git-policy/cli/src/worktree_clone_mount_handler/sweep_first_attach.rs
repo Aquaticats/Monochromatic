@@ -41,15 +41,15 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::start_probe::first_attach_record::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record::{
     FirstAttachClaim,
     FirstAttachPlace,
 };
-use crate::start_probe::first_attach_record_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record_text::{
     FirstAttachOutcome,
     outcome_record,
 };
-use crate::start_probe::probe_fingerprint::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
 };

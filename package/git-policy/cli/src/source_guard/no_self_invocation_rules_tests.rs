@@ -151,7 +151,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "identification only: the path is excluded from the search for the real Git, and nothing is started from it",
     },
     Allowed {
-        file: "start_probe/probe_fingerprint.rs",
+        file: "the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_fingerprint.rs",
         rule: "own-executable",
         why: "identification only: the record pins the running handler's own path, size, times, device and inode so a record another build wrote reads as stale; nothing is started from it",
     },

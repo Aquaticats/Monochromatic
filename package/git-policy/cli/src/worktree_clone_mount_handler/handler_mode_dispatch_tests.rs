@@ -34,7 +34,7 @@ use super::{
     run_behind,
     run_behind_at,
 };
-use crate::start_probe::RecordPlace;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::RecordPlace;
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
 use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;

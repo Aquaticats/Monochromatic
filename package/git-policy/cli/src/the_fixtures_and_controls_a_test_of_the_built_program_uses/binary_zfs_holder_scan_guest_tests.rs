@@ -46,11 +46,11 @@ use git_policy_cli::clone_holder_scan::{
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::start_probe::probe_fingerprint::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
 };
-use git_policy_cli::start_probe::probe_record::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record::{
     ABSENT,
     RECORD_KIND,
     RECORD_VERSION,

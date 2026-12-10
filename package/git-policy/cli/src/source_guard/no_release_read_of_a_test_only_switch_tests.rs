@@ -50,7 +50,7 @@ const ENVIRONMENT_READS: &[&str] = &["env::var(", "env::var_os(", "env::vars(", 
 /// An entry here that matches nothing is reported,
 /// so a file that moves or stops reading shrinks this list.
 const GATED_ELSEWHERE: &[(&str, &str)] = &[(
-    "start_probe/probe_deadline.rs",
+    "the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_deadline.rs",
     "the probe's raised deadline is its own feature, `start-probe-raised-deadline`, and its own control asks it",
 )];
 

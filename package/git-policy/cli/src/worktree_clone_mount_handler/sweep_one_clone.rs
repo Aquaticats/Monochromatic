@@ -85,7 +85,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::start_probe::first_attach_record::FirstAttachClaim;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record::FirstAttachClaim;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::LookAgainAtSlotRequest;
 use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
     AttachRequest,

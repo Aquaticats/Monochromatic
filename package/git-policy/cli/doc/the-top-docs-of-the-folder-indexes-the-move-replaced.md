@@ -547,3 +547,36 @@ The commit `refactor(cli): the source folder 'worktree_clone_add_route' moves in
 //!  and the conversion fence's writes,
 //!  are step 11's.
 ````
+
+### `start_probe/mod.rs`
+
+The commit `refactor(cli): the source folder 'start_probe' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The root start probe the kernel-release answer asks for:
+//!  its nine arms,
+//!  the private namespace and the scratch tmpfs they run in,
+//!  the holder in a second namespace,
+//!  the move and the unmount from a second process,
+//!  the record the mode writes under `/run`,
+//!  and the one deadline the mode enforces.
+//! Why:
+//!  A functional probe at start is what the project chose in place of an
+//!  allowlist of approved kernel releases,
+//!  and the accepted design places it in a new mode of the root handler
+//!  (`doc/decision/cli-git-zfs-start-probe.md`;
+//!  `doc/planning/cli-git-zfs-start-probe-design.md`,
+//!  "The proposed probe").
+//!  The module gate stays beside it and replaces nothing:
+//!  the gate proves the loaded module's declaration and its request contract,
+//!  the probe exercises the attach,
+//!  the move,
+//!  the unmount and the namespace scan on the running build,
+//!  and an arm that could not run keeps the managed route blocked
+//!  (`doc/decision/cli-git-zfs-start-probe.md`,
+//!  Q4).
+//!  The probe never opens `/dev/zfs`,
+//!  never runs in the host mount namespace and never writes outside the
+//!  record's directory and the tmpfs inside it.
+````

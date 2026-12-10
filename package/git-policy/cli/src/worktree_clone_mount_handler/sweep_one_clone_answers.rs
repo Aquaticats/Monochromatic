@@ -15,7 +15,7 @@
 //!  rather than the first mount this process made
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Receipts for refusals";
-//!  `start_probe/first_attach_record.rs`,
+//!  `the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/first_attach_record.rs`,
 //!  the comment on the record's name).
 //!
 //! In TS you'd write (pseudocode):
@@ -30,8 +30,8 @@ use super::sweep_turn_context_and_outcome::{
     SweepContext,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::start_probe::first_attach_record::FirstAttachClaim;
-use crate::start_probe::first_attach_record_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record::FirstAttachClaim;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record_text::{
     FirstAttachOutcome,
     NONE as FIRST_ATTACH_NONE,
 };

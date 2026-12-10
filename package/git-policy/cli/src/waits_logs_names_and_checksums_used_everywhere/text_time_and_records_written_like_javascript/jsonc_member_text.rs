@@ -5,7 +5,7 @@
 //!  The root-owned handler configuration is one JSONC document holding objects
 //!  that other parts of the route own,
 //!  and each part reads its own object out of it
-//!  (`package/git-policy/cli/src/start_probe/probe_configuration.rs`
+//!  (`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_configuration.rs`
 //!  reads `startProbe`,
 //!  the clone-mount sweep reads `cloneMounts`).
 //!  A reader that answered only text would hide a value of the wrong type,

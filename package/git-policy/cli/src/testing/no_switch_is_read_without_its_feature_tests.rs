@@ -12,7 +12,7 @@
 //!  A build with the feature on cannot show that,
 //!  because it reads every one of them by design,
 //!  so this control is compiled only where the feature is off and does its work in a child of the test binary,
-//!  as `start_probe/probe_deadline_tests.rs` asks its own question of a build without its feature.
+//!  as `the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_deadline_tests.rs` asks its own question of a build without its feature.
 //!  A plant that removes a gating `cfg` makes the child's answer differ here,
 //!  naming the switch that was read.
 //!
@@ -65,8 +65,8 @@ use crate::service::service_warm_request_control_window::{
     the_answer_waits_where_a_control_says,
 };
 use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
-use crate::start_probe::TestSwitch;
-use crate::start_probe::probe_test_switch::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::TestSwitch;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_test_switch::{
     KEEP_DESCRIPTOR_VARIABLE,
     TEST_SWITCH_VARIABLE as PROBE_SWITCH_VARIABLE,
     keep_descriptor_from_environment,

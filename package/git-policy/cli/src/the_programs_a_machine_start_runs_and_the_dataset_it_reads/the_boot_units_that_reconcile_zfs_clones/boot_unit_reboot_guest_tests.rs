@@ -507,18 +507,18 @@ fn ensure_a_passing_probe_record() {
             println!("STEP19-BOOT probe-record=passed");
         }
         other => {
-            let live: crate::start_probe::probe_fingerprint::ProbeFingerprint =
-                crate::start_probe::probe_fingerprint::ProbeFingerprint::read(
-                    &crate::start_probe::probe_fingerprint::FingerprintPaths::live(),
+            let live: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::ProbeFingerprint =
+                crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::ProbeFingerprint::read(
+                    &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::FingerprintPaths::live(),
                 )
                 .unwrap_or_else(|refusal| {
                     panic!("this guest's fingerprint reads: {}", refusal.message())
                 });
-            let absent: &str = crate::start_probe::probe_record::ABSENT;
+            let absent: &str = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record::ABSENT;
             let text: String = format!(
                 "{version}\nkind {kind}\nstate finished\nboot {boot}\nkernel {kernel}\nmodule {module}\nsrcversion {srcversion}\nbuild-id {build}\nhandler {handler}\ntime {time}\nverdict passed\nverdict-step none\nskip-reason none\n",
-                version = crate::start_probe::probe_record::RECORD_VERSION,
-                kind = crate::start_probe::probe_record::RECORD_KIND,
+                version = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record::RECORD_VERSION,
+                kind = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record::RECORD_KIND,
                 boot = live.boot_id,
                 kernel = live.kernel_release,
                 module = live.module_version.as_deref().unwrap_or(absent),

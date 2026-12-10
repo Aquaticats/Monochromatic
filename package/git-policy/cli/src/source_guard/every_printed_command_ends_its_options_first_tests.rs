@@ -419,12 +419,12 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "start_probe/probe_configuration_refusal.rs",
+        "the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_configuration_refusal.rs",
         2,
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "start_probe/probe_mode_words.rs",
+        "the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_mode_words.rs",
         2,
         "a-folder-the-layout-rule-closes",
     ),

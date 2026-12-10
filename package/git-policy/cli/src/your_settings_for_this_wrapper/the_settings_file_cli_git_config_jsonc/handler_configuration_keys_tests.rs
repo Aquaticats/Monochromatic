@@ -37,23 +37,23 @@ fn every_key_is_the_spelling_the_file_holds() {
 #[test]
 fn the_wrapper_and_the_root_modes_name_these_constants() {
     assert_eq!(
-        crate::start_probe::probe_configuration_refusal::START_PROBE_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_configuration_refusal::START_PROBE_KEY,
         START_PROBE_KEY
     );
     assert_eq!(
-        crate::start_probe::probe_configuration_refusal::DATASET_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_configuration_refusal::DATASET_KEY,
         PROBE_DATASET_KEY
     );
     assert_eq!(
-        crate::start_probe::probe_configuration_refusal::CHECKOUT_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_configuration_refusal::CHECKOUT_KEY,
         PROBE_CHECKOUT_KEY
     );
     assert_eq!(
-        crate::start_probe::probe_configuration::CLONE_MOUNTS_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_configuration::CLONE_MOUNTS_KEY,
         CLONE_MOUNTS_KEY
     );
     assert_eq!(
-        crate::start_probe::probe_configuration::PARENT_KEY,
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_configuration::PARENT_KEY,
         PARENT_KEY
     );
     assert_eq!(

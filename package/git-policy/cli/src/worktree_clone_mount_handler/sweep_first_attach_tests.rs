@@ -17,12 +17,12 @@ use super::{
     FirstAttachRecorder,
     LiveFirstAttach,
 };
-use crate::start_probe::first_attach_record::FirstAttachPlace;
-use crate::start_probe::first_attach_record_text::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record::FirstAttachPlace;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record_text::{
     ATTACHED,
     FirstAttachOutcome,
 };
-use crate::start_probe::probe_fingerprint::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::{
     BOOT_ID_PATH,
     ProbeFingerprint,
 };
@@ -76,7 +76,7 @@ fn the_release_recorder_claims_writes_the_boot_and_publishes_one_outcome() {
     );
     assert!(finished.contains("state finished"), "{finished}");
     assert!(
-        ProbeFingerprint::read(&crate::start_probe::probe_fingerprint::FingerprintPaths::live())
+        ProbeFingerprint::read(&crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::FingerprintPaths::live())
             .is_ok(),
         "the running fingerprint reads on this machine"
     );

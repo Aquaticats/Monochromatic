@@ -32,11 +32,11 @@ use super::sweep_probe_refusals::{
     BOOT_ID_PATH,
     ProbeRefusal,
 };
-use crate::start_probe::probe_fingerprint::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
 };
-use crate::start_probe::probe_record::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_record::{
     ABSENT,
     RECORD_KIND,
     RECORD_VERSION,

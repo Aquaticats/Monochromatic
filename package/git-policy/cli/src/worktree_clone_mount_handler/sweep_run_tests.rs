@@ -244,14 +244,14 @@ struct SilentFirstAttach;
 impl crate::worktree_clone_mount_handler::sweep_first_attach::FirstAttachRecorder
     for SilentFirstAttach
 {
-    fn claim(&self) -> Option<crate::start_probe::first_attach_record::FirstAttachClaim> {
+    fn claim(&self) -> Option<crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record::FirstAttachClaim>{
         return None;
     }
 
     fn record(
         &self,
-        _claim: &crate::start_probe::first_attach_record::FirstAttachClaim,
-        _outcome: &crate::start_probe::first_attach_record_text::FirstAttachOutcome,
+        _claim: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record::FirstAttachClaim,
+        _outcome: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::first_attach_record_text::FirstAttachOutcome,
     ) {
     }
 }

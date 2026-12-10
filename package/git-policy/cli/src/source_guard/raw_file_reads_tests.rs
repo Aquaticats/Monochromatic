@@ -237,7 +237,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         2,
         "own-record",
     ),
-    ("start_probe/probe_mount_calls.rs", 1, "system"),
+    (
+        "the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_mount_calls.rs",
+        1,
+        "system",
+    ),
     (
         "linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_mount_facts.rs",
         1,

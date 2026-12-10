@@ -328,8 +328,8 @@ fn world(tag: &str) -> World {
         config,
     )
     .expect("the config");
-    let live = git_policy_cli::start_probe::probe_fingerprint::ProbeFingerprint::read(
-        &git_policy_cli::start_probe::FingerprintPaths::live(),
+    let live = git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_fingerprint::ProbeFingerprint::read(
+        &git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::FingerprintPaths::live(),
     )
     .expect("the fingerprint");
     std::fs::create_dir_all("/run/git-worktree-clone-mount-probe").expect("the probe folder");

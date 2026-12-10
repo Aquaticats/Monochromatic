@@ -45,7 +45,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     slot_name_refusal,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::start_probe::probe_source_name::check_dataset_name;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_source_name::check_dataset_name;
 use crate::worktree_clone_mount_handler::sweep_clone_property_values::CLONE_ORIGIN_SNAPSHOT_PREFIX;
 use crate::worktree_clone_mount_handler::sweep_clone_property_values::ENCRYPTION_OFF;
 use crate::worktree_clone_mount_handler::sweep_clone_property_values::LEGACY_MOUNTPOINT;

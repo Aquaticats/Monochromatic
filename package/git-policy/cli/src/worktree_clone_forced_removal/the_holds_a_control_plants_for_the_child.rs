@@ -47,7 +47,7 @@ use std::time::Duration;
 //  the control ends it by.
 //  The hold is a descriptor and not a clock because the fault it stands for ends when something else
 //  moves: closing the writing end of the control's own pipe ends the hold at once,
-//  which is the shape `start_probe/probe_worker.rs` holds a step with,
+//  which is the shape `the_parts_that_run_as_root_and_the_scans_they_make/the_mode_and_worker_that_run_the_probe_and_the_namespaces_they_scan/probe_worker.rs` holds a step with,
 //  and a wait on a clock would be a pause no one else can end.
 //  Nothing in the parent's own memory can tell the child to go on:
 //  its copy was taken at the fork,

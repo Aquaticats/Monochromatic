@@ -177,7 +177,7 @@ impl CompanionCall {
     /// The errno's name where this build knows it,
     /// and its number otherwise.
     pub fn errno_word(errno: i32) -> String {
-        return match crate::start_probe::probe_errno_names::errno_of(errno) {
+        return match crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::errno_of(errno) {
             Some(name) => String::from(name),
             None => format!("{errno}"),
         };

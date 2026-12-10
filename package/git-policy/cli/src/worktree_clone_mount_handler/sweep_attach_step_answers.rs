@@ -19,7 +19,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneSlotRefusal,
     MountIdentity,
 };
-use crate::start_probe::probe_errno_names::ErrnoWord;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::ErrnoWord;
 use std::path::Path;
 
 /// Module tag for diagnostics.
