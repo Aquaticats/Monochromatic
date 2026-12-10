@@ -17,6 +17,9 @@
 //! const outcome = await runWithDeadline(spawn(join(first, 'pnpm'), [...]), LOOP_BOUND);
 //! assert(outcome.kind === 'finished');
 //! ```
+/// Includes the tests of a copy that carries no identity section from their own file in this test's folder.
+#[path = "never_start_another_shadow/a_copy_that_carries_no_identity.rs"]
+mod a_copy_that_carries_no_identity;
 /// Includes the bounded-run deadline from its own file in this test's folder.
 #[path = "never_start_another_shadow/bounded_run.rs"]
 mod bounded_run;

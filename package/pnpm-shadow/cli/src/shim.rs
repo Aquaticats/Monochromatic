@@ -492,14 +492,25 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     let program: PathBuf = found.unwrap_or_default();
     let request: TopLevelRequest = top_level_request(&arguments);
 
-    // The candidate's resolved path joins the skip list for the next instance: if the candidate is a launcher or another
-    // link that leads back to the shadow, that instance skips it and finds the next `pnpm`, and if it is the real pnpm,
-    // the value is bound to this process and reaches nobody else.
+    // What:     Two resolved paths join the skip list for the next instance: this shadow's own program and the
+    //           candidate it chose. The candidate goes on first, so a launcher or another link that leads back to the
+    //           shadow is skipped there; this program goes on second, so a release that reads this list and carries no
+    //           identity section (`0.1.1` and `0.1.2`) skips it too (issue 6750).
+    // Why:      This program's own path is the one path an older release cannot learn by looking at a file, because a
+    //           release before `0.1.3-alpha.1` carries no `.monochromatic_shadow_identity` section. Without that path
+    //           on the list, the older release picks this shadow's link again and the start stops on arrival; with it,
+    //           the older release passes over the link and finds the real pnpm. The value is bound to this process, so
+    //           neither path reaches a program the real pnpm starts.
     let chosen: PathBuf = match fs::canonicalize(&program) {
         Ok(resolved) => resolved,
         Err(_) => program.clone(),
     };
     skipped.push(chosen);
+    // What:     `skipped.push(own)` appends this shadow's own resolved program, which `find_in_path` already passed
+    //           over in this instance's lookup.
+    // Why:      The lookup of a release before `0.1.3-alpha.1` reads this list through `PNPM_SHADOW_GUARD`
+    //           (`guard.rs`), whose format those releases parse the same way this one does.
+    skipped.push(own);
     let guard_kind: GuardKind = if request == TopLevelRequest::Other {
         GuardKind::Exec
     } else {
