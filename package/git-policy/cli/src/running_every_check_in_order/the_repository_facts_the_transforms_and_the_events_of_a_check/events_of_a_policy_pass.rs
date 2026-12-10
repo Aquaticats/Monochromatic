@@ -328,7 +328,7 @@ fn event_type(event: &PolicyEvent) -> &'static str {
 /// ```ts
 /// function renderPolicyEvent(sequence: number, event: PolicyEvent): string { return JSON.stringify({ ...event, sequence }) + '\n'; }
 /// ```
-pub(crate) fn render_policy_event(
+pub fn render_policy_event(
     sequence: u64,
     event: &PolicyEvent,
 ) -> String {

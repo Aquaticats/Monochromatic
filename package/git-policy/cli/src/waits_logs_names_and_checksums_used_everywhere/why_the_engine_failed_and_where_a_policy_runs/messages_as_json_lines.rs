@@ -54,7 +54,7 @@ pub(crate) const LEGACY_CONFIG_IGNORED_CODE: &str = "legacy-config-ignored";
 /// type EngineFailureCode = 'config-invalid' | 'core-incomplete' | ... | 'transaction-failed';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum EngineFailureCode {
+pub enum EngineFailureCode {
     /// Configuration could not be read or validated,
     ///  including legacy files needing migration.
     ConfigInvalid,
@@ -296,7 +296,7 @@ pub(crate) fn json_string(text: &str) -> String {
 /// ```ts
 /// function renderEngineFailure(sequence: number, code: EngineFailureCode, message: string): string;
 /// ```
-pub(crate) fn render_engine_failure(
+pub fn render_engine_failure(
     sequence: u64,
     code: EngineFailureCode,
     message: &str,

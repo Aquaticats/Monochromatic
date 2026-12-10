@@ -59,7 +59,7 @@ const BASE64_ALPHABET: &[u8; 64] =
 /// type EventPath = { readonly text: string; readonly exact?: Uint8Array };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct EventPath {
+pub struct EventPath {
     /// The path as text;
     ///  bytes that are not UTF-8 are replaced by U+FFFD.
     text: String,
@@ -220,7 +220,7 @@ fn sextet(value: u32) -> char {
 /// ```ts
 /// function base64(bytes: Uint8Array): string { return Buffer.from(bytes).toString('base64'); }
 /// ```
-pub(crate) fn base64_standard(bytes: &[u8]) -> String {
+pub fn base64_standard(bytes: &[u8]) -> String {
     let mut encoded: String = String::new();
     // `.chunks(3)` lends the input three bytes at a time; the last group may be shorter.
     for group in bytes.chunks(3) {

@@ -33,7 +33,7 @@ use std::path::Path;
 /// ```ts
 /// Buffer.from(bytes)
 /// ```
-pub(crate) fn os_from_path_bytes(bytes: &[u8]) -> OsString {
+pub fn os_from_path_bytes(bytes: &[u8]) -> OsString {
     #[cfg(unix)]
     {
         /// The Unix conversion from raw bytes.

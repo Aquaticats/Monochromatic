@@ -76,7 +76,7 @@ pub(crate) struct FindingLocation {
 /// type FindingEvent = { trigger; policyId; severity: 'warn' | 'error'; code; message; path?; pathBytes?; location?; fix: 'none' | 'available' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct FindingEvent {
+pub struct FindingEvent {
     /// The lifecycle point that ran the policy.
     pub(crate) trigger: Trigger,
     /// The policy that reported.
@@ -193,7 +193,7 @@ pub(crate) const UNPROVEN_RIPPLE_HINT: &str = "Hint: this command is not stopped
 /// type PolicyEvent = FindingEvent | ConfigurationWarningEvent | CoreFindingEvent | EngineFailureEvent | FixSummaryEvent | CommitLandedEvent | WordMergedEvent;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum PolicyEvent {
+pub enum PolicyEvent {
     /// A policy reported something.
     Finding(FindingEvent),
     /// A policy that `warn` does not protect is configured as `warn`.

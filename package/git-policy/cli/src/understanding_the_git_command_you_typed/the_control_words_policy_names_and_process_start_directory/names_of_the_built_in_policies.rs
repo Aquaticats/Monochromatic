@@ -22,7 +22,7 @@
 /// type Severity = 'off' | 'warn' | 'error';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Severity {
+pub enum Severity {
     /// The policy does not run.
     Off,
     /// Findings are reported without blocking the Git command.
@@ -147,7 +147,7 @@ pub(crate) struct PolicyDescriptor {
 /// ```ts
 /// export const POLICY_REGISTRY: readonly PolicyDescriptor[] = [ ... ];
 /// ```
-pub(crate) const POLICY_REGISTRY: &[PolicyDescriptor] = &[
+pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
     PolicyDescriptor {
         id: PolicyId::RequireRoot,
         name: "require-root",
@@ -350,7 +350,7 @@ pub(crate) fn severity_from_name(name: &str) -> Option<Severity> {
 /// ```ts
 /// function severityName(severity: Severity): string;
 /// ```
-pub(crate) fn severity_name(severity: Severity) -> &'static str {
+pub fn severity_name(severity: Severity) -> &'static str {
     if severity == Severity::Off {
         return "off";
     }

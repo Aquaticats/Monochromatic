@@ -46,7 +46,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// type PolicyTrigger = 'pre-forward' | 'post-commit' | 'manual-push' | 'direct-check' | 'direct-fix';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Trigger {
+pub enum Trigger {
     /// Before a wrapped Git command is forwarded.
     PreForward,
     /// After a commit landed,
