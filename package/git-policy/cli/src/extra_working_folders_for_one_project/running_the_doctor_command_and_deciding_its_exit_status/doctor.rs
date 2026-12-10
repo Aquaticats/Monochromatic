@@ -606,7 +606,7 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     let the_route_applies: bool =
         crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     return host_route_section_with(
-        &crate::machine_route_facts::the_machines_route_section,
+        &crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section,
         the_route_applies,
     );
 }

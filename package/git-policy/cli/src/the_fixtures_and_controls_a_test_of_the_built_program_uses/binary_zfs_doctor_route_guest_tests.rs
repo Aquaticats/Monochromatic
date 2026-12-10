@@ -1326,7 +1326,7 @@ fn the_releases_gatherer_answers_the_same_report() {
 ///  The release's gatherer answers every fact that is true of the machine,
 ///  and the clone group is the sibling round's,
 ///  so the arm hands in the one clone this fixture manages
-///  (`machine_route_facts::MachineRouteFacts`).
+///  (`extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::MachineRouteFacts`).
 ///  Every check the release answers must be a pass:
 ///  a check left unproved is a fact the gatherer could not read,
 ///  and the report names it.

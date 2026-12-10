@@ -86,7 +86,7 @@ const NO_ACCOUNT_WAS_READ: u32 = u32::MAX;
 ///  the read is a seam a control states,
 ///  and the account is handed in rather than read here,
 ///  so the caller that knows how the route finds it is the one that asks:
-///  `super::the_machines_route_facts` reads it through `the_required_owner`,
+///  `crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts` reads it through `the_required_owner`,
 ///  which is the boot's own answer.
 ///
 /// In TS you'd write (pseudocode):

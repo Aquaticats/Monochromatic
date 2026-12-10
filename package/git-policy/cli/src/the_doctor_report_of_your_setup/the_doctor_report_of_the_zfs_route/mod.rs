@@ -38,7 +38,7 @@
 //!  The facts themselves are gathered once from the live system by
 //!  `machine_route_facts`,
 //!  and `doctor` calls that gather and this folder's `route_checks` together:
-//!  the report the route prints is the one `machine_route_facts::the_route_section`
+//!  the report the route prints is the one `extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_route_section`
 //!  builds,
 //!  one line per check in this folder's order.
 //!  The add route's preflight gathers the same delegation through `grants_of`

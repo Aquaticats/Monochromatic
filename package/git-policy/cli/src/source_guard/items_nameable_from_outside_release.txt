@@ -4881,12 +4881,12 @@ running_the_real_git_program::clearing_leftover_reference_locks::locks_a_stopped
 # device and answers facts about this machine's pool, and no shipped command calls it yet (README.md, "`doctor`").
 # Whether it stays published that way or is narrowed behind a gate the guest arm needs is a decision no record
 # holds; `doc/release-pass-findings-2026-11-27.md`, "The points of the two alpha.55 reads", names it.
-machine_route_facts::the_machines_route_facts field MachineFactsRefusal::why
-machine_route_facts::the_machines_route_facts field MachineRouteFacts::route
-machine_route_facts::the_machines_route_facts field MachineRouteFacts::unread
-machine_route_facts::the_machines_route_facts fn gather_the_machine_route_facts
-machine_route_facts::the_machines_route_facts struct MachineFactsRefusal
-machine_route_facts::the_machines_route_facts struct MachineRouteFacts
+extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts field MachineFactsRefusal::why
+extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts field MachineRouteFacts::route
+extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts field MachineRouteFacts::unread
+extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts fn gather_the_machine_route_facts
+extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts struct MachineFactsRefusal
+extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts struct MachineRouteFacts
 markdown::markdown_exclude fn ExcludeMatcher::excludes
 markdown::markdown_exclude fn compile_exclude
 markdown::markdown_exclude struct ExcludeMatcher

@@ -37,7 +37,7 @@ use super::the_machines_route_facts::{
     gather_the_machine_route_facts,
 };
 /// The place the store is read from.
-use super::the_route_places::TheRoutePlaces;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_route_places::TheRoutePlaces;
 /// The store folder the removal acts on.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::SlotIdentityStore;
 /// One check and its answer,

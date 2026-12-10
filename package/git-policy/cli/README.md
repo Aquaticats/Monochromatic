@@ -3636,7 +3636,7 @@ and deciding between a re-registration at a commit a person names and removing t
 that gathers a clone's removal facts lands.
 The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
 and `doctor` reaches them in this release:
-it gathers the machine's own route facts once in `src/machine_route_facts/`
+it gathers the machine's own route facts once in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`
 and prints one line per check on standard error,
 after the filesystem section and its group-drop report,
 where the checkout Git reports stands on a ZFS dataset.

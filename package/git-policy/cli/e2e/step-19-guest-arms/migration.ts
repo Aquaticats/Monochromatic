@@ -80,7 +80,7 @@ import {
  Why:
   the file is the one the report's gather reads the route's layout from, and the page's root-owned-files step and the one
   fault that names another checkout both write it, so its text is stated once
-  (`machine_route_facts/the_route_layout.rs`, `the_routes_layout`).
+  (`the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_route_layout.rs`, `the_routes_layout`).
 
  In TS you'd write (pseudocode):
  ```ts

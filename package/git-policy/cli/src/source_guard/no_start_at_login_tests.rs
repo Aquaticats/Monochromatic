@@ -193,7 +193,7 @@ const FORBIDDEN_IN_CODE: &[&str] = &[
 ///  `doctor` says whether a wants link enables ZFS's event daemon,
 ///  which is a fact about a link that already stands,
 ///  so it reads the two places such a link is written and writes none
-///  (`machine_route_facts/the_route_places.rs`,
+///  (`the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_route_places.rs`,
 ///  plan step 18's "ZED and service wiring").
 ///  The guard reads a line and cannot tell a read from a write,
 ///  which is why the read needs its two entries rather than the rule being widened.
@@ -230,13 +230,13 @@ const MAY_HOLD: &[MayHold] = &[
         why: "the link an earlier release made into `sockets.target.wants` is read and removed here, and no link is written",
     },
     MayHold {
-        file: "machine_route_facts/the_route_places.rs",
+        file: "the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_route_places.rs",
         text: ".wants",
         line: "\"/etc/systemd/system/multi-user.target.wants/zfs-zed.service\",",
         why: "`doctor` reads whether a wants link that already stands enables ZFS's event daemon; it writes none",
     },
     MayHold {
-        file: "machine_route_facts/the_route_places.rs",
+        file: "the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_route_places.rs",
         text: ".wants",
         line: "\"/etc/systemd/system/zfs-zed.service.wants\",",
         why: "`doctor` reads the second place such a link stands, for the same reason",

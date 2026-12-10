@@ -44,71 +44,71 @@
 //! ```
 
 /// This boot's identifier.
-use super::the_boot_identity_read::the_live_boot;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_boot_identity_read::the_live_boot;
 /// The boot setup's facts,
 /// gathered from this machine's places and pool.
-use super::the_boot_setup_read::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_boot_setup_read::{
     TheBootSetupRead,
     the_boot_setup_read,
 };
 /// The checkout record the route's boot gate reads,
 /// read at its own path.
-use super::the_checkout_record_read::the_checkout_record;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_checkout_record_read::the_checkout_record;
 /// Each clone's request and the receipt that answers it.
-use super::the_clone_requests_read::the_request_facts;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_clone_requests_read::the_request_facts;
 /// The checkout's covered entry,
 /// read with `statx(2)` and the account the folder above it is on.
-use super::the_covered_entry_read::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_covered_entry_read::{
     TheCoveredEntryRead,
     the_covered_entry_read,
 };
 /// The checkout,
 /// the container and every clone below it.
-use super::the_datasets_read::the_dataset_facts;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_datasets_read::the_dataset_facts;
 /// The delegation over the two datasets.
 use super::the_delegation_read::the_delegation_facts;
 /// The device,
 /// the gate and the pool.
-use super::the_device_the_gate_and_the_pool::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_device_the_gate_and_the_pool::{
     the_device_facts,
     the_pool_facts,
 };
 /// The four facts plan steps 19 and 20 own,
 /// three of which this gather reads and one stated as not read.
-use super::the_facts_a_later_step_owns::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_facts_a_later_step_owns::{
     TheFactsALaterStepOwns,
     the_facts_a_later_step_owns,
 };
 /// The handler's installed paths and ZED's wiring.
-use super::the_handler_paths_read::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_handler_paths_read::{
     TheHandlerPaths,
     the_handler_paths_read,
 };
 /// The kernel's answers and the release's own.
-use super::the_machines_pool_answers::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_machines_pool_answers::{
     TheLivePool,
     TheMachinesPool,
 };
 /// The caller's mount table.
-use super::the_mount_table_read::the_mount_facts;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_mount_table_read::the_mount_facts;
 /// The latest readiness record.
-use super::the_readiness_record_read::the_readiness_facts;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_readiness_record_read::the_readiness_facts;
 /// The three names the route's layout holds,
 /// read from the handler's configuration.
-use super::the_route_layout::the_routes_layout;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_route_layout::the_routes_layout;
 /// The places every path of this gather is named by.
-use super::the_route_places::TheRoutePlaces;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_route_places::TheRoutePlaces;
 /// The staging folders under the account's cache.
-use super::the_staging_folders_read::the_staging_facts;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_staging_folders_read::the_staging_facts;
 /// The store,
 /// the parent identity and each slot's identity.
-use super::the_store_and_the_identities::{
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_store_and_the_identities::{
     TheStoreAndTheIdentities,
     TheStoreReadInput,
     the_store_and_the_identities,
 };
 /// The unknown a failed read answers.
-use super::the_unknown_a_failed_read_answers::the_unknown_of;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_unknown_a_failed_read_answers::the_unknown_of;
 /// What the covered entry answered,
 /// and the account it must belong to.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::boot_protection_checks::BootProtectionFacts;

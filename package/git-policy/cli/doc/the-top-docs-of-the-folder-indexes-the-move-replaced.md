@@ -910,3 +910,52 @@ The commit `refactor(cli): the source folder 'worktree_clone_slot_state' moves i
 //!  the arms that act are other steps',
 //!  and this folder's own step wires it in.
 ````
+
+### `machine_route_facts/mod.rs`
+
+The commit `refactor(cli): the source folder 'machine_route_facts' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Every fact plan step 18's `doctor` checks read of this machine,
+//!  gathered once from the live system,
+//!  each read behind a place or a seam a control can hand its own:
+//!  the device,
+//!  the layout gate,
+//!  the pool and its datasets,
+//!  the caller's mount table,
+//!  the identity store and the identities it records,
+//!  the delegation,
+//!  the handler's installed paths and ZED's wiring,
+//!  the readiness record,
+//!  this boot,
+//!  each clone's request and receipt,
+//!  the staging folder and its binds.
+//! Why:
+//!  The checks were built to take their facts as a value and no code gathered
+//!  one
+//!  (`crate::health::doctor_zfs_route`,
+//!  "The facts themselves are the wiring run's to gather once from the live
+//!  system").
+//!  This folder is that gather for everything true of the machine,
+//!  and the sibling round that gathers each managed clone's removal facts
+//!  completes the value:
+//!  `MachineRouteFacts::route` is one `RouteFacts` whose clone group is empty
+//!  here.
+//!  A fact the machine refuses to let this run read does not stop the rest:
+//!  the checks that could be answered are,
+//!  and each check a failed read leaves unproved answers unknown in
+//!  `MachineRouteFacts::unread` with the read's own reason,
+//!  which is what the plan asks of a partial read.
+//!  Nothing here writes anything,
+//!  and nothing here opens `/dev/zfs` outside the live pool:
+//!  a control hands in a scripted pool,
+//!  so no control of this folder acts on a pool.
+//!  The folder sits beside `health/` rather than inside
+//!  `health/doctor_zfs_route/`:
+//!  a child folder there would make that folder a group,
+//!  whose sixty code files the layout rule then reports,
+//!  and a use from it of a folder outside the set it already uses joins a
+//!  tolerated loop the allow list may only lose
+//!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
+````

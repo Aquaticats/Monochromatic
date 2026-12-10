@@ -26,9 +26,9 @@
 //! ```
 
 /// The pool the delegation replies come from.
-use super::the_machines_pool_answers::TheMachinesPool;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_machines_pool_answers::TheMachinesPool;
 /// The unknown a read that failed answers.
-use super::the_unknown_a_failed_read_answers::the_unknown_of;
+use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_unknown_a_failed_read_answers::the_unknown_of;
 /// One check's stable name,
 /// and the report line a failed read answers.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{

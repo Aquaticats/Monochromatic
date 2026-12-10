@@ -319,20 +319,6 @@ pub mod repair;
 /// and the coverage check with the corrections it writes and what the space guard can prune.
 pub mod the_doctor_report_of_your_setup;
 
-/// Every fact of this machine the ZFS route's `doctor` checks read.
-///  The folder names modules this crate compiles only on Linux:
-///  `health::doctor_zfs_route`,
-///  `attaching_a_zfs_clone_folder`,
-///  `worktree_clone_mount_protocol`,
-///  `extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants` and `the_zfs_kernel_gate`.
-///  So its own declaration carries the same gate,
-///  because without it a build for another target names a module that target never had,
-///  and nothing here reports that
-///  (`doc/how-to-write-this-packages-code-and-tests.md`,
-///  "A split keeps each item's reach and its platform gate").
-#[cfg(target_os = "linux")]
-pub mod machine_route_facts;
-
 //endregion
 
 //region Reading and locking the repository, processes and shared building blocks

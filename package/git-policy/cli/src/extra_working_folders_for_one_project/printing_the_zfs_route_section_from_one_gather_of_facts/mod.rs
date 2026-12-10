@@ -1,0 +1,52 @@
+//! Gathers once every fact of this machine that the ZFS route's doctor checks read, the account and its groups with the grants the kernel answers on the route's two datasets, and prints the route's own section: one line per check in the checks' order, each answered from that one gather.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `the_delegation_read.rs`:
+//!   the account's effective delegation over the two datasets.
+//! - `the_machines_route_facts.rs`:
+//!   one value of every fact above,
+//!   the checks a failed read leaves unproven,
+//!   and the one entry a report calls.
+//! - `the_route_section.rs`:
+//!   the `doctor` section the checks print from that one value,
+//!   one line per check,
+//!   and the line that says which group this build gathers nothing for.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const gathered = gatherTheMachineRouteFacts(); // { route, unread } | { why }
+//! const report = routeChecks(gathered.route);
+//! const section = theMachinesRouteSection(); // what `doctor` prints
+//! ```
+/// The account's effective delegation.
+mod the_delegation_read;
+
+/// Every fact of this machine the checks read,
+/// gathered once from the live system.
+pub mod the_machines_route_facts;
+
+/// The `doctor` section the checks print from one gather.
+mod the_route_section;
+
+/// This machine's route facts,
+/// the checks a failed read leaves unproven,
+/// and the sentence a gather that could not name the layout answers.
+pub use the_machines_route_facts::{
+    MachineFactsRefusal,
+    MachineRouteFacts,
+    gather_the_machine_route_facts,
+};
+
+/// The `doctor` section the checks print from one gather of these facts,
+/// and the one call `doctor` makes on this machine.
+pub(crate) use the_route_section::the_machines_route_section;
+
+/// The section's marker and the section a control builds from its own facts,
+/// which only controls read.
+#[cfg(test)]
+pub(crate) use the_route_section::{
+    ROUTE_SECTION_MARKER,
+    the_route_section,
+};

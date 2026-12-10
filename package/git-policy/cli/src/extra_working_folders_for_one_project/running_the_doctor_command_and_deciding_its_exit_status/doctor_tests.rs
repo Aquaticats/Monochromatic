@@ -1594,13 +1594,13 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     route.clones = Vec::new();
     // What:     `MachineRouteFacts` holds those facts and no unknown, as a machine at the design's state answers.
     // Why:      It is the value `gather_the_machine_route_facts` answers, and the one the live section takes.
-    let gathered = crate::machine_route_facts::MachineRouteFacts {
+    let gathered = crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::MachineRouteFacts {
         route,
         unread: Vec::new(),
     };
     // What:     `the_route_section` is the text `doctor` prints for that value.
     // Why:      The control compares the whole standard error with the two sections' own text.
-    let route_text: String = crate::machine_route_facts::the_route_section(&gathered);
+    let route_text: String = crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_route_section(&gathered);
     // What:     `filesystem_text` stands for the section every other part of the report appends before this one.
     // Why:      The order of the two sections is what a person reads, and this control pins it.
     let filesystem_text: &str = "git monochromatic-git-policy-cli doctor: filesystem: /home/user/fixture is on a btrfs subvolume.\n";
@@ -1631,7 +1631,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         .find(filesystem_text)
         .expect("the filesystem section");
     let route_at: usize = stderr
-        .find(crate::machine_route_facts::ROUTE_SECTION_MARKER)
+        .find(crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::ROUTE_SECTION_MARKER)
         .expect("the route's marker");
     assert!(filesystem_at < route_at, "{stderr}");
     // The route's text is the section's own, so every check line a person reads is the one the checks answered.

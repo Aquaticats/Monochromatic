@@ -371,7 +371,7 @@ fn the_refusal(line: String) -> StepRefusal {
 ///  This add's preflight and `doctor`'s delegation check read the same
 ///  account,
 ///  so a report and a refusal cannot disagree about whose grants they are
-///  (`crate::machine_route_facts::the_machines_route_facts`).
+///  (`crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

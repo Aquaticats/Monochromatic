@@ -222,7 +222,7 @@ const theConfigurationAsThePageWroteIt: string = '/root/step19-configuration-as-
 /**
  The crate's own builder of the section, which the one fault that drops a line patches.
  */
-const theSectionSource: string = `${cratePackage}/src/machine_route_facts/the_route_section.rs`;
+const theSectionSource: string = `${cratePackage}/src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_route_section.rs`;
 
 /**
  Where the fault that drops a line keeps the source as the build step left it, so the file it patches starts from the
@@ -396,7 +396,7 @@ function theCheckLineClaims(): readonly string[] {
   the datasets under the checkout.
  Why:
   the owner's V7 answer asks for the whole boot setup, the page's own "Write the units" step wrote it on this checkout
-  before this reading runs, and the line now reads the plan and the machine (`machine_route_facts/the_boot_setup_read.rs`).
+  before this reading runs, and the line now reads the plan and the machine (`the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/the_boot_setup_read.rs`).
   A finding or an unknown here is therefore the machine disagreeing with the plan it was written from, which is a failure
   of this arm rather than the route's answer, so both are red.
 
