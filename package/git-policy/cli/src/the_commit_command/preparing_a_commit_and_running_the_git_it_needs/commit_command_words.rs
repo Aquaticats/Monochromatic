@@ -39,9 +39,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::MeasuredStandardError;
 /// The sentences a refused request is rendered with.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{EngineFailureHint, PolicyEvent};
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{EngineFailureHint, PolicyEvent};
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// `Write` is the trait whose `write_all` and `flush` the counted stream answers.
 use std::io::Write;
 

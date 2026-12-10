@@ -70,7 +70,7 @@ pub(crate) fn move_branch(
     request.arguments.push(OsStr::new("-m").to_os_string());
     request
         .arguments
-        .push(crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(
+        .push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(
             held.reflog.as_slice(),
         ));
     request.arguments.push(OsStr::new("--stdin").to_os_string());

@@ -53,7 +53,7 @@ pub(crate) fn failure_detail(failure: &CarryFailure) -> String {
             String::from(detail.as_str())
         }
         CarryFailure::Foreign(path) | CarryFailure::Changed(path) => {
-            crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(path.as_slice())
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(path.as_slice())
         }
     };
 }

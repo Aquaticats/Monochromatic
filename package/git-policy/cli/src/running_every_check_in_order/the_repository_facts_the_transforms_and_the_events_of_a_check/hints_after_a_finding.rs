@@ -33,7 +33,7 @@
 
 /// The hint of one engine-failure code,
 /// which a manual push's missing content answers with.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::engine_failure_hint;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::engine_failure_hint;
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 
 /// The policy codes whose messages already carry their own intent guess and next step.

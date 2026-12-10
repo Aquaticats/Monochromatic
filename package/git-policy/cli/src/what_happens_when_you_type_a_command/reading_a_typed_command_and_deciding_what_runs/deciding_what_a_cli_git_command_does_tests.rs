@@ -38,7 +38,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     Controls,
     no_controls,
 };
-use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
     SOCKET_DIRECTORY,
     socket_for,

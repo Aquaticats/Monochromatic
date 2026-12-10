@@ -44,10 +44,10 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
     rules_file,
     run_isolated,
 };
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
@@ -197,7 +197,7 @@ fn a_candidate_too_large_to_read_is_a_skipped_check_that_names_the_file() {
         candidate_read_failure(&candidate, &too_large),
         PolicyOutcome::Skipped {
             message: String::from("it declares more bytes"),
-            path: Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath::from_git_bytes(
+            path: Some(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath::from_git_bytes(
                 b"big.bin"
             )),
         }
@@ -213,7 +213,7 @@ fn a_candidate_too_large_to_read_is_a_skipped_check_that_names_the_file() {
         ),
         PolicyOutcome::Stopped {
             message: String::from("git ls-files showed no sign of work"),
-            path: Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath::from_git_bytes(
+            path: Some(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath::from_git_bytes(
                 b"big.bin"
             )),
         }

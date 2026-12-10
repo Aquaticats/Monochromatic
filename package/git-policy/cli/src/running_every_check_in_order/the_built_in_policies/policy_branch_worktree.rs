@@ -23,7 +23,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 /// The engine's outcome,
 ///  and the facts interface every check asks.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// The three endings every check shares.
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
     clean,

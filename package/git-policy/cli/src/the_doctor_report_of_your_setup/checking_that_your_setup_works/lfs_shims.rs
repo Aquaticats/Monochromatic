@@ -140,7 +140,7 @@ pub fn render_lfs_shims(shims: &[PathBuf]) -> Vec<u8> {
         text.extend_from_slice(b"  ");
         // The pathname is bytes, as it is in the list of other hooks (`the_doctor_report_of_your_setup/checking_that_your_setup_works/doctor_hook_entries.rs`, `render_hooks`): a text spelling with
         //  replacement characters would name a file the report never inspected.
-        text.extend_from_slice(crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(shim.as_path()));
+        text.extend_from_slice(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(shim.as_path()));
         text.push(b'\n');
     }
     text.extend_from_slice(

@@ -72,7 +72,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     Merged,
     Verdict,
 };
-use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 use std::path::Path;
 
 /// Import the tag this module's diagnostics carry.

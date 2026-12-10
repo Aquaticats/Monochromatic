@@ -30,7 +30,7 @@ fn failure(
 ) -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code,
-        hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
         message: message.to_string(),
         trigger: None,
         policy: None,

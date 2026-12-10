@@ -26,22 +26,22 @@
 //! ```
 
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Import the change list a converged fix installs,
 ///  and the installer.
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::{InstallChange, InstallOutcome};
-use crate::reading_what_a_commit_would_save::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::install_corrections;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::{InstallChange, InstallOutcome};
+use crate::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::putting_corrections_into_the_private_index::install_corrections;
 /// The sweep of the journals a killed fix left.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_journal_sweep::reap_interrupted_installs;
 /// Import the event form of a pathname.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// Import the shipped checks,
 ///  whose content state carries the corrections.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 /// Import one proposed correction.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
 /// Import the bounded loop and its interface.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repeating_a_pass_until_it_settles::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repeating_a_pass_until_it_settles::{
     Convergence,
     FIX_PASS_LIMIT_MESSAGE,
     FixPasses,
@@ -50,20 +50,20 @@ use crate::running_every_check_in_order::running_every_check_in_order::the_repos
 };
 /// Import the stage request,
 ///  how a stage ended and the exit code of a pass.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
 /// Import the events a fix reports.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 /// Import one policy pass and its result.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
 };
 /// Import the lifecycle point of a fix.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the facts interface.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
@@ -288,7 +288,7 @@ pub fn fix_failure(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::DirectFix),
             // `None`: the fix itself failed, not one policy, and no file is named.
@@ -434,7 +434,7 @@ fn with_notices(
     for notice in notices {
         events.push(PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
             message: notice,
             trigger: Some(Trigger::DirectFix),
             policy: None,

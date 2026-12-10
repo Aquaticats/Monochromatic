@@ -239,7 +239,7 @@ fn encode_one(landed: &LandedFile) -> String {
         .string("pathHex", hex_of(landed.path.as_slice()).as_str())
         .string(
             "path",
-            crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(landed.path.as_slice()).as_str(),
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(landed.path.as_slice()).as_str(),
         )
         .string(
             "holds",

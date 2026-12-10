@@ -21,7 +21,7 @@
 #![cfg(unix)]
 
 /// Import the module under test.
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_judging::Prepared;
 use super::{content_of, install_corrections, install_prepared, read_index};
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
@@ -341,7 +341,7 @@ fn corrections_are_installed_with_their_modes() {
             &fixture_tree.index,
             changes().as_slice()
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     assert_eq!(
         contents(&fixture_tree.top),
@@ -373,7 +373,7 @@ fn corrections_are_installed_with_their_modes() {
             &fixture_tree.index,
             &[]
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     let again: Vec<InstallChange> = vec![InstallChange {
         path: b"a.txt".to_vec(),
@@ -388,7 +388,7 @@ fn corrections_are_installed_with_their_modes() {
             &fixture_tree.index,
             again.as_slice()
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     assert_eq!(
         std::fs::read(fixture_tree.top.join("a.txt")).expect("a"),
@@ -429,7 +429,7 @@ fn the_mode_owner_and_kind_of_a_file_survive_a_fix() {
             &fixture_tree.index,
             changes().as_slice()
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     let kept: u32 = std::fs::metadata(&private).expect("a").permissions().mode() & 0o7777;
     assert_eq!(kept, 0o6400, "{kept:o}");
@@ -476,7 +476,7 @@ fn the_extended_attributes_of_a_file_survive_a_fix() {
             &fixture_tree.index,
             changes().as_slice()
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     assert_eq!(
         std::fs::read(&path).expect("a"),
@@ -529,7 +529,7 @@ fn the_access_control_list_of_a_file_survives_a_fix() {
             &fixture_tree.index,
             one_change().as_slice()
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     assert_eq!(
         std::fs::read(&path).expect("a"),
@@ -594,7 +594,7 @@ fn a_replacement_never_gains_an_access_control_list_the_file_never_had() {
             &fixture_tree.index,
             one_change().as_slice()
         ),
-        Ok(crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
+        Ok(crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome::default())
     );
     assert_eq!(
         std::fs::read(&path).expect("a"),
@@ -1324,7 +1324,7 @@ fn a_fix_leaves_nothing_in_the_worktree_that_git_could_stage() {
             }
         }));
     });
-    let outcome: crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome = install_corrections(
+    let outcome: crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome = install_corrections(
         repo.as_path(),
         repo.join(".git").as_path(),
         &index,
@@ -1405,7 +1405,7 @@ fn a_journal_never_lands_beside_an_alternate_index() {
             }
         }));
     });
-    let outcome: crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome = install_corrections(
+    let outcome: crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome = install_corrections(
         repo.as_path(),
         repo.join(".git").as_path(),
         alternate.as_path(),

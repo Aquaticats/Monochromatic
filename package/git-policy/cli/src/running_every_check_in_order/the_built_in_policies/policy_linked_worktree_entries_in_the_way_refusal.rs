@@ -36,7 +36,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// The named facts a record of an exemption carries.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
 /// The engine's findings and outcomes and the rejection every refusal shares.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives;
 /// The facts interface every check asks.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;

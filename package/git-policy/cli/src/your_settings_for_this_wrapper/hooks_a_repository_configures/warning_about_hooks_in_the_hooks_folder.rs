@@ -33,7 +33,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::is_wrapper_hooks_path;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::render_configuration_warning;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::render_configuration_warning;
 /// The longest this optional line may take to reach the stream it is written to.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 /// A stream the warning is written to.

@@ -15,9 +15,9 @@
 
 /// The renderer,
 ///  its event types and the names it prints.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, WARN_UNSAFE_CODE, event_blocks};
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, WARN_UNSAFE_CODE, event_blocks};
 use super::{render_policy_event, render_policy_events};
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::strip_hint_fields;
 
 /// The rendering of one event without its additive `hint` field.
@@ -36,7 +36,7 @@ fn a_hinted_event_carries_the_hint_as_its_own_field() {
         0,
         &PolicyEvent::EngineFailure {
             code: EngineFailureCode::FixCycle,
-            hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from("cycle"),
             trigger: None,
             policy: None,
@@ -71,12 +71,12 @@ fn a_hinted_event_carries_the_hint_as_its_own_field() {
 }
 
 /// The event form of a pathname.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
-use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// A finding with only its required fields.
 fn finding(severity: Severity) -> FindingEvent {
@@ -171,7 +171,7 @@ fn engine_failure_prints_optional_fields_in_order() {
             0,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::CoreIncomplete,
-                hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("transform failed"),
                 trigger: None,
                 policy: None,
@@ -186,7 +186,7 @@ fn engine_failure_prints_optional_fields_in_order() {
             7,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::ContentUnavailable,
-                hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("unreadable"),
                 trigger: Some(Trigger::DirectFix),
                 policy: Some(PolicyId::LinkedWorktreeOnly),
@@ -222,7 +222,7 @@ fn engine_failure_prints_optional_fields_in_order() {
             0,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::FixCycle,
-                hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("m"),
                 trigger,
                 policy,
@@ -362,7 +362,7 @@ fn only_errors_and_core_findings_block() {
     }));
     assert!(!event_blocks(&PolicyEvent::EngineFailure {
         code: EngineFailureCode::CoreIncomplete,
-        hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("m"),
         trigger: None,
         policy: None,
@@ -409,7 +409,7 @@ fn an_engine_failure_about_a_name_that_is_not_utf8_adds_path_bytes() {
             1,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("m"),
                 trigger: Some(Trigger::DirectCheck),
                 policy: Some(PolicyId::MarkdownAutofix),
@@ -471,7 +471,7 @@ fn a_fix_summary_lists_every_path_s_bytes_once_one_is_not_utf8() {
 /// and one that chose none renders no hint.
 #[test]
 fn an_engine_failure_renders_the_hint_it_chose() {
-    let render = |hint: crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint| -> String {
+    let render = |hint: crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint| -> String {
         return render_policy_events(
             0,
             &[PolicyEvent::EngineFailure {
@@ -484,9 +484,9 @@ fn an_engine_failure_renders_the_hint_it_chose() {
             }],
         );
     };
-    let of_code: String = render(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode);
+    let of_code: String = render(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::OfCode);
     assert!(of_code.contains("\"hint\":"), "{of_code}");
-    let chosen: String = render(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::Chosen(
+    let chosen: String = render(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::Chosen(
         Some("Hint: run it again."),
     ));
     assert!(
@@ -497,7 +497,7 @@ fn an_engine_failure_renders_the_hint_it_chose() {
         !chosen.contains("not in this clone"),
         "the code's hint must not follow a chosen one: {chosen}"
     );
-    let withheld: String = render(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::Chosen(
+    let withheld: String = render(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::EngineFailureHint::Chosen(
         None,
     ));
     assert!(!withheld.contains("\"hint\""), "{withheld}");

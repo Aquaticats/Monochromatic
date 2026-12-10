@@ -106,7 +106,7 @@ pub(crate) fn probe<S: AsRef<OsStr>>(
             let mut shown: Vec<String> = Vec::with_capacity(arguments.len());
             for argument in arguments {
                 shown.push(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
-                    crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
+                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
                 ));
             }
             Err(GitFailure(format!(

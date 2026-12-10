@@ -12,7 +12,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// The reading that makes the completion records of a pass.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records;
 /// The correction a fix hands its install.
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 /// The object format a repository names its blobs under.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 /// The child that runs a control's body in a process of its own,

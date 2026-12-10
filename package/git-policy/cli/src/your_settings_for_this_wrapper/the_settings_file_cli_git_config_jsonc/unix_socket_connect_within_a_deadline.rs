@@ -22,7 +22,7 @@
 
 /// The bytes of a socket path,
 /// which the kernel compares as they are.
-use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 /// A failure and the descriptor the connection is made on.
 use std::io;
 /// Ownership of the descriptor once it is a connected socket.

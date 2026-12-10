@@ -40,7 +40,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_policy::DependentFinding;
 /// The precondition for a path a lifecycle did not select,
 ///  its reasons and its messages.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::may_a_fix_change_an_unselected_file::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::may_a_fix_change_an_unselected_file::{
     ADDED_PATH_STAGED_REASON,
     ADDED_PATH_UNSTAGED_REASON,
     CommitAddedPath,
@@ -50,12 +50,12 @@ use crate::running_every_check_in_order::running_every_check_in_order::the_repos
     real_index_entries,
 };
 /// The event pathname type a note carries.
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// The lifecycle's correction.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::Correction;
 /// The finding,
 ///  note and outcome types of a check.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyNote,
     PolicyOutcome,
 };
@@ -89,7 +89,7 @@ pub fn noted(message: &str) -> PolicyOutcome {
         notes: vec![note_of(
             message,
             None,
-            Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::LEFT_ALONE_HINT),
+            Some(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::LEFT_ALONE_HINT),
         )],
     };
 }
@@ -189,9 +189,9 @@ pub fn left_behind(
         ),
     };
     let hint: Option<&'static str> = match left {
-        LeftBehind::Unlisted(_) => Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
+        LeftBehind::Unlisted(_) => Some(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
         LeftBehind::Holds(_) | LeftBehind::Unreadable(_) => {
-            Some(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::LEFT_ALONE_HINT)
+            Some(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::LEFT_ALONE_HINT)
         }
     };
     return note_of(message.as_str(), Some(bump.path.as_slice()), hint);

@@ -68,7 +68,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
     kept_notice,
 };
 /// The preparation of every correction this command swaps.
-use crate::reading_what_a_commit_would_save::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::direct_fix_install_preparing::prepare_replacements;
+use crate::running_every_check_in_order::putting_the_corrected_files_of_a_fix_into_the_worktree::direct_fix_install_preparing::prepare_replacements;
 /// The two file-system primitives.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::exchange;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -76,8 +76,8 @@ use std::path::{
     Path,
     PathBuf,
 };
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
-use crate::reading_what_a_commit_would_save::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallOutcome;
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_judging::Prepared;
 
 // What: A control's step between one site's swap and the next, so a control can act as another writer at

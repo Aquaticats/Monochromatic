@@ -31,9 +31,9 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 /// Import the debug diagnostics on standard error.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Import the outcome type a load hands back on failure.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// Import the failure outcome a load reports.
 use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::failed;
 /// What a load may write into the shared compiled-rules cache.

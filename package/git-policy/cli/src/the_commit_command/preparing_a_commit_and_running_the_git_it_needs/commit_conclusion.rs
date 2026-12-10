@@ -15,7 +15,7 @@
 //! return withChangedFixSummary({ result: pass, trigger: 'pre-forward', passes, changedPaths });
 //! ```
 
-use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 
 /// What:
 ///  The settled pass's events with the fix summary the corrections earned.
@@ -54,14 +54,14 @@ pub fn events_with_summary(
 ) -> Vec<PolicyEvent> {
     let mut sorted: Vec<Vec<u8>> = changed_paths.to_vec();
     sorted.sort();
-    let mut event_paths: Vec<crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath> = Vec::new();
+    let mut event_paths: Vec<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath> = Vec::new();
     for path in &sorted {
-        event_paths.push(crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath::from_git_bytes(
+        event_paths.push(crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath::from_git_bytes(
             path.as_slice(),
         ));
     }
     events.push(PolicyEvent::FixSummary {
-        trigger: crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger::PreForward,
+        trigger: crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger::PreForward,
         passes,
         changed_paths: event_paths,
     });

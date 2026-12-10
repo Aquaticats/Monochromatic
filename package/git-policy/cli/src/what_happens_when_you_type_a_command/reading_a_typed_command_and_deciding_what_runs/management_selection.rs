@@ -24,7 +24,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     PolicySetting,
 };
 /// Import the registry rows and the severity spellings.
-use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyDescriptor,
     PolicyId,
@@ -34,7 +34,7 @@ use crate::understanding_the_git_command_you_typed::understanding_the_git_comman
     severity_name,
 };
 /// Import the lifecycle points and which policy runs at which.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::{
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::{
     Trigger,
     policy_runs_on,
 };

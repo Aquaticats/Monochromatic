@@ -49,7 +49,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
     normalise_inline_short,
 };
 /// One token of a command line as bytes.
-use crate::safe_file_saving::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };

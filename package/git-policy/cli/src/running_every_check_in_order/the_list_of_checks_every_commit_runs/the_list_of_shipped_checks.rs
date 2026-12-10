@@ -79,13 +79,13 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_branch_wo
 use crate::running_every_check_in_order::the_built_in_policies::policy_catalog_specifiers::check_catalog_specifiers;
 /// What the lifecycle offers content policies,
 ///  and its prepared candidates.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
     LifecycleContent,
 };
 /// The engine's check interface,
 ///  findings and outcomes.
-use crate::running_every_check_in_order::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyChecks,
     PolicyOutcome,
 };
@@ -99,11 +99,11 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
 /// The typed policy identities.
-use crate::understanding_the_git_command_you_typed::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 /// The optional root-context check over candidates.
 use crate::running_every_check_in_order::the_built_in_policies::policy_root_context::check_root_context;
 /// The lifecycle points.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// The three answers the checks of this folder give,
 /// which the policies below and the checks below share.
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{

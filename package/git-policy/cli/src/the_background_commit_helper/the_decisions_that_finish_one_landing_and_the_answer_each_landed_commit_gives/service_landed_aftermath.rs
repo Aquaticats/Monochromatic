@@ -102,7 +102,7 @@ pub(crate) struct LandedAftermath<'landed> {
     pub(crate) ready: &'landed Ready,
     /// The events the preparation captured,
     /// which the result carries.
-    pub(crate) events: Vec<crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent>,
+    pub(crate) events: Vec<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent>,
     /// The native inputs of the command.
     pub(crate) native_inputs: &'landed NativeInputs,
     /// The commit the command prepared,

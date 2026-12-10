@@ -73,7 +73,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     pull_step,
 };
 /// The failure event rendered for standard error.
-use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
 };
