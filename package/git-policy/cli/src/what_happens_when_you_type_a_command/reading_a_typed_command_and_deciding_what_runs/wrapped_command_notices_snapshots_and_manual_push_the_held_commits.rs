@@ -45,9 +45,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// What:
 ///  `std::io::Write` is the trait that gives a stream `write_all` and `flush`,
 ///  which the `writeln!` macro calls.
-///  Its siblings are `Read` and `Seek`, which this file does not use.
+///  Its siblings are `Read` and `Seek`,
+///  which this file does not use.
 /// Why:
-///   A notice is written as a whole line, and the macro needs the trait in scope to reach the method.
+///   A notice is written as a whole line,
+///  and the macro needs the trait in scope to reach the method.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,7 +59,8 @@ use std::io::Write;
 /// What:
 ///  `Path` is a borrowed filesystem path of raw OS bytes.
 /// Why:
-///  Every directory these lines are read from is a Git directory, which is a byte string on a Unix system.
+///  Every directory these lines are read from is a Git directory,
+///  which is a byte string on a Unix system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

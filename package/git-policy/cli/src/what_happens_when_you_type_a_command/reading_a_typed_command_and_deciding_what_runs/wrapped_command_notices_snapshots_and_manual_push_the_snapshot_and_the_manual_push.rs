@@ -58,9 +58,11 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// What:
 ///  `std::io::Write` is the trait that gives a stream `write_all` and `flush`,
 ///  which the `writeln!` macro calls.
-///  Its siblings are `Read` and `Seek`, which this file does not use.
+///  Its siblings are `Read` and `Seek`,
+///  which this file does not use.
 /// Why:
-///   A saved record's word is written as a whole line, and the macro needs the trait in scope to reach the method.
+///   A saved record's word is written as a whole line,
+///  and the macro needs the trait in scope to reach the method.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,7 +83,8 @@ use std::ffi::OsString;
 /// What:
 ///  `Path` and `PathBuf` are a borrowed and an owned filesystem path of raw OS bytes.
 /// Why:
-///  The repository a discovery runs in is a directory Git named, which is a byte string on a Unix system.
+///  The repository a discovery runs in is a directory Git named,
+///  which is a byte string on a Unix system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4,7 +4,8 @@
 //!  or a stop with the code and the text the person reads,
 //!  together with the two builders of a stop.
 //! Why:
-//!  The lifecycle, the preparation it makes and the policy stage all answer with this one shape,
+//!  The lifecycle,
+//!  the preparation it makes and the policy stage all answer with this one shape,
 //!  so it stands in a file of its own and the files that use it never name each other.
 //!
 //! In TS you'd write (pseudocode):

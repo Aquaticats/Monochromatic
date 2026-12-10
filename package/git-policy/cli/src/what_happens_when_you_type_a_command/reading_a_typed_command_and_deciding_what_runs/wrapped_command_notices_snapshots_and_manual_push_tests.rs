@@ -4,7 +4,8 @@
 //! and the words it uses.
 
 use super::*;
-/// The directory a manual push's discovery runs in, which the notices' own file reads for it.
+/// The directory a manual push's discovery runs in,
+/// which the notices' own file reads for it.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push::manual_push_directory;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;

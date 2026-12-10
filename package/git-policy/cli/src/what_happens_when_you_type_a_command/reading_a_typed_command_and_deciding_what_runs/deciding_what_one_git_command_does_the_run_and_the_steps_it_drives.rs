@@ -8,7 +8,8 @@
 //!  A coordinated run and a push that may stack are not finished when their command starts,
 //!  so the top level runs each command they hand up and asks them again;
 //!  that loop is what every command a part of the program hands up goes through,
-//!  and it stands in a file of its own, after the plan it asks for each command.
+//!  and it stands in a file of its own,
+//!  after the plan it asks for each command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,6 +40,9 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 /// Where the command it runs starts.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
+/// The variable the runtime probe answers to,
+///  which is the program's own name for the switch.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_PROBE_VARIABLE;
 /// The refusal of a command this wrapper is itself running as Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::refusal_when_started_as_git;
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::the_answer_takes_no_lock;
@@ -49,8 +53,8 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     stacking_step,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes,
+///  and its sibling `String` is the one that must be UTF-8.
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///

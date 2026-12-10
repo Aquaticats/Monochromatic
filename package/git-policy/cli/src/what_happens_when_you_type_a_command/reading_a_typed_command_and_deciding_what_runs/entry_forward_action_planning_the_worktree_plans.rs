@@ -43,7 +43,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 ///  `Path` and `PathBuf` are a borrowed and an owned filesystem path of raw OS bytes
 ///  (the siblings `&str` and `String` carry text that must be UTF-8).
 /// Why:
-///  A worktree's name is a directory name, which no operating system promises to be text.
+///  A worktree's name is a directory name,
+///  which no operating system promises to be text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

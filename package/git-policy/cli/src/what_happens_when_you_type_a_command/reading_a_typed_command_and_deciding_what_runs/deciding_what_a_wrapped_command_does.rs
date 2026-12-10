@@ -68,9 +68,11 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// ```
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push::{
     record_escape_use,
-    show_held_commits,
     show_push_failures,
 };
+/// The held commits of the worktree,
+///  which the lifecycle settles before the commit path.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_held_commits::show_held_commits;
 /// The snapshot a removal owes before Git runs,
 ///  the sweep of a gone worktree's pools,
 ///  and the discovery a manual push's scope comes from.

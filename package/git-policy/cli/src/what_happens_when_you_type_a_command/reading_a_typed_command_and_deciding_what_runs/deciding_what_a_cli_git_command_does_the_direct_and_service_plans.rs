@@ -29,8 +29,8 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route_what_the_status_answers::service_status;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_answer_one_word_prints::AnAnswer;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes,
+///  and its sibling `String` is the one that must be UTF-8.
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///

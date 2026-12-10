@@ -17,10 +17,14 @@
 
 /// Import the decision under test and shared fixtures.
 use super::{
-    Selection,
     plan_management,
     plan_management_with_section,
     retired_explanation,
+};
+/// The repository a service command means,
+///  and the reader that answers which one it is.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_service_repository_selection::{
+    Selection,
     status_git_dir,
 };
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;

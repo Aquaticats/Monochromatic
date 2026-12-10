@@ -3,7 +3,8 @@
 //!  and what a command becomes when it is run:
 //!  the words every step of a run is driven with,
 //!  the action an invocation planned carried out,
-//!  and the endings a plain forward, a settled forward and a broken start answer.
+//!  and the endings a plain forward,
+//!  a settled forward and a broken start answer.
 //! Why:
 //!  The loop that drives a step and the plan that builds the steps both answer in this one vocabulary,
 //!  so the shapes and the endings stand in a file below both,
@@ -29,10 +30,6 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
     Action,
     REJECTED_EXIT_CODE,
-};
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::announced_query::{
-    announced_query,
-    announcement,
 };
 /// The endings of a settled or announced command,
 /// and the one writer every diagnostic line of this file goes through.
@@ -61,8 +58,8 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_stacking_of_a_failed_push::StackingState;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes,
+///  and its sibling `String` is the one that must be UTF-8.
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///

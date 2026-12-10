@@ -55,19 +55,17 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 };
 /// The variable that names the forbidden-strings rules list.
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
-/// Where the command it runs starts.
-use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does::{
-    WrappedOutcome,
-    run_wrapped_command,
-};
+/// The lifecycle of the wrapped command this plan runs.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does::run_wrapped_command;
+/// The shape every ending of that lifecycle answers with.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
     StrippedInvocation,
     strip_wrapper_controls,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes,
+///  and its sibling `String` is the one that must be UTF-8.
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///

@@ -35,12 +35,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 ///  and the run itself.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_command_input::CommitCommand;
 use crate::the_commit_command::running_the_commit_command_and_saying_what_the_service_answered::commit_command::run_commit_command;
-/// Import the effective settings a loaded configuration answers,
-///  and the loaded configuration itself.
-use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
-    CliGitConfig,
-    PolicyConfig,
-};
+/// Import the loaded configuration these steps answer with.
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 /// Import the read of the worktree's configuration and the event an invalid one raises.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::settings_of_the_worktree_a_command_runs_in::{
     config_invalid_event,

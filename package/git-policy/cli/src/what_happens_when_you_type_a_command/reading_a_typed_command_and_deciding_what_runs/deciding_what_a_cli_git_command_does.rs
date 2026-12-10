@@ -60,8 +60,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_t
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record::the_settling_commands_word::SETTLE_COMMAND_WORD;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CANCEL_COMMAND_WORD;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes,
+///  and its sibling `String` is the one that must be UTF-8.
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///
@@ -71,7 +71,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
 /// ```
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
-///  Its sibling `Path` borrows one, which nothing in this file names.
+///  Its sibling `Path` borrows one,
+///  which nothing in this file names.
 use std::path::PathBuf;
 /// The plans of the service words and of the conversion,
 ///  which the dispatcher below names.

@@ -27,7 +27,6 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     failure,
     with_leading_notice,
 };
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::announced_query::announced_query;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
@@ -110,7 +109,6 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
     return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
 }
 /// Where the command it runs starts.
-use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     Controls,
@@ -118,8 +116,8 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     strip_global_controls,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes,
+///  and its sibling `String` is the one that must be UTF-8.
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///

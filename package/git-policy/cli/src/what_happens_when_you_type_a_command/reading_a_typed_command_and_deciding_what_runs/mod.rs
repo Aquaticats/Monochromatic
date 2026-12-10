@@ -277,7 +277,8 @@
 //!   what a running command's steps end in:
 //!   the words every step of a run is driven with,
 //!   the action an invocation planned carried out,
-//!   and the endings a plain forward, a settled forward and a broken start answer.
+//!   and the endings a plain forward,
+//!   a settled forward and a broken start answer.
 //!
 //! - `deciding_what_one_git_command_does.rs`:
 //!   decide what one `git` invocation of the native wrapper does.
@@ -305,10 +306,12 @@ pub mod the_decision_one_command_ends_in;
 /// The per-invocation decision the thin executable performs.
 pub mod deciding_what_one_git_command_does;
 
-/// What an invocation does once real Git is known, and a forwarded command's lifecycle.
+/// What an invocation does once real Git is known,
+/// and a forwarded command's lifecycle.
 pub mod deciding_what_one_git_command_does_a_forwarded_command_is_planned;
 
-/// What a running command's steps end in, and what a command becomes when it is run.
+/// What a running command's steps end in,
+/// and what a command becomes when it is run.
 pub mod deciding_what_one_git_command_does_the_endings_a_running_command_becomes;
 
 /// The run of one invocation and the loop that drives every step it hands up.
@@ -366,7 +369,9 @@ pub mod deciding_what_a_cli_git_command_does_the_host_sections;
 /// The plans of the service words and of the conversion.
 pub mod deciding_what_a_cli_git_command_does_the_direct_and_service_plans;
 
-/// The plans of the subvolume conversions, of the doctor's report, and of the ZFS route words.
+/// The plans of the subvolume conversions,
+/// of the doctor's report,
+/// and of the ZFS route words.
 pub mod deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans;
 
 /// The notes the `doctor` decision adds on standard error at its end:
@@ -385,7 +390,8 @@ pub mod management_service_repository_selection;
 /// and the note `doctor` adds about the batches it would settle.
 pub mod management_service_settle_earlier_batches;
 
-/// The sentences the settling command says about a hold it stops on, and about each batch.
+/// The sentences the settling command says about a hold it stops on,
+/// and about each batch.
 pub mod management_service_settle_earlier_batches_the_sentences;
 
 /// `service stop`:
@@ -428,10 +434,13 @@ pub mod deciding_what_a_wrapped_command_does_the_preparation;
 /// manual push.
 pub mod wrapped_command_notices_snapshots_and_manual_push;
 
-/// The commits a reference lock keeps off their branch, and the lines that name them.
+/// The commits a reference lock keeps off their branch,
+/// and the lines that name them.
 pub mod wrapped_command_notices_snapshots_and_manual_push_the_held_commits;
 
-/// The snapshot before a removal, the shadow pool sweep, and the manual push's discovery.
+/// The snapshot before a removal,
+/// the shadow pool sweep,
+/// and the manual push's discovery.
 pub mod wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push;
 
 /// The `--skip-repo` a `git lfs install` inside a repository runs with,
