@@ -2996,6 +2996,7 @@ await describe({
           carried: [
             {
               from: 'the_zfs_kernel_gate',
+              pathUnderSrc: 'the_zfs_kernel_gate',
               to: ['src/the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate/',],
               under: ['src/the_zfs_kernel_gate/gate_paths.rs',],
             },
@@ -3039,6 +3040,7 @@ await describe({
           carried: [
             {
               from: 'source_folder',
+              pathUnderSrc: 'native/source_folder',
               to: ['src/native/target_folder/',],
               under: ['src/native/source_folder',],
             },
@@ -3081,6 +3083,7 @@ await describe({
           carried: [
             {
               from: 'push',
+              pathUnderSrc: 'push',
               to: ['src/working_out_what_a_typed_push_would_send/',],
               under: ['src/push',],
             },
@@ -3125,6 +3128,7 @@ await describe({
           carried: [
             {
               from: 'push',
+              pathUnderSrc: 'push',
               to: ['src/working_out_what_a_typed_push_would_send/',],
               under: ['src/push',],
             },
@@ -3162,6 +3166,7 @@ await describe({
           carried: [
             {
               from: 'push',
+              pathUnderSrc: 'push',
               to: ['src/working_out_what_a_typed_push_would_send/',],
               under: ['src/push',],
             },
@@ -3205,6 +3210,7 @@ await describe({
           carried: [
             {
               from: 'source_folder',
+              pathUnderSrc: 'native/source_folder',
               to: ['src/native/target_folder/',],
               under: ['src/native/source_folder',],
             },
@@ -3247,6 +3253,7 @@ await describe({
           carried: [
             {
               from: 'lock',
+              pathUnderSrc: 'lock',
               to: ['src/waiting_your_turn_to_change_git_files/',],
               under: ['src/lock',],
             },
@@ -3288,6 +3295,7 @@ await describe({
         const carried = [
           {
             from: 'invocation',
+            pathUnderSrc: 'invocation',
             to: ['src/reading_a_typed_command_and_deciding_what_runs/',],
             under: ['src/invocation',],
           },
@@ -3327,6 +3335,98 @@ await describe({
     },),
 
     it({
+      name: 'reads no crate path of a folder of the same name standing under another shelf',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: this move rewrites the path of the folder it carries, and another
+         shelf holds a folder that carries the same name, whose own crate path this move reaches no part of. A sweep met
+         the shape on 2026-12-10, when `safe_file_saving/saving_files_so_a_crash_leaves_no_half_file` moved while
+         `src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/` stood, and the
+         file that named the second folder was refused for the first.
+         */
+        const before: string = [
+          '/// The second pass stands in src/parent/shared_name/second_pass.rs.',
+          'use crate::parent::shared_name::second_pass::write_again;',
+          'use crate::other_shelf::shared_name::kept_module::kept;',
+          '',
+        ].join('\n',);
+        const after: string = [
+          '/// The second pass stands in src/other_shelf/a_renamed_purpose/second_pass.rs.',
+          'use crate::other_shelf::a_renamed_purpose::second_pass::write_again;',
+          'use crate::other_shelf::shared_name::kept_module::kept;',
+          '',
+        ].join('\n',);
+        expect(spellingsThatDisagree({
+          path: 'bin/a_second_pass_of_a_tree.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'shared_name',
+              pathUnderSrc: 'parent/shared_name',
+              to: ['src/other_shelf/a_renamed_purpose/',],
+              under: ['src/parent/shared_name',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/parent/shared_name/second_pass.rs',
+              to: 'src/other_shelf/a_renamed_purpose/second_pass.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'refuses the crate path of the moved folder itself, which this move left where it stood',
+      fn: async () => {
+        /**
+         The file's text before the move and after it: the folder's own path is rewritten and the crate path that names
+         the folder this move carries is left as it stood, so the file names one folder as two paths.
+         */
+        const before: string = [
+          '/// The second pass stands in src/parent/shared_name/second_pass.rs.',
+          'use crate::parent::shared_name::second_pass::write_again;',
+          '',
+        ].join('\n',);
+        const after: string = [
+          '/// The second pass stands in src/other_shelf/a_renamed_purpose/second_pass.rs.',
+          'use crate::parent::shared_name::second_pass::write_again;',
+          '',
+        ].join('\n',);
+        /**
+         The sentences the move refuses the file with.
+         */
+        const refused: readonly string[] = spellingsThatDisagree({
+          path: 'bin/a_second_pass_of_a_tree.ts',
+          before,
+          after,
+          carried: [
+            {
+              from: 'shared_name',
+              pathUnderSrc: 'parent/shared_name',
+              to: ['src/other_shelf/a_renamed_purpose/',],
+              under: ['src/parent/shared_name',],
+            },
+          ],
+          rewrites: [
+            {
+              from: 'src/parent/shared_name/second_pass.rs',
+              to: 'src/other_shelf/a_renamed_purpose/second_pass.rs',
+            },
+          ],
+          sourceRoot: '',
+          childFolders: new Set(),
+        },);
+        expect(refused.length,).toBe(1,);
+        expect(refused[0],).toContain('crate::parent::shared_name::',);
+      },
+    },),
+
+    it({
       name: 'reads no folder name that a longer segment carries, which a reader\'s own home folder spells',
       fn: async () => {
         /**
@@ -3350,6 +3450,7 @@ await describe({
           carried: [
             {
               from: 'config',
+              pathUnderSrc: 'config',
               to: ['src/your_settings_for_this_wrapper/',],
               under: ['src/config',],
             },
