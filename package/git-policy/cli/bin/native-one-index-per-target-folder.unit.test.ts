@@ -27,6 +27,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { oneIndexPerTargetFolder, } from './native-one-index-per-target-folder.ts';
+import { theTopDocWithoutTheList, } from './native-one-index-per-target-folder-reading-an-old-index.ts';
 import {
   MARKER_LINES,
   MARKER_WORDS,
@@ -322,6 +323,61 @@ function sortedCounts({ counts, }: {
     return 0;
   },);
 }
+
+await describe({
+  name: theTopDocWithoutTheList.name,
+  children: [
+    it({
+      name: 'gives back a retired index\'s paragraph and fence whole, and leaves its file list out',
+      fn: async () => {
+        /**
+         An old index whose top doc holds a paragraph, an entry, a note after the list and a pseudocode fence, which is
+         every part a folder writes around its file list.
+         */
+        await using scratch = await makeScratch({ name: 'retired-top-doc', },);
+        const text = await writeIndex({
+          scratch,
+          name: 'retired-top-doc',
+          index: [
+            '//! What:',
+            '//!  The folder a move retires.',
+            '//! Why:',
+            '//!  No line of its index reaches a target folder.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `a_file.rs`:',
+            '//!   the file the index lists.',
+            '//!',
+            '//! A note the folder writes after its list.',
+            '//!',
+            '//! In TS you\'d write (pseudocode):',
+            '//! ```ts',
+            '//! // a_folder/index.ts: one export per child folder below.',
+            '//! ```',
+            '',
+            'pub mod a_file;',
+            '',
+          ].join('\n',),
+        },);
+        const topDoc: string = theTopDocWithoutTheList({ text, },);
+        expect(topDoc,).toContain('//!  The folder a move retires.',);
+        expect(topDoc,).toContain('//! A note the folder writes after its list.',);
+        expect(topDoc,).toContain('//! // a_folder/index.ts: one export per child folder below.',);
+        expect(topDoc,).not.toContain('a_file.rs',);
+        expect(topDoc,).not.toContain('pub mod a_file;',);
+        /**
+         The three parts stand one blank line apart, and every line of the three is a top-doc line whole.
+         */
+        expect(topDoc.split('\n\n',).length,).toBe(3,);
+        for (const line of topDoc.split('\n',)) {
+          expect(line === '' || line.startsWith('//!',),).toBe(true,);
+        }
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: oneIndexPerTargetFolder.name,
