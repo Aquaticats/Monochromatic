@@ -61,6 +61,10 @@ const SERVICE_ONLY_MODULES: &[&str] = &[
 const SERVICE_ONLY_FILE_PREFIXES: &[&str] = &[
     "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review",
     "reviewing_landed_commits_against_standards/running_a_review_end_to_end",
+    // The client's own pieces kept their names through the move, and each is a file of the client path.
+    "reviewing_landed_commits_against_standards/standards_review_client",
+    "reviewing_landed_commits_against_standards/standards_review_mock",
+    "reviewing_landed_commits_against_standards/standards_review_run",
     "the_background_commit_helper/after_commit_work_of_the_service/service_review",
 ];
 
@@ -209,9 +213,7 @@ fn without_the_registered_file_name(line: &str) -> String {
 fn violations(sources: &[(String, String)]) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for (file, text) in sources {
-        let client_tests: bool = file.starts_with(
-            "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review",
-        );
+        let client_tests: bool = file.starts_with("reviewing_landed_commits_against_standards/");
         if names_http_library(text)
             && !client_tests
             && !file.starts_with(

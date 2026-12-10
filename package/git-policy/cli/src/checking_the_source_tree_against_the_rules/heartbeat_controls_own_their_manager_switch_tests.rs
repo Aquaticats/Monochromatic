@@ -71,13 +71,13 @@ fn statics_in(text: &str) -> Vec<usize> {
 }
 
 /// What:
-///  `fn findings_in(root, roots) -> Result<Vec<String>, String>` are the `file:line` findings of the sources under
+///  `fn findings_in(root, roots, controls) -> Result<Vec<String>, String>` are the `file:line` findings of the sources under
 ///  `root`,
 /// or one text saying why the scan cannot answer.
 /// Why:
 ///  A scan whose listing held no such file would answer no findings,
 /// which reads as a pass,
-///  so a file the listing does not reach is an error here.
+///  so a file the listing does not reach is an error here, and `controls` names that file for the tree being read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,6 +86,7 @@ fn statics_in(text: &str) -> Vec<usize> {
 fn findings_in(
     root: &Path,
     roots: &[CrateRoot],
+    controls: &str,
 ) -> Result<Vec<String>, String> {
     let sources: Vec<SourceFile> = classified_sources(root, roots)?;
     let mut found: Vec<String> = Vec::new();
@@ -102,16 +103,15 @@ fn findings_in(
         }
     }
     if !read {
-        return Err(format!(
-            "{THE_HEARTBEAT_CONTROLS} is not a source this listing reaches"
-        ));
+        return Err(format!("{controls} is not a source this listing reaches"));
     }
     return Ok(found);
 }
 
 /// The findings in this crate's own sources.
 fn findings() -> Vec<String> {
-    return findings_in(&source_root(), &real_roots()).expect("the crate's sources");
+    return findings_in(&source_root(), &real_roots(), THE_HEARTBEAT_CONTROLS)
+        .expect("the crate's sources");
 }
 
 /// No fake manager of the heartbeat controls answers from a value the whole process shares.
@@ -153,6 +153,7 @@ fn the_scan_finds_a_planted_static() {
                 "lib.rs",
             ),
         ],
+        "binary/binary_service_heartbeat_tests.rs",
     )
     .expect("the fixture sources");
     assert_eq!(

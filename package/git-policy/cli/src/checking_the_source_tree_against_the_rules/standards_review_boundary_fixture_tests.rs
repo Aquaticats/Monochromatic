@@ -116,8 +116,8 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
     assert_eq!(
         found,
         vec![
-            String::from("nested/the_one_https_call_of_a_review.rs names the HTTP library"),
             String::from("nested/running_a_review_end_to_end.rs names a service-only module"),
+            String::from("nested/the_one_https_call_of_a_review.rs names the HTTP library"),
         ]
     );
 }
