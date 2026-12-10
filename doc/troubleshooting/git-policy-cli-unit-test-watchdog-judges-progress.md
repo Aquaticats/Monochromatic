@@ -2105,9 +2105,11 @@ using the types the kernel publishes in `/sys/kernel/btf/vmlinux`:
   which is the clear this part measured.
 - `commit_creds` stores zero to `pdeath_signal` only after comparing the effective and filesystem ids,
   the user namespace and the permitted capabilities,
-  so it cannot be the clear here:
-  the arms change none of them,
-  and the child's `CapEff` and `CapPrm` read `0000000000000000` before and after.
+  so it cannot be the clear of the profiled arms:
+  they change none of them,
+  and those children's `CapEff` and `CapPrm` read `0000000000000000` before and after.
+  The file-capability arm is the one whose credentials do change,
+  and its `AT_SECURE` of 1 marks the secure-exec clear.
 
 The commands that find each line are `pahole -C <type> /sys/kernel/btf/vmlinux`,
 and `objdump -d --no-show-raw-insn` over the address `System.map` gives `<function>`.
