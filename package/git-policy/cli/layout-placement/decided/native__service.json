@@ -46,5 +46,11 @@
     "folder": "reaching_the_service_of_a_worktree",
     "file": "service_unit_manager_recorder_test_support",
     "why": "It is a test-only module: a manager that records the stops a control asks for, beside the instance and unit records of one worktree's service that name them."
+  },
+  "native/service/service_warm_request_control_window.rs": {
+    "crate": "cli",
+    "folder": "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
+    "file": "service_warm_request_control_window",
+    "why": "The one instant a control may hold the warm request at, and the two files it leaves and waits for there, are read by the client's request to a running service that the folder holds, and by no file of the commit service."
   }
 }

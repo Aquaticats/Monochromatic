@@ -37,8 +37,6 @@
 //!   and the one-message send.
 //! - `last_words_when_a_signal_ends_the_service.rs`:
 //!   the line the commit service writes when a signal ends it.
-//! - `service_warm_request_control_window.rs`:
-//!   the answers service warm request control window holds.
 //! - `service_own_socket_of_a_retire_that_served_nothing.rs`:
 //!   the socket unit of an earlier release a service stops when it was retired before it served anything.
 //! - `service_runtime_build_report.rs`:
@@ -173,5 +171,3 @@ pub mod service_is_gone_after_a_stop;
 /// The removal of the note,
 /// the socket file and the claim file a gone instance's service left.
 pub mod service_files_a_gone_instance_left;
-
-pub mod service_warm_request_control_window;

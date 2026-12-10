@@ -84,7 +84,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const thePlacesThatSayWhatTheBuildDoes = [
-///   ['the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_warm_request_control_window.rs', 1],
+///   ['names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/service_warm_request_control_window.rs', 1],
 ///   ['waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs', 2],
 ///   ['waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/mod.rs', 2],
 /// ];
@@ -94,7 +94,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// and this list holds the places this crate builds.
 const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
     (
-        "the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_warm_request_control_window.rs",
+        "names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/service_warm_request_control_window.rs",
         1,
     ),
     (

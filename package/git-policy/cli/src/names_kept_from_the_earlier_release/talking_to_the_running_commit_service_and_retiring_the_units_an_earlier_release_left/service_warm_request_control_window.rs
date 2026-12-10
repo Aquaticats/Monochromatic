@@ -93,9 +93,22 @@ pub(crate) fn the_answer_waits_where_a_control_says(found: bool) -> bool {
     let where_the_control_holds_it: PathBuf = PathBuf::from(named);
     let answered: PathBuf = marker(where_the_control_holds_it.as_path(), "answered");
     if let Err(error) = std::fs::write(answered.as_path(), b"") {
-        crate::service_warn!(
-            "cannot leave the control's answered file {}: {error}",
-            answered.display()
+        // What:
+        //  One warning line of the service's log,
+        // built here rather than through the `crate::service_warn!` macro's own root path.
+        // Why:
+        //  A file this point could not leave is a control's own arrangement gone wrong,
+        // and the line says which file it was;
+        // the delivery answer is dropped because a parked request has nowhere else to say it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // logEntry(Priority.Warning, `cannot leave the control's answered file ${answered}: ${error}`, [])
+        // ```
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(
+            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
+            format!("cannot leave the control's answered file {}: {error}", answered.display()).as_str(),
+            &[],
         );
         return found;
     }
