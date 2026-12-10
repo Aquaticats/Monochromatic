@@ -193,7 +193,7 @@
     },
     "node": {
       "request": "node@latest",
-      "version": "26.14.0",
+      "version": "26.15.0",
       "route": "archive",
       "bins": [
         "node",
@@ -204,20 +204,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-arm64.tar.gz",
-          "sha256": "206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7"
+          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.gz",
+          "sha256": "7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
         },
         "linux-arm64-musl": {
-          "url": "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-arm64-musl.tar.gz",
-          "sha256": "3102e33c2381663ffe9fca5627d3ded194e3bb7aaf28ca23426155491baa1d69"
+          "url": "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-arm64-musl.tar.gz",
+          "sha256": "0627d69272f0f6a5e039ab6181886a58fb61c2a4f01f7988c04393551133008c"
         },
         "linux-x64": {
-          "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz",
-          "sha256": "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c"
+          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz",
+          "sha256": "a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
         },
         "linux-x64-musl": {
-          "url": "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz",
-          "sha256": "fc9dc1fe503d016738415448e8514d163a2db632ba10a96185bfc618f401520c"
+          "url": "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz",
+          "sha256": "533401eda25d4f517d668d1f93bc586eca1e120ca9d68f966518fd4268cfa352"
         }
       }
     },
@@ -452,10 +452,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-09",
+      "version": "nightly-2026-12-10",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-09",
+      "packageId": "nightly-2026-12-10",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -469,7 +469,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-09"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-10"
       },
       "options": {
         "rustComponents": [
@@ -527,7 +527,7 @@
     },
     "cargo:cargo-dylint": {
       "request": "cargo:cargo-dylint@latest",
-      "version": "6.4.0",
+      "version": "6.5.0",
       "route": "cargo-binstall",
       "bins": [
         "cargo-dylint"
@@ -538,7 +538,7 @@
     },
     "cargo:dylint-link": {
       "request": "cargo:dylint-link@latest",
-      "version": "6.4.0",
+      "version": "6.5.0",
       "route": "cargo-binstall",
       "bins": [
         "dylint-link"
@@ -969,7 +969,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.11.4",
+      "version": "1.12.0",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -980,20 +980,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "b87d2a5b98e3c489e290da7565173b9578f0bfdd0993b8dbba50396a92efabe8"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "b87d2a5b98e3c489e290da7565173b9578f0bfdd0993b8dbba50396a92efabe8"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474"
         }
       }
     },
@@ -1336,7 +1336,7 @@
     },
     "npm:socket": {
       "request": "npm:socket@latest",
-      "version": "1.22.1",
+      "version": "1.23.0",
       "route": "mpm-pnpm",
       "bins": [
         "socket",
@@ -1542,5 +1542,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:dc172105fba192f902c58b3812f9137140bef43703a34104fb8f1b3041757605"
+  "digest": "sha256:43796b362d3eb029b7be56c60aaad3fe3c51f060de66e196fbb6dc0242f66902"
 }
