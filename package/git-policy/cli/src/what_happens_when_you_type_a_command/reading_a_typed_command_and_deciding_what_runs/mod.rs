@@ -266,9 +266,27 @@
 //!   the end of a command that stops without running the caller's request:
 //!   its report on standard output and its text on standard error.
 //!
+//! - `deciding_what_one_git_command_does_a_forwarded_command_is_planned.rs`:
+//!   what an invocation that is not a management command does once real Git is known:
+//!   the overlay every child is given,
+//!   the announced queries,
+//!   the facts the shipped checks read,
+//!   and the wrapped command's own lifecycle.
+//!
+//! - `deciding_what_one_git_command_does_the_endings_a_running_command_becomes.rs`:
+//!   what a running command's steps end in:
+//!   the words every step of a run is driven with,
+//!   the action an invocation planned carried out,
+//!   and the endings a plain forward, a settled forward and a broken start answer.
+//!
 //! - `deciding_what_one_git_command_does.rs`:
-//!   decide what one `git` invocation of the native wrapper does,
-//!   and perform it.
+//!   decide what one `git` invocation of the native wrapper does.
+//!
+//! - `deciding_what_one_git_command_does_the_run_and_the_steps_it_drives.rs`:
+//!   run one invocation and drive every step it hands up:
+//!   the runtime probe and the lock sweep of a person's own command,
+//!   the question each step is asked,
+//!   and the status the outermost invocation ends with.
 //!
 //! - `message_when_the_program_panics.rs`:
 //!   the panic hook of the executable:
@@ -286,6 +304,15 @@ pub mod the_decision_one_command_ends_in;
 
 /// The per-invocation decision the thin executable performs.
 pub mod deciding_what_one_git_command_does;
+
+/// What an invocation does once real Git is known, and a forwarded command's lifecycle.
+pub mod deciding_what_one_git_command_does_a_forwarded_command_is_planned;
+
+/// What a running command's steps end in, and what a command becomes when it is run.
+pub mod deciding_what_one_git_command_does_the_endings_a_running_command_becomes;
+
+/// The run of one invocation and the loop that drives every step it hands up.
+pub mod deciding_what_one_git_command_does_the_run_and_the_steps_it_drives;
 
 /// Plans what a forwarded Git command does:
 /// plain forward,

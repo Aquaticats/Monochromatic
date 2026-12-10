@@ -151,7 +151,14 @@ waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_li
 understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory struct StartDirectory
 waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new const DATA_FOLDER
 running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target struct ToolCacheDirectory
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does fn run_process
+# What changed on 2026-12-10, in the round that splits the six oversized files of the folder that reads a typed
+#       command (`split-oversized-files`, round 2 part 1): one line moved between modules and none joined or left
+#       the list. `run_process` left `deciding_what_one_git_command_does` for
+#       `deciding_what_one_git_command_does_the_run_and_the_steps_it_drives`, the file that runs one invocation and
+#       drives every step it hands up; the decision's own file keeps `plan_invocation`, and the loop calls it, so the
+#       run and the plan stand in two files that name each other only one way. The name was published before the
+#       move and is published after it, so it keeps its reach and moves its line.
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_the_run_and_the_steps_it_drives fn run_process
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics fn install_payload_free_panic_hook
 asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route field Route::host
 asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route field RouteInputs::state_home
