@@ -1282,9 +1282,9 @@ async function aRetiredIndexWhoseChildStillStands({ crateRoot, answer, }: {
   readonly answer: PlacementAnswer;
 },): Promise<string | undefined> {
   /**
-   Every file this move writes, which is every file of a child folder it carries away whole.
+   Every file this move places, which is every file of a child folder it carries away whole.
    */
-  const written: ReadonlySet<string> = new Set(answer.placements.map(function sourceOf(placement): string {
+  const placed: ReadonlySet<string> = new Set(answer.placements.map(function sourceOf(placement): string {
     return placement.source;
   },),);
   for (const retired of answer.retiredIndexTopDocs) {
@@ -1298,19 +1298,31 @@ async function aRetiredIndexWhoseChildStillStands({ crateRoot, answer, }: {
         'src',
         folder,
       );
-      const standing: readonly string[] = await sourceTreeFiles({ root: folderPath, },).catch(
-        function noFolder(): readonly string[] {
-          return [];
-        },
-      );
       /**
-       Each file of the folder that stands and that this move does not write: one is enough for the folder to stand after
-       the move, and for its parent's index to be the only line that declares it.
+       Every file of the folder, which a folder the kernel says is not there answers with nothing and a folder the process
+       may not read refuses the move for: a reading that answered nothing would let a retirement erase the only line that
+       declares a folder which may still stand.
+       */
+      let standing: readonly string[];
+      try {
+        standing = await sourceTreeFiles({ root: folderPath, },);
+      }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw new SourceFolderMoveRefusal(
+          `the move cannot read 'src/${folder}', where the index '${retired.source}' declares the child folder '${child}': ${(error as Error).message}, and a folder it cannot read may still hold the module that line declares, so nothing of this move is written`,
+        );
+      }
+      /**
+       Each module of the folder that stands and that this move does not place: one is enough for the folder to stand after
+       the move, and for its parent's index to be the only line that declares it. A `uses/` link or any file that declares no
+       module leaves the folder standing with no module of its own, which the move's removal of the parent's line answers, so
+       only a `.rs` file counts.
        */
       const left: readonly string[] = standing.map(function pathUnderSrc(path): string {
         return `${folder}/${relative(folderPath, path,)}`;
       },).filter(function stays(path): boolean {
-        return !written.has(path,);
+        return path.endsWith('.rs',) && !placed.has(path,);
       },);
       if (left.length === 0) continue;
       return `the index '${retired.source}' declares the child folder '${child}', whose file 'src/${left[0]}' stays
