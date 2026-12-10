@@ -824,26 +824,31 @@ that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
 and what a chain a person meant to run does about it
 (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 
-The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
+The vetting of the chosen program (`vet` in `src/shadow_identity/vetted_program.rs`)
+is the one check every shadow crate of this repository makes,
+and its four copies are held byte for byte equal (`tests/shadow_identity_copies.rs`).
+It refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file:
 a link named after the tool in a folder of that start,
 or the descriptor's own path where this machine gives no such folder
 ("The name the started program shows").
+The running image is no case of its own:
+every program of this crate carries the shadow identity in its own file
+(`src/shadow_identity/identity_text.rs`),
+so a path a swap made name this program itself is refused as a shadow like any other.
 The install step is this crate's own exception:
-its contained runner (`src/cargo_run.rs`) starts the real cargo by its path,
+its contained runner (`src/cargo_run.rs`) starts the real cargo by the path it was chosen under
+(`Vetted::spelled`),
 because it starts it inside a delegated scope of the user manager
 (`systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect`),
-whose launcher starts the program from a process of its own (see "Limits").
+whose launcher starts the program from a process of its own (see "Limits"):
+a descriptor of this process would name nothing there.
 That start carries the same two values the shim's starts carry,
 and a `cargo` it reaches that turns out to lead back here is stopped at its first instruction:
 by the guard when it is a cargo-shadow,
 and by the marker when it is a shadow of another crate or of a release that wrote no tool name.
 Two arrival stops exist,
 and both exit with status 2.
-The start's own check here is this crate's and not the other shadow crates' shared refusal,
-because it has two outcomes that refusal has no word for:
-an earlier cargo-shadow that replaced itself with the file it chose,
-and one that started that file as a child.
 A shadow that finds the guard value `CARGO_SHADOW_GUARD` meant for its own process (after an `exec`)
 or for its direct child (after a child start)
 was started by a cargo-shadow whose start had already picked the file this one runs as,
@@ -1024,8 +1029,8 @@ because such an entry is searched like any other (issue 6802).
 
 The lookup can choose a `cargo` that then cannot be started.
 The check of the chosen file refuses it:
-it names this program itself,
 it is or leads to a shadow,
+the running image included,
 or it cannot be opened.
 Or the kernel refuses the start:
 the file went between the lookup and the start,
@@ -1041,6 +1046,7 @@ each on its own line,
 in that order:
 
 - `cargo-shadow: <what the check found>`,
+  `cargo-shadow: the check could not open <the program it was given>: <what the system answered>`,
   or `cargo-shadow: could not start <the program the lookup chose>: <what the kernel found>`,
   which names the program and what refused it;
 - `cargo-shadow: what to do: <the repair>`,
@@ -1131,8 +1137,8 @@ so the first part names the program file in all three and only the repair part s
 (`src/refused_start.rs`,
 `the_what_to_do_when_the_kernel_found_nothing`).
 The check's answer is a value rather than a sentence
-(`src/real_binary.rs`,
-`CheckRefusal`),
+(`src/shadow_identity/vetted_program.rs`,
+`VetRefusal`),
 so the repair for a check's refusal is chosen by what the check found;
 on the spawn path that value rides inside the error the start hands back,
 and the print reads it there instead of printing the check's sentence as the kernel's,

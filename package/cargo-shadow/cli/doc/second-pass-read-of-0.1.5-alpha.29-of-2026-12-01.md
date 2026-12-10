@@ -1525,6 +1525,8 @@ so every effect below is reasoned from code I read:
 - That `systemd-run --scope` with the arg0 now set to `cargo` by `command_by_path` (`real_binary.rs`) behaves as before under
   the scope launcher;
   I read the change and did not read how the runner turns a `Command` into the launcher's arguments.
+  Since 2026-12-10 `command_by_path` is gone (issue 6761):
+  `src/cargo_run.rs` builds the command from `Vetted::spelled` and sets `arg0` with the same trait.
 - `doc/decision/` and the handover files (the bar's words are quoted from the earlier read,
   not re-read),
   and whether the owner

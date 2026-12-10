@@ -1,6 +1,10 @@
 //! The unit tests of the PATH lookup:
 //! the first executable wins,
 //! non-executables and the shadow itself are skipped.
+//! The last controls read the check the lookup's answer goes through
+//! (`crate::shadow_identity::vet`),
+//! which opens the chosen program and refuses a shadow,
+//! and the two ways this crate starts a program it accepted.
 
 /// Imports the function under test.
 use crate::real_binary::find_in_path;
@@ -712,20 +716,23 @@ fn a_running_image_whose_installed_path_was_replaced_still_skips_its_hard_links_
 }
 
 /// Fifth certification pass:
-/// a path chosen as the real cargo that names the shadow at the moment of the start is refused,
-/// and a path that
-/// names another program is not.
+/// a path chosen as the real cargo that a swap made name the shadow at the moment of the start is refused,
+/// and a path that names another program is not.
 /// The path is a hard link of the running image (swapped in after the choice,
 /// in the schedule),
-/// checked
-/// by the same check the three start sites make.
+/// checked by the shared check every shadow start makes
+/// (`crate::shadow_identity::vet`),
+/// which reads the identity text every program of this crate carries from the open file.
+/// What it no longer needs is a rule of its own:
+/// the running image is a shadow like a copy of it,
+/// and both answer the same refusal.
 #[test]
-fn a_chosen_path_that_names_the_running_image_at_the_start_is_refused() {
+fn a_chosen_path_that_names_the_shadow_at_the_start_is_refused() {
     let directory = scratch();
     let chosen: PathBuf = directory.path().join(NAME);
     write_program(directory.path(), EXECUTABLE_MODE);
     assert!(
-        crate::real_binary::refuse_if_ourselves(&chosen).is_ok(),
+        crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new(NAME)).is_ok(),
         "a program that is not the shadow was refused"
     );
 
@@ -737,12 +744,30 @@ fn a_chosen_path_that_names_the_running_image_at_the_start_is_refused() {
     )
     .expect("swap in a hard link of the image");
 
-    let refused = crate::real_binary::refuse_if_ourselves(&chosen);
+    // What:     `vet` answers the two shapes it has, and this control reads the one a shadow comes in.
+    // Why:      The sentence is the check's own, so the assertion holds the state and not a copy of its words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = vet(chosen, 'cargo');
+    // assert(refused.kind === 'leads-to-shadow');
+    // ```
+    let refused: crate::shadow_identity::VetRefusal =
+        crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new(NAME))
+            .err()
+            .expect("a path that names the shadow is refused");
     assert!(
-        refused.is_err_and(|reason| {
-            return reason.to_string().contains("names this program itself");
-        }),
-        "a path that names the running image was started"
+        matches!(
+            refused,
+            crate::shadow_identity::VetRefusal::LeadsToShadow { .. }
+        ),
+        "a path that names the running image was not refused as a shadow: {refused}"
+    );
+    assert!(
+        refused
+            .to_string()
+            .contains("a shadow, so it was not started"),
+        "the refusal does not say it was a shadow: {refused}"
     );
 }
 
@@ -760,8 +785,7 @@ const REAL_PROGRAM_ARGUMENT: &str = "--list";
 /// the real program runs,
 /// not the shadow.
 /// The program here is a copy of `echo` (a compiled program);
-/// between the check and the start the path is replaced by a hard link of the
-/// running image (the seam of `after_check_for_test`).
+/// the path is replaced by a hard link of the running image between the check and the start.
 /// Started by path it would be the test image;
 /// started through the checked file it
 /// prints its arguments.
@@ -782,23 +806,26 @@ fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_re
     std::fs::copy("/usr/bin/echo", &chosen).expect("a compiled stand-in for the real cargo");
     std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
         .expect("set the mode");
-    let vetted = crate::real_binary::vet(&chosen, std::ffi::OsStr::new("cargo"))
+    let vetted = crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new("cargo"))
         .expect("a program that is not the shadow passes the check");
+    // What:     The swap happens here, between the check and the command: the open file and the link made for this
+    //           start already name the inode that was checked.
+    // Why:      This is the whole window Round 21 closes for a compiled program, held without a seam inside the check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // swapThePathToAHardLinkOfThisImage(chosen);
+    // ```
     let swapped: PathBuf = chosen.clone();
-    crate::real_binary::after_check_for_test(Some(std::rc::Rc::new(move || {
-        let link: PathBuf = swapped.with_extension("swap");
-        std::fs::hard_link(
-            std::env::current_exe().expect("this test executable"),
-            &link,
-        )
-        .expect("a hard link of the shadow");
-        std::fs::rename(&link, &swapped).expect("name the shadow at the chosen path");
-    })));
+    let link: PathBuf = swapped.with_extension("swap");
+    std::fs::hard_link(
+        std::env::current_exe().expect("this test executable"),
+        &link,
+    )
+    .expect("a hard link of the shadow");
+    std::fs::rename(&link, &swapped).expect("name the shadow at the chosen path");
 
-    let mut command = vetted
-        .command()
-        .expect("a compiled program is started through its checked file");
-    crate::real_binary::after_check_for_test(None);
+    let mut command = vetted.command();
     let output = command.arg(REAL_PROGRAM_ARGUMENT).output().expect("starts");
 
     assert_eq!(
@@ -807,7 +834,7 @@ fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_re
         "the shadow was started in place of the real cargo: {output:?}"
     );
     assert!(
-        crate::real_binary::refuse_if_ourselves(&chosen).is_err(),
+        crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new("cargo")).is_err(),
         "the swap did not name the shadow, so the test showed nothing"
     );
     // What: this thread states no folder again,
@@ -824,37 +851,39 @@ fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_re
 
 /// Round 21:
 /// a script cannot be started through a descriptor,
-/// so it keeps its pathname and is checked again at the start;
-/// a path swapped
-/// to the shadow after the first check is refused there (the residual window of scripts is the instants after that second check,
-/// which
-/// ends at the arrival stop of the second cargo-shadow).
+/// so the shared check hands back the path it was chosen under,
+/// and every start names the tool the caller used as the program's own name.
+/// A path swapped to the shadow before that start reaches the shadow,
+/// which stops at its arrival stop:
+/// the marker every shadow writes names this process as the one that started it
+/// (`tests/never_start_another_shadow.rs`,
+/// where such a start is run to its line and its status).
+/// The check repeated before the start used to be this crate's own;
+/// it is gone with the rule that every shadow crate judges a start the same way,
+/// and what holds the window now is the marker.
 #[test]
-fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_start() {
+fn a_script_real_cargo_is_started_by_its_path_under_the_name_the_caller_used() {
     let directory = scratch();
     let chosen: PathBuf = directory.path().join(NAME);
     write_program(directory.path(), EXECUTABLE_MODE);
-    let vetted = crate::real_binary::vet(&chosen, std::ffi::OsStr::new("cargo"))
+    let vetted = crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new(NAME))
         .expect("a script that is not the shadow passes the check");
-    let swapped: PathBuf = chosen.clone();
-    crate::real_binary::after_check_for_test(Some(std::rc::Rc::new(move || {
-        let link: PathBuf = swapped.with_extension("swap");
-        std::fs::hard_link(
-            std::env::current_exe().expect("this test executable"),
-            &link,
-        )
-        .expect("a hard link of the shadow");
-        std::fs::rename(&link, &swapped).expect("name the shadow at the chosen path");
-    })));
+    let command = vetted.command();
 
-    let started = vetted.command();
-    crate::real_binary::after_check_for_test(None);
-
-    assert!(
-        started.is_err_and(|reason| {
-            return reason.to_string().contains("names this program itself");
-        }),
-        "a script swapped to the shadow was started"
+    assert_eq!(
+        command.get_program(),
+        chosen.as_os_str(),
+        "a script was not started by the path it was chosen under, and an interpreter opens that path after the descriptor is closed"
+    );
+    assert_eq!(
+        vetted.named(),
+        Path::new(NAME),
+        "the name the program is started under is not the tool's, so its messages would name the path instead (issue 6779)"
+    );
+    assert_eq!(
+        vetted.spelled(),
+        chosen.as_path(),
+        "the path the program was chosen under is not the one the parts about a failed start name"
     );
 }
 
@@ -864,7 +893,8 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 ///     The shim's own start is given a link named after the tool,
 ///     in a folder made for that start,
 ///     which points at the open descriptor of the file that was checked.
-///     The install step's runner is given the path the program was chosen under,
+///     The install step's runner names the path the program was chosen under
+///     (`Vetted::spelled`),
 ///     because a scope's launcher starts the program from a process of its own and cannot name a descriptor of this one.
 /// Why:
 ///     The README says both,
@@ -879,7 +909,7 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 ///   // the start's own link is named after the tool and its target is this process's descriptor for the checked file
 ///   assert(basename(vetted.command().program) === 'cargo')
 ///   assert(await readlink(vetted.command().program) === `/proc/self/fd/${vetted.fd}`)
-///   assert(vetted.commandByPath().program === chosen)
+///   assert(vetted.spelled() === chosen)
 /// })
 /// ```
 #[test]
@@ -900,7 +930,7 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
     std::fs::copy("/usr/bin/true", &chosen).expect("a compiled stand-in for the real cargo");
     std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
         .expect("set the mode");
-    let vetted = crate::real_binary::vet(&chosen, std::ffi::OsStr::new(NAME))
+    let vetted = crate::shadow_identity::vet(&chosen, std::ffi::OsStr::new(NAME))
         .expect("a program that is not the shadow passes the check");
 
     // What:     `command()` is the command the shim starts its own candidate with: a compiled program is started through a
@@ -912,9 +942,7 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
     // ```ts
     // const throughTheLink = vetted.command().program
     // ```
-    let through_the_link = vetted
-        .command()
-        .expect("a compiled program is started through the file that was checked");
+    let through_the_link = vetted.command();
     let named: PathBuf = through_the_link.get_program().into();
 
     assert_ne!(
@@ -936,22 +964,18 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
          of the file that was checked"
     );
 
-    // What:     `command_by_path()` is the command the install step's runner starts inside a scope, and it names the
-    // program by the path it was chosen under.
+    // What:     `spelled()` is the path the install step's runner starts inside a scope, and it names the program by the
+    //           path it was chosen under.
     // Why:      A scope's launcher starts the program itself, so a descriptor number of this process would name
     // nothing there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert(vetted.commandByPath().program === chosen)
+    // assert(vetted.spelled() === chosen)
     // ```
-    let by_path = vetted
-        .command_by_path()
-        .expect("a compiled program can be started by its path");
-
     assert_eq!(
-        by_path.get_program(),
-        chosen.as_os_str(),
+        vetted.spelled(),
+        chosen.as_path(),
         "the install step's runner named a program that is not the one it chose"
     );
     // What: this thread states no folder again.
