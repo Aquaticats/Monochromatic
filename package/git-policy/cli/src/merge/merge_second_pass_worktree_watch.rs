@@ -17,7 +17,7 @@
 //! const conflicts = conflictsOfIndex(entriesAfter, created); // [{ path, base, ours, theirs }]
 //! ```
 
-use crate::conflict::conflict_side_state::conflicted_paths;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::conflicted_paths;
 /// What a coordinated forward carries,
 /// which the watch reads.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;

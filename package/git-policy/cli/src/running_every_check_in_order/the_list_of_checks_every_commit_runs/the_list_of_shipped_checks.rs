@@ -181,7 +181,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub allowed_worktree_dirs: Vec<ToolCacheDirectory>,
     /// The limits of the folder of saved copies,
     /// from `discardedCopies` in `monochromatic-git-policy-cli.config.jsonc`.
-    pub discarded_limits: crate::conflict::discarded_prune_limits::Limits,
+    pub discarded_limits: crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits,
     /// The candidates once a content policy prepared them,
     ///  shared by every later one.
     pub content: ContentState,
@@ -256,7 +256,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         arguments,
         candidates,
         allowed_worktree_dirs,
-        discarded_limits: crate::conflict::discarded_prune_limits::Limits::default(),
+        discarded_limits: crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits::default(),
         content: ContentState::new(),
         scanner_settings: default_scanner_settings(),
         scanner: unloaded_scanner(),

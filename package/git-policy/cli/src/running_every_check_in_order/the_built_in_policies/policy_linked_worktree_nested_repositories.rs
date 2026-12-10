@@ -38,19 +38,19 @@ use crate::saving_copies_of_what_a_command_would_throw_away::saying_where_a_clea
     saved_nested_repository_notice,
 };
 /// The bound on the folder of saved copies applied after a save.
-use crate::conflict::conflict_sides::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::conflict_sides::{
     SavedCopy,
     prune_after_save,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::{record_audit, record_audit_with_copies};
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{record_audit, record_audit_with_copies};
 /// The move of a nested repository the clean would delete.
-use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_nested_repository::set_nested_repositories_aside;
 /// The limits of the folder of saved copies.
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 /// The place saved copies live.
-use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The engine's findings and outcomes.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 /// Two of the three endings every check shares.

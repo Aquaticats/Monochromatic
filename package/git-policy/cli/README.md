@@ -11360,7 +11360,7 @@ each with its sidecar test file.
   the executable's or either test target,
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
-  which is what `src/conflict/discarded_store.rs`
+  which is what `src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_store.rs`
   and `src/worktree/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
@@ -11478,7 +11478,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
 - `src/push/`,
   `src/lfs/`,
   `src/merge/`,
-  `src/conflict/`:
+  `src/reading_what_git_saved_on_disk/reading_branches_tags_and_markers/, src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/, src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_limits_of_the_saved_copies/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`:
   pushes and their waits,
   Git LFS,
   merges with the corpus in `src/merge/word_merge_corpus/`,

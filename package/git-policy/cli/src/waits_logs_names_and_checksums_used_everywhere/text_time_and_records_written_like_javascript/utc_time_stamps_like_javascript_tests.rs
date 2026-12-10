@@ -54,8 +54,10 @@ fn no_file_holds_hand_written_calendar_arithmetic() {
             include_str!("utc_time_stamps_like_javascript.rs"),
         ),
         (
-            "conflict/discarded_prune_stamps.rs",
-            include_str!("../../conflict/discarded_prune_stamps.rs"),
+            "saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_prune_stamps.rs",
+            include_str!(
+                "../../saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_prune_stamps.rs"
+            ),
         ),
     ];
     for (name, source) in sources {

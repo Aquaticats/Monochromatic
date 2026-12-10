@@ -20,7 +20,7 @@ use super::{
     worktree_head,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::git_status;
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The wait that runs one command of a control under a ceiling of the crate's own,

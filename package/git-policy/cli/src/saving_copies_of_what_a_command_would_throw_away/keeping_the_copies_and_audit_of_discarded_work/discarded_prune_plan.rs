@@ -13,8 +13,8 @@
 //! const doomed = plan(entries, nowMillis, limits, "the-new-one"); // [[0, "age"], [3, "size"]]
 //! ```
 
-use crate::conflict::discarded_prune_limits::Limits;
-use crate::conflict::discarded_prune_stamps::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_stamps::{
     DAY_MILLISECONDS,
     STAMP_RESOLUTION_MILLISECONDS,
     Stamped,

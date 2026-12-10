@@ -22,7 +22,7 @@ use super::{
     Store,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
-use crate::conflict::discarded_store_records::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_store_records::{
     Identity,
     MAX_DEPTH,
     Tally,

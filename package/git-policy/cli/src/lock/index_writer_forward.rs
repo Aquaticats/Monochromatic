@@ -26,7 +26,7 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, environment });
 //! ```
 
-use crate::conflict::abort_recheck::recheck_before_the_command;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::recheck_before_the_command;
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
 /// Where the landing a run serves writes the step it is inside.

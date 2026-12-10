@@ -20,6 +20,8 @@
 //!   a repository-relative name that stays inside the repository.
 //! - `typed_readers_over_json_values.rs`:
 //!   key-naming typed readers over parsed JSONC values.
+//! - `discarded_copies_settings.rs`:
+//!   the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 //! - `typed_settings.rs`:
 //!   typed settings and their defaults.
 //! - `checking_the_markdown_policy_options.rs`:
@@ -87,3 +89,6 @@ pub(crate) mod typed_readers_over_json_values;
 
 /// Configuration of the repository one invocation selects.
 pub mod settings_of_the_worktree_a_command_runs_in;
+
+/// The `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
+pub mod discarded_copies_settings;

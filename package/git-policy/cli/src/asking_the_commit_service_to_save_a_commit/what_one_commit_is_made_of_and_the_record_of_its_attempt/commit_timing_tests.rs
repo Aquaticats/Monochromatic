@@ -28,7 +28,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// which the controls state and read back.
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_stop_reason::CommitStopReason;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
-use crate::conflict::discard_audit::AUDIT_FILE;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::AUDIT_FILE;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
 use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_protocol_messages_and_name_checks::{

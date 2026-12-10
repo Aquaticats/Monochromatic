@@ -31,7 +31,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     os_arguments,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{

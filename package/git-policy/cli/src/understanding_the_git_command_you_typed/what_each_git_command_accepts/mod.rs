@@ -3,27 +3,27 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `command_branch_table.rs`:
-//!   the complete Git 2.56.0 option table of `git branch`.
-//! - `command_checkout_table.rs`:
-//!   the complete Git 2.56.0 option tables of `git checkout` and `git switch`.
-//! - `command_commit_table.rs`:
-//!   the complete Git 2.56.0 option table of `git commit`.
-//! - `command_config_table.rs`:
-//!   the Git 2.56.0 option groups of `git config`.
 //! - `command_add.rs`:
 //!   the Git 2.56.0 option table of `git add` and its bulk-staging facts.
+//! - `command_branch_table.rs`:
+//!   the complete Git 2.56.0 option table of `git branch`.
 //! - `command_branch_delete.rs`:
 //!   which branches a `git branch` region deletes.
 //! - `command_branch_mode.rs`:
 //!   which action a tokenized `git branch` region selects.
+//! - `command_checkout_table.rs`:
+//!   the complete Git 2.56.0 option tables of `git checkout` and `git switch`.
 //! - `command_branch_target.rs`:
 //!   explicit creation and the remote-guess candidate of `git checkout` and `git switch`.
 //! - `command_branch_create.rs`:
 //!   branch-creation facts of `git branch`,
 //!   `git checkout` and `git switch`.
+//! - `command_commit_table.rs`:
+//!   the complete Git 2.56.0 option table of `git commit`.
 //! - `command_commit.rs`:
 //!   facts about the arguments after `git commit`.
+//! - `command_config_table.rs`:
+//!   the Git 2.56.0 option groups of `git config`.
 //! - `command_discard_written_paths_refusals.rs`:
 //!   the sentences those readings answer with when they have no paths to give.
 //! - `command_discard_written_paths_from_the_top.rs`:
@@ -52,6 +52,9 @@
 //! - `command_worktree.rs`:
 //!   whether a `git worktree` invocation changes worktree registrations (an add or a move),
 //!   and which directory a removal takes.
+//! - `conflict_side_modes.rs`:
+//!   the pathspec modes and their spellings,
+//!   which decide whether a token names one file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -147,3 +150,7 @@ pub mod command_worktree;
 
 /// Which branches a `git branch` region deletes.
 pub mod command_branch_delete;
+
+/// The pathspec modes and their spellings,
+/// which decide whether a token names one file.
+pub mod conflict_side_modes;

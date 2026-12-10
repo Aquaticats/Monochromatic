@@ -16,8 +16,8 @@
 //! const line = pruneLine(removed, copies, limits, folderBytes, nowMillis); // JSON text ended by a line feed
 //! ```
 
-use crate::conflict::discarded_prune_limits::Limits;
-use crate::conflict::discarded_prune_plan::Reason;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_plan::Reason;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
     quote,

@@ -21,7 +21,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
-use crate::conflict::abort_recheck::recheck_before_the_command;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::recheck_before_the_command;
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
 /// The status a usage,

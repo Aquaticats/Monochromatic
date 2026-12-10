@@ -32,12 +32,12 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     index_file_is_absent,
 };
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::conflict::discard_audit::{record_audit, record_audit_with_facts};
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{record_audit, record_audit_with_facts};
 /// The named facts a record of an exemption carries.
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
 /// The limits of the folder of saved copies.
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.
 use crate::invocation::effective_target::{

@@ -16,7 +16,7 @@
 //! const done = finishAfterMove(git, intent, lock, journal, followsMove) // true: every obligation of the batch is settled
 //! ```
 
-use crate::conflict::autostash_carry::carry_stages;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::autostash_carry::carry_stages;
 use crate::landing::service_index_hold::{
     IndexLock,
     Record,

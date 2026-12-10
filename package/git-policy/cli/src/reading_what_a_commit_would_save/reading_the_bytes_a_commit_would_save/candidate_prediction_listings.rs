@@ -187,7 +187,7 @@ pub(crate) fn projected_scope(
         prefix,
         command.as_slice(),
         overlay,
-        crate::conflict::conflict_side_modes::MODE_VARIABLES,
+        crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES,
         "read the selected worktree files",
     )?;
     return staged_scope(store, pathspecs);

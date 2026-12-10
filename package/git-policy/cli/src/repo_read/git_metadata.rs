@@ -383,7 +383,7 @@ fn run_a_metadata_read(
     // An exact read-only command line the in-process readers know costs no Git process, and the readers keep that answer
     //  whatever this start removes: they read the pathspec magic of the names the wrapper wrote and no pathspec mode at
     //  all, so a mode that reaches the start is the one case where their answer would differ from Git's.
-    if !crate::conflict::conflict_side_modes::a_mode_reaches_the_start(overlay, remove)
+    if !crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::a_mode_reaches_the_start(overlay, remove)
         && let Some(answered) = try_metadata(
             arguments,
             crate::repo_read::git_system_config::with_real_git(overlay, real_git).as_slice(),

@@ -16,7 +16,7 @@ use super::{
     fresh_saved_directory,
     stamp,
 };
-use crate::conflict::conflict_side_state::{
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::{
     Operation,
     conflicted_paths,
     operation_in_progress,

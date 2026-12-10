@@ -54,7 +54,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
 use crate::health::hooks_path_values::{
     path_answer,
     without_trailing_newlines,

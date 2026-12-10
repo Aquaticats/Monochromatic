@@ -35,7 +35,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     safe_integer,
     wrong_kind,
 };
-use crate::conflict::config_discarded::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::discarded_copies_settings::{
     SECTION,
     parse_discarded_copies,
 };

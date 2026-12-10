@@ -26,7 +26,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// The operation that is waiting for its conflicts,
 /// whose own state `git status` reports.
-use crate::conflict::conflict_side_state::Operation;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::Operation;
 use std::ffi::OsStr;
 use std::path::Path;
 

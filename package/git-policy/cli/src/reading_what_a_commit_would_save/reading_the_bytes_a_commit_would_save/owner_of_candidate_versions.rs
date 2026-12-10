@@ -305,7 +305,7 @@ impl CandidateStore {
             self.real_git.as_path(),
             arguments.as_slice(),
             self.overlay.as_slice(),
-            crate::conflict::conflict_side_modes::MODE_VARIABLES,
+            crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES,
         ) {
             Ok(captured) => captured,
             Err(error) => {

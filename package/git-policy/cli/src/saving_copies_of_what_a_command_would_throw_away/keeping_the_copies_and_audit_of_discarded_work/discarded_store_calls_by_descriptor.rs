@@ -18,7 +18,7 @@
 //! const fd = openInside(parentFd, 'name'); // never follows a link at that name
 //! ```
 /// The identity a `stat` describes.
-use crate::conflict::discarded_store_records::Identity;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_store_records::Identity;
 /// `CString` is a NUL-terminated name,
 /// and `OsStr`/`OsString` are borrowed/owned names in bytes.
 use std::ffi::{

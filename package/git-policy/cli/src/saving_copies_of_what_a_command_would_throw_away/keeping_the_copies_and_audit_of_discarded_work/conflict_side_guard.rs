@@ -30,11 +30,11 @@
 // The answer is the shared one: `is_slash`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
-use crate::conflict::command_conflict_side::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::command_conflict_side::{
     SideRequest,
     conflict_side_request,
 };
-use crate::conflict::conflict_side_state::{
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::operation_in_progress::{
     Operation,
     conflicted_paths,
     operation_in_progress,
