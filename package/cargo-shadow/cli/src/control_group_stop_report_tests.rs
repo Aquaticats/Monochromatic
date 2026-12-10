@@ -1934,6 +1934,59 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     exited.wait().expect("reap the member that had exited");
 }
 
+/// The control of the read issue 6650's own failure was in (commit `15e117cae0`):
+/// a group the kernel has taken away answers the read of its `cgroup.procs` with the error a removed group answers,
+/// and the wait reads that as emptied instead of as a member that is still there.
+/// Why it is a control and not a comment:
+/// that one condition is the whole difference between this control returning at once and it spending the whole bound,
+/// so a condition that reads a failed read as a member still there fails this control at its fifty-millisecond bound.
+/// The group here is a path below a directory that exists,
+/// so its listing answers `ENOENT`,
+/// which is the answer the removal race gives when the directory has gone;
+/// the other answer of that race,
+/// `ENODEV` from a removed group's own file,
+/// needs a real group and was probed on one
+/// (`doc/what-a-nested-scopes-clean-up-waits-on-measured-2026-12-10.md`).
+#[test]
+fn a_group_the_kernel_took_away_reads_as_emptied() {
+    // The fixture directory of this control.
+    let directory = scratch();
+    // What:     `scope` is a directory that stands for the scope, and no `nested` below it is ever made.
+    // Why:      The read under control has to fail with the error of a group that is gone, and a path that was never made
+    //           answers exactly that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = path.join(dir, 'a-scope-whose-group-is-gone.scope')
+    // ```
+    let scope: PathBuf = directory.path().join("a-scope-whose-group-is-gone.scope");
+    fs::create_dir(&scope).expect("make the scope's directory");
+    let nested: PathBuf = scope.join("nested");
+    // What:     `refusal` is what the read of the gone group's listing answers.
+    // Why:      The control shows nothing unless the case is the failing read it exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal = readFileSync(path.join(nested, 'cgroup.procs'), 'utf8')   // throws
+    // ```
+    let refusal: std::io::Error =
+        fs::read_to_string(nested.join("cgroup.procs")).expect_err("the group is gone");
+    assert_eq!(
+        refusal.kind(),
+        std::io::ErrorKind::NotFound,
+        "the read does not answer the error a group that is gone answers: {refusal}"
+    );
+    // What:     `empty_the_nested_group` is the wait this control judges, and it returns at once when the failed read is
+    //           read as emptied.
+    // Why:      A wait that reads the failure as a member still there panics at this bound, which is the red state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emptyTheNestedGroup(scope, nested, 50)
+    // ```
+    empty_the_nested_group(&scope, &nested, Duration::from_millis(50));
+}
+
 /// The control of the sentence a clean-up fails with when the group below the scope could not be removed (issue 6650):
 /// it names the last refusal the removal gave,
 /// the bound it hit,
