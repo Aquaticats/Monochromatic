@@ -24,6 +24,43 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
+
+The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
+asked to hold reviewing choices until a better time,
+and directed the session to keep advancing wrapper and shadow package work.
+Items below wait here for that review.
+
+- Veto open (`pnpm-shadow`,
+  merge `44cb90bb7f`,
+  Refs `#6758`):
+  updated `package/pnpm-shadow/cli/src/verb.rs` and `README.md` from `pnpm 12.16.1` to `12.28.0` and added `pipeline`
+  to `INSTALL_CLASS_VERBS`.
+  Reverting `pipeline` is a one-line change if unwanted.
+  Open adjacent question from the same check:
+  whether manifest-editing verbs (`pkg`,
+  `set-script`,
+  `patch-commit`) should warn or stay silent.
+- Held owner pick (`pnpm-shadow`,
+  issue `#6759`):
+  a `pnpm` script lacking a `#!` line currently runs through the shell via `exec()` on an ordinary verb,
+  while `--version` refuses with exit status `126` (`ENOEXEC`) via `status()`.
+  Awaits owner pick on whether both paths refuse or both fall back to the shell.
+- Veto open and held filing choice (`oxlint 1.97.0` `**/uses` symlink walk,
+  commits `444ecf75a0` and `74751dcba5`):
+  `package/monorepo-task/core-exec/src/oxlint-wrapper.ts` now forwards `--ignore-pattern **/uses` beside the
+  `ignorePatterns` entry in `package/config/oxlint/src/config-base.ts`,
+  because `oxlint 1.97.0` drains its directory walk before loading any config file while Round 9C's 2,473 `uses/`
+  symlinks expand to 3,489,875,161 directory paths.
+  Tradeoffs,
+  reproduction harness,
+  six-constraint upstream filing analysis,
+  and a prototyped three-file upstream patch sit in
+  `doc/troubleshooting/oxlint-walks-uses-symlinks-that-config-ignore-patterns-cannot-prune.md` and its sibling
+  `.patch`.
+  Filing is held on readiness item 7 (creating a public reproduction repository in the owner's account with two red CI
+  runs under oxc's AI usage policy).
+
 ## Veto open: what the trial coordinator (Gemini 4 Neon) decided on the wrapper's split (recorded 2026-12-09T14:29:21-05:00)
 
 Each choice below was taken under the owner's standing word
