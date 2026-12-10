@@ -43,6 +43,18 @@ use std::os::unix::fs::{
     symlink,
 };
 
+/// Imports the two proofs a loop-guard value can carry,
+/// so a control writes a guard with the crate's own vocabulary.
+/// Why:
+/// A guard counts only for the process its writer names,
+/// and which process that is depends on how the writer started the next instance.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuardKind } from 'pnpm-shadow/guard';
+/// ```
+use pnpm_shadow::guard::GuardKind;
+
 /// What:
 /// `use std::os::unix::ffi::OsStringExt;` imports a trait that adds `from_vec` to `OsString`,
 /// which builds operating-system text from a list of bytes.
@@ -92,6 +104,26 @@ pub(crate) const SIGTERM_NUMBER: i32 = 15;
 /// An exit code no default maps to,
 /// so a pass-through is visible.
 pub(crate) const DISTINCT_EXIT_CODE: i32 = 9;
+
+/// What:
+/// `const SHELL: &str = "/bin/sh";` is the shell a control starts the shadow through when it forges a loop-guard
+/// value.
+/// Why:
+/// The guard's process id has to be the shadow's own id (after an `exec`) or its parent's (a spawn),
+/// and only a program that stands between the test and the shadow can make those agree.
+const SHELL: &str = "/bin/sh";
+
+/// What:
+/// `const FIRST_TRIED_PATH: &str = "/fake/pnpm-one";` and [`SECOND_TRIED_PATH`] are the two paths a forged guard
+/// records as candidates the chain already picked.
+/// Why:
+/// The stop line names every one of them,
+/// separated by a comma and a space,
+/// so two of them pin that join as well as the words around it.
+pub(crate) const FIRST_TRIED_PATH: &str = "/fake/pnpm-one";
+
+/// The second path a forged guard records as already tried.
+pub(crate) const SECOND_TRIED_PATH: &str = "/nowhere/pnpm-two";
 
 /// One test world:
 /// a directory holding the shadow linked as `pnpm`,
@@ -299,6 +331,86 @@ pub(crate) fn run_shadow_with_no_path(
     command.env("XDG_RUNTIME_DIR", &world.runtime);
     command.env(EXIT_VARIABLE, fake_exit.to_string());
     return command.output().expect("start the shadow");
+}
+
+/// What:
+/// `fn run_through_a_forged_guard(world: &World, path: &str, guard_kind: GuardKind, hops: u32, arguments: &[&str],
+/// fake_exit: i32) -> Output` starts the shadow through a small shell that writes a loop-guard value for itself and
+/// then either replaces itself with the shadow or runs it as its child.
+/// Why:
+/// The guard counts only for the process its writer names,
+/// so a control that wants a chain to have reached `hops` has to make the writer's id and the shadow's own state
+/// agree:
+/// the `exec` tail leaves the shell's process id on the shadow,
+/// and the other tail leaves the shell in place as the shadow's parent.
+/// Both tails hand the shadow the words after its path unchanged,
+/// and the second hands on the child's status,
+/// so a caller reads the same three streams it reads from a direct start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runThroughAForgedGuard = (world: World, path: string, kind: 'e' | 's', hops: number, args: string[], fakeExit: number): Output =>
+///   spawnSync('/bin/sh', ['-c', `PNPM_SHADOW_GUARD=$(printf '${kind}\\n%s\\n${hops}\\n${first}\\n${second}' "$$"); export PNPM_SHADOW_GUARD; ${tail}`, 'pnpm-shadow-forged-guard', shadowPath, ...args], { cwd: world.workspace, clearEnv: true, env: { PATH: path, HOME: world.home, XDG_RUNTIME_DIR: world.runtime, FAKE_PNPM_EXIT: String(fakeExit) } });
+/// ```
+pub(crate) fn run_through_a_forged_guard(
+    world: &World,
+    path: &str,
+    guard_kind: GuardKind,
+    hops: u32,
+    arguments: &[&str],
+    fake_exit: i32,
+) -> Output {
+    // What:     `match guard_kind` picks the one letter the guard's first line carries, and the tail that makes the
+    //           letter true of the process that reads it.
+    // Why:      The writer's id and the reader's state are one decision, so both come from the same value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const letter = guardKind === 'exec' ? 'e' : 's';
+    // const tail = guardKind === 'exec' ? 'exec "$@"' : '"$@"; exit $?';
+    // ```
+    let letter: char = match guard_kind {
+        GuardKind::Exec => 'e',
+        GuardKind::Spawn => 's',
+    };
+    let tail: &str = match guard_kind {
+        GuardKind::Exec => "exec \"$@\"",
+        GuardKind::Spawn => "\"$@\"; exit $?",
+    };
+    // What:     The shell writes the guard from its own process id, which `$$` is, and exports it before the tail runs.
+    // Why:      `$$` is the id the guard must name for the tail that follows, and no value the test process could write
+    //           would name the shell the shadow becomes or the shell it is started from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = `PNPM_SHADOW_GUARD=$(printf '${letter}\\n%s\\n${hops}\\n${first}\\n${second}' "$$"); export PNPM_SHADOW_GUARD; ${tail}`;
+    // ```
+    let script: String = format!(
+        "PNPM_SHADOW_GUARD=$(printf '{letter}\\n%s\\n{hops}\\n{FIRST_TRIED_PATH}\\n{SECOND_TRIED_PATH}' \"$$\"); export PNPM_SHADOW_GUARD; {tail}"
+    );
+    // What:     `sh -c <script> <a name> <the shadow's path> <the shadow's arguments>` hands the shadow through `"$@"`.
+    // Why:      The mode's own name stands where `$0` goes, and the shadow's path is the first word the tail runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawn('/bin/sh', ['-c', script, 'pnpm-shadow-forged-guard', join(world.shadowDirectory, 'pnpm'), ...arguments], { cwd: world.workspace, clearEnv: true, env });
+    // ```
+    let mut command: Command = Command::new(SHELL);
+    command
+        .arg("-c")
+        .arg(&script)
+        .arg("pnpm-shadow-forged-guard");
+    command.arg(world.shadow_directory.join("pnpm"));
+    command.args(arguments);
+    command.current_dir(&world.workspace);
+    command.env_clear();
+    command.env("PATH", path);
+    command.env("HOME", &world.home);
+    command.env("XDG_RUNTIME_DIR", &world.runtime);
+    command.env(EXIT_VARIABLE, fake_exit.to_string());
+    return command
+        .output()
+        .expect("start the shadow through the shell");
 }
 
 /// What:
