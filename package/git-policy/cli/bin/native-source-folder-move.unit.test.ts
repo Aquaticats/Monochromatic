@@ -7754,8 +7754,8 @@ mod tests {
           }, null, 2,)}\n`,
         );
         /**
-         The parent folder, whose index holds a top doc and the one line the child folder's move left standing, and the
-         child folder's own index and module.
+         The parent folder, whose index holds a top doc, the child section the child folder's move left standing and the
+         pseudocode fence, and the child folder's own index and module.
          */
         const root: string = join(
           fixture.root,
@@ -7785,6 +7785,11 @@ mod tests {
             '//! each using only child folders listed before it:',
             '//!',
             '//! - `child_folder/`',
+            '//!',
+            '//! In TS you\'d write (pseudocode):',
+            '//! ```ts',
+            '//! // parent_folder/index.ts: one `export * from \'./child\'` per child folder below.',
+            '//! ```',
             '',
             'pub mod child_folder;',
             '',
@@ -7861,17 +7866,19 @@ mod tests {
           'mod.rs',
         ),),).toBe(false,);
         /**
-         The page that keeps the top doc of every index a move replaced, which holds the parent index's paragraph: no
-         sentence of an old index is lost.
+         The page that keeps the top doc of every index a move replaced, which holds the parent index's paragraph and the
+         fence that describes the index file the move retires: no sentence of an old index is lost.
          */
-        expect(await readFile(
+        const page: string = await readFile(
           join(
             fixture.root,
             'doc',
             'the-top-docs-of-the-folder-indexes-the-move-replaced.md',
           ),
           'utf8',
-        ),).toContain('//!  The fixture folder whose one child folder an earlier move carried away.',);
+        );
+        expect(page,).toContain('//!  The fixture folder whose one child folder an earlier move carried away.',);
+        expect(page,).toContain('//! // parent_folder/index.ts: one `export * from \'./child\'` per child folder below.',);
       },
     },),
 

@@ -199,7 +199,8 @@ const OLD_TOP_DOCS_PAGE = 'doc/the-top-docs-of-the-folder-indexes-the-move-repla
 
  The two files hold sentences about the crate that are the tool's own rather than a program's references to it: its source
  spells the paths a move met as its TSDoc examples, and its unit test file spells the folders and crate paths of the
- made-up crates its controls build. Neither names a folder the tree holds, so a move leaves both exactly as they stand.
+ made-up crates its controls build. A folder name either file holds is fixture text or an example, and a move rewrites no
+ path in either, so both stand exactly as they are.
  */
 const THIS_TOOLS_OWN_FILES: readonly string[] = [
   'native-source-folder-move.ts',
@@ -1604,6 +1605,10 @@ export function stayingPlacement({ file, sourceRoot, programCrate, }: {
  keeps standing, its own index with it, and that index loses the lines of the files that leave where it stands, which is
  the reading a move keyed by the file makes of the same folder (`readFilesLeaving`). A folder whose every file leaves goes,
  and the move's own placement answer carries the indexes a split writes.
+
+ The two paths compared are the answer's own, before a level take writes every target with the source root's level gone: a
+ target path never carries that level, so a file of a folder under the source root is never read as staying where it
+ stands, and a level take moves the whole folder with no mix at all.
 
  @param options - the placement answer of the folder and the folder's path under `src/`
 
@@ -3079,7 +3084,7 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
     readonly reports: readonly IndexReport[];
     readonly texts: ReadonlyMap<string, string>;
     readonly merged: readonly SplitIndexPlacement[];
-    readonly retiredIndexParagraphs: readonly string[];
+    readonly retiredIndexTopDocs: readonly string[];
   } = await planIndexes({
     crateRoot,
     placements,
@@ -3103,7 +3108,7 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
     crateRoot,
     oldFolder: sourceFolder,
     splitIndexes: replacedIndexes,
-    retiredIndexParagraphs: indexes.retiredIndexParagraphs,
+    retiredIndexTopDocs: indexes.retiredIndexTopDocs,
     message: options.message ?? '',
   },);
   if (oldTopDocs !== undefined) texts.set(oldTopDocs.path, oldTopDocs.text,);
@@ -3143,6 +3148,41 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
 }
 
 /**
+ One old index's top doc without the list of files the folder it names held, every other line whole and unchanged.
+
+ An index a move retires carried no line into any target folder, so no new index holds its top doc: the parts of that top
+ doc no index carries are the paragraph that says what the folder does, the note some folders write after their list, and
+ the pseudocode fence that describes the folder's own index. The list itself is left out, because it names files of a
+ folder that is no longer that index's own, and the page of replaced top docs keeps sentences rather than file names
+ (`doc/planning/cli-git-source-layout-target-tree.md`, "No sentence of an old index is lost").
+
+ @param options - the old index's whole text
+
+ @returns its paragraph, note and fence, each whole, one blank line between any two, and empty when it holds none
+
+ @example
+ ```ts
+ theTopDocWithoutTheList({ text });
+ ```
+ */
+function theTopDocWithoutTheList({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The index read into its top doc's parts, of which the list's entries are no part of this answer.
+   */
+  const parsed = parseOldIndex({ text, },);
+  return [parsed.paragraph, parsed.noteAfterTheList, parsed.fence,]
+    .map(function partOf(lines): string {
+      return withoutTrailingNewlines({ text: lines.join('\n',), },);
+    },)
+    .filter(function holdsASentence(part): boolean {
+      return part.trim() !== '';
+    },)
+    .join('\n\n',);
+}
+
+/**
  The page that keeps the top docs of the indexes a move replaced, with each old paragraph appended under its folder and the
  commit the move is made on.
 
@@ -3152,32 +3192,32 @@ async function planMove({ options, answer, blocks, layout, group, data, levelTak
  (`doc/planning/cli-git-source-layout-target-tree.md`, section "Round 7: what the index of a target folder opens with, and
  what becomes of an old index's top doc").
 
- @param options - the crate's root, the old index's folder, each index the split answered, the paragraph of each index the
- move retires without carrying a line of it, and the message the move's one commit is made with
+ @param options - the crate's root, the old index's folder, each index the split answered, the whole top doc of each index
+ the move retires without carrying a line of it, and the message the move's one commit is made with
 
- @returns the page's path and new text with the count of paragraphs appended, and nothing when no index was replaced
+ @returns the page's path and new text with the count of records appended, and nothing when no index was replaced
 
  @example
  ```ts
- const page = await planOldTopDocs({ crateRoot, oldFolder: 'lock', splitIndexes, retiredIndexParagraphs: [], message });
+ const page = await planOldTopDocs({ crateRoot, oldFolder: 'lock', splitIndexes, retiredIndexTopDocs: [], message });
  ```
  */
-async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, retiredIndexParagraphs, message, }: {
+async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, retiredIndexTopDocs, message, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
-  readonly retiredIndexParagraphs: readonly string[];
+  readonly retiredIndexTopDocs: readonly string[];
   readonly message: string;
 }): Promise<{ readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined> {
   /**
-   The paragraph each replaced index gave back, which is one paragraph for this move's one old index, and the paragraph of
-   each index the move retires with nothing carried from it.
+   The paragraph each replaced index gave back, which is one paragraph for this move's one old index, and the whole top doc
+   of each index the move retires with nothing carried from it.
    */
   const paragraphs: readonly string[] = [...new Set([
     ...splitIndexes.map(function paragraphOf(split): string {
       return split.oldParagraph;
     },),
-    ...retiredIndexParagraphs,
+    ...retiredIndexTopDocs,
   ],),].filter(function isParagraph(paragraph): boolean {
     return paragraph.trim() !== '';
   },);
@@ -8387,7 +8427,7 @@ async function planIndexes({
   readonly reports: readonly IndexReport[];
   readonly texts: ReadonlyMap<string, string>;
   readonly merged: readonly SplitIndexPlacement[];
-  readonly retiredIndexParagraphs: readonly string[];
+  readonly retiredIndexTopDocs: readonly string[];
 }> {
   /**
    The files a `#[cfg(test)]` declaration mounts, which the layout rules read as no module of the folder they stand in.
@@ -8404,9 +8444,9 @@ async function planIndexes({
    */
   const merged: SplitIndexPlacement[] = [];
   /**
-   The paragraph of each index this move retires without carrying a line of it, which the same page keeps.
+   The whole top doc of each index this move retires without carrying a line of it, which the same page keeps.
    */
-  const retiredIndexParagraphs: string[] = [];
+  const retiredIndexTopDocs: string[] = [];
   if (leaving !== undefined && !leaving.theFolderGoes) {
     const indexes = await theIndexesOfTheFilesLeaving({
       crateRoot,
@@ -8422,7 +8462,7 @@ async function planIndexes({
       reports: indexes.reports,
       texts: indexes.texts,
       merged: [],
-      retiredIndexParagraphs: [],
+      retiredIndexTopDocs: [],
     };
   }
   for (const target of targetsOf({ placements, },)) {
@@ -8497,24 +8537,29 @@ async function planIndexes({
       const replacing: readonly FilePlacement[] = standing === null ? otherIndexes : [indexMoved, ...otherIndexes,];
       const carried: SplitIndexPlacement[] = [];
       /**
-       The paragraph of each index this merge replaces without carrying a line of it: an index whose every line names a
-       folder that already stands at its own target leaves no `mod` line, `use` item or list entry to carry, and the page
-       of replaced top docs is the one place its sentence stands.
+       The top doc of each index this merge replaces without carrying a line of it: an index whose every line names a
+       folder that already stands at its own target leaves no `mod` line, `use` item or list entry to carry, so its
+       paragraph, its note after the list and its pseudocode fence are the whole of what it held, and the page of replaced
+       top docs is the one place they stand.
        */
       const retired: string[] = [];
       for (const each of replacing) {
+        /**
+         The index's own text, which the split reads and the retired top doc is taken from.
+         */
+        const oldText: string = await readFile(
+          join(
+            crateRoot,
+            'src',
+            each.source,
+          ),
+          'utf8',
+        );
         const split: ReturnType<typeof splitIndex> = splitIndex({
           file: {
             path: each.source,
             module: each.module,
-            text: await readFile(
-              join(
-                crateRoot,
-                'src',
-                each.source,
-              ),
-              'utf8',
-            ),
+            text: oldText,
             sidecar: false,
             testTarget: false,
             declaredBy: [],
@@ -8535,12 +8580,16 @@ async function planIndexes({
          own index is the target's, and a group folder's index is merged into it with nothing added.
          */
         if (one === undefined) {
-          retired.push(split.oldParagraph,);
+          retired.push(
+            theTopDocWithoutTheList({
+              text: oldText,
+            },),
+          );
           continue;
         }
         carried.push(one,);
       }
-      retiredIndexParagraphs.push(...retired,);
+      retiredIndexTopDocs.push(...retired,);
       /**
        The names this move writes into the folder, which a list entry the base index already holds names too.
        */
@@ -8777,7 +8826,7 @@ async function planIndexes({
     reports,
     texts,
     merged,
-    retiredIndexParagraphs,
+    retiredIndexTopDocs,
   };
 }
 
