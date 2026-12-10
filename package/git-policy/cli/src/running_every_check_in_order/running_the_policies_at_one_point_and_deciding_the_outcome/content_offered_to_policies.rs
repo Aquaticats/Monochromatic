@@ -114,7 +114,7 @@ use std::rc::Rc;
 /// type LifecycleContent = { kind: 'none' } | { kind: 'requested'; request: CandidateRequest };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum LifecycleContent {
+pub enum LifecycleContent {
     /// The lifecycle has no candidate content,
     ///  as for a forwarded command other than `git add`.
     None,

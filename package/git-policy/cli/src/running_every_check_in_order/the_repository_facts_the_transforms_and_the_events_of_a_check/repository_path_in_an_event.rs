@@ -93,7 +93,7 @@ impl EventPath {
     /// ```ts
     /// static fromGitBytes(bytes: Uint8Array): EventPath;
     /// ```
-    pub(crate) fn from_git_bytes(bytes: &[u8]) -> EventPath {
+    pub fn from_git_bytes(bytes: &[u8]) -> EventPath {
         // `match` on the strict decoding: text keeps no copy of the bytes, anything else does.
         match std::str::from_utf8(bytes) {
             Ok(text) => {
@@ -159,7 +159,7 @@ impl EventPath {
     /// ```ts
     /// get exact(): Uint8Array | undefined;
     /// ```
-    pub(crate) fn exact(&self) -> Option<&[u8]> {
+    pub fn exact(&self) -> Option<&[u8]> {
         // `.as_deref()` lends the owned list inside the option as a borrowed slice.
         return self.exact.as_deref();
     }
@@ -177,7 +177,7 @@ impl EventPath {
     /// ```ts
     /// get bytes(): Uint8Array { return this.exact ?? new TextEncoder().encode(this.text); }
     /// ```
-    pub(crate) fn bytes(&self) -> &[u8] {
+    pub fn bytes(&self) -> &[u8] {
         match &self.exact {
             Some(exact) => return exact.as_slice(),
             None => return self.text.as_bytes(),

@@ -241,7 +241,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
 /// ```ts
 /// function shippedChecks(facts, args, candidates, allowedWorktreeDirs, start): ShippedChecks;
 /// ```
-pub(crate) fn shipped_checks<F: RepositoryFacts>(
+pub fn shipped_checks<F: RepositoryFacts>(
     facts: F,
     arguments: Vec<OsString>,
     candidates: LifecycleContent,

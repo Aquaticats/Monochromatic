@@ -98,9 +98,9 @@ pub enum PolicyId {
 ///   warnSafe: boolean; acceptsOptions: boolean; offUnlessListed: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct PolicyDescriptor {
+pub struct PolicyDescriptor {
     /// Typed identity used by Rust callers.
-    pub(crate) id: PolicyId,
+    pub id: PolicyId,
     /// Stable configuration key and JSONL `policyId`.
     pub name: &'static str,
     /// The incumbent policy definition's `defaultSeverity`.
@@ -110,7 +110,7 @@ pub(crate) struct PolicyDescriptor {
     /// Whether `warn` keeps the policy's protection (an unsafe `warn` earns a warning event).
     pub(crate) warn_safe: bool,
     /// Whether the `["severity", { ... }]` form is accepted for this policy.
-    pub(crate) accepts_options: bool,
+    pub accepts_options: bool,
     /// Whether the policy runs only where `monochromatic-git-policy-cli.config.jsonc` names it.
     ///  The four
     /// policies that plugins used to provide are off everywhere else,
