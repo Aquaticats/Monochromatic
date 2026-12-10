@@ -44,7 +44,7 @@ use std::path::Path;
 /// One forked unmount child and its status pipe's read end.
 pub(crate) struct UnmountChild {
     /// The child's pid.
-    pub(super) pid: libc::pid_t,
+    pub(crate) pid: libc::pid_t,
     /// The read end of the child's status pipe.
     reports: OwnedFd,
     /// The write end of the child's control pipe,

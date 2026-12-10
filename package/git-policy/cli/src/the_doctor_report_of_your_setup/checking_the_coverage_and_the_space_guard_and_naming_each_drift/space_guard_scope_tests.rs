@@ -25,7 +25,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
     WORKTREES,
     decided_guard,
 };
-use super::space_guard_scope::{
+use super::{
     FIELD_GUARD_DATASET,
     FIELD_GUARD_RECURSION,
     ScopeAnswer,
