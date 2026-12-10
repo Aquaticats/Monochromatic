@@ -62,10 +62,9 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 };
 /// The namespace's own grammar,
 /// which is the one list of the spellings its help question takes.
-use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments::{
-    ManagementAction,
-    parse_management_arguments,
-};
+use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments::ManagementAction;
+/// The grammar that reads the command word and every operand after it.
+use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments_choosing_the_commands_grammar::parse_management_arguments;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     CONTROL_SPELLINGS,
     ControlMeaning,

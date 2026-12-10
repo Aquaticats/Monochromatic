@@ -6,8 +6,18 @@
 //! each using only files listed before it:
 //!
 //! - `management_arguments.rs`:
+//!   the words the wrapper's own management namespace answers with:
+//!   the usage,
+//!   the help,
+//!   the action an invocation becomes and why one was refused.
+//!
+//! - `management_arguments_the_operands_of_each_command.rs`:
+//!   the operands of `check` and `fix`,
+//!   and of the retired trust commands.
+//!
+//! - `management_arguments_choosing_the_commands_grammar.rs`:
 //!   the grammar of `git monochromatic-git-policy-cli <command>`,
-//!   the wrapper's own management namespace.
+//!   whose leading word selects one command's own parse.
 //!
 //! - `wrapper_invocation.rs`:
 //!   remove every wrapper control from one invocation,
@@ -18,8 +28,15 @@
 //! ```ts
 //! // reading_the_wrapper_words_out_of_one_invocation/index.ts: one `export * from './file'` per module below.
 //! ```
-/// The `git monochromatic-git-policy-cli` argument grammar.
+/// The words the `git monochromatic-git-policy-cli` argument grammar answers with.
 pub mod management_arguments;
+
+/// The operands of each management command.
+pub mod management_arguments_the_operands_of_each_command;
+
+/// The `git monochromatic-git-policy-cli` argument grammar,
+/// and the command word that selects one command's parse.
+pub mod management_arguments_choosing_the_commands_grammar;
 
 /// Removal of every wrapper control from one invocation,
 ///  by position.
