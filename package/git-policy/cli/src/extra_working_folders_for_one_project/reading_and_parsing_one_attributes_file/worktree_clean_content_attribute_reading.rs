@@ -202,7 +202,7 @@ impl<'a> ContentJudge<'a> {
         // if (bounded && !stampIsSettled([metadata.ctime, metadata.ctimeNsec])) return undefined;
         // ```
         if self.budget.is_some()
-            && !crate::worktree_copying::worktree_copy_stage_file_copying::stamp_is_settled((
+            && !crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::stamp_is_settled((
                 metadata.ctime(),
                 metadata.ctime_nsec(),
             ))

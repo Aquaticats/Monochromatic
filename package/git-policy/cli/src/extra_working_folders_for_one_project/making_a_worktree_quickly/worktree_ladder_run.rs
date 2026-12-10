@@ -46,11 +46,11 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_run_choose::choose_rung;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_run_rung_and_refusal::Rung;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_slow_route_words::SlowRoute;
-use crate::worktree_copying::worktree_copy::{
+use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
     GitStatus,
     GitStep,
 };
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::path::{
     Path,
     PathBuf,

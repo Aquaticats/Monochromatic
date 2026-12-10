@@ -118,7 +118,7 @@ fn an_older_commit_differs_and_the_step_names_both_commits() {
         std::cell::RefCell::new(Vec::new());
     let mut runner = |step: &GitStep<'_>| -> Result<
         GitStatus,
-        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
     > {
         let GitStep::Other {
             arguments,
@@ -172,7 +172,7 @@ fn an_older_commit_differs_and_the_step_names_both_commits() {
     );
     let mut failing = |_step: &GitStep<'_>| -> Result<
         GitStatus,
-        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
     > {
         return Ok(GitStatus {
             code: Some(1),
@@ -194,7 +194,7 @@ fn equal_trees_need_no_step() {
     let target: Target = prepare(&source, &plan_to(destination.clone())).expect("a target");
     let mut never = |_step: &GitStep<'_>| -> Result<
         GitStatus,
-        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
     > {
         panic!("no step is expected");
     };

@@ -3,6 +3,39 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `kept_reference_command.rs`:
+//!   the command that prints the listing,
+//!   and the one that runs a pruning when a person asks.
+//! - `worktree_copy_forward_outcome.rs`:
+//!   the words a stopped step is named with,
+//!   the repository directories every query of this route reads,
+//!   and the plain start of real Git that reports how the run ended.
+//! - `worktree_copy_forward_step_runner.rs`:
+//!   the runner that starts real Git as a child,
+//!   for each step the copy route runs:
+//!   the person's own command with the checkout options it needs,
+//!   and the ladder's own steps under their ceilings.
+//! - `worktree_copy_forward_settled_run.rs`:
+//!   the settled run of one forwarded invocation:
+//!   the copy's lifecycle with real Git as its runner,
+//!   and how its ending becomes this command's answer.
+//! - `worktree_copy_forward_the_name_a_removal_freed.rs`:
+//!   what a served invocation answered,
+//!   who answered for the name a removal freed,
+//!   and the line a folder that no removal of this program left makes the command answer with.
+//! - `worktree_copy_forward_the_removal_a_command_serves.rs`:
+//!   the two answers a removal asks before Git may take a worktree:
+//!   the refusal of a typed removal whose destroy would leave Git work named by nothing,
+//!   or take a worktree this repository registers inside the one it names,
+//!   and the removal this route performs by destroying a subvolume.
+//! - `worktree_removal_already_the_state.rs`:
+//!   the answer for a removal whose worktree and registration are gone before Git is started for it.
+//! - `worktree_copy_forward.rs`:
+//!   which forwarded invocations the copy applies to,
+//!   and the runs that answer them:
+//!   the plain start,
+//!   the settled run,
+//!   and the removal a subvolume destroy answers.
 //! - `index_writer_forward.rs`:
 //!   running a coordinated forwarded index writer:
 //!   the landing lock held while real Git runs as a child.
@@ -15,9 +48,6 @@
 //!   the command,
 //!   the second pass over what it left,
 //!   and the commands that end a stopped operation.
-//! - `kept_reference_command.rs`:
-//!   the command that prints the listing,
-//!   and the one that runs a pruning when a person asks.
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reading_a_typed_command_and_deciding_what_runs/index.ts: one `export * from './file'` per module below.
@@ -145,3 +175,43 @@ pub mod index_writer_forward_after_the_run;
 /// the second pass over what it left,
 /// and the commands of a finish.
 pub mod index_writer_forward_step;
+
+/// The words a stopped step is named with,
+/// the repository directories every query of this route reads,
+/// and the plain start of real Git that reports how the run ended.
+pub mod worktree_copy_forward_outcome;
+
+/// The runner that starts real Git as a child,
+/// for each step the copy route runs:
+/// the person's own command with the checkout options it needs,
+/// and the ladder's own steps under their ceilings.
+pub mod worktree_copy_forward_step_runner;
+
+/// The settled run of one forwarded invocation:
+/// the copy's lifecycle with real Git as its runner,
+/// and how its ending becomes this command's answer.
+pub mod worktree_copy_forward_settled_run;
+
+/// What a served invocation answered,
+/// who answered for the name a removal freed,
+/// and the line a folder that no removal of this program left makes the command answer with.
+#[cfg(unix)]
+pub mod worktree_copy_forward_the_name_a_removal_freed;
+
+/// The answer for a removal whose worktree and registration are gone before Git is started for it.
+#[cfg(unix)]
+pub mod worktree_removal_already_the_state;
+
+/// The two answers a removal asks before Git may take a worktree:
+/// the refusal of a typed removal whose destroy would leave Git work named by nothing,
+/// or take a worktree this repository registers inside the one it names,
+/// and the removal this route performs by destroying a subvolume.
+#[cfg(all(unix, target_os = "linux"))]
+pub mod worktree_copy_forward_the_removal_a_command_serves;
+
+/// Which forwarded invocations the copy applies to,
+/// and the runs that answer them:
+/// the plain start,
+/// the settled run,
+/// and the removal a subvolume destroy answers.
+pub mod worktree_copy_forward;

@@ -28,7 +28,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use git_policy_cli::worktree_copying::worktree_copy_atomic_write::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_atomic_write::{
     write_atomic,
     write_atomic_unsynced,
 };

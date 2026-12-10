@@ -3,6 +3,7 @@
 pub mod clearing_the_locks_before_a_fetch_or_push_goes_to_git;
 pub mod converting_a_linked_worktree;
 pub mod copying_ignored_files_around_one_git_command;
+pub mod copying_ignored_files_into_a_stage;
 pub mod filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there;
 pub mod making_a_worktree_quickly;
 pub mod naming_a_copy_made_ahead_and_asking_the_service_for_one;

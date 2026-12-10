@@ -47,7 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
-use crate::worktree_copying::worktree_copy_prune::Prune;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use std::collections::HashSet;
 use std::ffi::{
     OsStr,

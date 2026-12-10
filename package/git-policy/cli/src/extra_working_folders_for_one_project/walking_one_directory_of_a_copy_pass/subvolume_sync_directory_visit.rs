@@ -21,7 +21,7 @@ use crate::converting_the_main_checkout::subvolume_anchor::Anchor;
 use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::*;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-use crate::worktree_copying::worktree_copy_prune::{
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::{
     holds_only_private_stages,
     names_a_private_stage,
 };

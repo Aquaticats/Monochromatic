@@ -37,12 +37,12 @@ mod other {
     use crate::transaction::transaction_git_request_and_reply_types::GitContext;
     use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
     use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
-    use crate::worktree_copying::worktree_copy::{
+    use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
         GitRunner,
         GitStatus,
         GitStep,
     };
-    use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+    use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
     use std::io::Write;
     use std::path::PathBuf;
 

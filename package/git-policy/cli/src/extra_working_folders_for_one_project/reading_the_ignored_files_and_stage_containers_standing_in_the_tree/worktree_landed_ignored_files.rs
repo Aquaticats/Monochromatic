@@ -35,14 +35,14 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::plain;
-use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches;
-use crate::worktree_copying::worktree_copy_manifest::{
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::entry_matches;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
     retained_mode,
 };
-use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
-use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_vanished_entry::lstat_or_absent;
 use std::ffi::OsString;
 use std::path::{
     Path,

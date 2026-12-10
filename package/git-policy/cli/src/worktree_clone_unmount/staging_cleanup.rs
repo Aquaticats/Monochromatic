@@ -194,7 +194,7 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
         Err(refusal) => return claim_kept(refusal),
     };
     let token: Option<&str> = request.owner_token.or(Some(claim.owner.as_str()));
-    match crate::worktree_copying::worktree_copy_owner::token_owner_is_dead(
+    match crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::token_owner_is_dead(
         token,
         request.claim_path,
     ) {

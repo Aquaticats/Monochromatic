@@ -1100,8 +1100,8 @@ fn a_journal_is_removed_only_when_nothing_of_the_person_is_in_it() {
 fn mark_writer_dead(journal: &Path) {
     let text: String =
         std::fs::read_to_string(journal.join(RECORD_FILE)).expect("the record of a prepared site");
-    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner =
-        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+    let dead: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
             pid: 4_194_304,
             birth_identity: String::from("0"),
             pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),

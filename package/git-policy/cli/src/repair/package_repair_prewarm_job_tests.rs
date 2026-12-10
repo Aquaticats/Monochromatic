@@ -199,7 +199,7 @@ fn the_programs_encoder() -> monochromatic_fix_packages_after_copying_a_folder::
 /// The copy of one file the program hands a filling,
 /// which is the program's own exclusive copy and the one a real filling runs.
 fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively{
-    return crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
+    return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive;
 }
 
 fn fill_of_nowhere() -> Fill {

@@ -274,7 +274,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         "the worktree holds no index while a path Git must write has none of Git's bytes"
     );
     assert!(
-        !crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished(
+        !crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished(
             destination.as_path(),
             admin.as_path()
         ),
@@ -362,7 +362,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         "Git wrote its own conversion"
     );
     assert!(
-        crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished(
+        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished(
             destination.as_path(),
             admin.as_path()
         ),

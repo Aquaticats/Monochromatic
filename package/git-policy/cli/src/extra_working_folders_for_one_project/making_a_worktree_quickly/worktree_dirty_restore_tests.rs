@@ -32,11 +32,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     hide_an_edit,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_index_step::install_index;
-use crate::worktree_copying::worktree_copy::{
+use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
     GitStatus,
     GitStep,
 };
-use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use std::path::{
     Path,
     PathBuf,

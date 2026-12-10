@@ -54,7 +54,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_copying::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
 use std::collections::HashMap;
 use std::fs::File;
 use std::sync::Arc;

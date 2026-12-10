@@ -3,6 +3,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `worktree_copy_stages_being_filled.rs`:
+//!   the stage containers a live command is filling that stand below a tree,
+//!   read from the claims beside the journals.
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
@@ -14,3 +17,8 @@
 /// The ignored entries of a landed worktree that nothing else in the repository holds,
 /// which keep it.
 pub mod worktree_landed_ignored_files;
+
+/// The stage containers a live command is filling that stand below a tree,
+/// read from the claims beside the journals.
+#[cfg(unix)]
+pub mod worktree_copy_stages_being_filled;

@@ -28,8 +28,8 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 
 /// The tag every line about the ladder's work is tagged with.
 /// Why:

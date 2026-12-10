@@ -88,7 +88,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
                     return name.clone();
                 })
                 .collect();
-            crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
+            crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
                 did,
             );
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);

@@ -139,11 +139,6 @@ pub mod merge;
 
 //region Worktrees, filesystems and reports
 
-/// Copying the ignored state of a linked worktree into a new one,
-///  with staging,
-///  journal and recovery.
-pub mod worktree_copying;
-
 /// The clone-mount route's event filter,
 /// which plan step 19 builds ahead of the dispatch that calls it:
 ///  the pool and dataset one ZED delivery carries,

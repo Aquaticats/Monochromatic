@@ -2135,7 +2135,7 @@ which a checkout outside this repository meets first:
 - the cleanliness refusal is said before the removal's proof,
   so a person at a clone the wrapper
   cannot prove whose slot holds a change reads only about the change
-  (`src/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+  (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`,
   where the proof's reading
   returns before the removal's own report is built).
 

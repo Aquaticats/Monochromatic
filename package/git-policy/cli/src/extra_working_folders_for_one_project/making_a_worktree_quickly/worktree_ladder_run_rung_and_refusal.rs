@@ -28,7 +28,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_subvolume::CreatedSubvolume;
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 
 /// Import the tag every line of this folder's ladder work carries.
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_finish_binding::TAG;

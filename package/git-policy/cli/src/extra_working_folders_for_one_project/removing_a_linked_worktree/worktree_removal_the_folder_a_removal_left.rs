@@ -30,7 +30,7 @@
 //!  and a removal this program performed answers for the name itself,
 //!  because a worktree it went around a volume someone else put inside it stands by design,
 //!  and its own report says so
-//!  (`worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
+//!  (`what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_the_name_a_removal_freed.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -253,7 +253,7 @@ impl TheRecordsPresent<'_> {
         target: &Path,
     ) -> Option<AWriterOfOurs> {
         let pending =
-            crate::worktree_copying::worktree_copy_journal::read_pending_journals(self.common_dir)
+            crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::read_pending_journals(self.common_dir)
                 .ok()?;
         for found in pending {
             if found.journal.destination_root != target {
@@ -274,7 +274,7 @@ impl TheRecordsPresent<'_> {
                     .iter()
                     .chain(found.journal.intended_entries.iter())
                     .chain(found.journal.created_entries.iter().map(
-                        |entry: &crate::worktree_copying::worktree_copy_install_entry::InstalledPath| {
+                        |entry: &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_install_entry::InstalledPath| {
                             return &entry.relative_path;
                         },
                     )),
@@ -406,7 +406,7 @@ fn the_first_names_of<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<OsStr
     for path in paths {
         let end: usize = path
             .iter()
-            .position(crate::worktree_copying::worktree_copy_repository_path::is_separator_byte)
+            .position(crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::is_separator_byte)
             .unwrap_or(path.len());
         // What:     the name as the operating system spells it, which keeps every byte of the path.
         // Why:      a repository path is bytes and not text, so the name is bytes too.

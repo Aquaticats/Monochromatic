@@ -3,21 +3,25 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `worktree_clean_content_attribute_file_identity.rs`:
-//!   which file a name holds,
-//!   as its device and inode.
+//! - `worktree_clean_a_removals_proof.rs`:
+//!   the cleanliness proof a removal makes,
+//!   which reads through the marks of a bisect and a stopped rebase and judges a worktree whose
+//!   `HEAD` names no commit by what that state leaves readable.
+//! - `the_slots_cleanliness.rs`:
+//!   Git's own reading of the files at a slot a removal without force refuses to
+//!   take,
+//!   as the seam a host control answers.
 //! - `worktree_clean_content_attribute_bytes.rs`:
 //!   the bytes of one attributes file,
 //!   up to the room the caller's bound leaves.
 //! - `worktree_clean_content_attribute_configuration.rs`:
 //!   where Git takes the attributes files that apply whatever the path is.
+//! - `worktree_clean_content_attribute_file_identity.rs`:
+//!   which file a name holds,
+//!   as its device and inode.
 //! - `worktree_clean_content_attributes.rs`:
 //!   which attribute files apply to one path,
 //!   and what the decision does with the answer.
-//! - `worktree_clean_a_removals_proof.rs`:
-//!   the cleanliness proof a removal makes,
-//!   which reads through the marks of a bisect and a stopped rebase and judges a worktree whose
-//!   `HEAD` names no commit by what that state leaves readable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,3 +47,7 @@ pub mod worktree_clean_content_attribute_configuration;
 /// Which attribute files apply to one path,
 /// and what the decision does with the answer.
 pub mod worktree_clean_content_attributes;
+
+/// Git's own reading of the files at a slot a removal without force refuses to take.
+#[cfg(unix)]
+pub mod the_slots_cleanliness;

@@ -55,7 +55,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     parse_removal_target,
     parse_remove_plan,
 };
-use crate::worktree_copying::worktree_copy_forward::copy_applies_with;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::copy_applies_with;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

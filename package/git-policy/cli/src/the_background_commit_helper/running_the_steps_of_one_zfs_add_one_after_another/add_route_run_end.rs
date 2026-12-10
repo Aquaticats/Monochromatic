@@ -129,7 +129,7 @@ pub(super) fn finish_the_add(
         // The repair measures its own steps, so each duration is noted here as the repair's own calls noted it before
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair reports its step times"). This route keeps
         //  no record to note them in: the add's recording is begun by `settle_invocation`
-        //  (`worktree_copying/worktree_copy_settles_one_invocation.rs`), which `run_served` reaches only after this add
+        //  (`the_background_commit_helper/running_one_command_and_cleaning_up_the_worktree_it_made/worktree_copy_settles_one_invocation.rs`), which `run_served` reaches only after this add
         //  answered nothing, so `note_work` keeps nothing here and a control of that record cannot read this call. The
         //  call stays because the repair measures the steps whatever route serves the add, and a recording begun here
         //  one day would then hold the names it always did.
@@ -139,7 +139,7 @@ pub(super) fn finish_the_add(
         let the_program: std::sync::Arc<
             dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
         > = crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
-        crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured(
+        crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
             monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
                 &request,
                 &mut findings,

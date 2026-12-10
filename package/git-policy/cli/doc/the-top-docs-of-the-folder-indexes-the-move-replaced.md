@@ -595,3 +595,16 @@ The commit `refactor(cli): the source folder 'process' moves into the folders th
 //! Why:
 //!  The facts about processes are shared by locks and pushes.
 ````
+
+### `worktree_copying/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_copying' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Copying the ignored state of a linked worktree into a new one,
+//!  with staging,
+//!  journal and recovery.
+//! Why:
+//!  The copy is a transaction of its own with many small steps.
+````

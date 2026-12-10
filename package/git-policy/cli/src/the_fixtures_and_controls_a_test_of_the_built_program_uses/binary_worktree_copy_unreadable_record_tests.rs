@@ -42,40 +42,40 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_th
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
 use git_policy_cli::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity;
-use git_policy_cli::worktree_copying::worktree_copy_ceiling::CopyCeiling;
-use git_policy_cli::worktree_copying::worktree_copy_journal::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::{
     create_journal_for,
     journal_root,
 };
-use git_policy_cli::worktree_copying::worktree_copy_journal_encoding_and_validation::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_encoding_and_validation::{
     JournalRefusal,
     parse_journal_reading,
 };
-use git_policy_cli::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
-use git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner;
-use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
-use git_policy_cli::worktree_copying::worktree_copy_stage::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::{
     new_stage_container,
     stage_ignored_snapshot,
     stage_ignored_snapshot_for,
 };
-use git_policy_cli::worktree_copying::worktree_copy_stage_binding::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_binding::{
     BindingFile,
     STAGE_BINDING_NAME,
     stage_binding_reading,
 };
-use git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
-use git_policy_cli::worktree_copying::worktree_copy_stage_claim_record::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_stage_for_add_as;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_record::{
     ClaimFile,
     claim_file_reading,
 };
-use git_policy_cli::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
-use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
-use git_policy_cli::worktree_copying::worktree_copy_unfilled_record_words::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record::remember_unfilled;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_words::{
     decode_unfilled,
     unfilled_path_of,
 };
-use git_policy_cli::worktree_copying::worktree_copy_unreadable_record_aside::unreadable_record_names;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unreadable_record_aside::unreadable_record_names;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -488,7 +488,7 @@ fn an_unreadable_unfilled_record_never_stops_a_command() {
     let identity = path_identity(one.as_path()).expect("the worktree's identity");
     let owner: CopyOwner = dead_copy_owner();
     let _root: PathBuf =
-        git_policy_cli::worktree_copying::worktree_copy_journal::ensure_journal_root(
+        git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::ensure_journal_root(
             common.as_path(),
         )
         .expect("the records folder of this repository");

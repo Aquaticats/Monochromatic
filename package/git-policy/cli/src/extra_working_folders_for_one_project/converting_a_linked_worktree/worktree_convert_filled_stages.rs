@@ -25,7 +25,7 @@
 //! ```
 
 use crate::converting_the_main_checkout::subvolume_error::MigrateError;
-use crate::worktree_copying::worktree_copy_stages_being_filled::{
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_copy_stages_being_filled::{
     FilledStage,
     filled_stages_below,
 };

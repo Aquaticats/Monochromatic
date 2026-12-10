@@ -29,7 +29,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
-use crate::worktree_copying::worktree_copy_stage_file_copying::{
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::{
     ClockPin,
     RECENT_CHANGE_NANOS,
     clock_reads,

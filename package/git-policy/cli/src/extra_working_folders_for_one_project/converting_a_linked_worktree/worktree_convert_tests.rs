@@ -31,9 +31,9 @@ use crate::converting_the_main_checkout::worktree_convert_inspection::converting
 use crate::converting_the_main_checkout::worktree_convert_journal_text::JOURNAL_NAME;
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_verdict_and_options::Verdict;
-use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
-use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_stage_for_add_as;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::os::unix::fs::MetadataExt;
 
 /// The options of a real run.

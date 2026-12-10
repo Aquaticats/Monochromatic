@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     SnapshotSource,
     source_or_dirty,
 };
-use crate::worktree_copying::worktree_copy::{
+use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
     GitStatus,
     GitStep,
 };
@@ -287,8 +287,8 @@ fn a_real_runner(
     program: &Path
 ) -> impl FnMut(
     &GitStep<'_>,
-) -> Result<GitStatus, crate::worktree_copying::worktree_copy_error::WorktreeCopyError>
-+ '_ {
+) -> Result<GitStatus, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError>
++ '_{
     return move |step: &GitStep<'_>| {
         let GitStep::Other {
             arguments,
@@ -296,7 +296,7 @@ fn a_real_runner(
         } = step
         else {
             return Err(
-                crate::worktree_copying::worktree_copy_error::WorktreeCopyError(String::from(
+                crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError(String::from(
                     "the tree difference runs its own step",
                 )),
             );

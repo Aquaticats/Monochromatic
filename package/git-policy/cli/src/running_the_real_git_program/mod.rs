@@ -12,3 +12,4 @@ pub mod the_repository_locations_and_worktree_command_plans_of_one_command;
 pub mod the_word_a_typed_line_names_and_running_git_for_it;
 pub mod what_a_finished_command_hands_back_and_what_a_forward_carries;
 pub mod what_clean_deletes_and_which_config_file_is_read_or_written;
+pub mod what_one_ignored_file_copy_is_handed_and_answers;

@@ -130,8 +130,8 @@ pub fn record_made_of_the_stage(
     made: Option<ObjectId>,
 ) {
     let Some(object) = made else { return };
-    let recorded: Result<(), crate::worktree_copying::worktree_copy_error::WorktreeCopyError> =
-        crate::worktree_copying::worktree_copy_stage_made_object::record_made(
+    let recorded: Result<(), crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError> =
+        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_made_object::record_made(
             source.common_dir.as_path(),
             stage,
             object,
@@ -178,12 +178,12 @@ pub fn take_snapshot(
     // (`worktree_copy_stage_reaping_proof_and_words.rs`). The binding record this rung wrote a moment ago was flushed, so
     // the journal's own subvolume carries the last committed transaction, and the snapshot made now is later than it.
     let origin: Option<
-        crate::worktree_copying::worktree_copy_stage_snapshot_origin::SnapshotOrigin,
-    > = crate::worktree_copying::worktree_copy_stage_snapshot_origin::origin_of_the_source(
+        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot_origin::SnapshotOrigin,
+    > = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot_origin::origin_of_the_source(
         source.root.as_path(),
         source.common_dir.as_path(),
     );
-    if let Err(error) = crate::worktree_copying::worktree_copy_stage_made_object::record_creating_at(
+    if let Err(error) = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_made_object::record_creating_at(
         source.common_dir.as_path(),
         stage,
         std::time::SystemTime::now(),

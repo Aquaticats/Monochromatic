@@ -108,7 +108,7 @@ fn stage_of(
 ) -> PathBuf {
     return fixture.repo.join(format!(
         "{}{name}",
-        crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX
+        crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX
     ));
 }
 

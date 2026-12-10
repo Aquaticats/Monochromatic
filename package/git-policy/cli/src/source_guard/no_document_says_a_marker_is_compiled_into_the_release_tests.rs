@@ -15,7 +15,7 @@
 //!  A reader meets a module doc before the code,
 //!  so a sentence saying the executable holds the armed wait describes a program the release does not ship.
 //!  The round on issue 6814 corrected one such module doc and held the README to the walk's own verdict
-//!  (`worktree_copying/worktree_copy_other_file_systems_tests.rs`);
+//!  (`extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_other_file_systems_tests.rs`);
 //!  it found the same half-truth in seven other places and left them to issue 6853,
 //!  which this control holds from now on.
 //! What its reading covers,

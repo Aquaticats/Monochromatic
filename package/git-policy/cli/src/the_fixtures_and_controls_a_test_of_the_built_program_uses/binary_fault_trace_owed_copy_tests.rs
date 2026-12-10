@@ -110,7 +110,7 @@ fn owed_copy_setup(fixture: &Fixture) -> PathBuf {
                 git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedSelection::MainCheckout,
         };
     let claim =
-        git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+        git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
             repo.join(".git").as_path(),
             destination.as_path(),
             &super::super::support::dead_copy_owner(),

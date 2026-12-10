@@ -92,10 +92,10 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
 };
 /// The way forward the unreadable record's sentence prints,
 ///  which the control below asserts rather than spelling its words again.
-use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
-use crate::worktree_copying::worktree_copy_forward::{TheRunsOwnSteps, run_forwarded_git, run_forwarded_git_with_its_own_steps};
-use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::{TheRunsOwnSteps, run_forwarded_git, run_forwarded_git_with_its_own_steps};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::{
     RemovalReads,
     TheRemovalsReadings,
     TheSlotRemoval,

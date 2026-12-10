@@ -41,7 +41,7 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::remove_tree_beneath;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::ffi::{
     OsStr,
     OsString,

@@ -270,7 +270,7 @@ pub(crate) async fn prewarm_awaiting_with(
         // The program's own exclusive copy of one file, which the clone of a source build directory makes for every file
         //  it places: it creates the destination exclusively and shares the disk's data where the file system allows a
         //  clone, and it refuses a source that is no regular file without waiting for a writer.
-        copy: crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive,
+        copy: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive,
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;

@@ -222,7 +222,7 @@ fn a_folder_whose_owner_lives_is_kept() {
     let fixture = fixture("cleanup-owner-live");
     // The test process owns the claim,
     // so its token names a live owner.
-    let owner = crate::worktree_copying::worktree_copy_owner::current_copy_owner()
+    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's owner token");
     let no_mounts = || return Vec::new();
     let mut request = request(&fixture, &no_mounts);

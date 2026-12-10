@@ -43,7 +43,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use git_policy_cli::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_stage_for_add_as;
 use std::ffi::OsStr;
 use std::path::{
     Path,

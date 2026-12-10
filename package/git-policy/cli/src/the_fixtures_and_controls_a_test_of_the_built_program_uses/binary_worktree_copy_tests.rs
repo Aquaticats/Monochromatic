@@ -37,21 +37,21 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
-use git_policy_cli::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use git_policy_cli::worktree_copying::worktree_copy_journal::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::{
     create_journal_for,
     read_pending_journals,
 };
-use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
-use git_policy_cli::worktree_copying::worktree_copy_stage::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::{
     new_stage_container,
     stage_ignored_snapshot,
 };
-use git_policy_cli::worktree_copying::worktree_copy_stage_claim::{
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::{
     claim_stage_for,
     stage_claims_exist,
 };
-use git_policy_cli::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
+use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -331,7 +331,7 @@ fn ignored_state_the_wrapper_finds(worktree: &Path) -> String {
     // const listing: { ok: true; roots: Uint8Array[] } | { ok: false; error: WorktreeCopyError } = readIgnoredRoots(context, worktree, []);
     // ```
     let listing: Result<Vec<Vec<u8>>, WorktreeCopyError> =
-        git_policy_cli::worktree_copying::worktree_copy_selection::read_ignored_roots(
+        git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::read_ignored_roots(
             &context,
             worktree,
             &[],

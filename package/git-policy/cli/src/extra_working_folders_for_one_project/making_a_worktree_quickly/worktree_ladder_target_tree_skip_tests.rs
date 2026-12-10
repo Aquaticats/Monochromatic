@@ -43,8 +43,8 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     tracked_above_the_mean_edge,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_slow_route_words::SlowRoute;
-use crate::worktree_copying::worktree_copy::GitStep;
-use crate::worktree_copying::worktree_copy_stage_claim::stage_claims_exist;
+use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::GitStep;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::stage_claims_exist;
 use std::path::{
     Path,
     PathBuf,

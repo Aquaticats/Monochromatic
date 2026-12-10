@@ -262,16 +262,16 @@ fn a_landing_with_an_indexed_root_attributes_file_records_a_nested_path() {
     // clock, and this fixture writes it a moment before the landing: the control states the instant.
     let changed: std::fs::Metadata =
         std::fs::symlink_metadata(scene.repo.join(".gitattributes")).expect("metadata");
-    let settled: crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin = {
+    let settled: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::ClockPin = {
         use std::os::unix::fs::MetadataExt as _;
-        crate::worktree_copying::worktree_copy_stage_file_copying::clock_reads(
-            crate::worktree_copying::worktree_copy_stage_file_copying::stamp_nanos((
+        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::clock_reads(
+            crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::stamp_nanos((
                 changed.ctime(),
                 changed.ctime_nsec(),
-            )) + crate::worktree_copying::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS,
+            )) + crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS,
         )
     };
-    let _settled: crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin = settled;
+    let _settled: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::ClockPin = settled;
     std::fs::write(scene.repo.join("d/x"), b"x two\n").expect("d/x");
     age(scene.repo.join("d/x").as_path());
     assert!(

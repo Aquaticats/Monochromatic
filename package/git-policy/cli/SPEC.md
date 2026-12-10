@@ -1346,7 +1346,7 @@ an interrupted copy says what it left out as an uninterrupted one does.
 A stage an earlier release filled holds no such record,
 and the command that finishes it says nothing about what its copy left out.
 A record larger than the one mebibyte that command reads is refused with the bound and the record named
-(`src/worktree_copying/worktree_copy_stage_left_out.rs`,
+(`src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_left_out.rs`,
 `LEFT_OUT_RECORD_LIMIT`),
 and the refusal ends that copy and names the line that leaves the next command to finish it without those sentences.
 That refusal is the owner's decision of 2026-12-02T00:06:48-05:00,
@@ -1397,7 +1397,7 @@ The number of
  passes is bounded (`worktree_copy_settling.rs`),
 so a source that churns faster than the copy can prove it never
  holds a command indefinitely.
-The readiness of a source is decided in `src/worktree_copying/worktree_copy_source_still_being_filled.rs`:
+The readiness of a source is decided in `src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_source_still_being_filled.rs`:
 a source that is itself the destination of a copy still in progress holds only part of its own ignored files,
 so nothing is staged from it.
 The wrapper decides this from the durable items it already judges:
@@ -1911,7 +1911,7 @@ nothing but the pointer Git wrote for that add,
 and a folder holding anything else keeps its claim and its records and is named.
 The stage's record may name no identity,
 because a command writes it before its stage exists
-(`src/worktree_copying/worktree_copy_stage_made_object.rs`):
+(`src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_made_object.rs`):
 the object at the stage name still proves the swap,
 since only the exchange puts it there,
 and the destination is compared with nothing.
@@ -1949,7 +1949,7 @@ and because the copy is never older than the add that installs it,
 nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
 before the stage is made private and its stubs removed,
-the wrapper prunes a snapshot with the rule of `src/worktree_copying/worktree_copy_prune.rs`.
+the wrapper prunes a snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
 A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried:
 the walk
  skips the trash parent so that this add's own trash is not moved into itself,
@@ -3676,7 +3676,7 @@ and the records go in the command that finds the worktree whole or gone.
 the resident service lands it,
 and neither the client nor the service reads these records,
 so a record settles on the next command that forwards
-(`src/worktree_copying/worktree_copy_unreadable_records.rs`,
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_unreadable_records.rs`,
 "A record that cannot be read" below).
 The exception is deliberate:
 a commit is the one command that must not fail for the wrapper's own bookkeeping,
@@ -3774,7 +3774,7 @@ so nothing that could be a person's is removed.
 When the worktree's administrative directory holds `index.lock`
 (the shape a kill inside the index install leaves),
 the command run in that worktree finishes the checkout itself
-(`src/worktree_copying/worktree_copy_interrupted_checkout.rs`),
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_interrupted_checkout.rs`),
 because nothing else ever would:
 the person's only remedy was to remove the worktree and add it again.
 It acts only when every entry standing there holds the very bytes the source holds at that name,
@@ -4264,7 +4264,7 @@ Both routes above delete the worktree's own Git directory,
  `git worktree remove --force <path>`,
  which runs as real Git runs it,
  and the refusal is reached by the copy run and by the command the `--no-worktree-copy` skip sends straight to Git
- (`src/worktree_copying/worktree_copy_forward.rs`,
+ (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward.rs`,
  `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_forward_action_planning.rs`).
  A worktree this repository registers inside the one being removed is asked about too,
  and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
@@ -4900,7 +4900,7 @@ That look belongs to a removal that promised a folder that is gone,
 which is the destroy and Git's own walk;
 a removal that went around a volume someone else put inside the worktree reported that folder standing there,
 so the folder is what its own report said and nothing reads it again as one a program outside wrote into
-(`src/worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_the_name_a_removal_freed.rs`).
 The writer's own answer is the other half:
 the ignored-state copy proves before every batch of entries that the directory it fills is still the worktree it was
 made for,
@@ -5152,7 +5152,7 @@ Before staging,
 exclude every registered worktree root strictly nested under the source.
 A main-checkout source also applies a leave-out rule of directory names,
 the same everywhere below the source root,
-implemented in `src/worktree_copying/worktree_copy_prune.rs`:
+implemented in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`:
 a directory that holds a `.git` file or directory is another checkout and is left out whole;
 a cache is left out (`.pnpm-store`,
 `.gradle`,
@@ -6454,7 +6454,7 @@ the deferred-origin checks and the snapshot batch this route sends are in
 `src/worktree_removal_deferred_origin_check/` and
 `src/worktree_clone_snapshot_batch/`,
 and the removal's command path is
-`src/worktree_copying/worktree_removal_of_a_bound_clone.rs`.
+`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`.
 
 A removal is one order,
 and every step of it that decides anything runs before anything is written,
@@ -6707,10 +6707,10 @@ and the force each spelling carries is counted the way Git counts it
 An unforced removal also reads the files at the slot before anything is written,
 through this crate's own cleanliness proof
 (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`,
-`src/worktree_copying/the_slots_cleanliness.rs`),
+`src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/the_slots_cleanliness.rs`),
 because Git runs its own proof only while the count is zero and this route answers before Git does.
 The sentence it prints is chosen by the kind the proof answered
-(`src/worktree_copying/a_worktrees_cleanliness_sentence.rs`),
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_worktrees_cleanliness_sentence.rs`),
 so no worktree is said to hold modified or untracked files when it holds none,
 and each kind names what a person ends it with:
 
@@ -7145,7 +7145,7 @@ The head's own request is the one in-flight state the record stores,
 and it is written before the request.
 
 A slot a destruction plan names is the removal's own:
-`worktree_copying::worktree_removal_of_a_bound_clone::the_removal_with` takes it,
+`extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::the_removal_with` takes it,
 so every spelling of `git worktree remove`,
 `-f -f` among them,
 runs the wrapper's removal instead of Git's.
@@ -8517,7 +8517,7 @@ Every pending transaction then reaches an end:
 
 Before the journals,
 recovery makes the copy an interrupted add still owes
-(`src/worktree_copying/worktree_copy_owed_copy.rs`):
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_owed_copy.rs`):
 a claim whose owner is dead,
 whose record names a source and a selection,
 whose destination is still a registration of this repository with a whole checkout,
@@ -8561,7 +8561,7 @@ one exclusive create of `<identifier>.<owner>.taking`,
 and a marker whose owner is dead is removed and taken over,
 so two commands that find the same dead claim never stage into one name.
 The command that makes a copy it did not start holds a ceiling on it
-(`src/worktree_copying/worktree_copy_ceiling.rs`):
+(`src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_ceiling.rs`):
 six minutes,
 five times the longest copy measured at the scale the wait was found with
 (15,151 ignored entries and 150 MB in 72 s),
@@ -8900,7 +8900,7 @@ a commit misses only the notices a forwarded command would have printed,
 never its own outcome.
 
 The command that meets one settles it in the pass that runs before every forwarded command
-(`src/worktree_copying/worktree_copy_unreadable_records.rs`):
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_unreadable_records.rs`):
 
 - The writer is judged first,
   as every item of a copy is judged:
@@ -8961,7 +8961,7 @@ section "Package-manager state of a new worktree".
 Code:
 `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair*.rs`
 for the repair itself and `src/repair/package_repair_prewarm*.rs` for the filling it hands to the service;
-the call is in `repair_created` of `src/worktree_copying/worktree_copy.rs`.
+the call is in `repair_created` of `src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs`.
 
 A copy,
 a clone and a snapshot keep links and build state exactly as the source had them,

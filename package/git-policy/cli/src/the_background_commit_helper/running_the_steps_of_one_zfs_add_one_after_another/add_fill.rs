@@ -140,7 +140,7 @@ pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
         let bytes: Vec<u8> = index_for_the_fill(seed.as_slice(), input.hash_length)?;
         // A killed Git leaves its waiting index and its lock behind, and the write
         // below refuses a name that stands: the wrapper's own step clears both.
-        crate::worktree_copying::worktree_copy_interrupted_add_settlement::clear_the_waiting_index(
+        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement::clear_the_waiting_index(
             input.admin_path,
         );
         let admin: std::fs::File = open_root(input.admin_path).map_err(|error| {

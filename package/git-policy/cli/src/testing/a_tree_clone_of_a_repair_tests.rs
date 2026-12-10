@@ -31,7 +31,7 @@ const MANY_FILES: usize = 64;
 /// which is the program's own exclusive copy:
 /// a clone of this program's that made a destination an overwritable one would prove nothing of the repair.
 fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively{
-    return crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
+    return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive;
 }
 
 /// A source with nested directories,
@@ -444,7 +444,7 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     let to: PathBuf = destination.clone();
     let reader = std::thread::spawn(move || {
         let answer: std::io::Result<()> =
-            crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive(
+            crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive(
                 from.as_path(),
                 to.as_path(),
             );
