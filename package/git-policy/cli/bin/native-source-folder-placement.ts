@@ -282,7 +282,7 @@ export type SplitIndexPlacement = {
  its list and its pseudocode fence stand on the page of replaced top docs, under the path the index stood at.
  */
 export interface RetiredIndexTopDoc {
-  /** The index's path under the crate's root before the move, as in `src/lock/mod.rs`. */
+  /** The index's path under the crate's `src/` before the move, as in `lock/mod.rs`, the spelling the page's other records take. */
   readonly source: string;
   /** Its paragraph, note and pseudocode fence, each whole, one blank line between any two. */
   readonly topDoc: string;
@@ -1591,7 +1591,7 @@ export function placeSourceFiles({ data, decided, folder, files, declarations, g
     if ('retired' in answer) {
       removedIndexes.push(file.path,);
       retiredIndexTopDocs.push({
-        source: `src/${file.path}`,
+        source: file.path,
         topDoc: theTopDocWithoutTheList({ text: file.text, },),
       },);
       continue;
