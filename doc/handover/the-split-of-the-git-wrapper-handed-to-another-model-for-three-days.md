@@ -469,21 +469,20 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T10:53:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T11:41:00-05:00 (awaiting owner review)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`7222457e34`)
+### `split:left` at checkpoint (`2c201cc2c0`)
 
-`thirteen rounds: 12 read done, 1 not done` (exit status 1).
+`thirteen rounds: 13 read done, 0 not done` (exit status 0).
 Changes since `c45ea5d3d7`:
 
 - Round 2:
-  14 files to 7 files over the code-line budget
-  (Round 2A split all 6 files in `reading_a_typed_command_and_deciding_what_runs`;
-  Round 2B is actively splitting the remaining 7 files across their 7 separate leaf folders).
+  **done** (14 files to 0 files over the 300-code-line budget across `package/git-policy/cli/src` and all five lifted
+  packages).
 - Round 5:
   **done** (41 program paths and 4 unplaced to 0 program,
   0 below,
@@ -742,6 +741,37 @@ Changes since `c45ea5d3d7`:
   and drops Round 2 from 13 to 7 files;
   its merged-tip run also caught 2 red source guards on `main` from Round 9C,
   routed immediately to round `825`).
+- `b62f43c489`:
+  `refactor/git-policy-cli-split-the-seven-other-oversized-files`
+  (Round 2B,
+  order 822,
+  run 1,
+  tip `420bc41435`,
+  log `80040`;
+  whole read in `keep/read-80040-round-2b.md`;
+  splits the final 7 oversized files across their 7 separate leaf folders into 9 cohesive sibling modules at or under
+  251 code lines,
+  verified on rented OVH VM across `check`,
+  `clippy`,
+  and `312/312` tests across all 7 touched folders and 35 sidecars,
+  bringing `split:left` to `thirteen rounds: 13 read done, 0 not done` with exit status 0).
+- `2c201cc2c0`:
+  `fix/git-policy-cli-fix-two-source-guards-after-round-nine-uses-links`
+  (order 825,
+  run 1,
+  tip `51dcdb3e61`,
+  log `80041`;
+  whole read in `keep/read-80041-round-825.md`;
+  switches `package/git-policy/cli/Cargo.toml` from `include` to `exclude` with `**/uses` first so
+  `cargo package --list` prunes symlink folders instead of traversing 280,164,951 chains,
+  dropping runtime from >240s timeout to 0.115s over all 4541 real sources plus 2 Cargo metadata files,
+  adds a guard rejecting any path outside `src/` and the crate root,
+  records the Cargo behavior in `doc/troubleshooting/cargo-package-walks-a-uses-link-that-an-include-list-cannot-prune.md`,
+  and resolves the single overlap in `the_zfs_compatibility_gate_folder_is_gone_tests.rs` with round 825's extracted
+  reader and planted test;
+  verified green on rented OVH VM across `check`,
+  `clippy`,
+  and `312/312` source guards PASS).
 
 ### Rounds sent back and currently running or queued
 
@@ -807,21 +837,13 @@ Changes since `c45ea5d3d7`:
     order 821):
     completed and merged as `7222457e34` (Round 2 dropped from 13 to 7 files).
   - `fix/git-policy-cli-fix-two-source-guards-after-round-nine-uses-links`
-    (order 825,
-    queued now):
-    fixes the two source guards on `main` that Round 9C tripped
-    (`the_zfs_compatibility_gate_folder_is_gone_tests` expecting non-empty `folder-rule.txt`,
-    and `packaged_uses_links_tests` timing out on `cargo package --list` over `uses/` symlinks).
+    (order 825):
+    completed and merged as `2c201cc2c0` (`312/312` source guards PASS).
   - `refactor/git-policy-cli-split-the-seven-other-oversized-files`
     (Round 2B,
     order 822):
-    splits the remaining 7 oversized files across their 7 separate leaf folders (`doctor.rs`,
-    `doctor_filesystem.rs`,
-    `started_as_git.rs`,
-    `management_arguments.rs`,
-    `real_git.rs`,
-    `global_arguments.rs`,
-    `service_journal_intent_text_and_parse.rs`).
+    completed and merged as `b62f43c489` (Round 2 now reads `done`;
+    `split:left` exits 0).
   - `refactor/git-policy-cli-move-warm-request-control-window-to-break-the-last-loop`
     (Round 9A,
     order 823):
@@ -834,6 +856,10 @@ Changes since `c45ea5d3d7`:
   - Round 9C:
     completed and committed as `53a943d74d` (Round 9 now reads `done`,
     0 `rust/folder-uses-links` findings).
+- At 2026-12-10T11:41:00-05:00:
+  0 Pi rounds running,
+  0 waiting in `held-batches-started-at-the-writers-pace-2026-12-01/waiting/`,
+  and 0 standing OVH VMs.
 
 ### Decisions taken and departures from this page
 

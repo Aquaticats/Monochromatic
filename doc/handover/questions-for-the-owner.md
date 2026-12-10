@@ -84,6 +84,19 @@ Say so here to change or undo any of them.
     naming `crate::service_log!`,
     `crate::service_warn!`,
     and `crate::service_error!` at the `src/` crate root.
+- Added 2026-12-10T11:41:00-05:00 after `split:left` reached exit 0 (`b62f43c489`) and round `825` landed (`2c201cc2c0`):
+  - `package/git-policy/cli/Cargo.toml` switched from `include` to `exclude` with `**/uses` first
+    (documented in `doc/troubleshooting/cargo-package-walks-a-uses-link-that-an-include-list-cannot-prune.md`
+    and `doc/planning/cli-git-source-layout-target-tree.md`),
+    because Cargo 1.102.0-nightly traverses every symlinked directory before applying `include` negations
+    (leaving `worktree_clone_prune_pointer` reachable by 280,164,951 link chains under Round 9C's 2,473 links).
+    A new guard (`the_package_holds_only_the_crate_s_own_sources_and_the_crate_root`) rejects any packaged path outside
+    `src/` and the crate root.
+    Veto open if you prefer another shape (for example moving development folders out of the crate directory).
+  - Pre-existing `rust/file-order-in-folder` finding on `package/git-policy/cli/src/lib.rs:31`
+    (`extern crate self as git_policy_cli;`) remains untouched for owner direction.
+  - All five lifted crates keep `publish = false`;
+    no new crate name was published to crates.io.
 
 ## On the split's own path, not asked: whether twelve oversized files may be split before the move (recorded 2026-12-08T10:54:03-05:00)
 
