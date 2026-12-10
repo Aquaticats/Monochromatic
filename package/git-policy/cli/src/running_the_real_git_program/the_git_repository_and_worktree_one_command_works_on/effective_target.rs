@@ -85,26 +85,73 @@ pub struct ToolCacheDirectory {
 }
 
 /// What:
-///  Resolve uv's cache directory the way uv does:
-///  `UV_CACHE_DIR`,
-///  then
-///       `XDG_CACHE_HOME/uv`,
-///  then `HOME/.cache/uv`;
-///  an empty value counts as unset.
-///       `Option<&Path>` is "a borrowed home directory or nothing";
-///       `Option<PathBuf>` is "an owned path or nothing".
+///  The platform whose cache conventions uv follows when it resolves its cache directory.
 /// Why:
-///   uv runs destructive Git inside throwaway clones it owns there.
-///  The home
-///       directory is injected so tests never read the real one.
+///  macOS keeps a directory uv wrote before it moved to the XDG convention,
+///  and no other Unix system reads that directory,
+///  so the resolver must know which platform it answers for;
+///  naming the platform rather than reading the build's own lets one control ask for either answer.
+///       `#[derive(...)]` generates copying,
+///  debug printing and `==`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function uvCacheDir(environment: [string, string][], home?: string): string | undefined;
+/// type UvCacheDirectoryPlatform = 'unix' | 'macos';
 /// ```
-pub fn uv_cache_dir(
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum UvCacheDirectoryPlatform {
+    /// Linux and every other Unix system but macOS:
+    ///  `XDG_CACHE_HOME/uv` for an absolute value,
+    ///  else `HOME/.cache/uv`.
+    Unix,
+    /// macOS:
+    ///  that same XDG answer,
+    ///  asked after `HOME/Library/Caches/uv` when that directory already exists.
+    MacOs,
+}
+
+/// What:
+///  The platform this build runs on,
+///  which `uv_cache_dir` hands to the platform-aware resolver.
+/// Why:
+///  `cfg!` keeps both answers compiled,
+///  so a macOS build and a Linux build each take their own branch
+///  while one control asks for both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function platformThisBuildRunsOn(): UvCacheDirectoryPlatform;
+/// ```
+fn platform_this_build_runs_on() -> UvCacheDirectoryPlatform {
+    if cfg!(target_os = "macos") {
+        return UvCacheDirectoryPlatform::MacOs;
+    }
+    return UvCacheDirectoryPlatform::Unix;
+}
+
+/// What:
+///  Resolve uv's cache directory on one named platform,
+///  in uv's own order:
+///  `UV_CACHE_DIR`,
+///  then on macOS `HOME/Library/Caches/uv` when that directory already exists,
+///  then `XDG_CACHE_HOME/uv` for an absolute value,
+///  then `HOME/.cache/uv`;
+///  an empty value counts as unset.
+/// Why:
+///  uv asks the platform for two directories:
+///  the one its native convention names,
+///  which it keeps only where it already stands,
+///  and the XDG one it moved to.
+///  The platform is a parameter so a control on Linux proves the macOS answer too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uvCacheDirOn(environment: [string, string][], home: string | undefined, platform: UvCacheDirectoryPlatform): string | undefined;
+/// ```
+fn uv_cache_dir_on_platform(
     environment: &[(OsString, OsString)],
     home: Option<&Path>,
+    platform: UvCacheDirectoryPlatform,
 ) -> Option<ToolCacheDirectory> {
     // `if let Some(x) = ... && cond` runs only when the variable is set and the second
     // condition also holds, like `x !== undefined && x !== ""`.
@@ -117,14 +164,51 @@ pub fn uv_cache_dir(
             named_by: "UV_CACHE_DIR",
         });
     }
+    // What: macOS asks for the directory uv wrote before it moved to the XDG convention,
+    //       and keeps that directory only where it already stands.
+    // Why:  uv filters its native answer by `exists()` and asks it before the XDG one,
+    //       so a macOS machine that already holds `HOME/Library/Caches/uv` gets it
+    //       and every other macOS machine gets the XDG answer below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (platform === 'macos' && home !== undefined) {
+    //   const libraryCache = join(home, 'Library', 'Caches', 'uv');
+    //   if (exists(libraryCache)) return libraryCache;
+    // }
+    // ```
+    if platform == UvCacheDirectoryPlatform::MacOs
+        && let Some(home_directory) = home
+    {
+        // `.join` appends one path segment and returns an owned path.
+        let library_cache: PathBuf = home_directory.join("Library").join("Caches").join("uv");
+        // `.exists()` asks the filesystem, as uv asks it: only a directory a machine already wrote is kept.
+        if library_cache.exists() {
+            return Some(ToolCacheDirectory {
+                path: library_cache,
+                named_by: "HOME",
+            });
+        }
+    }
     if let Some(cache_home) = environment_value(environment, "XDG_CACHE_HOME")
         && !cache_home.is_empty()
     {
-        // `.join` appends one path segment and returns an owned path.
-        return Some(ToolCacheDirectory {
-            path: PathBuf::from(cache_home).join("uv"),
-            named_by: "XDG_CACHE_HOME",
-        });
+        // What: `is_absolute()` decides whether uv reads the value at all.
+        // Why:  The XDG specification tells every reader to ignore a relative value,
+        //       and uv's own reader ignores it, so a relative value names nothing here either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!isAbsolute(cacheHome)) return undefined;
+        // ```
+        let xdg_cache_home: PathBuf = PathBuf::from(cache_home);
+        if xdg_cache_home.is_absolute() {
+            // `.join` appends one path segment and returns an owned path.
+            return Some(ToolCacheDirectory {
+                path: xdg_cache_home.join("uv"),
+                named_by: "XDG_CACHE_HOME",
+            });
+        }
     }
     // What: `let Some(x) = ... else { return None; };` unwraps the home or exits.
     // Why:  Without any hint and without a home directory there is no cache to exempt.
@@ -141,6 +225,50 @@ pub fn uv_cache_dir(
         path: home_directory.join(".cache").join("uv"),
         named_by: "HOME",
     });
+}
+
+/// What:
+///  Resolve uv's cache directory the way uv does on this machine:
+///  `UV_CACHE_DIR`,
+///  then on macOS `HOME/Library/Caches/uv` when that directory already exists,
+///  then `XDG_CACHE_HOME/uv` for an absolute value,
+///  then `HOME/.cache/uv`;
+///  an empty value counts as unset.
+///       `Option<&Path>` is "a borrowed home directory or nothing";
+///       `Option<PathBuf>` is "an owned path or nothing".
+/// Why:
+///   uv runs destructive Git inside throwaway clones it owns there.
+///  The home
+///       directory is injected so tests never read the real one.
+///  uv's order is `Cache::from_settings` (`crates/uv-cache/src/cli.rs`):
+///  the flag or the variable,
+///  then `legacy_user_cache_dir` when that directory exists,
+///  then `user_cache_dir`,
+///  and the last two join `uv` to a directory `etcetera` names per target
+///  (`crates/uv-dirs/src/lib.rs`).
+///  `legacy_user_cache_dir` asks the native convention,
+///  which is `Library/Caches` on macOS and the XDG cache directory on Linux,
+///  while `user_cache_dir` asks the XDG convention everywhere but Windows,
+///  and that convention ignores a relative `XDG_CACHE_HOME`.
+///  So a macOS machine that already holds `Library/Caches/uv` keeps it,
+///  and every other Unix machine takes the XDG answer.
+///  The measurements and uv's source order are in `doc/troubleshooting/uv-cache-directory-per-platform.md`.
+/// Limit:
+///  No Windows answer:
+///  this crate does not compile for Windows,
+///  where uv answers `%LOCALAPPDATA%\uv\cache`.
+///  A relative `UV_CACHE_DIR` is taken as uv takes it,
+///  so the exemption compares a path this invocation's working directory decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uvCacheDir(environment: [string, string][], home?: string): string | undefined;
+/// ```
+pub fn uv_cache_dir(
+    environment: &[(OsString, OsString)],
+    home: Option<&Path>,
+) -> Option<ToolCacheDirectory> {
+    return uv_cache_dir_on_platform(environment, home, platform_this_build_runs_on());
 }
 
 /// What:
