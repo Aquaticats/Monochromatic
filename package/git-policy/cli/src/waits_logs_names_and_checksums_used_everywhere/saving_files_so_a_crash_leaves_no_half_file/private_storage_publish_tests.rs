@@ -229,7 +229,11 @@ fn a_filesystem_without_directory_sync_counts_as_synced() {
 /// ```ts
 /// const THE_MODULE = ['private_storage', 'a_record', 'entries_of_one_open_folder'];
 /// ```
-const THE_MODULE: &[&str] = &["private_storage", "a_record", "entries_of_one_open_folder"];
+const THE_MODULE: &[&str] = &[
+    "saving_private_files",
+    "a_record",
+    "entries_of_one_open_folder",
+];
 
 /// What:
 ///  `THE_TREE_MODULES` is every module file of that family the tree must still hold,
@@ -245,7 +249,7 @@ const THE_MODULE: &[&str] = &["private_storage", "a_record", "entries_of_one_ope
 /// const THE_TREE_MODULES = ['private_storage', 'private_storage_replacing_a_record', 'a_record_made_durable_with_a_sync', 'a_record_or_folder_the_account_alone_may_read_and_write', 'a_record_read_with_the_reason_it_was_refused', 'entries_of_one_open_folder'];
 /// ```
 const THE_TREE_MODULES: &[&str] = &[
-    "private_storage",
+    "saving_private_files",
     "private_storage_replacing_a_record",
     "a_record_made_durable_with_a_sync",
     "a_record_or_folder_the_account_alone_may_read_and_write",

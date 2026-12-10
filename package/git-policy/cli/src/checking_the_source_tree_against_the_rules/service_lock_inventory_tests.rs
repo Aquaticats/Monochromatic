@@ -80,7 +80,7 @@ const COVERED_PREFIXES: &[&str] = &[
     "git_version",
     "config_",
     "private_storage",
-    "recovery_files",
+    "file_steps_that_report_why_they_failed",
     "work_item",
     "candidate_",
     "policy_",
@@ -330,14 +330,14 @@ fn reason_above(
 ///  so a round that renames one of these modules adds the new name here.
 const CHECK_ROUTE_MODULES: &[&str] = &[
     // The listing of candidates a commit is made from.
-    "candidate_store",
+    "owner_of_candidate_versions",
     // The built-in pass over a final newline, and the canonical-object set that pass keeps.
     "policy_final_newline",
     "policy_final_newline_canonical_objects",
     // The Markdown check.
     "markdown_linter",
     // The standards review's own record of one entry.
-    "standards_review_entry",
+    "review_log_entries",
     // The commit's own preparation.
     "commit_command",
 ];

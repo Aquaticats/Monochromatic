@@ -190,11 +190,11 @@ const MAIN_CODE: &[&str] = &[
 /// const THE_COMMIT_PATH_MODULES = ['external_hooks', 'hooks_off', 'shadow_config', 'conclusion_copy', 'service_index_placement'];
 /// ```
 const THE_COMMIT_PATH_MODULES: &[&str] = &[
-    "external_hooks",
+    "hooks_set_in_git_settings",
     "hooks_off",
     "shadow_config",
     "conclusion_copy",
-    "service_index_placement",
+    "putting_the_marked_file_in_place_as_the_lock",
 ];
 
 /// What:

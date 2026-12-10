@@ -143,7 +143,7 @@ fn an_option_that_is_not_text_is_refused() {
 /// ```
 const SERVICE_MODE_WORDS: &[(&str, &[&str])] = &[
     (
-        "service_signal::install()",
+        "last_words_when_a_signal_ends_the_service::install()",
         &[
             "what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs",
         ],
@@ -236,7 +236,7 @@ fn the_service_start_takes_its_process_setup_first() {
             .unwrap_or_else(|| panic!("{needle} is in run"));
     };
     let hooks: usize = position("hooks_off::activate()");
-    let signal: usize = position("service_signal::install()");
+    let signal: usize = position("last_words_when_a_signal_ends_the_service::install()");
     let mark: usize = position("mark_service_process()");
     let first_option: usize = position("option(arguments,");
     let refusal: usize = position("socket_passed_in()");
