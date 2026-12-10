@@ -42,8 +42,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_removal_deferred_origin_check::fixtures::origin_properties;
-use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::origin_properties;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     NvList,

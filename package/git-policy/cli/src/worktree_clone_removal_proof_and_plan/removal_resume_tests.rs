@@ -103,7 +103,7 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
-use crate::worktree_removal_deferred_origin_check::fixtures::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     Answer,
     Pool,
 };

@@ -75,21 +75,21 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
 use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_send::SnapshotDestroyDevice;
 use crate::worktree_clone_snapshot_batch::snapshot_destroy_request::encoded_request_bytes;
-use crate::worktree_removal_deferred_origin_check::fixtures::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     Answer,
     Pool,
     origin_properties,
     pair_text,
 };
-use crate::worktree_removal_deferred_origin_check::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     MARK_OFF,
     MARK_ON,
 };
-use crate::worktree_removal_deferred_origin_check::origin_refusals::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::{
     RefusalForm,
     WhatARefusalLeaves,
 };
-use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     DeviceError,

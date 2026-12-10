@@ -806,3 +806,30 @@ The commit `refactor(cli): the source folder 'worktree_clone_binding_record' mov
 //!  the mount and the fill,
 //!  are the route's own files beside this folder.
 ````
+
+### `worktree_removal_deferred_origin_check/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_removal_deferred_origin_check' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The deferred-origin checks of a ZFS worktree clone's removal:
+//!  one verdict function a removal calls before the first snapshot request and again before the
+//!  head destroy,
+//!  the look the lineage proof makes before anything is taken down,
+//!  and the words a refusal at either point prints.
+//! Why:
+//!  An origin snapshot somebody marked with `zfs destroy -d` is destroyed by ZFS itself once its
+//!  last clone is gone,
+//!  so destroying the last clone when that mark stands destroys history another program asked to
+//!  keep
+//!  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
+//!  "Reading the mark").
+//!  The project placed the check before the first snapshot delete as well as before the head
+//!  destroy,
+//!  and added a look before the unmount
+//!  (`doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`).
+//!  This folder is plan step 15's piece,
+//!  and the removal a person's `git worktree remove` runs calls it
+//!  at the look before the unmount and at each point before a destroy.
+````

@@ -37,7 +37,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
-use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use std::path::PathBuf;
 
 /// Every stop this module can print,
@@ -142,11 +142,11 @@ fn stops() -> Vec<RemovalStop> {
         },
         RemovalStop::OriginCheckRefused {
             refusal: Box::new({
-                let verdict = crate::worktree_removal_deferred_origin_check::origin_verdict::check_planned_origin(
-                    &crate::worktree_removal_deferred_origin_check::fixtures::marked(),
-                    &crate::worktree_removal_deferred_origin_check::fixtures::planned(),
+                let verdict = crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_verdict::check_planned_origin(
+                    &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::marked(),
+                    &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::planned(),
                 );
-                crate::worktree_removal_deferred_origin_check::fixtures::refusal(verdict)
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::refusal(verdict)
             }),
             history: RemovalHistory::NothingDestroyed,
         },

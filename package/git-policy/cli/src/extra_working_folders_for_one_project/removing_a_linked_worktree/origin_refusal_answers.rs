@@ -21,13 +21,13 @@
 //! ```
 
 use super::origin_refusal_words::message;
-use super::origin_refusals::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::{
     RefusalForm,
     RefusalPoint,
     WhatARefusalLeaves,
 };
-use super::removal_history::RemovalHistory;
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
 
 impl OriginRefusal {
     /// What:

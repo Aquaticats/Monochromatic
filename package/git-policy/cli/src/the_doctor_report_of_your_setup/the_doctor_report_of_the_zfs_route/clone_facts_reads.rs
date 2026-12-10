@@ -59,7 +59,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInvento
 use crate::worktree_clone_slot_state::slot_state_readings::SlotReadings;
 /// The state of one origin snapshot's deferred-destroy mark,
 /// as step 15's own read answers it.
-use crate::worktree_removal_deferred_origin_check::origin_mark::OriginMark;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::OriginMark;
 use std::path::{
     Path,
     PathBuf,

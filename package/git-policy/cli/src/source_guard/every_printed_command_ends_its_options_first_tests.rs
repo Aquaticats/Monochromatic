@@ -584,7 +584,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_removal_deferred_origin_check/origin_refusal_words.rs",
+        "extra_working_folders_for_one_project/removing_a_linked_worktree/origin_refusal_words.rs",
         5,
         "a-folder-the-layout-rule-closes",
     ),

@@ -66,7 +66,7 @@ pub(super) fn send_the_remaining(
     input: &RemovalCompletion<'_>,
     folder: &PlanFolder,
     plan: &mut DestructionPlan,
-    planned: &crate::worktree_removal_deferred_origin_check::planned_origin::PlannedOrigin,
+    planned: &crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::PlannedOrigin,
     plan_path: &std::path::Path,
     pool: &str,
     requests: &mut Vec<BatchOutcome>,

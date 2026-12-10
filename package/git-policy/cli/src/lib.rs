@@ -178,19 +178,6 @@ pub mod worktree_clone_mount_sweep_merge;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_snapshot_batch;
 
-/// The deferred-origin checks of a ZFS worktree clone's removal:
-///  the one verdict function a removal calls before the first snapshot request and
-///  again before the head destroy,
-///  the look the lineage proof makes before anything is taken down,
-///  and the words a refusal prints.
-/// Plan step 15's piece,
-/// and the removal a person's `git worktree remove` runs calls it before each
-/// destroy.
-/// It is Linux only,
-///  like the two reads it makes through the binding.
-#[cfg(target_os = "linux")]
-pub mod worktree_removal_deferred_origin_check;
-
 /// The managed Git lock's life after the add wrote it:
 ///  the states `doctor` and the removal tell apart,
 ///  the write that puts a lost lock back,

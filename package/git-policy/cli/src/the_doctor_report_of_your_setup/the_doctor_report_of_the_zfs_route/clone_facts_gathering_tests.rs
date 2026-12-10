@@ -88,7 +88,7 @@ use crate::worktree_clone_slot_state::slot_state_readings::{
 use crate::worktree_clone_slot_state::slot_state_test_records::record_at;
 /// The state of one origin snapshot's mark,
 /// and the count of user holds it carries.
-use crate::worktree_removal_deferred_origin_check::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     OriginMark,
     UserHolds,
 };

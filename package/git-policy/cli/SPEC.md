@@ -6451,7 +6451,7 @@ the destruction plan,
 the removal intent,
 the deferred-origin checks and the snapshot batch this route sends are in
 `src/worktree_clone_removal_proof_and_plan/`,
-`src/worktree_removal_deferred_origin_check/` and
+`src/extra_working_folders_for_one_project/removing_a_linked_worktree/, src/the_parts_that_run_as_root_and_the_scans_they_make/checking_the_origin_mark_and_where_a_process_stands/` and
 `src/worktree_clone_snapshot_batch/`,
 and the removal's command path is
 `src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`.

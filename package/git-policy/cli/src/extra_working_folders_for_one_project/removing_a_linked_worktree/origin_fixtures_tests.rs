@@ -17,14 +17,14 @@
 //! const verdict = checkPlannedOrigin(pool, planned());
 //! ```
 
-use super::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     DEFER_DESTROY_PROPERTY,
     MARK_OFF,
     MARK_ON,
     USER_HOLDS_PROPERTY,
 };
-use super::origin_verdict::Verdict;
-use super::planned_origin::PlannedOrigin;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_verdict::Verdict;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::PlannedOrigin;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
@@ -368,7 +368,7 @@ pub(crate) fn refused(said: &str) -> Answer {
 /// for a control to compare against.
 pub(crate) fn refusal(
     verdict: Verdict
-) -> crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal {
+) -> crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal{
     return match verdict {
         Verdict::Proceed => panic!("the check proceeded over the state this control planted"),
         Verdict::Refused(cause) => cause,
@@ -376,9 +376,9 @@ pub(crate) fn refusal(
 }
 
 /// A plan's fields with one of them missing.
-pub(crate) fn fields() -> super::planned_origin::PlannedOriginFields {
+pub(crate) fn fields() -> crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::PlannedOriginFields{
     let recorded: PlannedOrigin = planned();
-    return super::planned_origin::PlannedOriginFields {
+    return crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::PlannedOriginFields {
         plan_home: PathBuf::from(PLAN_HOME),
         clone_name: Some(recorded.clone_name),
         clone_guid: Some(recorded.clone_guid),
@@ -408,15 +408,15 @@ pub(crate) fn fields() -> super::planned_origin::PlannedOriginFields {
 /// ```
 pub(crate) fn every_cause() -> Vec<(
     &'static str,
-    crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal,
-)> {
-    use super::origin_mark::UserHolds;
-    use super::origin_refusals::{
+    crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal,
+)>{
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds;
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::{
         JudgedObject,
         PlanField,
         RefusalPoint,
     };
-    use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
     let recorded: PlannedOrigin = planned();
     let marked: UserHolds = UserHolds::Counted(0);
     return vec![

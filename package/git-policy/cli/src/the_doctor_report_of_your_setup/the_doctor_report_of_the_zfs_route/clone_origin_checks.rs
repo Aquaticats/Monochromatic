@@ -41,7 +41,7 @@ use super::check_outcome::{
     unknown,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
-use crate::worktree_removal_deferred_origin_check::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     DEFER_DESTROY_PROPERTY,
     MARK_OFF,
     OriginMark,
@@ -170,9 +170,9 @@ pub fn check_clone_origin(facts: &CloneOriginFacts) -> CheckOutcome {
 /// const words = holdsText(holds); // '0' | '2' | 'a count that could not be read (...)'
 /// ```
 fn holds_text(
-    holds: &crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds
+    holds: &crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds
 ) -> String {
-    use crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds;
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds;
     return match holds {
         UserHolds::Counted(count) => count.to_string(),
         UserHolds::Unreadable {

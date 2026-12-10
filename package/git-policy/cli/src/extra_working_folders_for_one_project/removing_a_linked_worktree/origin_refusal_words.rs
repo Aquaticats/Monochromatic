@@ -19,12 +19,12 @@
 //! ```
 
 use super::origin_refusal_causes::cause;
-use super::origin_refusals::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::{
     JudgedObject,
     RefusalForm,
 };
-use super::removal_history::RemovalHistory;
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
 
 /// The clone the message is about,
 /// or the slot for a plan that names no clone.
@@ -195,7 +195,7 @@ fn ways_forward(refusal: &OriginRefusal) -> String {
         }
         | OriginRefusal::OriginMarkedForDeferredDestroy {
             planned:
-                super::planned_origin::PlannedOrigin {
+                crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::PlannedOrigin {
                     origin_snapshot_name: origin_snapshot,
                     ..
                 },
@@ -275,7 +275,7 @@ fn ways_forward(refusal: &OriginRefusal) -> String {
 /// ```ts
 /// message(refusal, history);
 /// ```
-pub(super) fn message(
+pub(crate) fn message(
     refusal: &OriginRefusal,
     history: &RemovalHistory,
 ) -> String {

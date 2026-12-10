@@ -77,12 +77,12 @@ use crate::worktree_clone_snapshot_batch::snapshot_batch_send::{
     send_request,
 };
 use crate::worktree_clone_snapshot_batch::snapshot_name_outcome::NameOutcome;
-use crate::worktree_removal_deferred_origin_check::origin_verdict::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_verdict::{
     Verdict,
     check_planned_origin,
 };
-use crate::worktree_removal_deferred_origin_check::planned_origin::PlannedOrigin;
-use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::PlannedOrigin;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use std::path::{
     Path,
     PathBuf,

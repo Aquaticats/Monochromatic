@@ -66,7 +66,7 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
-use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use std::path::PathBuf;
 
 /// The variable naming the guest this arm may run in.

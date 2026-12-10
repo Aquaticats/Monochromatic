@@ -93,7 +93,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::{
     take_the_removals_claim,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_removal_deferred_origin_check::fixtures::Pool;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::Pool;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::cell::{
     Cell,

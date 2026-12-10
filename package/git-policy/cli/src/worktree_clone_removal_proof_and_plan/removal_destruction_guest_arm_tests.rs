@@ -75,17 +75,17 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
 use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_send::SnapshotDestroyDevice;
 use crate::worktree_clone_snapshot_batch::snapshot_destroy_request::encoded_request_bytes;
-use crate::worktree_removal_deferred_origin_check::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     MARK_OFF,
     MARK_ON,
     OriginMark,
     origin_mark,
 };
-use crate::worktree_removal_deferred_origin_check::origin_refusals::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_refusals::{
     RefusalForm,
     WhatARefusalLeaves,
 };
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     DeviceError,
@@ -349,7 +349,7 @@ fn the_removal_destruction_guest_arms() {
         origin_mark(&reader, fixture.origin().as_str()),
         OriginMark::Marked {
             clones: 1,
-            holds: crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds::Counted(
+            holds: crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds::Counted(
                 0
             )
         },
@@ -588,7 +588,7 @@ fn the_removal_destruction_guest_arms() {
         origin_mark(&reader, format!("{checkout}@{OTHER_ORIGIN}").as_str()),
         OriginMark::Marked {
             clones: 1,
-            holds: crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds::Counted(
+            holds: crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds::Counted(
                 0
             )
         },

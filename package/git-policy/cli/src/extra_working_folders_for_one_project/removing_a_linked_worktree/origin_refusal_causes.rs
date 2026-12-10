@@ -18,12 +18,12 @@
 //! cause(refusal); // 'its origin snapshot `pool/checkout@s` is marked for deferred destroy ...'
 //! ```
 
-use super::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     DEFER_DESTROY_PROPERTY,
     MARK_ON,
     UserHolds,
 };
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
 
 /// A count with the noun that agrees with it.
 fn noun(
@@ -154,7 +154,7 @@ fn marked_cause(
 /// ```ts
 /// cause(refusal);
 /// ```
-pub(super) fn cause(refusal: &OriginRefusal) -> String {
+pub(crate) fn cause(refusal: &OriginRefusal) -> String {
     return match refusal {
         OriginRefusal::PlanIncomplete {
             field,

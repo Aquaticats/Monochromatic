@@ -24,7 +24,7 @@ use crate::worktree_clone_origin_cleanup::origin_cleanup_record::{
     OriginCleanupRecord,
 };
 use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
-use crate::worktree_removal_deferred_origin_check::origin_mark::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     OriginMark,
     mark_of_reply,
 };
@@ -54,10 +54,10 @@ pub(super) fn the_counts(
             holds,
             ..
         } => match holds {
-            crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds::Counted(
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds::Counted(
                 count,
             ) => *count,
-            crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds::Unreadable {
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::UserHolds::Unreadable {
                 said,
             } => {
                 let block: CleanupBlock = CleanupBlock {

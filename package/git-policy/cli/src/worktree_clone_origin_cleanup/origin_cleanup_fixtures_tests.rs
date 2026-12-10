@@ -18,8 +18,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
-use crate::worktree_removal_deferred_origin_check::fixtures::origin_properties;
-use crate::worktree_removal_deferred_origin_check::origin_mark::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::origin_properties;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     MARK_OFF,
     MARK_ON,
 };

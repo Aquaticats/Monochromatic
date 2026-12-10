@@ -40,7 +40,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBi
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::UnmountProof;
-use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 
 /// What:
 ///  The loss a standing plan already records.

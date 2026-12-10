@@ -3,6 +3,31 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `origin_refusal.rs`:
+//!   the refusal's name,
+//!   re-exported from the file that holds it.
+//! - `origin_refusal_answers_named_object.rs`:
+//!   the clone and the slot a refusal names.
+//! - `origin_refusal_answers_receipt_words.rs`:
+//!   the cause's own name and the step word a record files it under.
+//! - `origin_refusal_causes.rs`:
+//!   the part of a message that names the cause,
+//!   its object,
+//!   its field and the mark's two counts.
+//! - `origin_refusal_words.rs`:
+//!   the three forms of message and the ways forward.
+//! - `origin_refusal_answers.rs`:
+//!   each cause's message form,
+//!   the record rule that follows,
+//!   and the sentence a person reads.
+//! - `path_git_resolves_an_operand_to.rs`:
+//!   the path Git's own reading resolves one command operand to,
+//!   following every symbolic link and allowing the last component to be
+//!   missing.
+//! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
+//!   whether another worktree this repository registers stands inside the one a removal names,
+//!   the reading that finds those registrations,
+//!   and the two sentences a person reads when one does.
 //! - `worktree_removal_around_begun.rs`:
 //!   the record a removal writes before its pass empties a worktree around a volume,
 //!   so a command killed in that pass leaves a state the same command finishes.
@@ -31,6 +56,24 @@
 //! - `worktree_removal_leaves_a_subvolume_for_the_service.rs`:
 //!   the subvolumes this program leaves for the commit service to delete,
 //!   moved out of a tree that is being removed with one rename and a record.
+//! - `worktree_removal_clears_the_ahead_pool.rs`:
+//!   the snapshots this program made ahead of an add,
+//!   taken out of a worktree's administrative directory before that worktree is removed.
+//! - `worktree_removal_nested_repository.rs`:
+//!   the branches a nested repository holds,
+//!   named in that same log before the removal that takes the repository deletes their objects.
+//! - `worktree_removal_deletions.rs`:
+//!   the entries a removal takes from a worktree,
+//!   named in the repository's log before anything of them goes.
+//! - `worktree_removal_only_deletions.rs`:
+//!   whether everything Git reports about a worktree is an entry missing from it,
+//!   which is the state a removal that was killed in the middle leaves.
+//! - `worktree_removal_goes_around_a_foreign_volume_reports.rs`:
+//!   the words a removal that went around a volume prints,
+//!   and the line a later add adds to Git's own refusal.
+//! - `worktree_removal_goes_around_a_foreign_volume_records.rs`:
+//!   the record such a removal leaves,
+//!   and the words a later command shows for it once.
 //! - `worktree_removal_snapshot_promotion.rs`:
 //!   what a removal snapshot kept,
 //!   promoted to the notices every worktree shows.
@@ -42,34 +85,10 @@
 //!   the processes that took the snapshot and the checkout.
 //! - `worktree_removal_rescue.rs`:
 //!   what becomes of the unshown push notices and unfinished pushes of a linked worktree that Git removes.
-//! - `worktree_remove_request_and_last_look.rs`:
-//!   what one removal is asked to do,
-//!   and one question its caller answers while it runs.
-//! - `worktree_remove_last_look.rs`:
-//!   the one step of a removal that asks its caller that question,
-//!   immediately before anything is destroyed.
-//! - `worktree_remove_notices.rs`:
-//!   the four lines a removal that destroyed a subvolume prints,
-//!   and the one place that chooses between them.
-//! - `worktree_remove_outcome.rs`:
-//!   how one attempt to remove a worktree ended,
-//!   and what each ending needs of the caller.
-//! - `path_git_resolves_an_operand_to.rs`:
-//!   the path Git's own reading resolves one command operand to,
-//!   following every symbolic link and allowing the last component to be
-//!   missing.
-//! - `worktree_remove_registry.rs`:
-//!   which registration of the invoking repository a worktree directory belongs to,
-//!   and whether Git would pick that same worktree for the name the person typed.
-//! - `worktree_removal_holds_the_worktree.rs`:
-//!   the directories one removal holds open,
-//!   the last look at them before the destroy,
-//!   and the lock that keeps a worktree.
-//! - `worktree_removal_takes_its_pending_deletions.rs`:
-//!   the subvolumes this program left inside a worktree for its commit service to delete,
-//!   moved out of that tree before its removal hands anything to the kernel or to Git.
-//! - `worktree_remove_plan.rs`:
-//!   the plan of a `git worktree remove` that names one directory and no option.
+//! - `worktree_removal_the_entries_gits_own_expiry_keeps.rs`:
+//!   the two readings of `git reflog expire --dry-run`'s answer:
+//!   the answer Git gave for the entries this program read,
+//!   and whether that answer is about exactly those entries.
 //! - `worktree_removal_what_a_record_holds.rs`:
 //!   the bound one record of a worktree is read under,
 //!   the words a refused read is said in,
@@ -82,18 +101,11 @@
 //! - `worktree_removal_a_notes_merge_that_stopped.rs`:
 //!   the records a `git notes merge` that stopped leaves in a worktree's own Git directory,
 //!   and the sentence a person reads about the commit one of them names.
-//! - `worktree_removal_the_sentence_a_person_reads.rs`:
-//!   one object the worktree's own state names,
-//!   and the sentence a person reads about it.
 //! - `worktree_removal_the_lines_of_a_reflog.rs`:
 //!   the lines of a reflog as Git reads them:
 //!   the two object names one line holds,
 //!   the message beside them,
 //!   and whether a file below `logs` is a reflog at all.
-//! - `worktree_removal_the_entries_gits_own_expiry_keeps.rs`:
-//!   the two readings of `git reflog expire --dry-run`'s answer:
-//!   the answer Git gave for the entries this program read,
-//!   and whether that answer is about exactly those entries.
 //! - `worktree_removal_the_names_that_die_with_the_worktree.rs`:
 //!   the names a worktree's own Git directory holds that a removal deletes with it:
 //!   the references Git keeps for one worktree,
@@ -103,6 +115,9 @@
 //!   the names that outlive a removal of a worktree:
 //!   every reference outside the namespaces Git keeps per worktree,
 //!   and every object a log under the repository's common Git directory names in an entry Git's own expiry keeps.
+//! - `worktree_removal_the_sentence_a_person_reads.rs`:
+//!   one object the worktree's own state names,
+//!   and the sentence a person reads about it.
 //! - `worktree_removal_what_no_surviving_name_reaches.rs`:
 //!   the candidates no name that survives the removal reaches:
 //!   what Git says each one is,
@@ -115,84 +130,90 @@
 //! - `worktree_removal_hidden_edits.rs`:
 //!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 //!   which keep the worktree a removal would otherwise take.
-//! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
-//!   whether another worktree this repository registers stands inside the one a removal names,
-//!   the reading that finds those registrations,
-//!   and the two sentences a person reads when one does.
+//! - `worktree_remove_hand_over_begun_record.rs`:
+//!   the record that says a removal of one worktree began,
+//!   so a command killed inside it is finished by the next one.
+//! - `worktree_remove_hand_over_kept_worktree_notice.rs`:
+//!   the words a person reads for a worktree a removal kept.
+//! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
+//!   the records a removal writes beside a worktree's registration,
+//!   which say which worktree a record was written for.
+//! - `worktree_remove_hand_over_service_git_and_pool.rs`:
+//!   the Git a service's own removal starts,
+//!   and the pool of the worktree it removes.
+//! - `worktree_remove_hand_over_subvolume_delete.rs`:
+//!   the kernel's destroy of the subvolume one record names.
+//! - `worktree_remove_notices.rs`:
+//!   the four lines a removal that destroyed a subvolume prints,
+//!   and the one place that chooses between them.
+//! - `worktree_remove_outcome.rs`:
+//!   how one attempt to remove a worktree ended,
+//!   and what each ending needs of the caller.
+//! - `worktree_remove_process_report.rs`:
+//!   the words of a removal refused because a process is working in the worktree.
+//! - `worktree_remove_registry.rs`:
+//!   which registration of the invoking repository a worktree directory belongs to,
+//!   and whether Git would pick that same worktree for the name the person typed.
 //! - `worktree_removal_git_work_it_would_destroy.rs`:
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
 //!   asked by every route at the moment it decides.
-//! - `worktree_removal_only_deletions.rs`:
-//!   whether everything Git reports about a worktree is an entry missing from it,
-//!   which is the state a removal that was killed in the middle leaves.
-//! - `worktree_removal_goes_around_a_foreign_volume_reports.rs`:
-//!   the words a removal that went around a volume prints,
-//!   and the line a later add adds to Git's own refusal.
-//! - `worktree_removal_goes_around_a_foreign_volume_records.rs`:
-//!   the record such a removal leaves,
-//!   and the words a later command shows for it once.
+//! - `worktree_removal_holds_the_worktree.rs`:
+//!   the directories one removal holds open,
+//!   the last look at them before the destroy,
+//!   and the lock that keeps a worktree.
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
-//! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
-//!   the records a removal writes beside a worktree's registration,
-//!   which say which worktree a record was written for.
-//! - `worktree_remove_hand_over_begun_record.rs`:
-//!   the record that says a removal of one worktree began,
-//!   so a command killed inside it is finished by the next one.
-//! - `worktree_remove_hand_over_service_git_and_pool.rs`:
-//!   the Git a service's own removal starts,
-//!   and the pool of the worktree it removes.
-//! - `worktree_remove_hand_over_kept_worktree_notice.rs`:
-//!   the words a person reads for a worktree a removal kept.
+//! - `worktree_removal_takes_its_pending_deletions.rs`:
+//!   the subvolumes this program left inside a worktree for its commit service to delete,
+//!   moved out of that tree before its removal hands anything to the kernel or to Git.
 //! - `worktree_remove_hand_over_queue_and_wake.rs`:
 //!   the record a removal queues for the commit service,
 //!   and the wake that makes the service of the repository read it.
-//! - `worktree_remove_hand_over_subvolume_delete.rs`:
-//!   the kernel's destroy of the subvolume one record names.
 //! - `worktree_remove_hand_over.rs`:
 //!   the hand-over of a worktree's subvolume to the commit service,
 //!   the removal the service makes around a volume that is not its own,
 //!   and the names every caller already uses.
-//! - `worktree_removal_clears_the_ahead_pool.rs`:
-//!   the snapshots this program made ahead of an add,
-//!   taken out of a worktree's administrative directory before that worktree is removed.
-//! - `worktree_removal_nested_repository.rs`:
-//!   the branches a nested repository holds,
-//!   named in that same log before the removal that takes the repository deletes their objects.
-//! - `worktree_removal_deletions.rs`:
-//!   the entries a removal takes from a worktree,
-//!   named in the repository's log before anything of them goes.
-//! - `worktree_remove_process_report.rs`:
-//!   the words of a removal refused because a process is working in the worktree.
+//! - `worktree_remove_plan.rs`:
+//!   the plan of a `git worktree remove` that names one directory and no option.
 //! - `worktree_remove_reports.rs`:
 //!   the reports a removal can end with,
 //!   one of them for a registration whose `modules` folder a command with no force
 //!   may not empty.
+//! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
+//!   the folder a removal recorded in `failed` left standing while no registration serves it,
+//!   and the one sentence the next command of the repository says about it.
 //! - `worktree_removal_finishes_an_interrupted_destroy.rs`:
 //!   the finish of a removal a command killed once its destroy happened,
 //!   and the words for what a person still has to do.
+//! - `worktree_removal_goes_around_a_foreign_volume.rs`:
+//!   the removal that goes around a subvolume or a mount point it did not make,
+//!   and the words it says about what it left.
+//! - `worktree_removal_leavings_a_command_queues_again.rs`:
+//!   the look every command makes at those records:
+//!   the delete of a leaving no queue record owes is queued again,
+//!   and a place this program may not act on is named for the person.
+//! - `worktree_remove_request_and_last_look.rs`:
+//!   what one removal is asked to do,
+//!   and one question its caller answers while it runs.
+//! - `worktree_removal_the_folder_a_removal_left.rs`:
+//!   the last look a removal takes at the name it removed,
+//!   the folder a writer of this program puts back there,
+//!   and the words for a folder that stays.
 //! - `worktree_remove_clears_the_registration.rs`:
 //!   what a removal does after the subvolume is gone:
 //!   the snapshots ahead of an add cleared out of the registration,
 //!   the registration emptied through the descriptors the removal holds,
 //!   and the words for what still stands when it cannot go.
-//! - `worktree_removal_goes_around_a_foreign_volume.rs`:
-//!   the removal that goes around a subvolume or a mount point it did not make,
-//!   and the words it says about what it left.
-//! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
-//!   the folder a removal recorded in `failed` left standing while no registration serves it,
-//!   and the one sentence the next command of the repository says about it.
-//! - `worktree_removal_the_folder_a_removal_left.rs`:
-//!   the last look a removal takes at the name it removed,
-//!   the folder a writer of this program puts back there,
-//!   and the words for a folder that stays.
 //! - `worktree_remove_around.rs`:
 //!   the half of a removal that goes around a volume it did not make:
 //!   the record a killed pass leaves,
 //!   the continuation that record proves,
 //!   and the pass.
+//! - `worktree_remove_last_look.rs`:
+//!   the one step of a removal that asks its caller that question,
+//!   immediately before anything is destroyed.
 //! - `worktree_remove_operations.rs`:
 //!   the operations of one removal that touch the kernel or start Git,
 //!   behind one trait,
@@ -215,10 +236,6 @@
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
 //!   and the choice of which destroy a record asks for.
-//! - `worktree_removal_leavings_a_command_queues_again.rs`:
-//!   the look every command makes at those records:
-//!   the delete of a leaving no queue record owes is queued again,
-//!   and a place this program may not act on is named for the person.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -489,3 +506,31 @@ pub mod worktree_removal_only_deletions;
 /// The subvolumes this program left inside a worktree for its commit service to delete,
 /// moved out of that tree before its removal hands anything to the kernel or to Git.
 pub mod worktree_removal_takes_its_pending_deletions;
+
+/// The refusal's name,
+/// re-exported from the file that holds it.
+pub mod origin_refusal;
+
+/// Each cause's step word,
+/// form,
+/// record rule and message.
+pub mod origin_refusal_answers;
+
+/// Each cause's own name and the step word a record files it under.
+pub mod origin_refusal_answers_receipt_words;
+
+/// The clone and the slot a refusal names.
+pub mod origin_refusal_answers_named_object;
+
+/// The cause sentence a message prints,
+/// with the mark's two counts.
+pub mod origin_refusal_causes;
+
+/// The three forms of message and the ways forward.
+pub mod origin_refusal_words;
+
+/// The scripted pool every control of this folder drives.
+/// Never part of the release executable.
+#[cfg(test)]
+#[path = "origin_fixtures_tests.rs"]
+pub(crate) mod fixtures;

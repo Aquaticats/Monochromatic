@@ -34,7 +34,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_removal_deferred_origin_check::fixtures::Pool;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::Pool;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
