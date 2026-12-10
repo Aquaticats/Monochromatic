@@ -29,8 +29,9 @@
 /// The removal's command path,
 /// the one release caller that turns a command's own moment into the record the
 /// reader accepts.
-const THE_COMMAND_PATH: &str =
-    include_str!("../worktree_clone_removal_proof_and_plan/removal_command_path.rs");
+const THE_COMMAND_PATH: &str = include_str!(
+    "../removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_command_path.rs"
+);
 
 #[test]
 fn the_command_path_reads_its_moment_through_the_reader_a_control_calls() {

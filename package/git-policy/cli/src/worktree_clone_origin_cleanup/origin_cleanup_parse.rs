@@ -42,7 +42,7 @@ use crate::worktree_clone_origin_cleanup::origin_cleanup_words::{
     ORIGIN_CLEANUP_KEYS_IN_ORDER,
     ORIGIN_SNAPSHOT_PREFIX,
 };
-use crate::worktree_clone_removal_proof_and_plan::started_moment::is_seconds_with_offset;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::is_seconds_with_offset;
 
 /// The keys whose presence the record's state decides,
 /// and so the ones a reader must see absent or present as the state says.
@@ -307,7 +307,7 @@ fn number(
     key: &str,
 ) -> Result<u64, CleanupRefusal> {
     let text: &str = required(held, key)?;
-    if !crate::worktree_clone_removal_proof_and_plan::canonical_decimal::is_canonical_decimal(
+    if !crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::canonical_decimal::is_canonical_decimal(
         text,
         crate::worktree_clone_origin_cleanup::origin_cleanup_bounds::NUMBER_MAXIMUM_DIGITS,
     ) {

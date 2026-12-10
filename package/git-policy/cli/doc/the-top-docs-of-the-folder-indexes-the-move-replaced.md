@@ -833,3 +833,39 @@ The commit `refactor(cli): the source folder 'worktree_removal_deferred_origin_c
 //!  and the removal a person's `git worktree remove` runs calls it
 //!  at the look before the unmount and at each point before a destroy.
 ````
+
+### `worktree_clone_removal_proof_and_plan/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_removal_proof_and_plan' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The removal-side half of the ZFS worktree plan:
+//!  the lineage proof a removal makes before its first delete,
+//!  the inventory and bookmark rule that proof applies,
+//!  the persisted destruction plan it writes,
+//!  the removal's `unmount` intent and the verified answer step 9's code carries,
+//!  and the list of names it prints as lost.
+//! Why:
+//!  Plan step 14 builds steps 1 and 2 of "Removal and recovery":
+//! a removal proves the live pool,
+//!  clone and origin identities,
+//!  proves its lineage in a fixed order,
+//!  refuses before its first delete when anything is unproved,
+//!  and only then records the removal intent and the destruction plan
+//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//! "Step 14";
+//!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//! "Removal and recovery").
+//!  The record's shapes are the accepted ones:
+//!  one `key=value` format for the three removal-side records and one line per attempt
+//!  (`doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md`),
+//!  the plan in the account-owned Git common directory
+//!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`),
+//!  and the decided bookmark rule `A: Live or planned`
+//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Bookmarks on a clone being removed").
+//!  This folder is the removal that a person's `git worktree remove` runs,
+//!  over the live seams `removal_command_path.rs` hands in,
+//!  and `doctor` reads its records without calling any of it.
+````

@@ -53,21 +53,21 @@ use crate::worktree_clone_removal_cancel::the_staged_state::{
     StagedSettlement,
     TheStagedFolder,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
-use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::AStagingFolderAControlAnswers;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     RemovalEntry,
     enter_the_removal,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,
     SLOT,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::LiveRemovalReads;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::LiveRemovalReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
@@ -259,10 +259,10 @@ const A_PID_NO_PROCESS_CAN_HAVE: i64 = 9_000_001;
 /// ```
 fn the_plan_a_dead_removal_left(
     common: &Path,
-    recorded: &crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding,
+    recorded: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding,
 ) {
     let mut plan: DestructionPlan =
-        crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan(
             common,
             recorded.clone_guid,
         )

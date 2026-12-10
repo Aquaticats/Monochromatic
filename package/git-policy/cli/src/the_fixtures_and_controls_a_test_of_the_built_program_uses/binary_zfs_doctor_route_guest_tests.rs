@@ -1455,13 +1455,13 @@ fn clone_facts(
     use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;
     use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
     use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
-    use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
-    use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
-    use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_reads::{
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot;
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
         LiveRemovalReads,
         whole_inventory,
     };
-    use git_policy_cli::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
     use git_policy_cli::worktree_clone_slot_state::slot_state_live_read::{
         GatedCloneIntentReads,
         SlotReadingSources,

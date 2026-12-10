@@ -34,8 +34,8 @@ use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
 };
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_send::SnapshotDestroyDevice;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::origin_properties;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
@@ -111,7 +111,7 @@ impl RemovalPoolReads for MutablePool {
     ) -> Result<DatasetIdentity, String> {
         if name == ORIGIN_DATASET {
             return Ok(DatasetIdentity {
-                stats: crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats(
+                stats: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::the_stats(
                     self.dataset_guid,
                     false,
                     self.origin_txg,
@@ -123,7 +123,7 @@ impl RemovalPoolReads for MutablePool {
         }
         if name == self.dataset_origin && !self.dataset_origin.is_empty() {
             return Ok(DatasetIdentity {
-                stats: crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats(
+                stats: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::the_stats(
                     9_999,
                     true,
                     self.origin_group,
@@ -138,7 +138,7 @@ impl RemovalPoolReads for MutablePool {
                 return Err(String::from("the snapshot is gone"));
             }
             return Ok(DatasetIdentity {
-                stats: crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats(
+                stats: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::the_stats(
                     ORIGIN_SNAPSHOT_GUID,
                     true,
                     ORIGIN_TXG,

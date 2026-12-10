@@ -47,14 +47,14 @@ use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     TheLivePlansFolder,
     ThePlansFolder,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanFacts,
     PlanSnapshot,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
     CLONE_GUID,
@@ -69,12 +69,12 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     SANOID_SNAPSHOT,
     the_stats,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_settle::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::{
     RegistrationSettle,
     SettleAnswer,
     SettleRequest,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityRefusal,
     CompatibilityStep,
@@ -538,8 +538,8 @@ impl RegistrationSettle for ASettle {
 /// ```
 pub(crate) fn the_folder_no_act_filed_in(
     common_dir: &Path
-) -> crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces {
-    return crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces{
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
         common_dir,
     );
 }
@@ -590,7 +590,7 @@ pub fn the_pass_over_a_folder_a_control_names(
     gate: &dyn BeforeRequests,
     probe: &dyn DatasetReader,
     settle: &dyn RegistrationSettle,
-    receipts: &crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces,
+    receipts: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces,
 ) -> Vec<String> {
     let pass: FinishPass<'_> = FinishPass {
         common_dir: fixture.common(),
@@ -630,7 +630,7 @@ fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
     let fixture: RemovalFixture = RemovalFixture::healthy("the_pass_prints_the_failed_acts_line");
     let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Present);
     let _path: PathBuf = write_the_plan(&fixture, &plan);
-    let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+    let receipts: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
         the_folder_a_control_files_in(&fixture);
     std::fs::write(
         receipts.receipt_path(plan.facts.clone_guid),
@@ -698,9 +698,9 @@ fn a_failed_receipt_beside_a_standing_plan_is_printed_by_the_pass_twice() {
 /// ```
 fn the_folder_a_control_files_in(
     fixture: &RemovalFixture
-) -> crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces {
-    let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
-        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces{
+    let receipts: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
             fixture.common(),
         );
     std::fs::create_dir_all(receipts.directory()).expect("the fixture's record home");

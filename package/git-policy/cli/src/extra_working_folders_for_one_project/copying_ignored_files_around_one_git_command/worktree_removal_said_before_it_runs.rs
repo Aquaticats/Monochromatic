@@ -44,8 +44,8 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS;
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::TheRemovalAnswer;
-use crate::worktree_clone_removal_proof_and_plan::removal_force::THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::TheRemovalAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
 use std::io::Write;
 use std::path::Path;
 

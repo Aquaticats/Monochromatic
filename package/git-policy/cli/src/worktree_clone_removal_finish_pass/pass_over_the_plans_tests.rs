@@ -34,9 +34,9 @@ use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
     TheLivePlansFolder,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE_GUID,
     RemovalFixture,
 };

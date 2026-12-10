@@ -9,7 +9,7 @@
 //!  the removal's own scan looks for other mount namespaces,
 //!  and a holder of the command's own namespace holds the clone through a path
 //!  and never through a copy of a mount table
-//!  (`worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs` carries
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_stop_sentences.rs` carries
 //!  the sentence a person reads at that refusal,
 //!  and the owner's answer of 2026-12-01 puts a read of those holders before the
 //!  first unmount,

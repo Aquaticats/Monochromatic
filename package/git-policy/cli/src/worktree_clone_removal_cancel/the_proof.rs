@@ -60,8 +60,8 @@ use crate::worktree_clone_removal_cancel::the_destroy_outcomes::settle_the_destr
 use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::TheRecordsProof;
 use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::WORKTREES_FOLDER;
 use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::WhatTheRecordsProve;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use std::path::PathBuf;
 
 /// What:
@@ -133,7 +133,7 @@ pub fn prove_the_slots_records(
             live: live_origin.unwrap_or_else(|| return String::from("none")),
         });
     }
-    let live: Vec<crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject> =
+    let live: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject> =
         input
             .reads
             .snapshots_of(recorded.clone_dataset.as_str(), recorded.clone_guid)

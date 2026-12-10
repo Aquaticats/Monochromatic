@@ -94,7 +94,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     open_or_create_home,
 };
-use crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_record_of_a_handed_on_removal::{
     end_the_record,
     the_line_of_a_handed_on_removal,
 };

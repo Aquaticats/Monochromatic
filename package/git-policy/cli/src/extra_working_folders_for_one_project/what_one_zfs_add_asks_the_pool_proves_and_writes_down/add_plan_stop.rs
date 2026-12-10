@@ -48,7 +48,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD;
-use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 
 /// What:
 ///  Refuse while a destruction plan in the folder names this add's clone,
@@ -113,8 +113,8 @@ pub fn refuse_while_a_plan_stands(
     // ```ts
     // const traces = ForcedActTraces.home(route.commonDir);
     // ```
-    let traces: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
-        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+    let traces: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
             route.common_dir.as_path(),
         );
     let act: Option<String> =

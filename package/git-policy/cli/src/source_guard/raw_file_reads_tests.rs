@@ -354,7 +354,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "worktree_clone_removal_proof_and_plan/unmount_request.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/unmount_request.rs",
         1,
         "system",
     ),

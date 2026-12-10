@@ -38,7 +38,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// The property value one accounting field holds.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 /// The snapshots and bookmarks one clone holds.
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
 
 /// What:
 ///  What one clone and its own snapshots retain,

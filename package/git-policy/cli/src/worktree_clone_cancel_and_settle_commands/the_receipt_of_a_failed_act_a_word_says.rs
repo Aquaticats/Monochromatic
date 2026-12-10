@@ -27,7 +27,7 @@
 //! const line = theFailedActsLineAWordSays({ commonDir, slot });   // string | undefined
 //! ```
 
-use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_failed_acts_receipt_line::{
     TheSlotsReceiptLine,
     the_failed_acts_line_of_a_slot,
 };
@@ -64,7 +64,7 @@ pub(crate) fn the_failed_acts_line_a_word_says(ask: &TheSlotAWordReads<'_>) -> O
     // return handedOn === undefined ? act : act === undefined ? handedOn : `${handedOn}\n${act}`;
     // ```
     let handed_on: Option<String> =
-        crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::the_line_of_a_handed_on_removal(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_record_of_a_handed_on_removal::the_line_of_a_handed_on_removal(
             ask.common_dir,
             ask.slot,
         );

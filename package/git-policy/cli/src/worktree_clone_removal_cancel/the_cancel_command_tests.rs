@@ -57,12 +57,12 @@ use crate::worktree_clone_removal_cancel::cancel_stand_ins::{
 use crate::worktree_clone_removal_cancel::the_removal_claim::TheRemovalClaim;
 use crate::worktree_clone_removal_cancel::the_slot_mount::TheSlotMount;
 use crate::worktree_clone_removal_cancel::the_staged_state::StagedSettlement;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanAttempt,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
     CLONE_GUID,
@@ -73,7 +73,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     guid,
     the_stats,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_slot_state::slot_state_mounts::CloneMount;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
@@ -132,8 +132,8 @@ fn nowhere() -> ATable {
 /// The plan a removal leaves behind with one snapshot destroyed.
 fn a_plan_with_a_destroyed_snapshot(repository: &RemovalFixture) -> DestructionPlan {
     let mut plan: DestructionPlan = DestructionPlan::first_write(
-        crate::worktree_clone_removal_proof_and_plan::fixtures::sample_facts(),
-        crate::worktree_clone_removal_proof_and_plan::fixtures::sample_snapshots().as_slice(),
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_facts(),
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_snapshots().as_slice(),
     );
     plan.facts.clone_guid = guid(CLONE_GUID);
     plan.facts.clone_dataset = String::from(CLONE);
@@ -264,8 +264,8 @@ fn a_removal_already_cancelled_writes_no_request_and_still_removes_a_plan_that_w
         a_repository_with_its_pointer("cancel-command-already");
     let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
     let mut plan: DestructionPlan = DestructionPlan::first_write(
-        crate::worktree_clone_removal_proof_and_plan::fixtures::sample_facts(),
-        crate::worktree_clone_removal_proof_and_plan::fixtures::sample_snapshots().as_slice(),
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_facts(),
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_snapshots().as_slice(),
     );
     plan.facts.clone_guid = guid(CLONE_GUID);
     plan.facts.clone_dataset = String::from(CLONE);

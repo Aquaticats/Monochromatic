@@ -37,12 +37,12 @@ use crate::worktree_clone_removal_cancel::the_reversing_request::{
     MountIdentity,
 };
 use crate::worktree_clone_removal_cancel::the_staged_state::StagedSettlement;
-use crate::worktree_clone_removal_proof_and_plan::fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::{
     guid,
     sample_facts,
     sample_snapshots,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use std::path::PathBuf;
 
 /// The slot the reversal's record names.

@@ -69,7 +69,7 @@ struct DestroyingEntry {
 const THE_DESTROYING_ENTRIES: &[DestroyingEntry] = &[
     DestroyingEntry {
         name: "destroy_the_head",
-        declaring_file: "worktree_clone_removal_proof_and_plan/removal_head_destroy.rs",
+        declaring_file: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_head_destroy.rs",
         declaration: "pub fn destroy_the_head(",
         what: "destroys the verified clone",
     },
@@ -87,13 +87,13 @@ const THE_DESTROYING_ENTRIES: &[DestroyingEntry] = &[
     },
     DestroyingEntry {
         name: "destroy_the_removal",
-        declaring_file: "worktree_clone_removal_proof_and_plan/removal_destruction.rs",
+        declaring_file: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction.rs",
         declaration: "pub fn destroy_the_removal(",
         what: "sends the removal's snapshot batch and destroys what it planned",
     },
     DestroyingEntry {
         name: "complete_the_removal",
-        declaring_file: "worktree_clone_removal_proof_and_plan/removal_completion.rs",
+        declaring_file: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_completion.rs",
         declaration: "pub fn complete_the_removal(",
         what: "destroys the removal's snapshots and the clone",
     },

@@ -59,15 +59,15 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_entry::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     RemovalEntry,
     enter_the_removal,
 };
-use git_policy_cli::worktree_clone_removal_proof_and_plan::removal_reads::LiveRemovalReads;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::unmount_request::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::LiveRemovalReads;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
@@ -363,14 +363,14 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
-        // What: the clone-local values a forced removal writes beside its intent, which this arm states as none.
-        // Why:  this arm judges the words of a request and asks no handler for anything.
+    // What: the clone-local values a forced removal writes beside its intent, which this arm states as none.
+    // Why:  this arm judges the words of a request and asks no handler for anything.
         _the_values: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<
         UnmountAnswer,
-        git_policy_cli::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop,
-    > {
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop,
+    >{
         self.asked.replace(Some(intent.clone()));
         return Ok(UnmountAnswer {
             dataset: self.clone_guid,
@@ -401,7 +401,7 @@ impl RemovalUnmount for ADoneUnmount {
 /// ```
 struct NoFolderTheHandlerBinds;
 
-impl git_policy_cli::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder
+impl git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder
     for NoFolderTheHandlerBinds
 {
     fn make_the_folder(
@@ -409,7 +409,7 @@ impl git_policy_cli::worktree_clone_removal_proof_and_plan::removal_staging_fold
         _clone_guid: DatasetGuid,
     ) -> Result<
         (),
-        git_policy_cli::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop,
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop,
     > {
         // What: `Ok(())` is the success variant of `Result`, saying this step owes nothing further.
         // Why: the arm binds no folder, so the entry goes on to ask this arm's own unmount answer.
@@ -473,7 +473,7 @@ fn the_state_a_kill_leaves(fixture: &TheFixture) {
         ],
     );
     let mut plan: DestructionPlan =
-        git_policy_cli::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan(
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan(
             fixture.place.common.as_path(),
             guid,
         )

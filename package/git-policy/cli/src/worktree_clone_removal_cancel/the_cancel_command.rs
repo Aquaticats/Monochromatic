@@ -71,8 +71,8 @@ use crate::worktree_clone_removal_cancel::the_staged_state::{
     StagedSettlement,
     TheStagedFolder,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_slot_state::slot_state_mounts::CloneMount;
 use std::path::Path;
 

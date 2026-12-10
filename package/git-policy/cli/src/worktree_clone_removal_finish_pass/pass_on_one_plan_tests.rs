@@ -44,9 +44,9 @@ use crate::worktree_clone_removal_finish_pass::pass_fixtures::{
     write_the_plan,
 };
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::RemovalFixture;
 use std::path::{
     Path,
     PathBuf,

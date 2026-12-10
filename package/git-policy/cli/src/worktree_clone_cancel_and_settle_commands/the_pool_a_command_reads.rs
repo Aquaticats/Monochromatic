@@ -9,7 +9,7 @@
 //!  so a mistyped slot must not need `/dev/zfs` at all.
 //!  The compatibility gate runs before the device is opened for the whole
 //!  removal
-//!  (`worktree_clone_removal_proof_and_plan::removal_reads`,
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads`,
 //!  which holds that order),
 //!  so the absence reader here opens after the pool's own open answered,
 //!  and one asked-for read runs the gate and then opens.
@@ -34,8 +34,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     ZfsDatasetReader,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     RemovalPoolReads,
 };

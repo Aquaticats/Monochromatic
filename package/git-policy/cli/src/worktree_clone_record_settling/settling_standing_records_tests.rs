@@ -28,17 +28,17 @@ use crate::worktree_clone_record_settling::settling_standing_records::{
     an_unreadable_plan_beside_the_clone,
     the_names_the_plan_lost,
 };
-use crate::worktree_clone_removal_proof_and_plan::fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::{
     guid,
     nonce,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanFacts,
     PlanSnapshot,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };

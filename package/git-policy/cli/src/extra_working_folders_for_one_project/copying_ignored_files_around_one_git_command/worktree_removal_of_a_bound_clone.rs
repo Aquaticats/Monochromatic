@@ -48,7 +48,7 @@
 //!  the head destroy,
 //!  the origin cleanup,
 //!  the settle and the records are
-//!  `worktree_clone_removal_proof_and_plan::removal_command_path`
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path`
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 16).
 //!  The owner answered on 2026-11-28 that two forces pass every refusal this
@@ -80,14 +80,14 @@
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
     TheRemovalAnswer,
     complete_the_bound_clones_removal,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
-use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
-use crate::worktree_clone_removal_proof_and_plan::removal_reading::read_the_removal;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reading::read_the_removal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     RemovalPoolReads,
 };

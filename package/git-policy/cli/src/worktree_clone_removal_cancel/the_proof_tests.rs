@@ -31,7 +31,7 @@ use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::{
     TheRecordsProof,
     WORKTREES_FOLDER,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     RemovalFixture,
     SLOT,
     ScriptedPool,
@@ -180,7 +180,7 @@ fn a_requested_removal_proves_its_records_and_names_the_clone() {
     .expect("a requested removal proves its records");
     assert_eq!(
         claimed,
-        guid(crate::worktree_clone_removal_proof_and_plan::removal_fixtures::CLONE_GUID)
+        guid(crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::CLONE_GUID)
     );
     assert_eq!(
         repository.the_plan_folder_holds(),

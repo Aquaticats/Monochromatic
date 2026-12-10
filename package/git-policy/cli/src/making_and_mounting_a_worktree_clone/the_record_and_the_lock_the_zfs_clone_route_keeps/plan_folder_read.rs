@@ -91,7 +91,7 @@ pub const PLAN_HEADER: &str =
 ///  the removal and the later steps that read a plan,
 ///  so this is the route's only GUID-name check:
 ///  the name reader in
-///  `worktree_clone_removal_proof_and_plan::plan_name` calls it rather than repeating it
+///  `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_name` calls it rather than repeating it
 ///  (plan step 10's binding record;
 ///  `doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 ///  "The key,

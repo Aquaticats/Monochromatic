@@ -87,7 +87,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// ```ts
 /// import { theAnswerOfAStop, TheRemovalAnswer } from '.../removal_command_path';
 /// ```
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::TheRemovalAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::TheRemovalAnswer;
 /// What:
 ///  The same function,
 ///  which a control calls the way the command does.
@@ -95,14 +95,14 @@ use crate::worktree_clone_removal_proof_and_plan::removal_command_path::TheRemov
 ///  One call answers both fields,
 ///  so the status the line names is compared with the status the command path answers,
 ///  and not with a second reading of the same value.
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::the_answer_of_a_stop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::the_answer_of_a_stop;
 /// What:
 ///  The stop an act that went to a child of its own session makes,
 ///  with one variant for each ending the removal has.
 /// Why:
 ///  The answer a control reads is the answer this stop gets,
 ///  and no other stop's status is what the line states.
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::{
     Path,
     PathBuf,

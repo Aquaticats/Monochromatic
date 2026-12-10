@@ -6450,7 +6450,7 @@ the bookmark rule,
 the destruction plan,
 the removal intent,
 the deferred-origin checks and the snapshot batch this route sends are in
-`src/worktree_clone_removal_proof_and_plan/`,
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/, src/removing_a_worktree_clone_and_settling_what_it_leaves/spelling_the_numbers_and_the_start_time_a_removal_plan_writes/`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/, src/the_parts_that_run_as_root_and_the_scans_they_make/checking_the_origin_mark_and_where_a_process_stands/` and
 `src/worktree_clone_snapshot_batch/`,
 and the removal's command path is
@@ -6464,7 +6464,7 @@ and the slot's per-slot claim is its first step and its last:
    taken before any record is read,
    in the add's own folder and under the add's own name,
    the claim an add of the same slot takes
-   (`worktree_clone_removal_proof_and_plan::removal_slot_claim`,
+   (`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim`,
    `src/converting_the_main_checkout/single_owner_claim.rs`),
    then the add's binding record for the slot,
    its registration's own identity,
@@ -6502,7 +6502,7 @@ and the slot's per-slot claim is its first step and its last:
    through
    `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_cleanup::create_the_staging_folder`
    and the seam
-   `worktree_clone_removal_proof_and_plan::removal_staging_folder`,
+   `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder`,
    which both ways into this order call
    (a fresh entry and an adopted plan).
    A folder that already stands for the same clone is no second folder and no
@@ -6594,7 +6594,7 @@ and the slot's per-slot claim is its first step and its last:
    and the moment the plan's header carries is read again when the plan's facts
    are made after the unmount,
    both as
-   `worktree_clone_removal_proof_and_plan::started_moment::now_with_offset`
+   `removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset`
    writes it:
    an ISO 8601 whole second with this machine's own UTC offset,
    which is the one spelling both readers accept,
@@ -6703,7 +6703,7 @@ whether the slot's folder stands or a person moved it aside or deleted it,
 because Git's own list still holds the registration that names it,
 and the force each spelling carries is counted the way Git counts it
 (`worktree_remove_plan::count_of_the_force`,
-`worktree_clone_removal_proof_and_plan::removal_force`).
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force`).
 An unforced removal also reads the files at the slot before anything is written,
 through this crate's own cleanliness proof
 (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`,
@@ -7048,7 +7048,7 @@ every holder it named,
 what it destroyed and that no cancellation restores it,
 and the way back.
 The cancellation is asked through
-`worktree_clone_removal_proof_and_plan::the_self_cancelling_seam`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`,
 whose answer is
 `worktree_clone_removal_cancel::the_self_cancelling_answer`,
 so the removal's own folder never names the cancellation's,
@@ -7087,7 +7087,7 @@ with the folder named,
 and the plan stands for the command that will carry the force.
 
 The plan is the route's one reader for version 1:
-`worktree_clone_removal_proof_and_plan::plan_reading::{read_the_plan, read_the_plan_at, read_an_existing_plan}`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::{read_the_plan, read_the_plan_at, read_an_existing_plan}`,
 which reads the file in two stages,
 holds no more than the record's own bytes,
 checks the folder's mode and the record's owner,
@@ -7249,7 +7249,7 @@ and no other command reaches it:
 `doctor`,
 the mount handler and the boot units do not,
 and the removal's command path asks the same reversal at its stop points through
-`worktree_clone_removal_proof_and_plan::the_self_cancelling_seam`.
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`.
 
 - A slot no removal has touched refuses with the command's own sentence and exit `2`,
   because nothing about the slot is a removal to cancel.
@@ -7528,7 +7528,7 @@ and it is the last of the act's parts a command reaches.
 The act's signal stage is reached before it,
 and the child the act runs in when one holder is one the command cannot end where it stands.
 The head destroy is the last request of a removal whose clone still stands
-(`src/worktree_clone_removal_proof_and_plan/removal_head_destroy.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_head_destroy.rs`),
 and every holder the act ends has gone by then,
 so a refusal there can be a release the kernel has not finished:
 the destroy is asked at the instant the step reaches it,
@@ -7553,7 +7553,7 @@ where the two numbers come from is the act's seam,
 and a removal of one force or none asks that seam too,
 because `TheHoldersAForceEnds::the_bounds_on_the_destroys_re_ask` is asked by every removal,
 where `before_the_removal_acts` is asked at two forces alone
-(`src/worktree_clone_removal_proof_and_plan/removal_completion.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_completion.rs`,
 which asks the act inside `if input.force.is_twice()`).
 
 The one mechanism a holder is ended by
@@ -7671,11 +7671,11 @@ The act has its caller in this release,
 and it makes endings.
 A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the forced arm three times,
 and every call travels by `TheHoldersAForceEnds`
-(`src/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_completion.rs`).
 `the_read_and_its_refusals_before_the_locks_answer` is asked first,
 with the holders the removal's own fresh scan named,
 by the removal's read-only steps and before the entry answers a person's lock and asks the root handler for the unmount
-(`src/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_holder_refusals_before_the_unmount.rs`):
 it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
 a command whose own control-group line could not be read,
@@ -7777,10 +7777,10 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   a namespace whose tasks disagree about their root,
   and the scan's own two bounds and one namespace's bound on the mounts it lists.
   `the_holders_the_scan_named`
-  (`src/worktree_clone_removal_proof_and_plan/the_scan_as_the_arm_asks_about_it.rs`)
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_scan_as_the_arm_asks_about_it.rs`)
   hands the act the holders alone,
   and `holder_reads_unfinished` is the count the report's line carries
-  (`src/worktree_clone_removal_proof_and_plan/removal_report.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_report.rs`).
   The read before the unmount refuses nothing for them either,
   and names no sentence that says nothing has changed yet for one.
   Every other refusal of this act stands as it is written.
@@ -7894,7 +7894,7 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   In that state the command leaves the slot's claim as it stands,
   as it does for a child that said its session,
   so its return rewrites nothing
-  (`src/worktree_clone_removal_proof_and_plan/removal_completion.rs`,
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_completion.rs`,
   `complete_the_removal`):
   a child that has taken the claim keeps the slot,
   because its record names its own process number and the birth identity the kernel gives that process,
@@ -8042,7 +8042,7 @@ with `caller-protected-holds`
 `ForcedRefusal::ProtectedHolds`),
 and the handler's own read hands it none.
 The account's own read before the unmount refuses a holder of the request's own unit
-(`src/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_holder_refusals_before_the_unmount.rs`),
 and the act's own weighing makes the same decision from the chain it walks,
 so a holder it finds there is what makes the act fork and no refusal of the preflight's list is passed by the detach.
 A locked namespace is met by two refusals,
@@ -8071,7 +8071,7 @@ its answer in the receipt's own grammar,
 so one reader serves the handler's receipts and the act's,
 and the lines its own steps made,
 because the receipts folder is root's and takes no write from the account that typed the command
-(`src/worktree_clone_removal_proof_and_plan/forced_act_traces.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/forced_act_traces.rs`),
 and the plan stands until a removal ends it,
 or the settling command,
 or the finish pass,
@@ -8095,7 +8095,7 @@ read by `a_cancel_command_answered.rs`,
 and by `a_settling_command_answered.rs`,
 before either word runs,
 and answered by
-`src/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`'s
 `the_failed_acts_line_of_a_slot`,
 because the two words' folder of uses may only lose uses).
 The line is printed again on every such command until the plan is gone,
@@ -8113,14 +8113,14 @@ a receipt of an act that finished says nothing,
 and neither does a receipt of a nonce the plan does not record,
 which is how one run's answer to a reused clone name is told from this plan's.
 A removal that went on in that child and finished is named by a record of its own,
-because its report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+because its report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_record_of_a_handed_on_removal.rs`).
 The command writes one small record when it hands the removal on,
 under the slot's name in the same `forced-acts` folder,
 in the plain four-line grammar `handed-on-removal v1`,
 and the child adds,
 before it ends,
 whether the report it kept names something a person still has to act on,
-read from the report's own fields (`src/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+read from the report's own fields (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_report.rs`,
 `TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
 Three commands print that answer as one line naming the slot and the file the report stands in,
 and each goes on:
@@ -8156,7 +8156,7 @@ loss the report states and no task.
 Nothing is stored to say the line was shown:
 no file under the receipts folder or the plan folder is written,
 moved or rewritten
-(`src/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`;
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`;
 the sentence is `the_failed_acts_receipt_sentence.rs`'s,
 `the_failed_acts_receipt_sentence`,
 which sits beside `removal_stop_sentences.rs`,
@@ -11506,7 +11506,7 @@ No release ships the setup that writes it
 and `zfs-root --help` says the same of the setup it names),
 so a removal on a pool stops at the folder step with that refusal until one does;
 a person who needs one writes the file by hand as root before the removal.
-`worktree_clone_removal_proof_and_plan::removal_staging_folder` is that creation's
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder` is that creation's
 seam,
 and the removal's own step 5 is its one release caller:
 it makes the folder before it files the `unmount` request,

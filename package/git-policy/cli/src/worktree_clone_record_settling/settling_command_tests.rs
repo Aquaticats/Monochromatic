@@ -79,20 +79,20 @@ fn ready(name: &str) -> (TheFixture, TheReads) {
 /// with one snapshot recorded as destroyed.
 fn publish_the_plan(
     made: &TheFixture,
-    head: crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord,
+    head: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord,
 ) -> String {
     use crate::worktree_clone_record_settling::settling_record::read_the_record;
-    use crate::worktree_clone_removal_proof_and_plan::fixtures::{
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::{
         guid,
         nonce,
     };
-    use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-    use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
         DestructionPlan,
         PlanFacts,
         PlanSnapshot,
     };
-    use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
     let record = read_the_record(made.common.as_path(), "topic").expect("the record reads");
     let facts: PlanFacts = PlanFacts {
         run: nonce("00112233445566778899aabbccddeeff"),
@@ -268,7 +268,7 @@ fn a_checkout_leaves_the_registration_and_the_slot() {
 /// A standing plan's lost names are printed and the plan goes with the records.
 #[test]
 fn a_standing_plans_lost_names_are_printed_before_it_goes() {
-    use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
     let (made, reads) = ready("settling-command-plan");
     let lost: String = publish_the_plan(&made, HeadWord::Present);
     let done: SettlingDone =
@@ -300,7 +300,7 @@ fn a_standing_plans_lost_names_are_printed_before_it_goes() {
 /// and nothing of the slot is changed.
 #[test]
 fn a_plan_whose_head_is_gone_changes_nothing() {
-    use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
     let (made, reads) = ready("settling-command-plan-gone");
     publish_the_plan(&made, HeadWord::Gone);
     let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
@@ -466,7 +466,7 @@ fn the_pool_is_asked_about_the_clone_and_the_parent() {
 /// ```
 fn publish_a_plan_nobody_can_read(made: &TheFixture) -> PathBuf {
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
-    use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
     // The destruction plan a removal's first write leaves, published by the writer that reads it back.
     let _lost: String = publish_the_plan(made, HeadWord::Present);
     // The file the writer filed it under, which is its clone's GUID.

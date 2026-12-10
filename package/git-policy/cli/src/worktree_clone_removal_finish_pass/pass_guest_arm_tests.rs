@@ -43,26 +43,26 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_finish_pass::the_pass_seams::FinishPass;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::TheLivePlansFolder;
-use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::TheLiveHolderScan;
-use crate::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
-use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
-use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::AStagingFolderAControlAnswers;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,
     SLOT,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::LiveRemovalReads;
-use crate::worktree_clone_removal_proof_and_plan::removal_settle::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::LiveRemovalReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::{
     RegistrationSettle,
     SettleAnswer,
     SettleRequest,
     TheLiveSettle,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
@@ -256,7 +256,7 @@ fn the_removal_finish_pass_guest_arms() {
         cancelling: None,
         budget: the_budget(&fixture),
         now: "2026-11-25T09:12:44-05:00",
-        force: crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce::none(),
+        force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
         forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     println!("FINISH step=arm-1-enter");
@@ -269,7 +269,7 @@ fn the_removal_finish_pass_guest_arms() {
         !fixture.exists(fixture.clone().as_str()),
         "the head destroy proved the clone gone"
     );
-    let kept = crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan(
+    let kept = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan(
         common.as_path(),
         recorded.clone_guid,
     )
@@ -277,7 +277,7 @@ fn the_removal_finish_pass_guest_arms() {
     .expect("the plan stands");
     assert_eq!(
         kept.head,
-        crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord::Gone,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Gone,
         "the plan keeps the head's own proof"
     );
     assert!(
@@ -315,7 +315,7 @@ fn the_removal_finish_pass_guest_arms() {
     // ```ts
     // const receipts = ForcedActTraces.home(common);
     // ```
-    let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
+    let receipts: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
         crate::worktree_clone_removal_finish_pass::pass_fixtures::the_folder_no_act_filed_in(
             common.as_path(),
         );

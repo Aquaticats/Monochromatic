@@ -108,22 +108,22 @@ use crate::worktree_clone_mount_protocol::{
     DESIRED_STATE_PROPERTY,
     MountOperation,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanFacts,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,
     SLOT,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     whole_inventory,
 };
-use crate::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::worktree_clone_slot_state::slot_state_live_read::{
     GatedCloneIntentReads,
     SlotReadingSources,
@@ -421,7 +421,7 @@ fn snapshots_of(
     )
     .expect("the GUID is canonical");
     let live: Reading<
-        crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory,
     > = reading_of(whole_inventory(&reads, clone, guid).map_err(|said| {
         return ReadFailure {
             said,
@@ -967,7 +967,7 @@ fn publishes_a_plan(
     .expect("the clone's GUID");
     let inventory =
         whole_inventory(&reads, built.clone().as_str(), clone_guid).expect("the clone's inventory");
-    let own: Vec<crate::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot> =
+    let own: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot> =
         inventory.own_snapshots(record.clone_createtxg);
     assert!(
         !own.is_empty(),

@@ -31,14 +31,14 @@
 
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanAttempt,
     PlanFacts,
 };
-use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use git_policy_cli::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use std::path::{
     Path,
     PathBuf,

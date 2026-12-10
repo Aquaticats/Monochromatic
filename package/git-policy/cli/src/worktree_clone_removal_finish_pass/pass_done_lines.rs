@@ -84,7 +84,7 @@ pub fn the_plan_was_removed_after_a_reuse(
 /// const settlement = theSettlementOf(answer);
 /// ```
 pub fn the_settlement_of(
-    answer: &crate::worktree_clone_removal_proof_and_plan::removal_settle::SettleAnswer
+    answer: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::SettleAnswer
 ) -> String {
     if answer.removed_the_registration {
         return match (answer.wrote_the_lost_lock, answer.released_the_lock) {

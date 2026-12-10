@@ -25,7 +25,7 @@ use crate::testing::test_support::fixture_notice_sinks::{
     AStreamThatRefusesEveryByte,
     SharedSink,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
     REMOVED_EXIT_CODE,
     TheRemovalAnswer,
 };

@@ -11,7 +11,7 @@
 //!  `doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The finish pass that settles a registration").
 //!  The claim is the removal's own,
-//!  `worktree_clone_removal_proof_and_plan::removal_slot_claim`,
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim`,
 //!  so the pass and a removal of the same slot meet each other rather than interleave,
 //!  and it is keyed by the last path component of the plan's `targetHex`,
 //!  never by the dataset name in `cloneDataset`.
@@ -24,13 +24,13 @@
 //! ```
 
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
-use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     ClaimEnd,
     RemovalClaim,
     release_at_the_last_step,
     take_the_removals_claim,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::Path;
 
 /// What:

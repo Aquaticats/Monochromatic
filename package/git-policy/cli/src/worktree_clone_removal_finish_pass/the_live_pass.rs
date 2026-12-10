@@ -29,7 +29,7 @@ use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     TheLivePlansFolder,
     ThePlansFolder,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::TheLiveSettle;
 use std::path::{
     Path,
     PathBuf,
@@ -128,8 +128,8 @@ fn finish_the_removal_plans_over(ask: &TheLivePassOneCommandRuns<'_>) -> Vec<Str
     // ```ts
     // const traces = ForcedActTraces.home(ask.commonDir);
     // ```
-    let traces: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
-        crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+    let traces: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
             ask.common_dir,
         );
     return finish_the_removal_plans(&pass, &traces);

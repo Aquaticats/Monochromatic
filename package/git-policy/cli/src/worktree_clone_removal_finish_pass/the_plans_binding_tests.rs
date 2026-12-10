@@ -30,8 +30,8 @@ use crate::worktree_clone_removal_finish_pass::the_plans_binding::{
     TheBindingEnd,
     finish_the_plans_binding,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::RemovalFixture;
 use std::path::{
     Path,
     PathBuf,
@@ -43,8 +43,8 @@ fn a_slot(
     name: &str
 ) -> (
     RemovalFixture,
-    crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan,
-) {
+    crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan,
+){
     let fixture: RemovalFixture = RemovalFixture::healthy(name);
     let plan = a_plan_for(&fixture, HeadWord::Gone);
     std::fs::write(

@@ -24,8 +24,8 @@
 //! ```
 
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 
 /// What:

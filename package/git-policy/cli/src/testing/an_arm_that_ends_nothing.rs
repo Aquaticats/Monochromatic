@@ -8,7 +8,7 @@
 //!  which would stop every removal such a control drives.
 //!  So a control that is not about the arm passes this one,
 //!  and the count's own controls pass a spy of their own
-//!  (`worktree_clone_removal_proof_and_plan::removal_completion_fixtures`).
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures`).
 //!  It ends nothing,
 //!  signals nothing and unmounts nothing.
 //!

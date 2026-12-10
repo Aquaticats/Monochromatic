@@ -38,12 +38,12 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
     RemovalFixture,
 };
-use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_failed_acts_receipt_line::{
     TheSlotsReceiptLine,
     the_failed_acts_line_of_a_slot,
 };
@@ -75,15 +75,15 @@ const THE_BLIND_STEP: &str = "holder-blind";
 /// ```
 struct ASlotWithAStandingPlan {
     fixture: RemovalFixture,
-    receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces,
+    receipts: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces,
 }
 
 impl ASlotWithAStandingPlan {
     fn over(name: &str) -> ASlotWithAStandingPlan {
         let fixture: RemovalFixture = RemovalFixture::healthy(name);
         fixture.plant_a_plan(HeadWord::Present, Vec::new());
-        let receipts: crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces =
-            crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+        let receipts: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces =
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
                 fixture.common(),
             );
         std::fs::create_dir_all(receipts.directory()).expect("the fixture's record home");
@@ -159,7 +159,7 @@ fn the_plans_nonce(fixture: &RemovalFixture) -> String {
     let path: PathBuf = fixture
         .plan_folder()
         .join(fixture.recorded().clone_guid.file_name());
-    let plan = crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan_at(
+    let plan = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_the_plan_at(
         path.as_path(),
         path.file_name().and_then(|name| return name.to_str()),
     )
@@ -361,7 +361,7 @@ fn a_word_says_what_a_handed_on_removal_left_and_nothing_after_a_clean_finish() 
     // ```ts
     // writeTheFinishedRecord({ commonDir: fixture.common(), slot: name, cloneGuid: clone, namesWork: true });
     // ```
-    crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::write_the_finished_record(
+    crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_record_of_a_handed_on_removal::write_the_finished_record(
         slot.fixture.common(),
         name.as_str(),
         clone,
@@ -389,7 +389,7 @@ fn a_word_says_what_a_handed_on_removal_left_and_nothing_after_a_clean_finish() 
     // ```ts
     // writeTheFinishedRecord({ ..., namesWork: false }); expect(theFailedActsLineAWordSays(...)).toBeUndefined();
     // ```
-    crate::worktree_clone_removal_proof_and_plan::the_record_of_a_handed_on_removal::write_the_finished_record(
+    crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_record_of_a_handed_on_removal::write_the_finished_record(
         slot.fixture.common(),
         name.as_str(),
         clone,

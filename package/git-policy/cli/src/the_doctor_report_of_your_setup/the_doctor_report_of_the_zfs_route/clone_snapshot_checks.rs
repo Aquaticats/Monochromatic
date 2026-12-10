@@ -36,9 +36,9 @@ use super::check_outcome::{
 };
 use super::removal_plan_checks::RecordedSnapshot;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::{
     LiveInventory,
     LiveObject,
 };

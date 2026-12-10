@@ -343,7 +343,7 @@ const THE_COMMANDS_LINE: &str = "git worktree remove --force --force";
 ///  and that the destroy ran,
 ///  and the arm reads the report's sentence rather than its own summary of it.
 ///  The words are `TheRemovalDone::lines`' own first line
-///  (`src/worktree_clone_removal_proof_and_plan/removal_report.rs:168`),
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_report.rs:168`),
 ///  and the arm reads them with the pool's own dataset name after them,
 ///  so a report about another clone could not pass.
 ///

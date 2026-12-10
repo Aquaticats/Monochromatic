@@ -112,12 +112,12 @@ const THE_WORDS_THE_DOCUMENTS_POINT_AT: &[AWordADocumentPointsAt] = &[
     AWordADocumentPointsAt {
         document: "SPEC.md",
         word: "the_failed_acts_line_of_a_slot",
-        defined_in: "worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs",
+        defined_in: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs",
     },
     AWordADocumentPointsAt {
         document: "README.md",
         word: "the_failed_acts_line_of_a_slot",
-        defined_in: "worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs",
+        defined_in: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs",
     },
 ];
 

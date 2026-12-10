@@ -37,8 +37,8 @@ use crate::worktree_clone_record_settling::settling_fixtures::{
     a_guid,
     an_identity,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::PlanAttempt;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanAttempt;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };

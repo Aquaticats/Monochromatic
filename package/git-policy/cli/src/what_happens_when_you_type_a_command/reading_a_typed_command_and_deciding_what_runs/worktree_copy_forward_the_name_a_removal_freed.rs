@@ -45,7 +45,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 // import { type ForwardedRun } from './a_finished_command';
 // ```
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
-// What:     `use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;`
+// What:     `use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::REMOVED_EXIT_CODE;`
 //           imports the status a bound slot's removal answers with once the slot is gone.
 // Why:      That status is how such a removal reports a worktree gone without `Ran`, so the answer's
 //           own ending is read from it.
@@ -54,7 +54,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 // ```ts
 // import { REMOVED_EXIT_CODE } from './worktree_clone_removal_proof_and_plan/removal_command_path';
 // ```
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::REMOVED_EXIT_CODE;
 // What:     `use std::path::Path;` imports a borrowed filesystem path.
 // Why:      The folder a removal left is named through the plan, which borrows its path.
 //

@@ -294,7 +294,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the cadence of that line, a pause of a thread that holds nothing else; `tokio::time::sleep` replaces it when the add path is a task",
     },
     Allowed {
-        file: "worktree_clone_removal_proof_and_plan/removal_head_destroy.rs",
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_head_destroy.rs",
         rule: "blocking-sleep",
         why: "the pause between two asks of a destroy a mount's last release may still refuse, which a command runs on its own \
               thread outside any runtime task: the removal's order is a synchronous step, so the pause holds no task that would \

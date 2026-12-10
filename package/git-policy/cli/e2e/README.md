@@ -2277,14 +2277,14 @@ and the arm is red for that:
 
 ```text
 DESTRUCTION step=arm-5-enter
-thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction_guest_arm_tests.rs:588:18:
 the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `11561997717967571473` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `7891697508498603711`", recorded_guid: "7891697508498603711", answered_guid: Some("11561997717967571473") }
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11511 filtered out; finished in 1.45s
      Summary [   3.906s] 4/5 tests run: 3 passed, 1 failed, 11507 skipped
 ```
 
 The line it names is the arm's `panic!` at
-`src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:659:18`
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction_guest_arm_tests.rs:659:18`
 since `fcbb41f64f` on 2026-11-29T06:45:06-05:00,
 where it says the same sentence with `as one the wrapper cannot prove` inserted.
 
@@ -2586,9 +2586,9 @@ in the order nextest printed them:
 ```text
         PASS [   0.577s] (1/5) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
         PASS [   0.391s] (2/5) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
-        PASS [   1.233s] (3/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
-        FAIL [   1.443s] (4/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
-        FAIL [   0.541s] (5/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   1.233s] (3/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        FAIL [   1.443s] (4/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        FAIL [   0.541s] (5/5) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms
      Summary [   4.197s] 5 tests run: 3 passed, 2 failed, 11579 skipped
         PASS [   2.420s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
      Summary [   2.421s] 1 test run: 1 passed, 1397 skipped
@@ -2650,7 +2650,7 @@ Its line is the panic the driver's own nextest run printed:
 
 ```text
 DESTRUCTION step=arm-5-enter
-thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_destruction_guest_arm_tests.rs:588:18:
 the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `16044311636830445294` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `18103453430312760743`", recorded_guid: "18103453430312760743", answered_guid: Some("16044311636830445294") }
 ```
 
@@ -2680,15 +2680,15 @@ This run was the first to reach that arm.
 and the scene it stops at was added on 2026-11-28 by `42656b1848`:
 
 ```text
-thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
+thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:325:18:
 one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
 ```
 
 The scene this names was rewritten by `10855b1e34` on 2026-11-29T13:26:43-05:00:
-`src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325`
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:325`
 now holds a blank line between two arms,
 and `one force refuses at the bookmark rule` stands at
-`src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:347`.
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:347`.
 
 That arm's first scene enters the removal and writes a destruction plan.
 The scene that expects one force to refuse at a bookmark nothing explains then enters the same fixture with one force,
@@ -3088,10 +3088,10 @@ The status lines that say which arms those markers came from:
 ```text
         PASS [   0.614s] (1/6) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
         PASS [   0.403s] (2/6) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
-        PASS [   1.104s] (3/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
-        PASS [   1.324s] (4/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
-        PASS [   0.564s] (5/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
-        PASS [   0.404s] (6/6) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
+        PASS [   1.104s] (3/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        PASS [   1.324s] (4/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        PASS [   0.564s] (5/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms
+        PASS [   0.404s] (6/6) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_guest_arm_tests::the_removal_resume_guest_arms
      Summary [   4.423s] 6 tests run: 6 passed, 11636 skipped
         PASS [   2.378s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
      Summary [   2.379s] 1 test run: 1 passed, 1397 skipped

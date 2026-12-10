@@ -12,7 +12,7 @@
 //!  This folder is one the forwarded path already uses and one that may name
 //!  the cancellation,
 //!  so the value is handed over here and the removal order takes it as a seam
-//!  (`worktree_clone_removal_proof_and_plan::the_self_cancelling_seam`).
+//!  (`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`).
 //!  It decides nothing:
 //!  the stop points and the reversal belong to the order and to the cancel
 //!  folder.
@@ -23,7 +23,7 @@
 //! ```
 
 use crate::worktree_clone_removal_cancel::the_self_cancelling_answer::TheSelfCancellingAnswer;
-use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::TheRemovalCancelling;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheRemovalCancelling;
 
 /// The one answer,
 /// made once so a removal's stop points share the value.

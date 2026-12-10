@@ -86,7 +86,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// The pool's own GUID for one dataset.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The snapshots and bookmarks one clone holds.
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
 /// The intent the clone's own property carries,
 /// and the record,
 /// plan,

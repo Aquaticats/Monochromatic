@@ -36,13 +36,13 @@ use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
     remove_the_folder_when_empty,
 };
-use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
-use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::{
     is_a_plan_entry,
     read_the_plan,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::worktree_clone_removal_proof_and_plan::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_failed_acts_receipt_line::the_failed_acts_line_beside_a_plan_file;
 use std::ffi::OsStr;
 use std::path::{
     Path,

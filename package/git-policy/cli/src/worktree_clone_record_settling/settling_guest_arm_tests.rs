@@ -29,7 +29,7 @@ use crate::worktree_clone_record_settling::settling_command::{
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
 use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
 use crate::worktree_clone_record_settling::settling_steps::SettlingStep;
-use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,
     SLOT,

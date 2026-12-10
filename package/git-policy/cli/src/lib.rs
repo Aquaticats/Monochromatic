@@ -190,20 +190,6 @@ pub mod worktree_clone_snapshot_batch;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_managed_lock;
 
-/// The removal-side half of the ZFS worktree route:
-///  the lineage proof a removal makes before its first delete,
-///  the clone inventory and the decided bookmark rule,
-///  the persisted destruction plan with its two-stage reader,
-///  the removal's `unmount` intent and verified answer,
-///  and the names it prints as lost.
-/// Plan step 14's piece,
-/// and the order it holds is what a person's `git worktree remove` runs
-/// (`removal_command_path.rs`).
-/// It is Linux only,
-/// like the pool reads and the folder modes it checks.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_removal_proof_and_plan;
-
 /// Plan step 17's piece,
 /// reached two ways in this release:
 /// the management grammar's `cancel-worktree-removal` word,

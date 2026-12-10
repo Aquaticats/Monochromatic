@@ -3075,13 +3075,13 @@ read,
 and the refusal says that nothing proves which repository the command names or whether
 that repository holds slot records.
 The plan is read through one reader
-(`src/worktree_clone_removal_proof_and_plan/plan_reading.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/plan_reading.rs`),
 which plan steps 15 to 18 call rather than reading the folder again.
 
 The removal's whole order is
-`worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal`,
 and `git worktree remove` runs it over the live seams
-(`worktree_clone_removal_proof_and_plan::removal_command_path::complete_the_bound_clones_removal`).
+(`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::complete_the_bound_clones_removal`).
 What it does,
 step by step:
 
@@ -3090,7 +3090,7 @@ step by step:
   so a second removal of the slot,
   and an add of it,
   are refused while one command holds the slot
-  (`src/worktree_clone_removal_proof_and_plan/removal_slot_claim.rs`);
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
   with a fresh all-namespace holder scan and the marked-origin check before each request and before
   the head,
@@ -3152,7 +3152,7 @@ no clone is unmounted,
 and every snapshot,
 bookmark and registration still stands.
 The removal itself asks the same reversal through
-`worktree_clone_removal_proof_and_plan::the_self_cancelling_seam`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`,
 so a stop point needs no grammar entry.
 An add that was interrupted keeps its own recovery,
 which still names `git worktree remove <slot>` when the clone must go,
@@ -3196,7 +3196,7 @@ That read stands before the removal answers a person's lock,
 so a refusal there leaves the worktree mounted at its slot,
 the person's lock standing where they wrote it,
 no plan written and no process ended
-(`src/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`):
 no never-end set,
@@ -3438,7 +3438,7 @@ and in the plan,
 not on a terminal that may have gone;
 and a failure in that child reaches them at the next command,
 which reads the slot and prints one line of that receipt
-(`src/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`,
 whose words are `the_failed_acts_receipt_sentence.rs`'s).
 The finish pass appends it for every plan a forwarded `git` command leaves standing
 (`src/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
@@ -3448,20 +3448,20 @@ and `cancel-worktree-removal` prints it before it runs,
 as does `settle-worktree-clone-record`
 (`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
 which asks
-`src/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_failed_acts_receipt_line.rs`'s
 `the_failed_acts_line_of_a_slot`).
 The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
 and the two commands that answer it.
 A removal that went on in that child and finished says what it left in a record of its own,
-because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_record_of_a_handed_on_removal.rs`).
 The command writes one small record when it hands the removal on,
 under the slot's name in the same `forced-acts` folder,
 and the child adds,
 before it ends,
 whether the report it kept names something a person still has to act on,
-read from the report's own fields (`src/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+read from the report's own fields (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_report.rs`,
 `TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
 Three commands print that as one line naming the slot and the file the report stands in,
 and each goes on:

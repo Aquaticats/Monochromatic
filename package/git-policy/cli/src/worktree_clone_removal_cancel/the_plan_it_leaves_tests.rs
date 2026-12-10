@@ -27,16 +27,16 @@ use crate::worktree_clone_removal_cancel::cancel_stand_ins::{
     a_plan_that_stands,
     a_recorded_binding,
 };
-use crate::worktree_clone_removal_proof_and_plan::fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::{
     guid,
     sample_facts,
     sample_snapshots,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanAttempt,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_words::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };

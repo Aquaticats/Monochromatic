@@ -38,7 +38,7 @@ use crate::worktree_clone_removal_cancel::the_reversing_request::{
     MountIdentity,
 };
 use crate::worktree_clone_removal_cancel::the_staged_state::StagedSettlement;
-use crate::worktree_clone_removal_proof_and_plan::fixtures::guid;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::guid;
 use std::path::{
     Path,
     PathBuf,

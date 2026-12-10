@@ -49,9 +49,9 @@ use crate::worktree_clone_managed_lock::Classification;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The holders one all-namespace scan found,
 /// as the removal folder that owns the scan reports them.
-use crate::worktree_clone_removal_proof_and_plan::holder_report::TheHoldersOfOneClone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_report::TheHoldersOfOneClone;
 /// The snapshots and bookmarks one clone holds.
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
 /// One slot's readings,
 /// which step 12 already decides from the record,
 /// the plan folder,

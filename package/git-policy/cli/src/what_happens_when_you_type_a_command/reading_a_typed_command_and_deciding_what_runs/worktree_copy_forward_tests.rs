@@ -23,7 +23,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     RemovePlan,
 };
 /// The two plans a settled run's facts may carry.
-use crate::worktree_clone_removal_proof_and_plan::removal_command_path::REMOVED_EXIT_CODE;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::REMOVED_EXIT_CODE;
 /// The words a failed step is named with,
 /// written in the file that reports every run's ending.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_outcome::words_of;

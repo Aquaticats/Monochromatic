@@ -36,7 +36,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
 use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
 use crate::worktree_clone_record_settling::settling_words::the_last_four_digits;
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::{
     RecordedBinding,
     read_the_recorded_binding,
 };

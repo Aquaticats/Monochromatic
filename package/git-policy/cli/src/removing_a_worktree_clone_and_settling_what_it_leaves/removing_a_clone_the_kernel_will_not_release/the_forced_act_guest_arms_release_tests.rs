@@ -54,7 +54,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::receiver_closure::MountRow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_mount_table_the_act_reads::topmost_at;
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_head_destroy::{
     DatasetDestroyDevice,
     TheDestroyAwaited,
     TheDestroyReAsk,

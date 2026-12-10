@@ -116,17 +116,17 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The holders one all-namespace scan found,
 /// as the folder that owns that read reports them.
-use crate::worktree_clone_removal_proof_and_plan::holder_report::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_report::{
     TheHoldersOfOneClone,
     the_holders_of_one_clone,
 };
 /// The reader of an existing destruction plan.
-use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
 /// The snapshots and bookmarks one clone holds.
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory;
 /// The pool behind the gate,
 /// and the reads one removal's lineage proof makes.
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     RemovalPoolReads,
     whole_inventory,

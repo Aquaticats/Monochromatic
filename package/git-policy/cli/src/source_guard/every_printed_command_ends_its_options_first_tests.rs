@@ -564,17 +564,17 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-folder-the-layout-rule-closes",
     ),
     (
-        "worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_force_refusal_sentences.rs",
         4,
         "the-program-refuses-the-mark",
     ),
     (
-        "worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_force_refusal_sentences.rs",
         1,
         "the-words-of-a-command",
     ),
     (
-        "worktree_clone_removal_proof_and_plan/the_settling_command_sentences.rs",
+        "removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_settling_command_sentences.rs",
         4,
         "the-program-refuses-the-mark",
     ),

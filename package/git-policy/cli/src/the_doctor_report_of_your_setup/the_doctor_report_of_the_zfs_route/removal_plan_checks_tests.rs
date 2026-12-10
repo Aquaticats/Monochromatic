@@ -22,16 +22,16 @@ use super::{
     recorded_outcomes,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
-use crate::worktree_clone_removal_proof_and_plan::fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::{
     guid,
     sample_plan,
     sample_snapshots,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanAttempt,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::SnapshotOutcome;
 use std::path::PathBuf;
 
 /// The clone the plans of these controls are about.
@@ -216,5 +216,5 @@ fn every_clause_carries_the_recorded_guid() {
             "{outcome:?}"
         );
     }
-    let _ = guid(crate::worktree_clone_removal_proof_and_plan::fixtures::SAMPLE_OWN_GUID);
+    let _ = guid(crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::SAMPLE_OWN_GUID);
 }

@@ -42,8 +42,8 @@ use crate::worktree_clone_removal_cancel::the_staged_state::{
     StagedSettlement,
     TheStagedFolder,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use std::path::Path;
 
 /// The status a removal that cancelled itself exits with,

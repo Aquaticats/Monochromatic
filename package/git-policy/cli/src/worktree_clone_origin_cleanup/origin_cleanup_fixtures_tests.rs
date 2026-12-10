@@ -16,8 +16,8 @@
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::origin_properties;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     MARK_OFF,
@@ -155,7 +155,7 @@ impl RemovalPoolReads for VisiblePool {
     ) -> Result<DatasetIdentity, String> {
         if name == ORIGIN_DATASET {
             return Ok(DatasetIdentity {
-                stats: crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats(
+                stats: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::the_stats(
                     ORIGIN_DATASET_GUID,
                     false,
                     2,
@@ -170,7 +170,7 @@ impl RemovalPoolReads for VisiblePool {
                 return Err(String::from("the snapshot is gone"));
             }
             return Ok(DatasetIdentity {
-                stats: crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats(
+                stats: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::the_stats(
                     ORIGIN_SNAPSHOT_GUID,
                     true,
                     ORIGIN_TXG,

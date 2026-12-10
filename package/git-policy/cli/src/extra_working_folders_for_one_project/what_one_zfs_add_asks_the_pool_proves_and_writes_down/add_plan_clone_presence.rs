@@ -33,7 +33,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     MAXIMUM_CHILDREN,
     ReadFailure,
 };
-use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
     CloneAbsence,
     the_clone_absence,
 };
@@ -77,7 +77,7 @@ pub fn the_presence_of_the_plans_clone(
     };
     let answer: Result<
         CloneAbsence,
-        crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop,
     > = the_clone_absence(&bounded, plan.clone_dataset.as_str(), plan.clone_guid);
     return match answer {
         // The recorded name answered with the recorded GUID,

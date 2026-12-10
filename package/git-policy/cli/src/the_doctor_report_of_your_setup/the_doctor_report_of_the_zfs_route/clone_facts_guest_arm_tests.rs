@@ -21,7 +21,7 @@
 //!  and one a task in another mount namespace holds,
 //!  which the holders line names by namespace and representative task.
 //!  The stopped removal's plan is published by the removal's own writer
-//!  ([`super::super::worktree_clone_removal_proof_and_plan::plan_publication`]),
+//!  ([`super::super::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication`]),
 //!  as the guide requires,
 //!  and the intent beside it is the property the
 //!  removal writes,
@@ -86,24 +86,24 @@ use crate::worktree_clone_mount_protocol::{
     DESIRED_STATE_PROPERTY,
     MountOperation,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-use crate::worktree_clone_removal_proof_and_plan::plan_record::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanFacts,
 };
 /// The live pool and repository the removal's own arms build,
 /// for this arm's six clones.
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
-use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::whole_inventory;
-use crate::worktree_clone_removal_proof_and_plan::removal_reads::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::whole_inventory;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     RemovalPoolReads,
 };
-use crate::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
 use std::path::{
     Path,
@@ -536,7 +536,7 @@ fn stop_the_removal(
     let reads: LiveRemovalReads = LiveRemovalReads::open().expect("the guest has /dev/zfs");
     let inventory = whole_inventory(&reads, recorded.clone_dataset.as_str(), recorded.clone_guid)
         .expect("the clone's inventory");
-    let own: Vec<crate::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot> =
+    let own: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot> =
         inventory.own_snapshots(recorded.clone_createtxg);
     assert!(
         !own.is_empty(),

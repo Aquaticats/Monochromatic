@@ -7,7 +7,7 @@
 //!  The removal order may not name this folder,
 //!  and this folder already reads the order's records,
 //!  so the answer is here and the order asks it through
-//!  `worktree_clone_removal_proof_and_plan::the_self_cancelling_seam`
+//!  `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
 //!  Every write is the one the design gives a cancellation:
 //!  the intent first,
@@ -33,8 +33,8 @@ use crate::worktree_clone_removal_cancel::the_cancelled_removal::{
 };
 use crate::worktree_clone_removal_cancel::the_reversing_request::LiveTheMountRequest;
 use crate::worktree_clone_removal_cancel::the_staged_state::LiveTheStagedFolder;
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::read_the_recorded_binding;
-use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::{
     TheCancellationFailed,
     TheCancelledRemoval,
     TheRemovalCancelling,

@@ -29,7 +29,7 @@ use crate::worktree_clone_removal_cancel::the_reversing_request::{
     MountAnswer,
     TheMountRequest,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::{
     RecordedBinding,
     read_the_recorded_binding,
 };

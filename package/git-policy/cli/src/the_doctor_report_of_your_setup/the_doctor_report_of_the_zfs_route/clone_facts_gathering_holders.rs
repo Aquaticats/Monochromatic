@@ -32,7 +32,7 @@ use super::holder_checks::{
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The holders one all-namespace scan found,
 /// as the removal folder reports them.
-use crate::worktree_clone_removal_proof_and_plan::holder_report::TheHoldersOfOneClone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_report::TheHoldersOfOneClone;
 
 /// The words a namespace is named by when the reader's own could not be read.
 pub(crate) const THE_READERS_OWN_NAMESPACE: &str =

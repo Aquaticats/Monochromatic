@@ -745,7 +745,7 @@ fn zfs_removal_refusal_guest() {
     // Scene 2: an administrator promotes the clone, and the removal with one force passes the unmounted-clone refusal,
     // reads the removal's proof, and refuses there before any delete: the pool answers the checkout's dataset as the
     // clone's origin where the add recorded the checkout's snapshot
-    // (`worktree_clone_removal_proof_and_plan/lineage_proof.rs`, the origin check).
+    // (`removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/lineage_proof.rs`, the origin check).
     // The promotion moves the origin snapshot's own tuple under the clone without changing it, and a bookmark made from
     // that snapshot carries the tuple, which is item 13's measurement.
     // The inherited-history check stands after the origin check and refuses the same clone for the same history

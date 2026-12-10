@@ -211,14 +211,14 @@ fn the_act_to_make<'a>(
         // ```
         trace: TheForcedActsTrace {
             receipt: Box::leak(
-                crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
                     common,
                 )
                 .receipt_path(a_dataset_guid())
                 .into_boxed_path(),
             ),
             lines: Box::leak(
-                crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces::home(
+                crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::ForcedActTraces::home(
                     common,
                 )
                 .lines_path(a_dataset_guid())

@@ -18,7 +18,7 @@ use crate::worktree_clone_removal_finish_pass::pass_done_lines::{
     the_removal_was_finished,
     the_settlement_of,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_settle::SettleAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::SettleAnswer;
 use std::path::Path;
 
 /// One settle's answer with the fields a control names.

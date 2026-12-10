@@ -21,7 +21,7 @@ use super::{
 };
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_removal_cancel::the_cancelled_removal::WhereItStopped;
-use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::{
     TheRemovalCancelling,
     TheStopPoint,
     TheStoppedRemoval,

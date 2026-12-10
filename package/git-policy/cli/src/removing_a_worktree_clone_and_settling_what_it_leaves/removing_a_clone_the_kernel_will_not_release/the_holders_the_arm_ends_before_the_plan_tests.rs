@@ -84,7 +84,7 @@ use std::time::Duration;
 ///  so this helper keeps every control's subject the endings themselves
 ///  rather than the order the removal's entry puts the two positions in,
 ///  which the entry's own controls state
-///  (`worktree_clone_removal_proof_and_plan/removal_completion_forced_arm_tests.rs`).
+///  (`removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_completion_forced_arm_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
