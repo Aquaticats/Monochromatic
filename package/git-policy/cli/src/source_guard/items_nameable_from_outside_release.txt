@@ -165,7 +165,6 @@ running_the_real_git_program::the_repository_locations_and_worktree_command_plan
 # The service module re-exports the warm-request window under a name of its own, and the binary
 # integration target names that alias (`git_policy_cli::service_warm_request_control_window::PARK_VARIABLE`),
 # so the alias itself is what another crate reaches.
-service pub use service_warm_request::service_warm_request_control_window
 what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree struct ServiceHost
 what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main const EXIT_REFUSED
 what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main fn is_service_start
@@ -12114,22 +12113,10 @@ extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladde
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder pub use other::begin_ladder
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder pub use other::begin_ladder_holding
 #   in worktree_clone_mount/mod.rs: the module `clone_folder_identity_acl` is not reached by a `pub mod` chain,
-worktree_clone_mount pub use clone_folder_identity_acl::MAXIMUM_ACL_BYTES
 #   in worktree_clone_mount/mod.rs: the module `slot_identity_store_control` is not reached by a `pub mod` chain,
-worktree_clone_mount pub use slot_identity_store_control::RECORD_MODE
-worktree_clone_mount pub use slot_identity_store_control::STORE_FOLDER_MODE
-worktree_clone_mount pub use slot_identity_store_control::STORE_OWNER
-worktree_clone_mount pub use slot_identity_store_control::store_control_refusal
 #   in worktree_clone_mount/mod.rs: the module `slot_identity_store_reading` is not reached by a `pub mod` chain,
-worktree_clone_mount pub use slot_identity_store_reading::RECORD_MAXIMUM_BYTES
 #   in worktree_clone_mount/mod.rs: the module `slot_identity_store_records` is not reached by a `pub mod` chain,
 #   and the statement publishes 6 of its names at the public path.
-worktree_clone_mount pub use slot_identity_store_records::PARENT_KEY
-worktree_clone_mount pub use slot_identity_store_records::PARENT_RECORD_NAME
-worktree_clone_mount pub use slot_identity_store_records::SLOT_NAME_MAXIMUM_BYTES
-worktree_clone_mount pub use slot_identity_store_records::STORE_HEADER
-worktree_clone_mount pub use slot_identity_store_records::StoredIdentity
-worktree_clone_mount pub use slot_identity_store_records::is_known_staging_name
 making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::clone_mount_readiness_file_publish const READINESS_STAGING_NAME
 making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::clone_mount_readiness_file_publish fn readiness_staging_name
 making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::clone_mount_readiness_file_refusals enum ReadinessFileRefusal
