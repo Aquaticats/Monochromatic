@@ -257,5 +257,5 @@ impl FsyncComponents {
 /// Controls for reading the value,
 /// each against real Git's flushes.
 #[cfg(test)]
-#[path = "config_fsync_tests.rs"]
+#[path = "which_parts_git_flushes_to_disk_tests.rs"]
 mod tests;

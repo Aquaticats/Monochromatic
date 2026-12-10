@@ -60,7 +60,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     parse_commit_region,
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::decide_selection;
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// Import the record of an invocation that used no wrapper control.
 use crate::invocation::wrapper_controls::no_controls;

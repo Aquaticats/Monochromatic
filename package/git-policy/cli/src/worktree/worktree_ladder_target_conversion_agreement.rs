@@ -18,7 +18,7 @@
 //! externalConversionRefusal(targetConfig, attributeTexts); // the reason, or nothing
 //! ```
 
-use crate::config::config_snapshot::ConfigEntry;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry;
 /// A pathname from the bytes a configuration value holds.
 use crate::health::hooks_path_values::path_answer;
 use crate::repo_read::repo_read_object_format::ObjectFormat;

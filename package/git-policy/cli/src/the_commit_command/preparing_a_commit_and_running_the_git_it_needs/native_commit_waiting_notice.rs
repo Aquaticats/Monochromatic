@@ -117,7 +117,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The one decision this ceiling shares with the wait that owns the step.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::scratch_step_stall_decided_once::TheStallDecidedOnce;
 /// The configuration the commit is built under.
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// Whether the commit's arguments open an editor.
 use crate::landing::service_commit_args_editor_opening::opens_editor;
 /// The number of the step,

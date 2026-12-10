@@ -22,7 +22,7 @@ use super::{
     explanation,
     interpret_embedded_run,
 };
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     MarkdownRule,
     markdown_rule_name,
 };

@@ -22,7 +22,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// The variable naming the forbidden-strings rules file.
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 /// The policy configuration the gate runs with.
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The reading of the invocation's environment.
 use crate::invocation::child_environment::environment_value;
 use crate::invocation::wrapper_controls::Controls;

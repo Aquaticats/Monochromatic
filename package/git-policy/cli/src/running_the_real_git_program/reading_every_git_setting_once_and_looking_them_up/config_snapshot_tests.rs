@@ -5,9 +5,9 @@
 //! and generated cases checked against real Git as the oracle.
 
 use super::*;
-use crate::config::config_snapshot_value_conversions::canonical_bool;
-use crate::config::config_snapshot_value_conversions::canonical_bool_or_int;
-use crate::config::config_snapshot_value_conversions::plain_path;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool_or_int;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::plain_path;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::landing::maintenance_decision::parse_config_records;

@@ -24,7 +24,7 @@
 //! await applyDifference(source, target, workTree, runGit);
 //! ```
 
-use crate::config::config_snapshot::read_config_snapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
 use crate::invocation::forwarding::NoChildRecorded;
 use crate::landing::landed_summary::short_name;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;

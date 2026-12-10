@@ -25,7 +25,7 @@
 //! a bad boolean) is
 //!  [`Lookup::Unhandled`],
 //! and the caller starts Git for that key as before.
-//!  The conversions behind each `--type=` are `crate::config::config_snapshot_value_conversions`'s,
+//!  The conversions behind each `--type=` are `crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions`'s,
 //!  so this file holds the listing,
 //!  the lookups over it and the one read that makes it.
 //!
@@ -56,10 +56,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The components one `core.fsync` value makes Git flush.
-use crate::config::config_fsync::FsyncComponents;
-use crate::config::config_snapshot_value_conversions::canonical_bool;
-use crate::config::config_snapshot_value_conversions::canonical_bool_or_int;
-use crate::config::config_snapshot_value_conversions::plain_path;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::which_parts_git_flushes_to_disk::FsyncComponents;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::canonical_bool_or_int;
+use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions::plain_path;
 /// Debug logging of a snapshot that could not be used.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::transaction::transaction_git::run_git;

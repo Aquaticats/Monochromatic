@@ -11437,7 +11437,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   forwarding,
   startup,
   management words and the wrapper's own Git version check.
-- `src/config/`:
+- `src/running_the_real_git_program/reading_every_git_setting_once_and_looking_them_up/, src/running_the_real_git_program/reading_one_git_setting_the_way_git_reads_it/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`:
   reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration a command is judged by.
 - `src/reading_what_a_commit_would_save/the_facts_a_policy_asks_and_the_work_a_command_would_throw_away/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/rules_about_what_a_command_may_do/rules_that_add_flags_to_a_command/, src/running_every_check_in_order/the_built_in_policies/, src/running_the_real_git_program/what_clean_deletes_and_which_config_file_is_read_or_written/, src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/, src/saving_copies_of_what_a_command_would_throw_away/saying_where_a_clean_put_a_nested_repository/, src/understanding_the_git_command_you_typed/reading_options_the_way_git_does/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/`:
   the option grammar of each Git command the wrapper understands and the rules that rewrite,

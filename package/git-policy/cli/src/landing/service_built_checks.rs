@@ -26,7 +26,7 @@
 //! const intact = addsOnlyPresentObjects(commitName, tipName); // false: ask Git
 //! ```
 
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,

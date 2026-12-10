@@ -398,7 +398,7 @@ fn real_snapshot_decisions_equal_the_decisions_from_the_config_read() {
         )
         .expect("config");
         let snapshot: Option<ConfigSnapshot> =
-            crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path());
+            crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(&context, repo.as_path());
         let from_git = read_maintenance_config(&context, repo.as_path());
         let from_snapshot: Option<BTreeMap<String, String>> = snapshot
             .as_ref()

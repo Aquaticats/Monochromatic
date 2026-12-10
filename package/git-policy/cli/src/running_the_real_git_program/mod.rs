@@ -1,5 +1,7 @@
 //! This wrapper only pretends to be git; this finds the real one, starts it, and answers some questions without starting it: which Git a typed line names, the words of one step and the settings read once, the questions asked of a repository and the layout built from an answer Git gave, whether a worktree is clean enough to copy, a marker's absence decided from the ref files, a merge's values, a push run and stopped when it stalls, what a finished command hands back, and the plans a worktree command carries.
 
+pub mod reading_every_git_setting_once_and_looking_them_up;
+pub mod reading_one_git_setting_the_way_git_reads_it;
 pub mod running_a_git_command_reading_its_answers_and_naming_git_processes;
 pub mod the_decisions_records_and_answer_of_one_git_step;
 pub mod what_a_finished_command_hands_back_and_what_a_forward_carries;

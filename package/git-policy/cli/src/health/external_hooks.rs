@@ -22,7 +22,7 @@
 //! ```
 
 /// The configuration the command read once.
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::{
     ConfigSnapshot,
     Lookup,
 };

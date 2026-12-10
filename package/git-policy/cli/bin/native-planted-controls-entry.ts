@@ -35,17 +35,17 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'unknown top-level key rejection',
-    file: 'src/config/config_parse.rs',
+    file: 'src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/turning_settings_text_into_typed_settings.rs',
     from: 'return Err(unknown_top_level_key(key.as_str()));',
     to: 'continue;',
-    failing: 'config::config_parse::tests::unknown_and_retired_top_level_keys_are_named',
+    failing: 'your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::tests::unknown_and_retired_top_level_keys_are_named',
   },
   {
     name: 'legacy configuration migration diagnostic',
-    file: 'src/config/config_file.rs',
+    file: 'src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/finding_and_reading_the_settings_file.rs',
     from: 'return Err(migration_required(first.as_path(), current.as_path()));',
     to: 'let _ = first;',
-    failing: 'config::config_file::tests::legacy_configuration_alone_requires_migration',
+    failing: 'your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::tests::legacy_configuration_alone_requires_migration',
   },
   {
     name: 'git version minimum',

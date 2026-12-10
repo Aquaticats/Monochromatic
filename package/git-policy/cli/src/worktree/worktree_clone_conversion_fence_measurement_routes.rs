@@ -38,7 +38,7 @@ use crate::worktree::worktree_snapshot_source::SnapshotSource;
 /// ```ts
 /// const configOf = (source) => source.config.entries();
 /// ```
-fn config_of(source: &SnapshotSource) -> &[crate::config::config_snapshot::ConfigEntry] {
+fn config_of(source: &SnapshotSource) -> &[crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry]{
     return source.config.entries();
 }
 

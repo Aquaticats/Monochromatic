@@ -28,7 +28,7 @@ use super::parse_config;
 /// ```ts
 /// export function rejection(source: string): string { /* message of the thrown error */ }
 /// ```
-pub(super) fn rejection(source: &str) -> String {
+pub(crate) fn rejection(source: &str) -> String {
     return parse_config(source).expect_err(source).message;
 }
 

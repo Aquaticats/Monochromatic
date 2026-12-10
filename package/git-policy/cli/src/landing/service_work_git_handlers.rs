@@ -27,8 +27,8 @@ use super::work_item_kinds_and_their_names::Verdict;
 /// The synchronous configuration read,
 /// which only the control that builds the push's Git without the runtime asks.
 #[cfg(test)]
-use crate::config::config_snapshot::read_config_snapshot;
-use crate::config::config_snapshot::read_config_snapshot_awaiting;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot_awaiting;
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::landing::work_item_record::WorkItem;
 use crate::lfs::lfs_pre_push::uses_lfs;

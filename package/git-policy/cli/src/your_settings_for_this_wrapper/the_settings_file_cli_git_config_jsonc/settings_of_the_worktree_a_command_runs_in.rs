@@ -11,13 +11,13 @@
 //! ```
 
 /// Import the sibling modules this lookup combines.
-use crate::config::config_error::ConfigError;
-use crate::config::config_file::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::{
     LoadedConfig,
     ignored_legacy_notice,
     load_repository_config,
 };
-use crate::config::config_schema::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     LEGACY_CONFIG_IGNORED_CODE,
@@ -143,5 +143,5 @@ pub fn legacy_warning_events(loaded: &LoadedConfig) -> String {
 
 /// Disposable-repository controls stay out of the release executable.
 #[cfg(test)]
-#[path = "invocation_config_tests.rs"]
+#[path = "settings_of_the_worktree_a_command_runs_in_tests.rs"]
 mod tests;

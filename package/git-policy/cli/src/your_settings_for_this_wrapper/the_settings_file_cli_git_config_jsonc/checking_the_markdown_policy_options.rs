@@ -12,18 +12,18 @@
 //! ```
 
 /// The error type that names the offending configuration key.
-use crate::config::config_error::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
 /// The typed settings of the policy,
 /// the rule names it accepts,
 /// and the defaults a missing key keeps.
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     MarkdownAutofixOptions,
     MarkdownRule,
     PolicyConfig,
     markdown_rule_from_name,
 };
 /// The shared value readers.
-use crate::config::config_values::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_readers_over_json_values::{
     member_keys,
     member_path,
     strings,

@@ -62,7 +62,7 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
 use std::path::Path;
 
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };

@@ -29,7 +29,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     resolve_ref_commit,
 };
 /// The one configuration read the invocation's consumers share.
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };

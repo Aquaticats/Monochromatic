@@ -357,7 +357,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
             repo.as_path(),
         )
@@ -445,7 +445,7 @@ fn a_restore_never_runs_in_the_source() {
                 index_bytes: Vec::new(),
             },
             nested: Vec::new(),
-            config: crate::config::config_snapshot::read_config_snapshot(
+            config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
                 &git_context(),
                 repo.as_path(),
             )
@@ -507,7 +507,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
             repo.as_path(),
         )
@@ -642,7 +642,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
             repo.as_path(),
         )
@@ -752,7 +752,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
             index_bytes: std::fs::read(repo.join(".git/index")).expect("the source's index"),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
             repo.as_path(),
         )
@@ -994,7 +994,7 @@ fn hidden_edit_fixture(root: &Path) -> (PathBuf, PathBuf, Vec<u8>, SnapshotSourc
             index_bytes: seed.clone(),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
             repo.as_path(),
         )
@@ -1230,7 +1230,7 @@ fn the_source_and_target_of(
             index_bytes: std::fs::read(repo.join(".git/index")).expect("the source's index"),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(&git_context(), repo)
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(&git_context(), repo)
             .expect("configuration"),
         trash_ignored: false,
         dirty: None,

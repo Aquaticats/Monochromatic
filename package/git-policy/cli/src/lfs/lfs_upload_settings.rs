@@ -18,7 +18,7 @@
 //! ```
 
 /// The configuration snapshot the caller may already hold.
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 

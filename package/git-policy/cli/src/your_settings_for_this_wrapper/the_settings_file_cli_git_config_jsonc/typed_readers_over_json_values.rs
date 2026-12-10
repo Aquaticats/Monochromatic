@@ -21,7 +21,7 @@
 /// ```ts
 /// import { ConfigError } from './config-error.ts';
 /// ```
-use crate::config::config_error::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
 /// What:
 ///  Import the repository's JSONC value model and its UTF-16 decoder.
 /// Why:
@@ -456,5 +456,5 @@ pub(crate) fn safe_integer(
 
 /// Boundary controls for every reader stay out of the release executable.
 #[cfg(test)]
-#[path = "config_values_tests.rs"]
+#[path = "typed_readers_over_json_values_tests.rs"]
 mod tests;

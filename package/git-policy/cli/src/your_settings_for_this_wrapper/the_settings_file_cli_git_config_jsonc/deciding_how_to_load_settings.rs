@@ -250,5 +250,5 @@ pub fn classify_config_loading(arguments: &[OsString]) -> ConfigLoading {
 
 /// Native-value and mixed-command controls remain outside release builds.
 #[cfg(test)]
-#[path = "config_loading_tests.rs"]
+#[path = "deciding_how_to_load_settings_tests.rs"]
 mod tests;

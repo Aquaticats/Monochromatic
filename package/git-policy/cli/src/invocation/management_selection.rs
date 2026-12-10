@@ -17,9 +17,9 @@
 //! ```
 
 /// Import the refusal's error type.
-use crate::config::config_error::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
 /// Import the severities in effect.
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     PolicyConfig,
     PolicySetting,
 };

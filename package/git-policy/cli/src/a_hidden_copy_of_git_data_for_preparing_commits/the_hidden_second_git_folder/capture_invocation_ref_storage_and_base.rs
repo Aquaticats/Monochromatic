@@ -26,7 +26,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     required,
 };
 /// The one configuration read the invocation's consumers share.
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// A reference name as the bytes Git printed it.
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The empty tree's name per object format,

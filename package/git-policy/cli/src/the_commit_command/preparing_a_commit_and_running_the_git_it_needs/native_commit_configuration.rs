@@ -28,7 +28,7 @@
 
 /// The configuration as the invocation read it,
 /// and the object that the carried file is built from.
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 /// The bytes of a path,
 /// for a value that is not text.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;

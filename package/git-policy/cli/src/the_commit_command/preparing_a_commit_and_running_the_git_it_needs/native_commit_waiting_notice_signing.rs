@@ -12,7 +12,7 @@
 //! const signs = (snapshot, arguments) => configSigns(snapshot) || arguments.some(asksForGpgSign);
 //! ```
 
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
 use std::ffi::OsString;
 
 /// Whether the commit is signed:
