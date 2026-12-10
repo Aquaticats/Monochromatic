@@ -30,7 +30,7 @@ const MANY_FILES: usize = 64;
 /// The copy of one file this program hands the tree placing,
 /// which is the program's own exclusive copy:
 /// a clone of this program's that made a destination an overwritable one would prove nothing of the repair.
-fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively {
+fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively{
     return crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
 }
 
@@ -71,7 +71,9 @@ fn clones_contents_modes_times_and_links() {
     let root: PathBuf = fixture("tree-clone-faithful");
     let source: PathBuf = build_source(&root);
     let destination: PathBuf = root.join("destination");
-    let made: usize = clone_tree(&source, &destination, 1, the_programs_copy()).expect("clone").made;
+    let made: usize = clone_tree(&source, &destination, 1, the_programs_copy())
+        .expect("clone")
+        .made;
     assert!(made > MANY_FILES, "made {made}");
     assert_eq!(
         std::fs::read(destination.join("deps/nested/lib.rlib")).expect("lib"),
@@ -132,8 +134,12 @@ fn parallel_and_serial_clones_agree() {
     let source: PathBuf = build_source(&root);
     let serial: PathBuf = root.join("serial");
     let parallel: PathBuf = root.join("parallel");
-    let one: usize = clone_tree(&source, &serial, 1, the_programs_copy()).expect("serial").made;
-    let several: usize = clone_tree(&source, &parallel, 4, the_programs_copy()).expect("parallel").made;
+    let one: usize = clone_tree(&source, &serial, 1, the_programs_copy())
+        .expect("serial")
+        .made;
+    let several: usize = clone_tree(&source, &parallel, 4, the_programs_copy())
+        .expect("parallel")
+        .made;
     assert_eq!(one, several);
     for index in 0..MANY_FILES {
         let name: String = format!("deps/file-{index}");
@@ -212,8 +218,8 @@ fn an_unreadable_file_is_left_out_and_everything_else_is_cloned() {
     std::fs::write(source.join("scratch/deep/after"), b"readable").expect("neighbour");
     let before = describe(&source);
     let destination: PathBuf = root.join("destination");
-    let cloned: Cloned =
-        clone_tree(&source, &destination, 1, the_programs_copy()).expect("the clone finishes past the unreadable file");
+    let cloned: Cloned = clone_tree(&source, &destination, 1, the_programs_copy())
+        .expect("the clone finishes past the unreadable file");
     assert_eq!(cloned.left_out, vec![PathBuf::from("scratch/deep/cmdline")]);
     assert!(
         !destination.join("scratch/deep/cmdline").exists(),

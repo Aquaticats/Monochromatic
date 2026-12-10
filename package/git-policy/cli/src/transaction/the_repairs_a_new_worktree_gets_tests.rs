@@ -335,7 +335,7 @@ fn the_common_directory_ask(
 ///  A control whose subject is the program's part must exercise the program's own value.
 fn the_program() -> std::sync::Arc<
     dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
+>{
     return crate::repair::package_repair_relink_hand_over::the_repair_served_by_this_program();
 }
 

@@ -1428,6 +1428,6 @@ impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_pack
 /// ```
 fn the_program() -> std::sync::Arc<
     dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
+>{
     return std::sync::Arc::new(AStandInForTheProgramsPart);
 }

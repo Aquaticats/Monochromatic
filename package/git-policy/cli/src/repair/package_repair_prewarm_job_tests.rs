@@ -192,13 +192,13 @@ fn the_programs_write() -> monochromatic_fix_packages_after_copying_a_folder::re
 /// This program's own encoder of a path into the name a directory is made from,
 /// which every fill here is handed as the program hands it,
 /// so a control's clean names the lock's copies directory the way a run of the service does.
-fn the_programs_encoder() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::EncodedNameOfAPath {
+fn the_programs_encoder() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::EncodedNameOfAPath{
     return crate::foundation::path_bytes_in_records::hex_of_path;
 }
 
 /// The copy of one file the program hands a filling,
 /// which is the program's own exclusive copy and the one a real filling runs.
-fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively {
+fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively{
     return crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
 }
 

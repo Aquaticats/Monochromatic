@@ -983,7 +983,9 @@ fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written(
 /// ```
 #[test]
 fn no_library_file_names_the_hexadecimal_path_helper() {
-    let source: &str = include_str!("../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_cargo_lock_names.rs");
+    let source: &str = include_str!(
+        "../../../../fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_cargo_lock_names.rs"
+    );
     let mut naming: Vec<String> = Vec::new();
     for (index, line) in source.lines().enumerate() {
         if line.contains("path_bytes_in_records") {
