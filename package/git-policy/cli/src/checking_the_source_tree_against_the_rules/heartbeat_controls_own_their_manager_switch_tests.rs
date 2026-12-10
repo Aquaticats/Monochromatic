@@ -92,7 +92,7 @@ fn findings_in(
     let mut found: Vec<String> = Vec::new();
     let mut read: bool = false;
     for file in sources {
-        if file.path != THE_HEARTBEAT_CONTROLS {
+        if file.path != controls {
             continue;
         }
         read = true;
