@@ -31,7 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_records_end::RecordsGone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::SettleAnswer;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::ClaimEnd;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_outcome::BatchOutcome;
 use std::path::PathBuf;
 
 /// What:
@@ -246,7 +246,7 @@ impl TheRemovalDone {
             .requests
             .iter()
             .flat_map(|outcome| return outcome.names())
-            .filter(|submitted| return submitted.outcome != crate::worktree_clone_snapshot_batch::snapshot_name_outcome::NameOutcome::Destroyed)
+            .filter(|submitted| return submitted.outcome != crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome::Destroyed)
             .count();
         if refused > 0 {
             lines.push(format!("  {refused} snapshot name(s) of this run's requests were not destroyed; the plan records each answer."));
@@ -358,7 +358,7 @@ impl TheRemovalDone {
         let a_request_still_stands: bool = self.requests.iter().any(|outcome| {
             return outcome.names().iter().any(|submitted| {
                 return submitted.outcome
-                    != crate::worktree_clone_snapshot_batch::snapshot_name_outcome::NameOutcome::Destroyed;
+                    != crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome::Destroyed;
             });
         });
         return a_request_still_stands;

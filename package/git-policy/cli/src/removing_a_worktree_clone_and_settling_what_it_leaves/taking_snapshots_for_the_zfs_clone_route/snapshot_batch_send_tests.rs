@@ -27,15 +27,15 @@
 //! expect(recorder.calls).toHaveLength(0);
 //! ```
 
-use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
-use crate::worktree_clone_snapshot_batch::request_refusal::BatchRefusal;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_plan::plan_requests;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_send::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::RequestBudget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_refusal::BatchRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::{
     RequestResult,
     SnapshotDestroyDevice,
     send_request,
 };
-use crate::worktree_clone_snapshot_batch::snapshot_name_outcome::NameOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome;
 use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,

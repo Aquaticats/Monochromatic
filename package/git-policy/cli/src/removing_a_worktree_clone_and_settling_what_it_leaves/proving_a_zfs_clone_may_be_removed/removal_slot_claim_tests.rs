@@ -214,7 +214,7 @@ fn the_healthy_input<'a>(
     fixture: &'a RemovalFixture,
     pool: &'a LivePool,
     probe: &'a dyn DatasetReader,
-    device: &'a dyn crate::worktree_clone_snapshot_batch::snapshot_batch_send::SnapshotDestroyDevice,
+    device: &'a dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice,
     head: &'a dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_head_destroy::DatasetDestroyDevice,
     holders: &'a dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan,
     settle: &'a dyn RegistrationSettle,

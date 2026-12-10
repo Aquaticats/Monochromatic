@@ -75,7 +75,7 @@ const THE_DESTROYING_ENTRIES: &[DestroyingEntry] = &[
     },
     DestroyingEntry {
         name: "send_request",
-        declaring_file: "worktree_clone_snapshot_batch/snapshot_batch_send.rs",
+        declaring_file: "removing_a_worktree_clone_and_settling_what_it_leaves/taking_snapshots_for_the_zfs_clone_route/snapshot_batch_send.rs",
         declaration: "pub fn send_request(",
         what: "sends a snapshot set's destroy request to the pool",
     },

@@ -61,8 +61,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     RemovalUnmount,
     UnmountAnswer,
 };
-use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_send::SnapshotDestroyDevice;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::RequestBudget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::MARK_OFF;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DeviceError,
@@ -211,7 +211,7 @@ fn the_budget(fixture: &LivePoolFixture) -> RequestBudget {
         format!("{}@{SANOID_SNAPSHOT}", fixture.clone()),
     ];
     let bytes: usize =
-        crate::worktree_clone_snapshot_batch::snapshot_destroy_request::encoded_request_bytes(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_destroy_request::encoded_request_bytes(
             fixture.pool.as_str(),
             names.as_slice(),
         )

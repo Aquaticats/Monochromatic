@@ -33,25 +33,25 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const guest = inTheGuest('worktree_clone_snapshot_batch::snapshot_batch_arm_tests::...');
+//! const guest = inTheGuest('removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::...');
 //! const names = guest.snapshot(guest.clone('one-request'), ['s1', 's2']);
 //! const plan = planRequests(guest.pool, names, budgetFor(names));
 //! sendRequest(ZfsDevice.open(), guest.pool, plan.chunks()[0]);
 //! ```
 
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_plan::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::RequestBudget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_outcome::BatchOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::{
     RequestPlan,
     plan_requests,
 };
-use crate::worktree_clone_snapshot_batch::snapshot_batch_send::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::{
     RequestResult,
     send_request,
 };
-use crate::worktree_clone_snapshot_batch::snapshot_destroy_request::encoded_request_bytes;
-use crate::worktree_clone_snapshot_batch::snapshot_name_outcome::NameOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_destroy_request::encoded_request_bytes;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::NameOutcome;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
 use std::path::PathBuf;
@@ -300,7 +300,7 @@ fn answered(
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn snapshot_batch_arm_one_request_destroys_the_whole_set() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_snapshot_batch::snapshot_batch_arm_tests::snapshot_batch_arm_one_request_destroys_the_whole_set",
+        "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_one_request_destroys_the_whole_set",
     ) else {
         return;
     };
@@ -347,7 +347,7 @@ fn snapshot_batch_arm_one_request_destroys_the_whole_set() {
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn snapshot_batch_arm_a_hold_names_one_and_keeps_every_name() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_snapshot_batch::snapshot_batch_arm_tests::snapshot_batch_arm_a_hold_names_one_and_keeps_every_name",
+        "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_hold_names_one_and_keeps_every_name",
     ) else {
         return;
     };
@@ -414,7 +414,7 @@ fn snapshot_batch_arm_a_hold_names_one_and_keeps_every_name() {
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn snapshot_batch_arm_a_budget_splits_the_set_across_requests() {
     let Some(guest) = in_the_guest(
-        "worktree_clone_snapshot_batch::snapshot_batch_arm_tests::snapshot_batch_arm_a_budget_splits_the_set_across_requests",
+        "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_budget_splits_the_set_across_requests",
     ) else {
         return;
     };

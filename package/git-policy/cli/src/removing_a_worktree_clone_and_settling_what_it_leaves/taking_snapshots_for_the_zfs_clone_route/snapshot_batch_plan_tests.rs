@@ -22,13 +22,13 @@
 //! expect(plan.chunks().map(c => c.length)).toEqual([2, 2, 1]);
 //! ```
 
-use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
-use crate::worktree_clone_snapshot_batch::request_refusal::BatchRefusal;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_plan::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::RequestBudget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_refusal::BatchRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::{
     RequestPlan,
     plan_requests,
 };
-use crate::worktree_clone_snapshot_batch::snapshot_destroy_request::encoded_request_bytes;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_destroy_request::encoded_request_bytes;
 
 /// The pool every plan names.
 const POOL: &str = "zfsstep16";

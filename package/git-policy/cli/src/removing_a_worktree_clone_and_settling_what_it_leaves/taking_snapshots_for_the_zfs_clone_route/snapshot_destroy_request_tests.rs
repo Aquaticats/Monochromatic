@@ -27,8 +27,8 @@
 //! expect(carriesNoDefer(requestWithDefer())).toBe(false);
 //! ```
 
-use crate::worktree_clone_snapshot_batch::request_refusal::BatchRefusal;
-use crate::worktree_clone_snapshot_batch::snapshot_destroy_request::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_refusal::BatchRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_destroy_request::{
     DEFER_KEY,
     carries_no_defer,
     destroy_request,

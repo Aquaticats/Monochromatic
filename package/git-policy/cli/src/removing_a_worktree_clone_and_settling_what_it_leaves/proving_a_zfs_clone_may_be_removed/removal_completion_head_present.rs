@@ -80,7 +80,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     send_the_remaining,
     the_live_snapshots,
 };
-use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_outcome::BatchOutcome;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,

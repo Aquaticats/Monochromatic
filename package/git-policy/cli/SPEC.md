@@ -6452,7 +6452,7 @@ the removal intent,
 the deferred-origin checks and the snapshot batch this route sends are in
 `src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/, src/removing_a_worktree_clone_and_settling_what_it_leaves/spelling_the_numbers_and_the_start_time_a_removal_plan_writes/`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/, src/the_parts_that_run_as_root_and_the_scans_they_make/checking_the_origin_mark_and_where_a_process_stands/` and
-`src/worktree_clone_snapshot_batch/`,
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/taking_snapshots_for_the_zfs_clone_route/`,
 and the removal's command path is
 `src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`.
 
@@ -7005,7 +7005,7 @@ A removal whose clone is mounted or unmounted is the same order:
 the unmount is the one request the route files either way.
 
 The batch is split by one byte budget,
-`worktree_clone_snapshot_batch::request_budget::the_removals_request_budget`,
+`removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget`,
 which the owner decided at 65,536 bytes of packed request input
 (`doc/decision/cli-git-zfs-removal-batch-request-budget-is-65536-bytes.md`):
 the measurement of step 22 carried 64 names as 3,652 bytes,

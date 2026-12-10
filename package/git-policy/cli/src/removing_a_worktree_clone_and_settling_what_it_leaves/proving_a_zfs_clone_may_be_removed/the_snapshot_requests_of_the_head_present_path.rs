@@ -35,9 +35,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     RemovalStop,
     WhatBecameOfTheClone,
 };
-use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_plan::plan_requests;
-use crate::worktree_clone_snapshot_batch::snapshot_batch_send::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_outcome::BatchOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::{
     RequestResult,
     send_request,
 };

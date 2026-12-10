@@ -134,20 +134,6 @@ pub mod worktree_clone_mount_event_filter;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount_sweep_merge;
 
-/// The snapshot half of a ZFS worktree clone's removal:
-///  the verified set submitted as one `ZFS_IOC_DESTROY_SNAPS` request that
-///  names no `defer` key,
-///  the kernel's per-name outcome kept,
-///  the skip for an empty set,
-///  and the split by largest fitting prefix against a budget the caller passes
-///  in.
-/// It is Linux only,
-/// like the `/dev/zfs` requests it sends,
-/// and the removal a person's `git worktree remove` runs calls it
-/// (`removal_command_path.rs`).
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_snapshot_batch;
-
 /// The managed Git lock's life after the add wrote it:
 ///  the states `doctor` and the removal tell apart,
 ///  the write that puts a lost lock back,
