@@ -7726,6 +7726,19 @@ mod tests {
         expect(refusal,).toBe('',);
         expect(index,).toContain('pub mod child_module;',);
         expect(index,).not.toContain('pub mod target_folder;',);
+        /**
+         The page that keeps the top docs of the indexes the moves replaced: the child folder's index stands below the folder
+         the walk was handed, and its record names it by its own path.
+         */
+        const page: string = await readFile(
+          join(
+            fixture.root,
+            'doc',
+            'the-top-docs-of-the-folder-indexes-the-move-replaced.md',
+          ),
+          'utf8',
+        );
+        expect(page,).toContain('### `native/parent_folder/target_folder/mod.rs`',);
       },
     },),
 
