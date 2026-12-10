@@ -5,12 +5,14 @@
 A reader who needs the directory uv keeps its cache in
 cannot take it from uv's own help or from its storage page on macOS:
 
-- `uv --help` says the cache "Defaults to `$XDG_CACHE_HOME/uv` or `$HOME/.cache/uv` on macOS and Linux,
-  and `%LOCALAPPDATA%\uv\cache` on Windows."
+- the doc comment on `CacheArgs::cache_dir` says the cache
+  "Defaults to `$XDG_CACHE_HOME/uv` or `$HOME/.cache/uv` on macOS and Linux,
+  and `%LOCALAPPDATA%\uv\cache` on Windows.",
+  while the 0.13.13 release prints only `Path to the cache directory` for `--cache-dir`
   ([`crates/uv-cache/src/cli.rs` lines 24 to 31](https://github.com/astral-sh/uv/blob/d228b22887770685ad2c1110e4d07105c0e3026a/crates/uv-cache/src/cli.rs#L24-L31)),
 - [`docs/reference/storage.md` lines 30 to 42](https://github.com/astral-sh/uv/blob/d228b22887770685ad2c1110e4d07105c0e3026a/docs/reference/storage.md#L30-L42)
   lists the same two Unix answers and no macOS one,
-- and a macOS machine whose uv predates the XDG convention still has its cache in `~/Library/Caches/uv`.
+- and a macOS machine whose uv predates the XDG convention still keeps its cache in `~/Library/Caches/uv`.
 
 Both statements are true and neither is the whole rule:
 on macOS uv asks `~/Library/Caches/uv` first,
@@ -159,6 +161,12 @@ whose commit time is 2026-12-10T14:14:44-05:00.
 The macOS answer is read from that source.
 No macOS machine was available to run it here,
 and the Linux probes below cannot show the Apple strategy.
+The order in that commit stands at the same lines in the release under test
+(`crates/uv-cache/src/cli.rs` line 48,
+`crates/uv-dirs/src/lib.rs` line 53),
+and that release prints only `Path to the cache directory` for `--cache-dir`
+(`measurements/uv-help-cache-dir-2026-12-10.txt` in this round's scratch folder),
+so the sentence about the default comes from the source doc comment.
 
 The harness is the release's own `uv cache dir`,
 which prints the directory `Cache::from_settings` chose,
