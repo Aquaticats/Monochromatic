@@ -13,6 +13,7 @@
 
  Every test makes its own fixture, which goes with it, so two tests never share one folder (`AGENTS.md`, rule `THR`).
  */
+import { spawnSync, } from 'node:child_process';
 import {
   chmod,
   mkdir,
@@ -24,6 +25,7 @@ import {
 import { existsSync, } from 'node:fs';
 import { homedir, } from 'node:os';
 import {
+  dirname,
   join,
   relative,
 } from 'node:path';
@@ -50,6 +52,15 @@ import { sourceTreeFiles, } from './source-tree-files.ts';
  The hash the fixture's stand-in `git` answers to `rev-parse HEAD`, which no repository holds.
  */
 const STAND_IN_HASH = '0123456789abcdef0123456789abcdef01234567';
+
+/**
+ The folder holding the Node this test runs under, which the fixture's stand-in `git` starts through its `env node` line.
+
+ A search path of `/usr/bin:/bin` alone found this image's own Node and none at all on a rented machine, where the pinned
+ release stands under `/home/ubuntu/git-policy-cli-rented/node` and `/usr/local/bin`: measured on 2026-12-10, a move there
+ read `git rev-parse HEAD exited 127: env: 'node': No such file or directory`.
+ */
+const NODE_DIRECTORY: string = dirname(process.execPath,);
 
 /**
  The planning-shaped data of the fixture: every file of the moved tree with the folder its row names now.
@@ -688,7 +699,7 @@ path = "src/native/main.rs"
     targetTreePath,
     gitLog,
     gitEnvironment: {
-      PATH: `${standInFolder}:/usr/bin:/bin`,
+      PATH: `${standInFolder}:${NODE_DIRECTORY}:/usr/bin:/bin`,
       FIXTURE_GIT_LOG: gitLog,
     },
   };
@@ -1623,6 +1634,32 @@ await describe({
         expect((refusal as Error).message,).toContain(A_LINE_NAMING_A_FOLDER_NO_FILE_STANDS_UNDER,);
         expect((refusal as Error).message,).toContain('write the line by hand for the folder its use lands in',);
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+      },
+    }),
+
+    it({
+      name: 'hands the stand-in git a search path that holds the Node this test runs under, so its env node line starts',
+      fn: async () => {
+        const fixture = await makeMovedTree();
+        /**
+         What the first `node` of the fixture's own search path is: the stand-in's `#!/usr/bin/env node` line starts it.
+         */
+        const found = spawnSync('node', ['--print', 'process.execPath',], {
+          env: fixture.gitEnvironment,
+          encoding: 'utf8',
+        },);
+        expect(found.error?.message ?? '',).toBe('',);
+        expect((found.stdout ?? '').trim(),).toBe(process.execPath,);
+        /**
+         The stand-in itself, started the way a move starts it.
+         */
+        const standIn = spawnSync('git', ['rev-parse', 'HEAD',], {
+          env: fixture.gitEnvironment,
+          encoding: 'utf8',
+        },);
+        expect(standIn.error?.message ?? '',).toBe('',);
+        expect(standIn.status,).toBe(0,);
+        expect((standIn.stdout ?? '').trim(),).toBe(STAND_IN_HASH,);
       },
     }),
   ],
