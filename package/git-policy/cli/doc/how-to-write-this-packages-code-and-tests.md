@@ -189,6 +189,11 @@ so two controls of a threaded run cannot both have theirs,
 and a run that shares one process left eight of them deadlocked holding each other's places (issue 6487).
 The setters refuse in any other process and name the starter,
 as the descriptor limit's setter does.
+The setter of the descriptor limit takes `leave_free(room)` beside it,
+because that limit bounds descriptor numbers and not the count of open ones:
+a gap an inherited sparse table left below the count stays free under a limit made from that count,
+so a control that sets the limit and stops there sweeps a wider room than it names
+(`doc/troubleshooting/rlimit-nofile-bounds-descriptor-numbers-not-the-open-count.md`).
 The environment is one of those facts,
 and a control that changes what it names runs its body through
 `run_the_body_with_an_environment_of_its_own`

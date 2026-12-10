@@ -218,7 +218,8 @@ fn the_deep_walk_verdict(root: &Path) -> Vec<String> {
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
     // The limit bounds descriptor numbers and not the count of open ones, so a gap an inherited table left below the
     //  count is a place the walk's next open still lands in: filling the gaps is what makes the room exactly `room`.
-    let held: Vec<std::fs::File> = leave_free(usize::try_from(room).expect("a count of descriptors"));
+    let held: Vec<std::fs::File> =
+        leave_free(usize::try_from(room).expect("a count of descriptors"));
     let verdict = check_clean_tracked(repo.as_path(), git_dir.as_path(), git_dir.as_path());
     drop(held);
     restore_limit(before);
