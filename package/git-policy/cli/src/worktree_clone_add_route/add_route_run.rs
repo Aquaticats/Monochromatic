@@ -75,8 +75,8 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::CopyFacts;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -137,7 +137,7 @@ pub fn run_a_zfs_add(
         return None;
     };
     let destination: &std::path::Path = facts.destination.as_deref()?;
-    let plan: &crate::worktree::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
+    let plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
     let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
     {
         Ok(None) => return None,
@@ -200,7 +200,7 @@ pub fn run_a_zfs_add(
 ///  carrying the line the entry point prints for it.
 fn run_the_route(
     route: &RouteFacts,
-    plan: &crate::worktree::worktree_command_facts::AddPlan,
+    plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
     context: &GitContext,
     real_git: &std::path::Path,
     arguments: &[OsString],

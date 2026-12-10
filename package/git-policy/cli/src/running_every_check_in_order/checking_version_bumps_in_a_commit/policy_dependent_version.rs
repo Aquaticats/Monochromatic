@@ -100,7 +100,7 @@ use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The repository location the commit path names its Git reads with.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// The worktree's top level.
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

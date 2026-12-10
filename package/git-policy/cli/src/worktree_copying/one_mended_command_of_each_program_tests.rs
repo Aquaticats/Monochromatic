@@ -22,11 +22,11 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     expect_words,
     path_of,
 };
-use crate::worktree::worktree_clean_stat_verdicts::{
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
 };
-use crate::worktree::worktree_remove_reports::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_reports::{
     a_submodule_repository_left_in_the_registration_report,
     registration_volume_report,
     unwalkable_registration_report,

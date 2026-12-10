@@ -4,7 +4,7 @@
 //! Why:
 //!  A removal that freed a name may find a folder there,
 //!  and it takes such a folder only when a record of this program,
-//!  read at `worktree/worktree_removal_the_folder_a_removal_left.rs`,
+//!  read at `extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_the_folder_a_removal_left.rs`,
 //!  says that its own writer wrote every name in it;
 //!  a filling's record names each build directory it fills,
 //!  and each staging name it moves the worktree's own state into,

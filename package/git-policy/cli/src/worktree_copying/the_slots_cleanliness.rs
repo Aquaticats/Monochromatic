@@ -61,11 +61,11 @@
 //! ```
 
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_clean_a_removals_proof::{
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
     check_clean_for_a_removal_by_content,
 };
-use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
 use std::path::Path;
 
 /// What:

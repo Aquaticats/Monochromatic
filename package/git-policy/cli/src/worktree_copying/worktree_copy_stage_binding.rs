@@ -27,8 +27,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::worktree::worktree_add_binding::binding_still_holds;
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::binding_still_holds;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Binding,
     Recorded,
     decode_record,

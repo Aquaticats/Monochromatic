@@ -83,7 +83,7 @@ pub(super) fn nested_under(
 pub(super) fn starts_private_stage(component: &[u8]) -> bool {
     return component.starts_with(STAGE_PREFIX.as_bytes())
         || component
-            .starts_with(crate::worktree::worktree_snapshot_ahead_names::AHEAD_PREFIX.as_bytes());
+            .starts_with(crate::extra_working_folders_for_one_project::naming_a_copy_made_ahead_and_asking_the_service_for_one::worktree_snapshot_ahead_names::AHEAD_PREFIX.as_bytes());
 }
 
 /// What:

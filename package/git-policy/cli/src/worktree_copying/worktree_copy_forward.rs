@@ -22,7 +22,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_copying::worktree_copy_forward_outcome::{
     common_directory,
@@ -58,9 +58,9 @@ use crate::worktree_copying::worktree_copy_forward_the_name_a_removal_freed::{
 // ```ts
 // import { aTypedRemovalOfGitWorkRefused, removeBySubvolume } from './worktree_copy_forward_the_removal_a_command_serves';
 // ```
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
-use crate::worktree::worktree_removal_stops_units::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
+use crate::the_background_commit_helper::ending_the_service_of_a_worktree_a_removal_took_away::worktree_removal_stops_units::{
     WorktreeAboutToGo,
     before_removal,
     stop_units_of_removed_worktree,

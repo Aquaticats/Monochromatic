@@ -440,7 +440,7 @@ fn the_cache_place_a_request_names_wins_over_the_one_this_process_names() {
             // const underCaller = pathsBelow(callerHome.join('.cache/monochromatic-git-policy-cli'), []).length;
             // const underProcess = pathsBelow(processHome.join('.cache/monochromatic-git-policy-cli'), []).length;
             // ```
-            let under_caller: usize = crate::worktree::worktree_ladder_test_support::paths_below(
+            let under_caller: usize = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::paths_below(
                 caller_home
                     .join(".cache")
                     .join("monochromatic-git-policy-cli")
@@ -448,7 +448,7 @@ fn the_cache_place_a_request_names_wins_over_the_one_this_process_names() {
                 &[],
             )
             .len();
-            let under_process: usize = crate::worktree::worktree_ladder_test_support::paths_below(
+            let under_process: usize = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::paths_below(
                 process_home
                     .join(".cache")
                     .join("monochromatic-git-policy-cli")

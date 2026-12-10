@@ -133,10 +133,10 @@ fn reset_file(
     // ```
     let root: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(around.layout.worktree_root.as_path()).ok()?;
-    let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
-        crate::worktree::worktree_clean_content_attribute_sources::for_context(git);
-    let target: crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget<'_> =
-        crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget {
+    let environment: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment =
+        crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context(git);
+    let target: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::ContentTarget<'_> =
+        crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::ContentTarget {
             root: around.layout.worktree_root.as_path(),
             git_dir: around.layout.git_dir.as_path(),
             common_dir: around.layout.common_dir.as_path(),

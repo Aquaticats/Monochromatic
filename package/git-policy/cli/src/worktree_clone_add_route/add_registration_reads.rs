@@ -26,7 +26,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::resolve_lexically;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
 use crate::worktree_clone_binding_record::registration_home::record_name_of;
 use crate::worktree_clone_managed_lock::dataset_guid_reads::DatasetGuidReads;

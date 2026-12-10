@@ -47,7 +47,7 @@ use crate::push::push_trigger_log::{
     record_decision,
 };
 /// Where the worktree and its repository are.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// A settled or plain run of the forwarded command.
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// An argument or an environment value as the operating system spells it.

@@ -32,7 +32,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_directory_at,
     open_root,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree_clone_add_route::add_exchange_preparation::PreparedExchange;
 use std::ffi::OsStr;
 use std::path::{

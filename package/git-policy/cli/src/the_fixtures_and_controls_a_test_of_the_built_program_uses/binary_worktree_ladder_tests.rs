@@ -38,7 +38,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use git_policy_cli::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
-use git_policy_cli::worktree::worktree_remove_notices::DESTROY_NOTICE;
+use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_notices::DESTROY_NOTICE;
 use std::ffi::OsStr;
 use std::path::{
     Path,

@@ -121,7 +121,7 @@ pub fn notice_target_of_a_worktree(
     let common: PathBuf =
         crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
     let proved: PathBuf =
-        crate::worktree::worktree_registration_proof::registration_of(common.as_path(), worktree)
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of(common.as_path(), worktree)
             .ok()?;
     if std::fs::canonicalize(named.as_path()).ok().as_deref() != Some(proved.as_path()) {
         return None;

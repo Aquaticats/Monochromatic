@@ -14,7 +14,7 @@
 //! const notice = await settleUnfilled(add, reason, answer);
 //! ```
 
-use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_owed_copy_notices::not_finished_notice;
 use crate::worktree_copying::worktree_copy_owed_copy_records::OwedAdd;

@@ -20,7 +20,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::worktree::worktree_add_binding_record::decode_record;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::decode_record;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
@@ -57,10 +57,10 @@ pub(super) fn destination_record_of(record: &Path) -> Option<PathBuf> {
     let text: String =
         std::fs::read_to_string(record.with_extension(&DESTINATION_SUFFIX[1..])).ok()?;
     return match decode_record(text.as_str())? {
-        crate::worktree::worktree_add_binding_record::Recorded::Planned(destination) => {
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Recorded::Planned(destination) => {
             Some(destination)
         }
-        crate::worktree::worktree_add_binding_record::Recorded::Registered(binding) => {
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Recorded::Registered(binding) => {
             Some(binding.destination)
         }
     };

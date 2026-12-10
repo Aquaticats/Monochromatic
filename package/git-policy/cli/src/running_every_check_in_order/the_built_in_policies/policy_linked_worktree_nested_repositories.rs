@@ -68,7 +68,7 @@ use crate::repo_read::repository_location::{
 };
 /// The Git directories of an identity,
 ///  for naming the place saved copies live and the worktree the paths are below.
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     common_directory,
     worktree_root,
 };

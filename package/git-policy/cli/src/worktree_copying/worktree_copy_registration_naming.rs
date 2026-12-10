@@ -25,7 +25,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     read_plain_file,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
-use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::resolve_lexically;
 use std::path::{
     Path,
     PathBuf,
@@ -201,7 +201,7 @@ pub(crate) fn registered_object(
         };
         match registration_root(admin.as_path()) {
             Registered::Root(root)
-                if crate::worktree::worktree_add_binding_registration_path::path_identity(
+                if crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(
                     root.as_path(),
                 ) == Some(identity) =>
             {

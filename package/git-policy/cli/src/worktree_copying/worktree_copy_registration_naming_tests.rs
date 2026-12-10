@@ -229,7 +229,7 @@ fn a_moved_worktree_is_found_by_the_object_its_record_captured() {
     let root: PathBuf = fixture("registration-naming-moved-object");
     let (source, common, topic) = repository_with_a_linked_worktree(root.as_path(), "repo");
     let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(topic.as_path())
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(topic.as_path())
             .expect("the topic's identity");
     let moved: PathBuf = root.join("moved");
     git(
@@ -258,7 +258,7 @@ fn an_object_no_registration_holds_is_answered_as_none() {
     let stranger: PathBuf = root.join("stranger");
     std::fs::create_dir(stranger.as_path()).expect("a directory nobody registered");
     let stranger_identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(stranger.as_path())
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(stranger.as_path())
             .expect("the stranger's identity");
     assert!(matches!(
         registered_object(common.as_path(), stranger_identity),
@@ -285,7 +285,7 @@ fn a_registration_whose_gitdir_is_gone_proves_nothing_about_an_object() {
     let root: PathBuf = fixture("registration-naming-gitdir-gone-object");
     let (_source, common, topic) = repository_with_a_linked_worktree(root.as_path(), "repo");
     let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(topic.as_path())
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(topic.as_path())
             .expect("the topic's identity");
     let admin: PathBuf = match registration_naming(common.as_path(), topic.as_path()) {
         NamedRegistration::Named(admin) => admin,

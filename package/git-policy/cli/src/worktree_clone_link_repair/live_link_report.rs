@@ -322,7 +322,7 @@ pub fn repair_paths(
         }
         if let Some(common) = common_dir
             && let Some(found) =
-                crate::worktree::worktree_remove_registry::path_git_picks_for_operand(
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::path_git_picks_for_operand(
                     common,
                     token.as_os_str(),
                 )

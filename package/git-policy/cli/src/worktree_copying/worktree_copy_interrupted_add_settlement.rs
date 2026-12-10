@@ -19,7 +19,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Recorded,
     decode_record,
 };
@@ -245,7 +245,7 @@ pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     )
     .ok()?;
     let resolved: PathBuf =
-        crate::worktree::worktree_add_binding_registration_path::pointer_target(
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::pointer_target(
             destination,
             pointer.as_slice(),
         )
@@ -310,7 +310,7 @@ pub(crate) fn finish_instructions(
     // The commands name the worktree guard's hatch: a checkout that never ran reads as uncommitted changes, so the guard
     //  refuses a hard reset in that worktree unless it is told.
     let finish: String =
-        crate::worktree::worktree_finish_commands::finish_or_remove_sentence(destination);
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_finish_commands::finish_or_remove_sentence(destination);
     if !lock.exists() {
         return finish;
     }
@@ -483,7 +483,7 @@ pub fn settle_text(
                 }
                 PointerPresence::Absent => {
                     let Some(child) =
-                        crate::worktree::worktree_add_binding_record::running_child_of(
+                        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::running_child_of(
                             text.as_str(),
                         )
                     else {
@@ -527,7 +527,7 @@ pub fn settle_text(
                 clear_the_waiting_index(admin.as_path());
             }
             let owes_a_copy: bool =
-                crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str()).is_some();
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::owed_copy_of(text.as_str()).is_some();
             if let Some(admin) = registered.as_ref()
                 && add_is_finished(destination.as_path(), admin.as_path())
             {
@@ -586,7 +586,7 @@ pub fn settle_text(
             // As above: the rung's waiting index names nothing a person needs once the add is reported.
             clear_the_waiting_index(binding.admin.as_path());
             let owes_a_copy: bool =
-                crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str()).is_some();
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::owed_copy_of(text.as_str()).is_some();
             if add_is_finished(binding.destination.as_path(), binding.admin.as_path()) {
                 // As above: a record that names the copy still owed stays, because a command in that worktree can make it.
                 return Settlement {

@@ -17,7 +17,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 /// The branches a destination reported,
 /// which the upload plan of the same push reads.
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads;
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

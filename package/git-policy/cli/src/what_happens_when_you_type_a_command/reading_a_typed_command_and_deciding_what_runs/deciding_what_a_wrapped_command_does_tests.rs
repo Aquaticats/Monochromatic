@@ -65,7 +65,7 @@ use crate::push::push_failure_notice_machine_output::is_machine_read;
 use crate::repo_read::repository_location::RepositoryLocation;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// The check a forwarded command makes in the repository's folder of unanswered requests,
 /// the count a control reads to prove it made one,
 /// and the writer a control plants an entry with.

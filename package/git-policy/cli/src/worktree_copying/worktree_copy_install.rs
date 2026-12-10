@@ -468,7 +468,7 @@ fn install_all(
     // const proven = identityOf(destinationRoot);
     // ```
     let proven: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId> =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(destination_root);
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(destination_root);
     let preflight: Preflight = preflight_destination(stage_root, destination_root, entries, claim)?;
     let absent: BTreeSet<Vec<u8>> = preflight.absent;
     let preflighted: std::time::Duration = started.elapsed();
@@ -484,7 +484,7 @@ fn install_all(
         //  batch written after it is a batch written into a directory that is no longer the worktree (issue 6298).
         //  Nothing of this installation is rolled back after this answer, because the names it would remove are made
         //  in whatever directory stands at the path now.
-        if crate::worktree::worktree_add_binding_registration_path::path_identity(destination_root)
+        if crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(destination_root)
             != proven
         {
             return Err(InstallFailure::TheWorktreeIsNotTheOneProven(

@@ -35,7 +35,7 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure, GitOutput, GitRequest};
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_journal::AddedPath;
-use crate::worktree::worktree_completion_file_inspection::{WorktreeFileState, inspect_worktree_file};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::{WorktreeFileState, inspect_worktree_file};
 use std::collections::BTreeMap;
 use std::path::Path;
 /// `Rc<T>` is a shared handle to bytes the pass made,

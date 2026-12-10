@@ -31,13 +31,13 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::test_support::git_context;
-use crate::worktree::the_names_and_the_manifest_of_the_trash::{
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_trash_manifest::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };

@@ -166,7 +166,7 @@ pub fn stage_ignored_snapshot_for(
     stage_container: &Path,
     registered_roots: &[PathBuf],
     selection: &CopySelection,
-    binding: Option<&crate::worktree::worktree_add_binding_record::Binding>,
+    binding: Option<&crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding>,
     ceiling: &CopyCeiling,
 ) -> Result<StagedSnapshot, WorktreeCopyError> {
     let selecting: std::time::Instant = std::time::Instant::now();

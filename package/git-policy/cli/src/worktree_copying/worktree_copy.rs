@@ -26,8 +26,8 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 #[cfg(target_os = "linux")]
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::AddPlan;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::path::{
     Path,

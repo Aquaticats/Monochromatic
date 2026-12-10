@@ -90,7 +90,7 @@ use crate::service::wait_ceilings::{
     REPAIR_TOOL_START_CEILING,
 };
 /// Import the proof that a directory is still one of this repository's registrations.
-use crate::worktree::worktree_registration_proof::registration_of;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of;
 /// Import native paths.
 use std::path::{
     Path,

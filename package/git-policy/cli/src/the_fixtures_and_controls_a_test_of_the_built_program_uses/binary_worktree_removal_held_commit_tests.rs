@@ -66,13 +66,13 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// rather than `.wait()`,
 /// whose wait has none.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
-use git_policy_cli::worktree::worktree_landed_removal_records::{
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     KeptWorktree,
     LandedSweep,
 };
-use git_policy_cli::worktree::worktree_landed_sweep_notice::landed_sweep_lines;
-use git_policy_cli::worktree::worktree_remove_hand_over_queue_and_wake::{
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
+use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::{
     WORKTREE_REMOVAL_REFERENCE,
     worktree_removal_item,
 };
@@ -403,7 +403,7 @@ fn the_records_of_kept_worktrees(scene: &HeldScene) -> Vec<String> {
     // ```ts
     // const directory = keptNoticeDirectory(scene.common);
     // ```
-    let directory: PathBuf = git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(
+    let directory: PathBuf = git_policy_cli::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_notice_directory(
         scene.common.as_path(),
     );
     // What: one text per record the folder holds, and none when the folder is not there at all.
@@ -1301,7 +1301,7 @@ fn the_handover_did_not_finish(
 ) -> String {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let notices: Vec<String> = match std::fs::read_dir(
-        git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(
+        git_policy_cli::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_notice_directory(
             scene.common.as_path(),
         )
         .as_path(),

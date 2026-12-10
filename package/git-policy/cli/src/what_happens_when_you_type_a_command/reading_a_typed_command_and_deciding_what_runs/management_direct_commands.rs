@@ -86,7 +86,7 @@ use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 /// The worktree's top level,
 ///  where a fix installs corrected files.
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).

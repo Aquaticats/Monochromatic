@@ -48,7 +48,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 use std::path::{

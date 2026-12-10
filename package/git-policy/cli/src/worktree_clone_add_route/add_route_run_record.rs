@@ -84,7 +84,7 @@ pub(super) fn the_claims_generation(
 /// Read a standing record and prove it is this add's continuation.
 pub(super) fn resume_the_record(
     route: &RouteFacts,
-    plan: &crate::worktree::worktree_command_facts::AddPlan,
+    plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
     arguments: &[OsString],
     mut record: BindingRecord,
     generation: u64,
@@ -124,7 +124,7 @@ pub(super) fn resume_the_record(
 /// Write the record's first version before any mutation beyond the claim.
 pub(super) fn fresh_the_record(
     route: &RouteFacts,
-    plan: &crate::worktree::worktree_command_facts::AddPlan,
+    plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan,
     arguments: &[OsString],
     preflight: &Preflight,
     home: &std::fs::File,

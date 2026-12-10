@@ -52,13 +52,13 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// The directory opened below the held root without following a link.
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
 /// The content decision's judge and the bytes one landing may read.
-use crate::worktree::worktree_clean_content::{
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::{
     CONTENT_LIMIT,
     ContentJudge,
 };
 /// The worktree,
 /// its Git directories and the attributes Git would apply.
-use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::ContentTarget;
 /// The attribute files a landing reads,
 /// and the read budget it charges them to.
 use std::cell::{

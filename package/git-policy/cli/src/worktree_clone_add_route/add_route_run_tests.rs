@@ -37,13 +37,13 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     plant,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
     AddPlan,
     CopyFacts,
 };
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_ladder_test_support::main_identity;
-use crate::worktree::worktree_snapshot_source::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::main_identity;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::{
     SnapshotSource,
     common_source,
 };

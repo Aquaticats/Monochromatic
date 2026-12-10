@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (!inAFixtureRootTakingAnyName('worktree::worktree_audit::tests::a_pointer_to_a_directory_that_is_not_text_names_it')) return;
+//! if (!inAFixtureRootTakingAnyName('saving_copies_of_what_a_command_would_throw_away::the_facts_one_worktree_removal_audit_line_carries::worktree_audit::tests::a_pointer_to_a_directory_that_is_not_text_names_it')) return;
 //! ```
 
 #[cfg(target_os = "linux")]

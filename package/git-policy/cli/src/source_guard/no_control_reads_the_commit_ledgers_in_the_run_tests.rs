@@ -228,7 +228,7 @@ const THE_FAILED_STEP: Requirement = Requirement {
             "four controls ask how the note is kept, dropped and taken",
         ),
         (
-            "worktree/worktree_clone_conversion_size_read_tests.rs",
+            "extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_size_read_tests.rs",
             "one control states that a read leaves another step's note alone",
         ),
     ],

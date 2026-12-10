@@ -227,7 +227,7 @@ fn staged_journal_of_a_bound_copy(
     topic: &Path,
 ) -> (PendingJournal, PathBuf) {
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
-    let binding = crate::worktree::worktree_add_binding::bind_registration(common.as_path(), topic)
+    let binding = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration(common.as_path(), topic)
         .expect("binding")
         .binding;
     let pending: PendingJournal = staged_journal(source, topic);
@@ -596,7 +596,7 @@ fn a_recorded_path_that_begins_with_a_space_keeps_the_pending_copy() {
     std::fs::write(admin.join("gitdir"), b" \xff/.git\n")
         .expect("a gitdir recorded relative to the registration");
     // The pair Git would leave passes the binding every copy is made against, so the space is part of the path it records.
-    let _bound = crate::worktree::worktree_add_binding::bind_registration(
+    let _bound = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration(
         common.as_path(),
         destination.as_path(),
     )
@@ -1509,7 +1509,7 @@ fn a_recorded_registration_that_is_gone_is_discarded_with_a_notice() {
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
     let binding =
-        crate::worktree::worktree_add_binding::bind_registration(common.as_path(), topic.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration(common.as_path(), topic.as_path())
             .expect("binding")
             .binding;
     let pending: PendingJournal = staged_journal(source.as_path(), topic.as_path());
@@ -1575,7 +1575,7 @@ fn a_recorded_registration_that_still_holds_is_resumed() {
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
     let binding =
-        crate::worktree::worktree_add_binding::bind_registration(common.as_path(), topic.as_path())
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration(common.as_path(), topic.as_path())
             .expect("binding")
             .binding;
     let pending: PendingJournal = staged_journal(source.as_path(), topic.as_path());
@@ -1728,7 +1728,7 @@ fn an_ended_copy_record(
     let root: PathBuf = ensure_journal_root(common).expect("the records folder");
     let journal: PathBuf = root.join(format!("{token}.json"));
     let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(destination)
             .expect("the worktree's identity");
     crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled(
         journal.as_path(),
@@ -1924,9 +1924,9 @@ fn a_journal_resumed_settles_the_claim_that_names_its_stage() {
     let root: PathBuf = fixture("recovery-claim-with-journal");
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
-    let owed = crate::worktree::worktree_add_binding_record::OwedCopy {
+    let owed = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy {
         source: source.clone(),
-        selection: crate::worktree::worktree_add_binding_record::OwedSelection::MainCheckout,
+        selection: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedSelection::MainCheckout,
     };
     let claim = crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
         common.as_path(),
@@ -1997,7 +1997,7 @@ fn a_journal_of_a_copy_that_ended_is_settled_and_not_counted_as_recovered() {
     // What: the record the stop writes before that removal begins.
     // Why: it is what tells this command the worktree is unfilled, and it is the only state that says so.
     let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(topic.as_path())
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(topic.as_path())
             .expect("identity");
     crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with(
         pending.path.as_path(),
@@ -2278,10 +2278,10 @@ fn a_claim_owing_a_copy_with_its_stage(
     crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim,
     StagedSnapshot,
 ) {
-    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
-        crate::worktree::worktree_add_binding_record::OwedCopy {
+    let owed: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy =
+        crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedCopy {
             source: source.to_path_buf(),
-            selection: crate::worktree::worktree_add_binding_record::OwedSelection::MainCheckout,
+            selection: crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedSelection::MainCheckout,
         };
     let claim: crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim =
         crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(

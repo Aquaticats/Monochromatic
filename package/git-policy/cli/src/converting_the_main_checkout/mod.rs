@@ -64,10 +64,6 @@
 //! - `subvolume_migrate_options.rs`:
 //!   what a person asked a migration to do,
 //!   and how one ended.
-//! - `subvolume_preflight_git_state_refusals.rs`:
-//!   the refusals about Git's own state in a checkout and its linked worktrees.
-//! - `subvolume_preflight_migration_refusals.rs`:
-//!   the refusals that stop a fresh or resumed migration before anything is created.
 //! - `subvolume_preflight_rollback_refusals.rs`:
 //!   the refusals of a rollback and of deleting the old tree.
 //! - `subvolume_registered_worktrees.rs`:
@@ -104,28 +100,10 @@
 //!   in process.
 //! - `subvolume_run.rs`:
 //!   the state a migration command carries between its steps.
-//! - `subvolume_migrate_steps.rs`:
-//!   the steps that change the checkout:
-//!   create,
-//!   the index locks,
-//!   the exchange,
-//!   and the finish.
 //! - `subvolume_migrate_words.rs`:
 //!   the lines a migration says:
 //!   the facts the run begins with,
 //!   and the closing text with everything left to do.
-//! - `subvolume_migrate.rs`:
-//!   converting a main checkout into a btrfs subvolume,
-//!   resumably.
-//! - `subvolume_rollback_identity.rs`:
-//!   which directory a name holds,
-//!   by identity,
-//!   for the carry and the rollback's exchange.
-//! - `subvolume_rollback_stage.rs`:
-//!   which directory the rollback deletes as the migration's stage,
-//!   and the refusal when it is not the subvolume the migration made.
-//! - `subvolume_rollback_refusals.rs`:
-//!   the refusals a rollback and a deletion of the old tree answer with.
 //! - `subvolume_rollback_subvolume_removal.rs`:
 //!   removing a subvolume and every subvolume nested in it,
 //!   deepest first.
@@ -145,11 +123,58 @@
 //!   whether one entry of a tree that is about to be deleted is proved to stand,
 //!   byte for byte,
 //!   in the tree that is kept.
-//! - `subvolume_rollback_carry_back.rs`:
-//!   carrying the person's work back out of the new subvolume.
 //! - `subvolume_what_a_deletion_keeps.rs`:
 //!   the entries of a tree about to be deleted that cannot be proved to stand in the tree that is kept,
 //!   moved into a folder beside the checkout.
+//! - `worktree_convert_candidate.rs`:
+//!   the worktree a conversion might change,
+//!   read from its `.git` file and the registration that file names,
+//!   without starting Git:
+//!   its canonical root,
+//!   its administrative and common directories,
+//!   and the exact bytes of its `.git` file.
+//! - `worktree_convert_inspection.rs`:
+//!   the first look at a worktree a conversion might change:
+//!   the sibling name the copy is built at,
+//!   and every reason the conversion must not start,
+//!   with the kind of each.
+//! - `worktree_convert_journal_text.rs`:
+//!   the shape of one conversion's journal,
+//!   and the text it is written as.
+//! - `worktree_convert_journal_writes.rs`:
+//!   writing a conversion's journal into a file of its own,
+//!   reading it back,
+//!   and sweeping a temporary file a killed write left.
+//! - `worktree_convert_journal.rs`:
+//!   the journal of a conversion and the retirement of the kernel lock file older releases left.
+//! - `subvolume_preflight_git_state_refusals.rs`:
+//!   the refusals about Git's own state in a checkout and its linked worktrees.
+//! - `worktree_convert_stage_identity.rs`:
+//!   the identity of the object at a path,
+//!   at a conversion's converting name,
+//!   and with the directory that holds it held open.
+//! - `subvolume_migrate_steps.rs`:
+//!   the steps that change the checkout:
+//!   create,
+//!   the index locks,
+//!   the exchange,
+//!   and the finish.
+//! - `subvolume_preflight_migration_refusals.rs`:
+//!   the refusals that stop a fresh or resumed migration before anything is created.
+//! - `subvolume_migrate.rs`:
+//!   converting a main checkout into a btrfs subvolume,
+//!   resumably.
+//! - `subvolume_rollback_identity.rs`:
+//!   which directory a name holds,
+//!   by identity,
+//!   for the carry and the rollback's exchange.
+//! - `subvolume_rollback_carry_back.rs`:
+//!   carrying the person's work back out of the new subvolume.
+//! - `subvolume_rollback_stage.rs`:
+//!   which directory the rollback deletes as the migration's stage,
+//!   and the refusal when it is not the subvolume the migration made.
+//! - `subvolume_rollback_refusals.rs`:
+//!   the refusals a rollback and a deletion of the old tree answer with.
 //! - `subvolume_rollback_removal.rs`:
 //!   deleting the old tree once the person asks for it.
 //! - `subvolume_rollback_swap.rs`:
@@ -452,3 +477,37 @@ pub mod single_owner_claim_liveness;
 /// without a lock.
 #[cfg(target_os = "linux")]
 pub mod single_owner_claim;
+
+/// The worktree a conversion might change,
+/// read from its `.git` file and the registration that file names,
+/// without starting Git.
+#[cfg(target_os = "linux")]
+pub mod worktree_convert_candidate;
+
+/// The first look at a worktree a conversion might change:
+/// the sibling name the copy is built at,
+/// and every reason the conversion must not start,
+/// with the kind of each.
+#[cfg(target_os = "linux")]
+pub mod worktree_convert_inspection;
+
+/// The identity of the object at a path,
+/// at a conversion's converting name,
+/// and with the directory that holds it held open.
+#[cfg(target_os = "linux")]
+pub mod worktree_convert_stage_identity;
+
+/// The shape of one conversion's journal,
+/// and the text it is written as.
+#[cfg(target_os = "linux")]
+pub mod worktree_convert_journal_text;
+
+/// Writing a conversion's journal into a file of its own,
+/// reading it back,
+/// and sweeping a temporary file a killed write left.
+#[cfg(target_os = "linux")]
+pub mod worktree_convert_journal_writes;
+
+/// The claim a conversion takes and the retirement of the kernel lock file older releases left.
+#[cfg(target_os = "linux")]
+pub mod worktree_convert_journal;

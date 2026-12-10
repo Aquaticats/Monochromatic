@@ -77,7 +77,7 @@ use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_repository_makers::repository;
 /// The control that runs one body in a child started under a chosen file creation mask.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask;
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 /// The record's own name for a slot,
 ///  which every sentence that names one reads.
@@ -303,7 +303,7 @@ fn run_the_removal_with(
         TheRunsOwnSteps {
             the_bound_slots_removal: &refusal,
             stop_units:
-                &|_about: &crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo| {},
+                &|_about: &crate::the_background_commit_helper::ending_the_service_of_a_worktree_a_removal_took_away::worktree_removal_stops_units::WorktreeAboutToGo| {},
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );

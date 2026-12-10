@@ -3,11 +3,17 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `file_operations_that_never_follow_a_link.rs`:
+//!   directory-relative file operations that never follow a link:
+//!   the held-handle primitives of the clone rung and of the snapshot's stub removal,
+//!   re-exported from the six files above.
 //! - `fs_beneath_names.rs`:
 //!   the plain names and descriptor paths a held-handle call is written with.
 //! - `fs_beneath_identity.rs`:
 //!   the device,
 //!   inode and birth time that prove which object a name or a descriptor holds.
+//! - `fs_beneath_mount_facts.rs`:
+//!   what a held descriptor says about the mount it is on and the path the kernel finds at it now.
 //! - `fs_beneath_open.rs`:
 //!   `openat2` below a held directory,
 //!   with the resolution bits that refuse every link and mount.
@@ -22,12 +28,6 @@
 //!   and the publishing of an open file under a new name.
 //! - `fs_beneath_permissions.rs`:
 //!   giving the owner write and search permission through the descriptor that was judged.
-//! - `file_operations_that_never_follow_a_link.rs`:
-//!   directory-relative file operations that never follow a link:
-//!   the held-handle primitives of the clone rung and of the snapshot's stub removal,
-//!   re-exported from the six files above.
-//! - `fs_beneath_mount_facts.rs`:
-//!   what a held descriptor says about the mount it is on and the path the kernel finds at it now.
 //! - `fs_beneath_walk_chain.rs`:
 //!   the walk down a chain of one-name hops,
 //!   and the last hop that may end on a mount.
@@ -44,6 +44,9 @@
 //!   refusing every nested subvolume and mount point before anything is deleted.
 //! - `removing_a_folder_tree_after_making_folders_writable.rs`:
 //!   removal of a directory tree whose directories may lack owner write permission.
+//! - `removing_a_folder_tree_below_a_held_parent_folder.rs`:
+//!   removal of a directory tree beneath a held parent handle,
+//!   never following a link.
 //! - `subvolume_remove_around_look.rs`:
 //!   the look that finds every volume below a tree without changing it.
 //! - `subvolume_remove_around.rs`:
@@ -133,3 +136,8 @@ pub mod emptying_a_held_folder_step_by_step;
 /// for a control that acts there.
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod subvolume_remove_listing_test_support;
+
+/// Removal of a directory tree beneath a held parent handle,
+/// never following a link.
+#[cfg(target_os = "linux")]
+pub mod removing_a_folder_tree_below_a_held_parent_folder;

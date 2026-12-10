@@ -43,7 +43,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
 /// The repository shape a location carries.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// Unix permission bits.
 use std::os::unix::fs::PermissionsExt;
 /// Owned filesystem paths.

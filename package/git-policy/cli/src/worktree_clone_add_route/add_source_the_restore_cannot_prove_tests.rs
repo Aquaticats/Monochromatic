@@ -26,8 +26,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_snapshot_source::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::{
     SnapshotSource,
     source_or_dirty,
 };
@@ -289,7 +289,7 @@ fn a_clean_checkout_is_asked_nothing() {
 ///  a filesystem that stops answering).
 ///  The settle of plan step 14 is that class's answer,
 ///  and the restore's own control shows the clean ending for this fixture
-///  (`worktree::worktree_dirty_restore::tests::a_restore_ends_at_the_clean_it_cannot_finish`).
+///  (`extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::tests::a_restore_ends_at_the_clean_it_cannot_finish`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

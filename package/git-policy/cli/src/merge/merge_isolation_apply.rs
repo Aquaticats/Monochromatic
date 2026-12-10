@@ -98,7 +98,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
 /// The marker phases a crash control arms.
 use crate::transaction::transaction_phase::Phase;
 /// Where Git's words about the wrapper's own fast-forward go now that the run carries no `--quiet`.
-use crate::worktree::inner_git_words::record_streams;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_streams;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

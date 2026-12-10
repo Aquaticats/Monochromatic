@@ -14,7 +14,7 @@
 //! const owedAdd = owedAddOf(claimPath, container); // { claim, container, record, destination, owed }
 //! ```
 
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     OwedCopy,
     OwedSelection,
     Recorded,

@@ -17,7 +17,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::worktree::worktree_clean_state::stored_stats;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use std::path::PathBuf;
 
 /// A repository with two files and one commit.
@@ -94,9 +94,9 @@ fn the_fill_index_keeps_every_entry_and_its_facts() {
     let index: Vec<u8> = std::fs::read(root.join(".git").join("index")).expect("the index");
     let normalized: Vec<u8> =
         index_for_the_fill(index.as_slice(), 20).expect("the index is normalized");
-    let before: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
+    let before: Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry> =
         stored_stats(index.as_slice(), 20).expect("the entries");
-    let after: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
+    let after: Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry> =
         stored_stats(normalized.as_slice(), 20).expect("the entries");
     assert_eq!(before.len(), after.len());
     for (one, other) in before.iter().zip(after.iter()) {

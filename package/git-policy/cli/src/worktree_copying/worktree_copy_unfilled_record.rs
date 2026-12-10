@@ -215,7 +215,7 @@ pub(crate) fn remember_a_copy_that_ended(
 ) -> Result<(), WorktreeCopyError> {
     // A worktree whose identity cannot be read is named by no record, so nothing is written for it.
     let Some(identity) =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(destination)
     else {
         return Ok(());
     };

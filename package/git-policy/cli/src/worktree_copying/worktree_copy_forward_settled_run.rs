@@ -15,7 +15,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 use crate::worktree_copying::worktree_copy::{
     Invocation,
     exit_code,
@@ -108,11 +108,11 @@ pub(super) fn run_settled(
             {
                 let left: Vec<
                     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary,
-                > = crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
+                > = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
                     destination.as_path(),
                 );
                 if !left.is_empty() {
-                    let line: String = crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::add_beside_a_volume_line(destination.as_path(), left.as_slice());
+                    let line: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_reports::add_beside_a_volume_line(destination.as_path(), left.as_slice());
                     let _written = writeln!(stderr, "{line}");
                 }
             }
@@ -127,7 +127,7 @@ pub(super) fn run_settled(
                     common_directory(&facts.identity),
                 )
             {
-                crate::worktree::worktree_added_by_the_wrapper::record_or_log(
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log(
                     common_dir,
                     destination.as_path(),
                 );

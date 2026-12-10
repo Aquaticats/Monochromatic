@@ -12,7 +12,7 @@
 //! ```
 
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
-use crate::worktree::worktree_clean_content_attribute_sources::{
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::{
     ConversionEnvironment,
     SystemAttributes,
 };

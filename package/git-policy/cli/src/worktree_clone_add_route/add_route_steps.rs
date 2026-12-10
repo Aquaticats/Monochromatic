@@ -319,9 +319,9 @@ pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<
-    Option<crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash>,
+    Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     StepRefusal,
-> {
+>{
     let admin_path: std::path::PathBuf = match record.registration_path() {
         Some(found) => found,
         None => {

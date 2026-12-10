@@ -35,7 +35,7 @@ use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use crate::converting_the_main_checkout::subvolume_preflight_refusal::Refusal;
 use crate::converting_the_main_checkout::subvolume_preflight_rollback_refusals::INSTALLED_ROOT;
 use crate::converting_the_main_checkout::subvolume_run::Run;
-use crate::worktree::worktree_convert_stage_identity::identity_of_path;
+use crate::converting_the_main_checkout::worktree_convert_stage_identity::identity_of_path;
 use std::path::{
     Path,
     PathBuf,

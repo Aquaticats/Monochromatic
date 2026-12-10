@@ -45,7 +45,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StoredStat;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
-use crate::worktree::worktree_clean_state::stored_stats;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::worktree_clone_binding_record::binding_encoding::bytes_as_hexadecimal;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
@@ -277,7 +277,7 @@ pub type CaptureRefusal = String;
 /// a path is not a plain name,
 /// or one read of the source failed.
 pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRefusal> {
-    let Some(entries): Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>> =
+    let Some(entries): Option<Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>> =
         stored_stats(input.index_bytes, input.hash_length)
     else {
         return Err(String::from(

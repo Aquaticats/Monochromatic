@@ -25,7 +25,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::clear_stale_ref_locks;
 use crate::repo_read::git_directory_roots::roots_for;
-use crate::worktree::worktree_add_plan::start_directory;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::start_directory;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

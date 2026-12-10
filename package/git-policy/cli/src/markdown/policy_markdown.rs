@@ -84,7 +84,7 @@ use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the repository location answer.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the worktree's top level from Git's answer.
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

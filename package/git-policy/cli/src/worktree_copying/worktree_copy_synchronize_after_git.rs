@@ -17,7 +17,7 @@
 //! const found = await findCreatedWorktree(...); const copied = await synchronizeCreatedWorktree(...); stderr.write(renderSummary(copied));
 //! ```
 
-use crate::worktree::worktree_subvolume::Reservation;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_subvolume::Reservation;
 use crate::worktree_copying::worktree_copy::{
     Invocation,
     summary_line,

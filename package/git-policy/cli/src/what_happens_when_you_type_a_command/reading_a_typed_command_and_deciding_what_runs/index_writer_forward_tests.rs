@@ -17,8 +17,8 @@ use crate::testing::test_support::{
     REAL_GIT,
     git_text,
 };
-use crate::worktree::worktree_command_facts::CopyFacts;
-use crate::worktree::worktree_identity::resolve_worktree_identity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::resolve_worktree_identity;
 /// `Path` borrows a filesystem path and `PathBuf` owns one.
 use std::path::{
     Path,
@@ -322,7 +322,7 @@ fn a_non_writer_with_a_copy_runs_settled() {
     ];
     forward.copy = Some(CopyFacts {
         identity: forward.identity.clone(),
-        common_dir: crate::worktree::worktree_identity::common_directory(&forward.identity)
+        common_dir: crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::common_directory(&forward.identity)
             .map(std::path::Path::to_path_buf),
         creates: false,
         destination: None,

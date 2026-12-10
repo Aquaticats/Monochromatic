@@ -12,12 +12,12 @@ use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
-use crate::worktree::worktree_trash_manifest::{
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
     TrashManifest,
     is_trash_name,
 };
-use crate::worktree::worktree_trash_own_manifest;
+use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest;
 use crate::worktree_clone_add_route::add_fill_leave_outs::the_trash_of_a_filled_clone;
 use std::path::PathBuf;
 

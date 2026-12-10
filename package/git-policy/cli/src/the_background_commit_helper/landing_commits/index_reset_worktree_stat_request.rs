@@ -121,7 +121,7 @@ pub struct WorktreeStatRequest<'a> {
     pub common_dir: &'a Path,
     /// The attribute files Git would read.
     pub environment:
-        &'a crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment,
+        &'a crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment,
     /// The path as the index spells it,
     /// `/` separated.
     pub path: &'a [u8],

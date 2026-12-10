@@ -13,7 +13,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     ensure_journal_root,
@@ -369,7 +369,7 @@ fn ended_record_of(
 ///  Two records of one worktree must name the same object,
 ///  or a reader treats them as two worktrees.
 fn identity_of(worktree: &Path) -> ObjectId {
-    return crate::worktree::worktree_add_binding_registration_path::path_identity(worktree)
+    return crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(worktree)
         .expect("the worktree's identity");
 }
 
@@ -387,7 +387,7 @@ fn a_source_a_copy_ended_unfilled_is_not_staged_from() {
         .expect("journal root")
         .join("0123456789abcdef.json");
     let identity: ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(source.as_path())
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(source.as_path())
             .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
@@ -419,7 +419,7 @@ fn a_moved_source_a_copy_ended_in_is_not_staged_from() {
         .expect("journal root")
         .join("0123456789abcdef.json");
     let identity: ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(source.as_path())
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(source.as_path())
             .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(

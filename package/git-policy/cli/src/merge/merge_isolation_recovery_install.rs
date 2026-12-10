@@ -43,7 +43,7 @@ use crate::merge::merge_isolation_the_merges_paths_judged::{
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
-use crate::worktree::inner_git_words::record_words;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 use std::io::Write;
 use std::path::{
     Path,

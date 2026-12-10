@@ -57,9 +57,9 @@ pub(crate) fn copy_owed_to_another_worktree(
         return false;
     };
     let destination: PathBuf =
-        match crate::worktree::worktree_add_binding_record::decode_record(text.as_str()) {
-            Some(crate::worktree::worktree_add_binding_record::Recorded::Planned(named)) => named,
-            Some(crate::worktree::worktree_add_binding_record::Recorded::Registered(binding)) => {
+        match crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::decode_record(text.as_str()) {
+            Some(crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Recorded::Planned(named)) => named,
+            Some(crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::Recorded::Registered(binding)) => {
                 binding.destination
             }
             None => return false,
@@ -68,7 +68,7 @@ pub(crate) fn copy_owed_to_another_worktree(
         return false;
     }
     // A record written before the add named its source and selection owes no copy, so nothing may be filled from it.
-    if crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str()).is_none() {
+    if crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::owed_copy_of(text.as_str()).is_none() {
         return false;
     }
     // A destination holding the object the add's own snapshot became received the ignored state with it,

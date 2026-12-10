@@ -58,7 +58,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
         ));
     }
     let registration: PathBuf =
-        crate::worktree::worktree_add_binding_registration_path::pointer_target(
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::pointer_target(
             input.clone_root,
             pointer.as_slice(),
         )?;
@@ -82,7 +82,7 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
                 );
             })?;
     let resolved: PathBuf =
-        crate::worktree::worktree_add_binding_registration_path::resolve_lexically(
+        crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::resolve_lexically(
             registration.as_path(),
             commondir
                 .strip_suffix(b"\n")

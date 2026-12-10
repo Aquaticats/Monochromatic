@@ -2,3 +2,4 @@
 
 pub mod keeping_the_copies_and_audit_of_discarded_work;
 pub mod saying_where_a_clean_put_a_nested_repository;
+pub mod the_facts_one_worktree_removal_audit_line_carries;

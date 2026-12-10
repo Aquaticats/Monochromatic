@@ -70,7 +70,7 @@ use crate::testing::test_support::{
     git_text,
 };
 use crate::transaction::transaction_owner::current_transaction_owner;
-use crate::worktree::worktree_identity::resolve_worktree_identity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::resolve_worktree_identity;
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;

@@ -102,7 +102,7 @@ use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The transaction Git context.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The common directory of a location's identity.
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     common_directory,
     git_directory,
 };

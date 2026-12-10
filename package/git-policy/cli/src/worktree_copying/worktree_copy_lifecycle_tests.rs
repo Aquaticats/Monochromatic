@@ -33,7 +33,7 @@ use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 /// What is left to do once a created worktree holds its ignored state.
 use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
 /// The hand-over of a snapshot's trash and the package repairs that follow the copy.
@@ -495,7 +495,7 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
         &["DBUS_SESSION_BUS_ADDRESS"],
         || {
             use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
-            use crate::worktree::worktree_trash_manifest::TrashManifest;
+            use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
             let root: PathBuf = fixture("lifecycle-trash-hand-over");
             let (main, common) = source(root.as_path());
             let pending: PendingTrash = PendingTrash {
@@ -1538,7 +1538,7 @@ fn add_arguments(
 #[cfg(unix)]
 #[test]
 fn a_creating_command_records_its_destination_before_real_git_runs() {
-    use crate::worktree::worktree_add_binding_record::{
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
         Recorded,
         decode_record,
     };
@@ -2035,12 +2035,12 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
         return;
     };
     let main: PathBuf =
-        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
     let topic: PathBuf = root.join("topic");
     let mut invocation: Invocation =
         creation_from(main.as_path(), common.as_path(), Some(topic.as_path()));
-    invocation.add_plan = Some(crate::worktree::worktree_ladder_test_support::plan_to(
+    invocation.add_plan = Some(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::plan_to(
         topic.clone(),
     ));
     let mut stderr: Vec<u8> = Vec::new();
@@ -2058,7 +2058,7 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
     assert_eq!(exit_code(&settlement), 0, "{:?}", settlement.copy_failure);
     let said: String = String::from_utf8(stderr).expect("utf8");
     assert!(
-        said.contains(crate::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        said.contains(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE),
         "the note reaches the stream the caller handed in: {said:?}"
     );
     remove(root.as_path());
@@ -2075,12 +2075,12 @@ fn btrfs_a_snapshot_add_that_carried_its_ignored_state_reports_no_missing_copy()
         return;
     };
     let main: PathBuf =
-        crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = std::fs::canonicalize(main.join(".git")).expect("common");
     let topic: PathBuf = root.join("topic");
     let mut invocation: Invocation =
         creation_from(main.as_path(), common.as_path(), Some(topic.as_path()));
-    invocation.add_plan = Some(crate::worktree::worktree_ladder_test_support::plan_to(
+    invocation.add_plan = Some(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::plan_to(
         topic.clone(),
     ));
     let mut stderr: Vec<u8> = Vec::new();
@@ -3465,7 +3465,7 @@ fn an_add_the_ladder_does_not_serve_writes_its_record() {
         &mut stderr,
     );
     let record: String =
-        std::fs::read_to_string(common.join(crate::worktree::add_timing::ADD_TIMING_FILE))
+        std::fs::read_to_string(common.join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
             .expect("the add's own record");
     assert!(
         record.contains("\"route\":\"plain\""),

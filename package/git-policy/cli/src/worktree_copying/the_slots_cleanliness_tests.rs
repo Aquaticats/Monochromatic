@@ -218,7 +218,7 @@ fn a_worktree_with_changes_is_not_clean() {
     assert!(modified.reason.contains("a.txt"), "{modified}");
     assert_eq!(
         modified.kind,
-        crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind::FileChanged
+        crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind::FileChanged
     );
     std::fs::write(worktree.join("a.txt"), b"one\n").expect("the file is put back");
     std::fs::write(worktree.join("new.txt"), b"untracked\n").expect("the untracked file writes");
@@ -232,7 +232,7 @@ fn a_worktree_with_changes_is_not_clean() {
     assert!(untracked.reason.contains("new.txt"), "{untracked}");
     assert_eq!(
         untracked.kind,
-        crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind::Untracked
+        crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind::Untracked
     );
     remove(root.as_path());
 }

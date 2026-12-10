@@ -38,7 +38,7 @@ use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
-use crate::worktree::inner_git_words::record_words;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 use std::path::Path;
 
 /// Which index entries a landing updates.

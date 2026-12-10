@@ -488,3 +488,20 @@ The commit `refactor(cli): the source folder 'lock' moves into the folders the p
 //! Why:
 //!  Every lock question has one answer in one place.
 ````
+
+### `worktree/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Worktree commands:
+//!  add,
+//!  remove,
+//!  clean,
+//!  convert,
+//!  trash,
+//!  snapshots and the placement ladder.
+//! Why:
+//!  Worktree lifecycle code shares plans and journals.
+````

@@ -173,7 +173,7 @@ fn ignores_look_alikes() {
 }
 
 /// `--end-of-options` ends the switches exactly as `--` does (Git's `parse-options` ends both,
-/// and the operands of the same command are read that way in `src/worktree/worktree_add_plan.rs`),
+/// and the operands of the same command are read that way in `src/extra_working_folders_for_one_project/planning_a_worktree_add_and_what_git_made/worktree_add_plan.rs`),
 /// so a destination literally named `--no-checkout` is an operand and the worktree Git checked out is repaired.
 #[test]
 fn reads_no_switch_after_end_of_options() {

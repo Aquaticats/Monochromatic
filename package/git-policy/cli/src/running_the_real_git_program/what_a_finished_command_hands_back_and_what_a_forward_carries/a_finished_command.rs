@@ -29,9 +29,9 @@
 /// which decides what runs around Git.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// The facts a settled forward carries.
-use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes
 /// (its sibling `String` must be UTF-8).
 use std::ffi::OsString;

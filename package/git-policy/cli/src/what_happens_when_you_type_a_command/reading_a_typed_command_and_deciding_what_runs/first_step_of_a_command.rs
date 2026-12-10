@@ -46,7 +46,7 @@ use crate::repository_link_check::repository_link_gate::{
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::recovery_files::recovery_path_exists;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{

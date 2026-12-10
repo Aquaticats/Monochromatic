@@ -27,7 +27,7 @@ use crate::merge::merge_isolation_carry_parts::Capture;
 /// The command-line reading.
 use crate::merge::merge_options::MergeShape;
 /// The repository shape.
-use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

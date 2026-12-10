@@ -48,7 +48,7 @@ use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswe
 /// The bound and the answer of one real-Git query this file makes.
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,
 };

@@ -24,7 +24,7 @@
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// The facts a forwarded invocation carries,
 /// whose remove plan says that this command is a `git worktree remove` the wrapper serves.
-use crate::worktree::worktree_command_facts::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
     CopyFacts,
     RemovePlan,
 };
@@ -87,7 +87,7 @@ fn no_registration_names(
     // return aRegistrationNamesExactly(commonDir, target) === false;
     // ```
     return matches!(
-        crate::worktree::worktree_remove_registry::a_registration_names_exactly(common_dir, target),
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::a_registration_names_exactly(common_dir, target),
         Ok(false)
     );
 }

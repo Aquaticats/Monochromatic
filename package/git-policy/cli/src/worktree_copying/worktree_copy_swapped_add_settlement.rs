@@ -51,12 +51,12 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
-use crate::worktree::worktree_add_binding_record::{
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Binding,
     Recorded,
     decode_record,
 };
-use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
@@ -398,7 +398,7 @@ fn clear_the_displaced_directory(
     let container: &Path = swapped.made.container.as_path();
     let destination: &Path = swapped.binding.destination.as_path();
     if swapped.at_the_destination == AtTheDestination::TheSnapshot {
-        let notes: Vec<String> = crate::worktree::worktree_snapshot_place::settle_displaced(
+        let notes: Vec<String> = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_place::settle_displaced(
             container,
             destination,
             swapped.binding.destination_id,

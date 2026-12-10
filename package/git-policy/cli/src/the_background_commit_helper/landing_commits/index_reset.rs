@@ -216,7 +216,7 @@ impl Edit<'_> {
         let mode: u32 = index_mode(wanted.mode);
         // What: the stat data this entry carries, which is the zero value whenever the proof cannot vouch for the file.
         // Why:  a fixer's corrected bytes reach the worktree once the commit has landed
-        //  (`worktree/worktree_completion.rs`'s `install_added_worktree_files`), after this proof read the file,
+        //  (`extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_completion.rs`'s `install_added_worktree_files`), after this proof read the file,
         //  so a path a fixer rewrote is written with no stat data at all and the next command that asks hashes it once
         //  (`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`,
         //  the `a-fixer` measurement, where 0 of 16 paths matched and 16 carried no stat data):

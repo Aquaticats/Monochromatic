@@ -120,7 +120,7 @@ use crate::repo_read::repository_location::{
     effective_directory,
 };
 /// The worktree's top level.
-use crate::worktree::worktree_identity::worktree_root;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

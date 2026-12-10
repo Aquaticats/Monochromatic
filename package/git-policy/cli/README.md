@@ -1114,7 +1114,7 @@ Read-only commands,
      btrfs has no mean rule:
      a clean btrfs source clones as `main` does,
      whatever its files average.
-     All are pinned in `src/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
+     All are pinned in `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_rung_limits.rs` with the measurements they rest on,
      and the measurement of 2026-12-02 against the declined add's own checkout moved the mean edge and the cut
      on every filesystem but ZFS,
      where the round measured up to an eighth of the tree's paths changed and the quarter it keeps is the value that
@@ -1990,7 +1990,7 @@ Before anything of the worktree is deleted,
 an ignored directory that holds a repository of its own is named by that repository's branches,
 one line per branch giving the reference and the object it names,
 so a commit that exists nowhere else can be found again
-(`src/worktree/worktree_removal_nested_repository.rs`).
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_nested_repository.rs`).
 A nested repository whose branches cannot be read is named with that fact and Git's own reason,
 never passed over in silence.
 An ignored directory that holds no repository keeps its one line and takes no other.
@@ -2166,7 +2166,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   counted 2026-11-27),
   and `src/worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
   (`#[cfg(target_os = "linux")]`),
-  while `src/worktree/worktree_remove_around.rs`,
+  while `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_around.rs`,
   which carries no gate,
   imports `finish` from it,
   so a build for another target names an item the modules of that target do not provide.
@@ -8993,7 +8993,7 @@ The hatch is in that line because the worktree guard reads a checkout that never
 holding uncommitted changes,
 so it refuses a hard reset there,
 and the line says what the reset discards:
-`src/worktree/worktree_finish_commands.rs` holds the sentence,
+`src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_finish_commands.rs` holds the sentence,
 and the placement ladder's own incomplete-add report prints the same one.
 Every path in those commands is quoted the way a shell reads a word back
 (`src/worktree/shell_quote.rs`),
@@ -10618,7 +10618,7 @@ A `--quiet` stays on a run whose documented effect is the exit status or what is
 read in the Git 2.56.0 sources,
 listed in
 `doc/planning/cli-git-slow-server-and-inner-quiet.md`).
-The words of a run that said something are kept in the journal (`src/worktree/inner_git_words.rs`):
+The words of a run that said something are kept in the journal (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
 the service writes one
 `info` entry in its log,
 and the wrapper writes one client entry (`journalctl --identifier=monochromatic-git-policy-cli`),
@@ -11361,7 +11361,7 @@ each with its sidecar test file.
   so an import names the file the name is declared in.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
   which is what `src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_store.rs`
-  and `src/worktree/worktree_ladder.rs` write for a build this platform does not compile;
+  and `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` write for a build this platform does not compile;
   `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option`.
@@ -11489,7 +11489,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   (`src/push/auto_push_reconcile_plan.rs`);
   a command outside the runtime reaches that loop through `src/push/auto_push_reconcile.rs`,
   which carries the merge push of a person's explicit `git push` on a plain thread of its own.
-- `src/worktree/`,
+- `src/converting_the_main_checkout/, src/extra_working_folders_for_one_project/converting_a_linked_worktree/, src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/, src/extra_working_folders_for_one_project/making_a_worktree_quickly/, src/extra_working_folders_for_one_project/naming_a_copy_made_ahead_and_asking_the_service_for_one/, src/extra_working_folders_for_one_project/planning_a_worktree_add_and_what_git_made/, src/extra_working_folders_for_one_project/reading_and_parsing_one_attributes_file/, src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/, src/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/, src/extra_working_folders_for_one_project/removing_a_linked_worktree/, src/extra_working_folders_for_one_project/taking_a_copy_the_service_made_ahead_and_making_one/, src/extra_working_folders_for_one_project/the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over/, src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/, src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/, src/linux_file_and_disk_calls/reading_where_a_worktree_and_its_registration_point/, src/linux_file_and_disk_calls/the_names_a_trash_shares_and_the_manifest_it_records/, src/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from/, src/running_the_real_git_program/the_repository_locations_and_worktree_command_plans_of_one_command/, src/saving_copies_of_what_a_command_would_throw_away/the_facts_one_worktree_removal_audit_line_carries/, src/the_background_commit_helper/ending_the_service_of_a_worktree_a_removal_took_away/, src/the_parts_that_run_as_root_and_the_scans_they_make/checking_the_origin_mark_and_where_a_process_stands/, src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/, src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/, src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/`,
   `src/worktree_copying/`,
   `src/converting_the_main_checkout/, src/extra_working_folders_for_one_project/walking_one_directory_of_a_copy_pass/, src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/, src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/, src/linux_file_and_disk_calls/the_failure_of_one_linux_filesystem_call/, src/linux_file_and_disk_calls/which_disk_a_folder_is_on/, src/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/, src/waits_logs_names_and_checksums_used_everywhere/sha_1_and_sha_256_of_bytes/`,
   `src/repair/`,

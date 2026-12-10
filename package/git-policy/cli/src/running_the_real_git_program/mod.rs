@@ -2,6 +2,7 @@
 
 pub mod clearing_leftover_reference_locks;
 pub mod deciding_whether_one_path_entry_is_the_real_git;
+pub mod deciding_whether_one_worktree_is_clean_enough_to_copy_from;
 pub mod reading_every_git_setting_once_and_looking_them_up;
 pub mod reading_one_git_setting_the_way_git_reads_it;
 pub mod running_a_git_command_reading_its_answers_and_naming_git_processes;

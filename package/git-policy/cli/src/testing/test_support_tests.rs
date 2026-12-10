@@ -1790,8 +1790,8 @@ fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
         git_context();
     // What: the environment the landing's own in-process index reset reads its facts from.
     // Why: any other way of asking would prove a place this control's subject never uses.
-    let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
-        crate::worktree::worktree_clean_content_attribute_sources::for_context(&context);
+    let environment: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment =
+        crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context(&context);
     let place: PathBuf =
         crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::cache_directory(environment.variables.as_slice())
             .expect("a cache place for the variables a fixture hands its work");

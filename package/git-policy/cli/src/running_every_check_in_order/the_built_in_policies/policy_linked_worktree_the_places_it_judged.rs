@@ -19,7 +19,7 @@
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_dirty_refusal::DirtyWorktree;
 use crate::repo_read::repository_location::RepositoryLocation;
 /// The two places an identity names.
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     git_directory,
     worktree_root,
 };

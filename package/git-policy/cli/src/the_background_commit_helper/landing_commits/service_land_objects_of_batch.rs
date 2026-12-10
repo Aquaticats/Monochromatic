@@ -217,7 +217,7 @@ pub(crate) fn objects_of_batch(
         let mut refused_reference: Option<String> = None;
         let (made, last): (Vec<String>, String) = if imported.succeeded() {
             // The import carries no `--quiet`, so its `--stats` report is kept in the service's log.
-            crate::worktree::inner_git_words::record_words(&["fast-import", "--done"], &imported);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words(&["fast-import", "--done"], &imported);
             let marks_text: String = match std::fs::read_to_string(&marks) {
                 Ok(read_marks) => read_marks,
                 Err(_unreadable) => return Err(FailureCode::Unavailable),

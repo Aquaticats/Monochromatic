@@ -92,7 +92,7 @@ pub(crate) fn git_output<S: AsRef<OsStr>>(
 ///  and its standard error quoted,
 ///  so an empty standard error reads as the empty text it is rather than as a line that stops after its colon.
 /// Why:
-///  A red of `worktree::worktree_ladder_target_tree_skip::tests::a_target_tree_that_changes_a_link_is_skipped_before_any_copy`
+///  A red of `extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_target_tree_skip::tests::a_target_tree_that_changes_a_link_is_skipped_before_any_copy`
 ///  was met with `git ["commit", ...] failed:` and nothing after it,
 ///  which names neither the status that failed nor whether the command said anything,
 ///  and every control that starts Git through this function reads the same sentence.

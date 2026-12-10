@@ -139,15 +139,6 @@ pub mod merge;
 
 //region Worktrees, filesystems and reports
 
-/// Worktree commands:
-///  add,
-///  remove,
-///  clean,
-///  convert,
-///  trash,
-///  snapshots and the placement ladder.
-pub mod worktree;
-
 /// Copying the ignored state of a linked worktree into a new one,
 ///  with staging,
 ///  journal and recovery.

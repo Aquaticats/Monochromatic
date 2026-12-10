@@ -74,12 +74,12 @@ use crate::push::push_failure_notice_machine_output::is_machine_read;
 use crate::push::push_failure_notice::{orphaned_push_failures, push_failures_for};
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_identity::{
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     common_directory,
     worktree_root,
 };
-// What:     `use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
 //           imports the finish of a removal a command killed once its destroy happened.
 // Why:      The finish stands in the file that owns it; the record of the destroy names it
 //           no longer, so every caller names it there.
@@ -94,12 +94,12 @@ use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_
     command_region,
     command_word,
 };
-use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
-use crate::worktree::worktree_removal_rescue::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::{
     settle_removals,
     snapshot_linked_worktrees,
 };
-use crate::worktree::worktree_trash_unaccounted::name_unaccounted_trash;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_unaccounted::name_unaccounted_trash;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -275,12 +275,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  that settled that record before the rename, a destroy the kernel refused, and a command killed between the rename and
     //  its repair all leave the directory standing with nothing else naming its delete. This is the command that queues it
     //  again, says why it could not, and stops queueing once the attempts a record may cost have run out.
-    let leavings: crate::worktree::worktree_removal_leavings_a_command_queues_again::Leavings =
-        crate::worktree::worktree_removal_leavings_a_command_queues_again::queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
+    let leavings: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leavings_a_command_queues_again::Leavings =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leavings_a_command_queues_again::queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
     if leavings.queued {
         // The wake is the hand-over's own: a record this command queued must not wait for a command nobody runs.
         let _woken: Result<(), String> =
-            crate::worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
                 &context,
                 common_dir.as_path(),
             );
@@ -293,12 +293,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // because that service could not read the record and nothing else would ever look at it again. The wake is the one
     // a hand-over makes: a record this command queued must not wait for a command nobody runs.
     let requeued: Vec<String> =
-        crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused(
             common_dir.as_path(),
         );
     if !requeued.is_empty() {
         let _woken: Result<(), String> =
-            crate::worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
                 &context,
                 common_dir.as_path(),
             );
@@ -314,8 +314,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  the folder, never the worktree this command runs in.
     // A record goes only after its line reached the stream this command says its words on, so a stream that took no line
     //  leaves the sentence for the next command, and the step keeps the line in the journal besides.
-    let _answered: crate::worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
-        crate::worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
+    let _answered: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
             common_dir.as_path(),
             &mut |line: &str| {
                 return writeln!(notes, "{line}").is_ok();
@@ -328,7 +328,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  hand-over does, once for the command.
     if let Ok(location) = checks.facts.location()
         && let Some(worktree) =
-            crate::worktree::worktree_identity::worktree_root(&location.identity)
+            crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root(&location.identity)
     {
         name_unaccounted_trash(
             common_dir.as_path(),
@@ -400,7 +400,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  command that shows it. It lives in the common Git directory because the worktree it names is still registered, and
     //  a person may never run anything in that worktree again.
     for notice in
-        &crate::worktree::worktree_kept_notices::kept_worktree_notices(common_dir.as_path())
+        &crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(common_dir.as_path())
     {
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
@@ -410,7 +410,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  path, so no later command in that worktree would ever show anything: the record is the only thing that says the path is
     //  still taken and what frees it, and this is the command that shows it.
     for notice in
-        &crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices(
+        &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices(
             common_dir.as_path(),
         )
     {
@@ -690,8 +690,8 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
         //  per-worktree reference, both of which the removal deletes; it is kept where a removal cannot reach it, and the person
         //  is told, before Git runs (`worktree_removal_held_commits.rs`).
         let context: GitContext = checks.facts.transaction_context();
-        let kept: crate::worktree::worktree_removal_held_commits::KeptCommits =
-            crate::worktree::worktree_removal_held_commits::keep_held_commits(
+        let kept: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::KeptCommits =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::keep_held_commits(
                 common_dir.as_path(),
                 &context,
             );

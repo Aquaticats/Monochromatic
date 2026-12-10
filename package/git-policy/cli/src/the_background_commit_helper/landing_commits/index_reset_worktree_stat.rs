@@ -106,7 +106,7 @@ use crate::the_background_commit_helper::landing_commits::index_reset_worktree_s
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
 /// The attributes Git would apply to one path,
 /// and the directories whose attributes the index holds.
-use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::ContentTarget;
 // The proof a control reads through `super::`, which a control build is the only build that has.
 #[cfg(test)]
 use super::index_reset_worktree_stat_proofs::stamp_proves_one_version;

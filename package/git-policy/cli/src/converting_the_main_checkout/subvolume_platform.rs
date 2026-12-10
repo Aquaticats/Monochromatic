@@ -40,7 +40,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use crate::linux_file_and_disk_calls::the_failure_of_one_linux_filesystem_call::fs_primitive_error::PrimitiveError;
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use std::ffi::OsString;
 use std::fs::File;
 use std::path::Path;

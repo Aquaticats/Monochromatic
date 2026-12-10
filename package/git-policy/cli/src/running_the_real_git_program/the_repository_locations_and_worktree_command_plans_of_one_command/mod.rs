@@ -6,6 +6,10 @@
 //! - `landing_location.rs`:
 //!   the landing location a forwarded index writer coordinates with:
 //!   the real index and the registry.
+//! - `worktree_identity.rs`:
+//!   repository and worktree identity as reported by real Git.
+//! - `worktree_command_facts.rs`:
+//!   the plain facts of one worktree command that several folders pass around.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,3 +18,11 @@
 /// The landing location a forwarded index writer coordinates with:
 ///  the real index and the registry.
 pub mod landing_location;
+
+/// Repository and worktree identity as reported by real Git.
+pub mod worktree_identity;
+
+/// The plain facts of one worktree command that several folders pass around:
+///  what a forwarded run must copy,
+///  and the plans of a `git worktree add` and a `git worktree remove`.
+pub mod worktree_command_facts;
