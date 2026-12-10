@@ -169,7 +169,7 @@ fn names_and_message_are_read_raw() {
     let message: String =
         read_message(&git_context(), root.as_path(), sha.as_str()).expect("message");
     assert_eq!(
-        crate::standards_review::standards_review_text::commit_subject(message.as_str()),
+        crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::commit_subject(message.as_str()),
         "feat(a): subject line"
     );
     let root_commit: String = git_text(root.as_path(), &["rev-list", "--max-parents=0", "HEAD"]);
@@ -260,7 +260,7 @@ const LONG_FILE_LINES: usize = 200;
 #[test]
 fn an_unquoted_non_utf8_path_keeps_its_changed_line() {
     if !in_a_fixture_root_taking_any_name(
-        "standards_review::standards_review_source::tests::an_unquoted_non_utf8_path_keeps_its_changed_line",
+        "reviewing_landed_commits_against_standards::git_reads_of_a_review::tests::an_unquoted_non_utf8_path_keeps_its_changed_line",
     ) {
         return;
     }
@@ -307,12 +307,12 @@ fn an_unquoted_non_utf8_path_keeps_its_changed_line() {
         names.as_slice(),
     )
     .expect("read");
-    let input: crate::standards_review::standards_review_input::ReviewInput =
-        crate::standards_review::standards_review_input::build_input(&commit, names.as_slice());
+    let input: crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::ReviewInput =
+        crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::build_input(&commit, names.as_slice());
     let changed: i64 = i64::try_from(CHANGED_LINE).expect("a line number that fits");
     let (from, to) = (
-        changed - crate::standards_review::standards_review_input::EXCERPT_CONTEXT,
-        changed + crate::standards_review::standards_review_input::EXCERPT_CONTEXT,
+        changed - crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::EXCERPT_CONTEXT,
+        changed + crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::EXCERPT_CONTEXT,
     );
     let header: &str = input
         .model_input

@@ -312,7 +312,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the walk of the link check on its own thread, awaited under a ceiling",
     },
     Allowed {
-        file: "standards_review/standards_review_run.rs",
+        file: "reviewing_landed_commits_against_standards/running_a_review_end_to_end.rs",
         rule: "thread-start",
         why: "the review's contained thread, the one place the review's process-wide state is held",
     },

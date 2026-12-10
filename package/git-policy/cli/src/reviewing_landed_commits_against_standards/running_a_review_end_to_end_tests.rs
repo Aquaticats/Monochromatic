@@ -3,17 +3,17 @@
 //! against the loopback mock and a fixed clock.
 
 use super::*;
-use crate::standards_review::standards_review_run_containment::Contained;
-use crate::standards_review::standards_review_run_containment::Containment;
-use crate::standards_review::standards_review_run_options::ALLOW_VARIABLE;
-use crate::standards_review::standards_review_run_options::EnvironmentVariables;
-use crate::standards_review::standards_review_run_options::KEY_VARIABLES;
-use crate::standards_review::standards_review_run_options::LOG_VARIABLE;
-use crate::standards_review::standards_review_run_options::LandedCommitReader;
-use crate::standards_review::standards_review_run_options::NO_KEY_MESSAGE;
-use crate::standards_review::standards_review_run_options::ReviewOptions;
-use crate::standards_review::standards_review_run_options::full_review_requested;
-use crate::standards_review::standards_review_run_options::options_from_environment;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Contained;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::ALLOW_VARIABLE;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::EnvironmentVariables;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::KEY_VARIABLES;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::LOG_VARIABLE;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::LandedCommitReader;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::NO_KEY_MESSAGE;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::ReviewOptions;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::full_review_requested;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::options_from_environment;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::time::Duration;
 
@@ -49,17 +49,17 @@ impl<Read: Fn(&[ChangedPath]) -> Result<LandedCommit, String>> LandedCommitReade
         return self(files);
     }
 }
-use crate::standards_review::standards_review_client::SCRIPT_QUIET_WINDOW;
-use crate::standards_review::standards_review_entry::{
+use crate::reviewing_landed_commits_against_standards::the_one_https_call_of_a_review::SCRIPT_QUIET_WINDOW;
+use crate::reviewing_landed_commits_against_standards::review_log_entries::{
     SHORT_SHA_LENGTH,
     receipt_line,
 };
-use crate::standards_review::standards_review_input::{
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::{
     CODE_SUFFIXES,
     SHARED_LOG_RELATIVE,
     TRACKED_LOG_RELATIVE,
 };
-use crate::standards_review::standards_review_mock::{
+use crate::reviewing_landed_commits_against_standards::standards_review_mock::{
     ANSWER_WINDOW,
     Answer,
     CONTROL_CEILING,
@@ -67,11 +67,11 @@ use crate::standards_review::standards_review_mock::{
     SILENT_AT_MOST,
     http_reply,
 };
-use crate::standards_review::standards_review_request::{
+use crate::reviewing_landed_commits_against_standards::request_body_of_a_review::{
     ENDPOINT,
     request_body,
 };
-use crate::standards_review::standards_review_run_containment::{
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::{
     ABANDONED,
     IDLE,
     RUNNING,

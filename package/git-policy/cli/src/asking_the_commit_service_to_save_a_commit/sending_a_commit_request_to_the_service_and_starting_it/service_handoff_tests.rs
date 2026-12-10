@@ -165,7 +165,7 @@ fn a_review_record_is_left_only_where_the_repository_keeps_a_shadow_log() {
     );
     let log: std::path::PathBuf = handoff
         .repository
-        .join(crate::standards_review::standards_review_input::TRACKED_LOG_RELATIVE);
+        .join(crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::TRACKED_LOG_RELATIVE);
     std::fs::create_dir_all(log.parent().expect("parent")).expect("directory");
     std::fs::write(log.as_path(), "").expect("log");
     let _with = hand_over(&handoff, PARENT, &mut sink);
@@ -223,7 +223,7 @@ fn the_on_disk_work_items_never_hold_the_key() {
     );
     let log: std::path::PathBuf = handoff
         .repository
-        .join(crate::standards_review::standards_review_input::TRACKED_LOG_RELATIVE);
+        .join(crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::TRACKED_LOG_RELATIVE);
     std::fs::create_dir_all(log.parent().expect("parent")).expect("directory");
     std::fs::write(log.as_path(), "").expect("log");
     let key: ReviewKey = ReviewKey::new(SECRET).expect("a key");

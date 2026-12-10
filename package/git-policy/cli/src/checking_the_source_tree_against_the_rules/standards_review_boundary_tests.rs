@@ -25,7 +25,8 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 mod fixtures;
 
 /// The one file that may name the HTTP library.
-const CLIENT_FILE: &str = "standards_review/standards_review_client.rs";
+const CLIENT_FILE: &str =
+    "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs";
 
 /// The paths of the HTTP libraries the client is built on;
 /// only the client file may name one (`hyper_rustls` and `http_body_util`

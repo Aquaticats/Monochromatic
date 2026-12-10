@@ -13,26 +13,26 @@
 //! const review = await reviewCommit({ root, sha, answer: json({ choice: 'no' }) }); expect(review.seen).not.toContain(marker);
 //! ```
 
-use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
-use crate::standards_review::standards_review_input::ChangedPath;
-use crate::standards_review::standards_review_mock::{
+use crate::reviewing_landed_commits_against_standards::review_log_entries::SHORT_SHA_LENGTH;
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::ChangedPath;
+use crate::reviewing_landed_commits_against_standards::standards_review_mock::{
     ANSWER_WINDOW,
     Answer,
     CONTROL_CEILING,
     Mock,
     http_reply,
 };
-use crate::standards_review::standards_review_run::{
+use crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::{
     ReviewOutcome,
     review_landed,
 };
-use crate::standards_review::standards_review_run_options::ReviewOptions;
-use crate::standards_review::standards_review_source::{
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::ReviewOptions;
+use crate::reviewing_landed_commits_against_standards::git_reads_of_a_review::{
     read_landed_commit,
     read_message,
     read_names,
 };
-use crate::standards_review::standards_review_text::commit_subject;
+use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::commit_subject;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -240,7 +240,7 @@ fn a_changed_name_with_a_line_feed_never_sends_another_committed_file() {
 #[test]
 fn a_changed_name_git_cannot_decode_never_sends_another_committed_file() {
     if !in_a_fixture_root_taking_any_name(
-        "standards_review::standards_review_run::request_provenance_tests::a_changed_name_git_cannot_decode_never_sends_another_committed_file",
+        "reviewing_landed_commits_against_standards::running_a_review_end_to_end::request_provenance_tests::a_changed_name_git_cannot_decode_never_sends_another_committed_file",
     ) {
         return;
     }

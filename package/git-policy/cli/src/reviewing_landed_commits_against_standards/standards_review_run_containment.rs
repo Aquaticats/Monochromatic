@@ -104,19 +104,19 @@ pub struct Containment {
     ///  not necessarily sent its value,
     /// so the wait is bounded (sol-1 round 3,
     /// P1 D).
-    pub(super) handoff_wait: Duration,
+    pub(crate) handoff_wait: Duration,
     /// A control holds this to keep a worker between its release of the runner and its send of the value.
     #[cfg(test)]
-    pub(super) handoff_gate: std::sync::Mutex<()>,
+    pub(crate) handoff_gate: std::sync::Mutex<()>,
 }
 
 /// No job.
-pub(super) const IDLE: u64 = 0;
+pub(crate) const IDLE: u64 = 0;
 /// A job the caller waits for.
-pub(super) const RUNNING: u64 = 1;
+pub(crate) const RUNNING: u64 = 1;
 /// A job the caller stopped waiting for,
 /// still running.
-pub(super) const ABANDONED: u64 = 2;
+pub(crate) const ABANDONED: u64 = 2;
 /// The bits of the state that hold the status.
 pub(super) const STATUS: u64 = 3;
 
@@ -150,7 +150,7 @@ impl Containment {
     /// Admit a job when there is none:
     /// the new generation,
     /// or nothing.
-    pub(super) fn admit(&self) -> Option<u64> {
+    pub(crate) fn admit(&self) -> Option<u64> {
         use std::sync::atomic::Ordering;
         let seen: u64 = self.state.load(Ordering::SeqCst);
         if seen & STATUS != IDLE {
@@ -170,7 +170,7 @@ impl Containment {
 
     /// Move job `generation` from `from` to `to`;
     /// false when the state is not that job's in that status any more.
-    pub(super) fn change(
+    pub(crate) fn change(
         &self,
         generation: u64,
         from: u64,

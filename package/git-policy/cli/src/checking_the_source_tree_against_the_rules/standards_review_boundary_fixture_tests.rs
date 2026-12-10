@@ -84,15 +84,15 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
         &[
             ("lib.rs", "mod standards_review;\nmod nested;\n"),
             (
-                "standards_review/mod.rs",
+                "reviewing_landed_commits_against_standards/mod.rs",
                 "mod standards_review_client;\nmod standards_review_run;\n",
             ),
             (
-                "standards_review/standards_review_client.rs",
+                "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs",
                 "let client = hyper_util::client::legacy::Client::builder(executor);\n",
             ),
             (
-                "standards_review/standards_review_run.rs",
+                "reviewing_landed_commits_against_standards/running_a_review_end_to_end.rs",
                 "use super::standards_review_client::post_decision;\n",
             ),
             (

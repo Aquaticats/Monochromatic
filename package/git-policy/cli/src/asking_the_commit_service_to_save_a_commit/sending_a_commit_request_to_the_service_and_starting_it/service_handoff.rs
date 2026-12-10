@@ -40,7 +40,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_revie
     ReviewKey,
     key_from_environment,
 };
-use crate::standards_review::standards_review_input::has_shadow_log;
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::has_shadow_log;
 use std::io::Write;
 use std::path::PathBuf;
 

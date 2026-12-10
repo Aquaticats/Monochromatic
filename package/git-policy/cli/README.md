@@ -11450,7 +11450,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   passes over candidates and the direct fix.
 - `src/running_every_check_in_order/fixing_markdown_in_process/`,
   `src/running_every_check_in_order/checking_version_bumps_in_a_commit/`,
-  `src/standards_review/`:
+  `src/reviewing_landed_commits_against_standards/`:
   three policies large enough for a folder each.
 - `src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/, src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/`:
   what a commit or push would add,

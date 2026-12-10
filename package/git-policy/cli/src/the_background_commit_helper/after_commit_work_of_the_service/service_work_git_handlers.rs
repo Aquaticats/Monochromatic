@@ -40,7 +40,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     review_variables,
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
-use crate::standards_review::standards_review_run_options::ReviewOptions;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::ReviewOptions;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
@@ -72,7 +72,7 @@ pub struct GitHandlers {
     /// so a control that reviewed in the shared one failed while another control's review held it (issue 6500).
     #[cfg(test)]
     review_runner:
-        Option<&'static crate::standards_review::standards_review_run_containment::Containment>,
+        Option<&'static crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment>,
     /// Variables a test adds to the environment of the push,
     /// such as a short stall window.
     #[cfg(test)]
@@ -144,7 +144,7 @@ impl GitHandlers {
     #[cfg(test)]
     pub fn with_review_runner(
         mut self,
-        runner: &'static crate::standards_review::standards_review_run_containment::Containment,
+        runner: &'static crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment,
     ) -> GitHandlers {
         // What: `Some(runner)` is this instance's answer from now on: a runner of the control's, never the shared one.
         // Why: the control's reviews then see only each other's jobs, and never another control's.
@@ -197,7 +197,7 @@ impl GitHandlers {
     /// ```
     fn review_runner_of(
         &self
-    ) -> &'static crate::standards_review::standards_review_run_containment::Containment {
+    ) -> &'static crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment{
         #[cfg(test)]
         {
             // What: `Some(own)` is the runner a control handed these handlers, and it wins over the shared one.
@@ -211,14 +211,14 @@ impl GitHandlers {
                 return own;
             }
         }
-        // What: `&crate::standards_review::standards_review_run::RUNNER` is the one runner of the service's process, borrowed for the job's life.
+        // What: `&crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::RUNNER` is the one runner of the service's process, borrowed for the job's life.
         // Why: a release has one service and one review at a time, which is what `SPEC.md` states.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return RUNNER;
         // ```
-        return &crate::standards_review::standards_review_run_containment::RUNNER;
+        return &crate::reviewing_landed_commits_against_standards::standards_review_run_containment::RUNNER;
     }
 
     /// The credential held for this repository,

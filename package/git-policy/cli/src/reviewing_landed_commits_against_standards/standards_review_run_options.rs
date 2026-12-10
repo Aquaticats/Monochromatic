@@ -16,18 +16,18 @@
 //! // optionsFromEnvironment(commonDir, variables): { logPath, apiKey, endpoint, quietWindow, callCeiling, trustedPem }
 //! ```
 
+/// The decisions endpoint.
+use super::request_body_of_a_review::ENDPOINT;
 /// The quiet window the one call starts with,
 /// which production passes unchanged.
-use super::standards_review_client::SCRIPT_QUIET_WINDOW;
+use super::the_one_https_call_of_a_review::SCRIPT_QUIET_WINDOW;
 /// Which commits get an entry,
 /// and the capped input the question is built from.
-use super::standards_review_input::{
+use super::which_commits_get_a_review::{
     ChangedPath,
     LandedCommit,
     shared_log_path,
 };
-/// The decisions endpoint.
-use super::standards_review_request::ENDPOINT;
 /// Filesystem paths.
 use std::path::{
     Path,

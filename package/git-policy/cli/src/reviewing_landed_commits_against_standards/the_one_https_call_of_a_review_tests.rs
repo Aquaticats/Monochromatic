@@ -29,7 +29,7 @@ use crate::checking_the_source_tree_against_the_rules::{
     lines_no_entry_excuses,
     release_sources_under,
 };
-use crate::standards_review::standards_review_mock::{
+use crate::reviewing_landed_commits_against_standards::standards_review_mock::{
     ANSWER_WINDOW,
     Answer,
     AnswerEnded,
@@ -55,14 +55,14 @@ use std::time::Instant;
 ///  a file of the client named without that prefix is one this ban would not read,
 ///  so the scope is the folder,
 ///  which covers every name a later split gives a receiver.
-///  A file this ban does not read is one outside `standards_review/`,
+///  A file this ban does not read is one outside `reviewing_landed_commits_against_standards/`,
 ///  which is what a client moved to another folder would be.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_CLIENT = ['standards_review/'];
+/// const THE_CLIENT = ['reviewing_landed_commits_against_standards/'];
 /// ```
-const THE_CLIENT: &[&str] = &["standards_review/"];
+const THE_CLIENT: &[&str] = &["reviewing_landed_commits_against_standards/"];
 
 /// What:
 ///  `THE_LIBRARY_THAT_WAS_NOT_ADOPTED` is the HTTP client the owner refused.
@@ -396,7 +396,9 @@ fn the_scan_flags_the_refused_library_in_a_receiver_file() {
         "the library in a file the client's split made is a finding: {unexplained:?}"
     );
     let adopted: Vec<(String, String)> = vec![(
-        String::from("standards_review/standards_review_client.rs"),
+        String::from(
+            "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs",
+        ),
         String::from("use hyper_util::client::legacy::Client;\n"),
     )];
     assert!(

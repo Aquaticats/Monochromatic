@@ -3,7 +3,7 @@
 //!  a control that reviews a commit declares a `Containment` of its own (`static OWN`)
 //!  and reaches the review through `review_item_in`.
 //! Why:
-//!  `crate::standards_review::standards_review_run::RUNNER` is one runner for the whole process,
+//!  `crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::RUNNER` is one runner for the whole process,
 //!  a runner admits one job and answers every other caller with `Contained::Busy`,
 //!  and `cargo test` runs a crate's tests as threads of one process,
 //!  so a module whose controls all review through it fails whichever of them ask while another holds it:
@@ -33,7 +33,7 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 };
 
 /// What:
-///  `PRODUCTION_RUNNER_CALLS` is each call that runs a job in `crate::standards_review::standards_review_run::RUNNER`,
+///  `PRODUCTION_RUNNER_CALLS` is each call that runs a job in `crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::RUNNER`,
 ///  with the reason that call is the shared runner's.
 ///  A slice (`&[..]`) of pairs,
 ///  whose siblings a reader might expect are `[(&str, &str); N]`,
@@ -60,7 +60,7 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 const PRODUCTION_RUNNER_CALLS: &[(&str, &str)] = &[
     (
         "run_contained(",
-        "runs a job in `crate::standards_review::standards_review_run::RUNNER`",
+        "runs a job in `crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::RUNNER`",
     ),
     ("review_item(", "runs a work item's review in `RUNNER`"),
     ("review_item_within(", "the same, with the caller's ceiling"),
@@ -93,7 +93,7 @@ const NAMES_THE_CALLS_WITHOUT_MAKING_THEM: &[(&str, &str)] = &[(
 
 /// What:
 ///  `ROUTES_THROUGH_THE_HANDLERS` is each call that asks the service's real handlers for a review,
-///  whose job then runs in `crate::standards_review::standards_review_run::RUNNER`
+///  whose job then runs in `crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::RUNNER`
 ///  unless the control hands the handlers a runner of its own.
 /// Why:
 ///  `GitHandlers::review` and `GitHandlers::review_awaiting` reach the runner without naming any call above,
@@ -224,8 +224,8 @@ fn findings_in(
             for number in takes_the_route {
                 found.push(format!(
                     "{}:{number} names `{route}`, which {why}; declare `static OWN: \
-                     crate::standards_review::standards_review_run::Containment = \
-                     crate::standards_review::standards_review_run::Containment::new();` and write \
+                     crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::Containment = \
+                     crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::Containment::new();` and write \
                      `{HANDS_THE_HANDLERS_A_RUNNER}&OWN)` beside it",
                     file.path
                 ));
@@ -272,7 +272,7 @@ fn no_control_takes_the_runner_the_whole_process_shares() {
         found.is_empty(),
         "the runner is one job at a time for the whole process, and a crate's tests run as threads of it, so a \
          control that takes it fails while another control's job holds it: declare `static OWN: \
-         crate::standards_review::standards_review_run::Containment = crate::standards_review::standards_review_run::Containment::new();` and call \
+         crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::Containment = crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::Containment::new();` and call \
          `review_item_in(&OWN, ..)`, or give the real handlers that runner with `with_review_runner(&OWN)` (issues \
          6499 and 6500):\n{}",
         found.join("\n")
@@ -361,7 +361,7 @@ fn the_scan_finds_a_planted_call_and_spares_the_one_a_control_owns() {
             String::from(
                 "handler_tests.rs:4 names `with_review_endpoint(`, which points the real handlers' review at a \
                  gateway, so their reviews run in `RUNNER` unless the control hands them one; declare `static OWN: \
-                 crate::standards_review::standards_review_run::Containment = crate::standards_review::standards_review_run::Containment::new();` and \
+                 crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::Containment = crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::Containment::new();` and \
                  write `with_review_runner(&OWN)` beside it"
             ),
             String::from(

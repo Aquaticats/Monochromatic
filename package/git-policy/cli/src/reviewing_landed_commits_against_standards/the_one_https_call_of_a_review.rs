@@ -59,7 +59,7 @@ use super::standards_review_client_failure_words::{
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::QuietMeasurement;
 /// The measuring of a call's quiet gap,
 /// beside the call.
-use crate::standards_review::standards_review_client_name_lookup_on_the_blocking_pool::PoolResolver;
+use crate::reviewing_landed_commits_against_standards::standards_review_client_name_lookup_on_the_blocking_pool::PoolResolver;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -95,7 +95,8 @@ use std::time::{
 /// so if a measured answer ever approaches this figure,
 /// the relation to `INPUT_UNIT_CAP` has to be revisited.
 pub const MAX_RESPONSE_BYTES: usize =
-    crate::standards_review::standards_review_input::INPUT_UNIT_CAP * 4;
+    crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::INPUT_UNIT_CAP
+        * 4;
 
 /// How long a call may stay silent before it is ended,
 /// when the caller sets nothing else (the script's own figure,
@@ -540,5 +541,5 @@ fn post_decision_unmeasured(
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_client_tests.rs"]
+#[path = "the_one_https_call_of_a_review_tests.rs"]
 mod tests;

@@ -39,16 +39,16 @@ use super::standards_review_run_containment::{
 /// The one gateway step of a review.
 use super::standards_review_run_gateway_step::ask_gateway;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
-use crate::standards_review::standards_review_append::{
+use crate::reviewing_landed_commits_against_standards::standards_review_append::{
     deliver,
     names_commit,
 };
-use crate::standards_review::standards_review_entry::{
+use crate::reviewing_landed_commits_against_standards::review_log_entries::{
     ReviewEntry,
     render_review,
     render_skipped,
 };
-use crate::standards_review::standards_review_input::{
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::{
     ChangedPath,
     LandedCommit,
     Plan,
@@ -56,13 +56,13 @@ use crate::standards_review::standards_review_input::{
     build_input,
     plan_for,
 };
-use crate::standards_review::standards_review_request::Judged;
-use crate::standards_review::standards_review_run_containment::Contained;
-use crate::standards_review::standards_review_run_containment::Containment;
-use crate::standards_review::standards_review_run_containment::RUNNER;
-use crate::standards_review::standards_review_run_options::LandedCommitReader;
-use crate::standards_review::standards_review_run_options::ReviewOptions;
-use crate::standards_review::standards_review_text::seconds_with_tenth;
+use crate::reviewing_landed_commits_against_standards::request_body_of_a_review::Judged;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Contained;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::RUNNER;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::LandedCommitReader;
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::ReviewOptions;
+use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::seconds_with_tenth;
 /// The two channels the two faces of waiting use.
 use std::sync::mpsc;
 /// How long an extra wait after a job the caller gave up on may take.
@@ -350,7 +350,7 @@ pub async fn run_contained_in_awaiting<T: Send + 'static>(
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_run_tests.rs"]
+#[path = "running_a_review_end_to_end_tests.rs"]
 mod tests;
 
 /// Controls of what may leave the machine when this run builds a review,

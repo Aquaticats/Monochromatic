@@ -47,7 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 // The answer is the shared one: `is_nul_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::standards_review::standards_review_input::{
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::{
     ChangedPath,
     LandedCommit,
     MAX_EXCERPT_FILES,
@@ -422,5 +422,5 @@ pub fn read_landed_commit(
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_source_tests.rs"]
+#[path = "git_reads_of_a_review_tests.rs"]
 mod tests;

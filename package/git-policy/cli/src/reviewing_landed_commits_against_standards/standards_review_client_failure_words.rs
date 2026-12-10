@@ -16,7 +16,7 @@
 
 /// An error as its text,
 /// for the places that turn a failure into the call's message.
-pub(super) fn text_of(error: impl std::fmt::Display) -> String {
+pub(crate) fn text_of(error: impl std::fmt::Display) -> String {
     return error.to_string();
 }
 

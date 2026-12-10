@@ -147,7 +147,7 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
-        "standards_review/standards_review_client.rs",
+        "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs",
         "#[expect(deprecated)]",
     ),
     (

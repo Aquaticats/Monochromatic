@@ -215,5 +215,5 @@ pub fn on_one_line(text: &str) -> String {
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_text_tests.rs"]
+#[path = "text_rules_of_the_review_log_tests.rs"]
 mod tests;

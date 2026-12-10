@@ -15,9 +15,9 @@
 //! entry('- Date:'); entry(`  ${new Date().toISOString()}`); // ...
 //! ```
 
-use crate::standards_review::standards_review_input::CAP_LINES;
-use crate::standards_review::standards_review_request::ROUTE;
-use crate::standards_review::standards_review_text::on_one_line;
+use crate::reviewing_landed_commits_against_standards::request_body_of_a_review::ROUTE;
+use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::on_one_line;
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::CAP_LINES;
 
 /// The label of the line that records a finished review,
 /// and the only place a full object name appears in an entry.
@@ -174,5 +174,5 @@ pub fn render_review(entry: &ReviewEntry) -> String {
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_entry_tests.rs"]
+#[path = "review_log_entries_tests.rs"]
 mod tests;

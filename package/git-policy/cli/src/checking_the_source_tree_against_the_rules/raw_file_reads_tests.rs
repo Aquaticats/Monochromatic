@@ -261,7 +261,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "person-path",
     ),
     (
-        "standards_review/standards_review_append.rs",
+        "reviewing_landed_commits_against_standards/standards_review_append.rs",
         2,
         "own-record",
     ),

@@ -27,11 +27,11 @@
 //
 // The answer is the shared one: `is_line_feed_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
-use crate::standards_review::standards_review_patch::{
+use crate::reviewing_landed_commits_against_standards::changed_line_spans_of_a_file::{
     NewSpan,
     new_spans,
 };
-use crate::standards_review::standards_review_text::{
+use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::{
     utf16_length,
     utf16_prefix,
 };
@@ -435,5 +435,5 @@ pub fn build_input(
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_input_tests.rs"]
+#[path = "which_commits_get_a_review_tests.rs"]
 mod tests;

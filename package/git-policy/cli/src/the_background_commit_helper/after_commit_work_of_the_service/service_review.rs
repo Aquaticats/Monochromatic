@@ -33,33 +33,33 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_revie
     KEY_VARIABLES,
     ReviewKey,
 };
-use crate::standards_review::standards_review_input::{
+use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::{
     ChangedPath,
     LandedCommit,
     has_shadow_log,
 };
-use crate::standards_review::standards_review_run::{
+use crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::{
     ReviewOutcome,
     review_landed,
     run_contained_in,
     run_contained_in_awaiting,
 };
-use crate::standards_review::standards_review_run_containment::{
+use crate::reviewing_landed_commits_against_standards::standards_review_run_containment::{
     Contained,
     Containment,
 };
-use crate::standards_review::standards_review_run_options::{
+use crate::reviewing_landed_commits_against_standards::standards_review_run_options::{
     EnvironmentVariables,
     LandedCommitReader,
     ReviewOptions,
     options_from_environment,
 };
-use crate::standards_review::standards_review_source::{
+use crate::reviewing_landed_commits_against_standards::git_reads_of_a_review::{
     read_landed_commit,
     read_message,
     read_names,
 };
-use crate::standards_review::standards_review_text::commit_subject;
+use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::commit_subject;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
@@ -285,7 +285,7 @@ pub fn review_item_within(
     ceiling: Duration,
 ) -> Verdict {
     return review_item_in(
-        &crate::standards_review::standards_review_run_containment::RUNNER,
+        &crate::reviewing_landed_commits_against_standards::standards_review_run_containment::RUNNER,
         context,
         item,
         options,
@@ -369,7 +369,7 @@ pub async fn review_item_within_awaiting(
     ceiling: Duration,
 ) -> Verdict {
     return review_item_in_awaiting(
-        &crate::standards_review::standards_review_run_containment::RUNNER,
+        &crate::reviewing_landed_commits_against_standards::standards_review_run_containment::RUNNER,
         context,
         item,
         options,

@@ -391,5 +391,5 @@ fn close_run(
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_patch_tests.rs"]
+#[path = "changed_line_spans_of_a_file_tests.rs"]
 mod tests;

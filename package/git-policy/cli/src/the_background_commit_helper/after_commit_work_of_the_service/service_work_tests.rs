@@ -1568,7 +1568,7 @@ fn a_round_leaves_no_credential_in_the_handlers() {
 fn a_review_runs_through_the_real_handlers_in_a_service_context() {
     // What:     `static OWN` is one `Containment`, the one-job-at-a-time runner this control's reviews take a job of,
     //           and only this control's.
-    // Why:      `crate::standards_review::standards_review_run::RUNNER` is the service's one runner for the whole process, and a runner
+    // Why:      `crate::reviewing_landed_commits_against_standards::running_a_review_end_to_end::RUNNER` is the service's one runner for the whole process, and a runner
     //           answers every caller but one `Contained::Busy`; a crate's tests run as threads of one process, so a
     //           review here would refuse another control's review (issue 6500).
     // Gotcha:   a `static` is not per thread and not per call: it is shared by every call of the one function that
@@ -1578,16 +1578,16 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
     // ```ts
     // const own: Containment = containment();  // one per test, never a module-level singleton
     // ```
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
-    use crate::standards_review::standards_review_input::{
-        TRACKED_LOG_RELATIVE,
-        shared_log_path,
-    };
-    use crate::standards_review::standards_review_mock::{
+    static OWN: crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment =
+        crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment::new();
+    use crate::reviewing_landed_commits_against_standards::standards_review_mock::{
         Answer,
         Mock,
         http_reply,
+    };
+    use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::{
+        TRACKED_LOG_RELATIVE,
+        shared_log_path,
     };
     use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
     use crate::testing::test_support::fixture_repository_makers::repository;
@@ -2957,7 +2957,7 @@ fn a_repository_to_review(
     parent: &Path,
     name: &str,
 ) -> (PathBuf, PathBuf, WorkItem) {
-    use crate::standards_review::standards_review_input::TRACKED_LOG_RELATIVE;
+    use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::TRACKED_LOG_RELATIVE;
     use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
     use crate::testing::test_support::fixture_repository_makers::repository;
     use crate::testing::test_support::git_text;
@@ -3002,14 +3002,14 @@ fn a_repository_to_review(
 #[test]
 fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
-    use crate::standards_review::standards_review_input::shared_log_path;
-    use crate::standards_review::standards_review_mock::{
+    static OWN: crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment =
+        crate::reviewing_landed_commits_against_standards::standards_review_run_containment::Containment::new();
+    use crate::reviewing_landed_commits_against_standards::standards_review_mock::{
         Answer,
         Mock,
         http_reply,
     };
+    use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::shared_log_path;
     use crate::testing::test_support::fixture_repository_makers::repository as repository_at;
     use crate::testing::test_support::git_context;
     const ANSWER: &str =

@@ -13763,7 +13763,7 @@ of the review call and of the whole review).
   never after one,
   and a write that never returns is abandoned with the process while later notices of that command stop,
   which an advisory line may be.
-- The standards-review gateway call (`src/standards_review/standards_review_client.rs`) has one ceiling over the whole
+- The standards-review gateway call (`src/reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs`) has one ceiling over the whole
   call,
   `REVIEW_CALL_CEILING` (1 minute).
   Resolving,
@@ -20154,7 +20154,7 @@ No lock stands in this route:
 the lock inventory guard covers `src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/, src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/`,
 `src/policy/`,
 `src/running_every_check_in_order/fixing_markdown_in_process/`,
-`src/standards_review/` and `src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/`,
+`src/reviewing_landed_commits_against_standards/` and `src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/, src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/, src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/, src/rules_about_what_a_command_may_do/rules_about_what_a_commit_may_contain/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/, src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/`,
 and a lock there must be listed with its reason beside it.
 
 ## Policy order and stopping

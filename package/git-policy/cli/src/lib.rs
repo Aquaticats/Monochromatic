@@ -60,11 +60,8 @@ pub mod reading_what_a_commit_would_save;
 ///  and the words meant only for this wrapper.
 pub mod understanding_the_git_command_you_typed;
 
-/// The standards-review shadow run:
-///  its request,
-///  the patch it covers,
-///  its one HTTPS call and the result it appends.
-pub mod standards_review;
+/// Reviews landed commits against the written standards with one HTTPS call and keeps the log of the answers.
+pub mod reviewing_landed_commits_against_standards;
 
 //endregion
 

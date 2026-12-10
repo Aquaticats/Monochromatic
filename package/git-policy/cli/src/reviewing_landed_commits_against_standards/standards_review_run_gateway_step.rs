@@ -13,16 +13,8 @@
 //! // askGateway(input, options): { top: string; outcome: string }
 //! ```
 
-/// The in-process call and what it transports.
-use super::standards_review_client::{
-    Gateway,
-    Reply,
-    post_decision,
-};
-/// The capped input the question is built from.
-use super::standards_review_input::ReviewInput;
 /// The request body of the question and the reading of the answer.
-use super::standards_review_request::{
+use super::request_body_of_a_review::{
     Judged,
     read_answer,
     request_body,
@@ -32,6 +24,14 @@ use super::standards_review_run_options::{
     NO_KEY_MESSAGE,
     ReviewOptions,
 };
+/// The in-process call and what it transports.
+use super::the_one_https_call_of_a_review::{
+    Gateway,
+    Reply,
+    post_decision,
+};
+/// The capped input the question is built from.
+use super::which_commits_get_a_review::ReviewInput;
 
 /// What:
 ///  The verdict of a gateway step that failed:

@@ -14,7 +14,7 @@
 //! const body = JSON.stringify({ model, input, questions: [...] }); const verdict = readAnswer(await response.text());
 //! ```
 
-use crate::standards_review::standards_review_text::{
+use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::{
     js_number_text,
     utf16_prefix,
 };
@@ -233,5 +233,5 @@ pub fn read_answer(
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
-#[path = "standards_review_request_tests.rs"]
+#[path = "request_body_of_a_review_tests.rs"]
 mod tests;
