@@ -48,7 +48,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 ///  `FIXTURE_GIT_BOUND` is the crate's own ceiling for one query of real Git a control makes:
 ///  sixty seconds,
 ///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
-///  4.74 s (`testing/fixture_git_query_bounds.rs` names the measurement).
+///  4.74 s (`the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs` names the measurement).
 /// Why:
 ///  A bound this control picked would be a number of its own,
 ///  and the crate already states this one.
@@ -57,7 +57,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// ```ts
 /// const QUERY_BOUND = FIXTURE_GIT_BOUND; // 60 s
 /// ```
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::OsString;
 use std::path::Path;
 use std::process::Command;

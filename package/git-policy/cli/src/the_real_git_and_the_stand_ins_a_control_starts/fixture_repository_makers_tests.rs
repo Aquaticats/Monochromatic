@@ -24,7 +24,7 @@ use super::{
 };
 /// The text one command wrote to standard output,
 /// for a comparison of a setting's value.
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output;
 /// `Path` is the borrowed path a test names a folder by.
 use std::path::Path;
 

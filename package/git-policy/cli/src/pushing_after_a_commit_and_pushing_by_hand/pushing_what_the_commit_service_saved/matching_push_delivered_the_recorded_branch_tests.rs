@@ -5,11 +5,11 @@
 //! and that a remote which cannot be asked proves nothing.
 
 use super::*;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use std::path::PathBuf;
 
 /// A branch of `refs/heads` is sent to the ref of its own name.
@@ -166,7 +166,7 @@ fn published(name: &str) -> (PathBuf, PushGit, String) {
     let push_git: PushGit = PushGit {
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: repo,
-        environment: crate::testing::test_support::scratch_environment(),
+        environment: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment(),
         lfs: false,
     };
     return (root, push_git, landed);

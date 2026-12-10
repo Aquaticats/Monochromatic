@@ -43,13 +43,13 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
     SOCKET_DIRECTORY,
     socket_for,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

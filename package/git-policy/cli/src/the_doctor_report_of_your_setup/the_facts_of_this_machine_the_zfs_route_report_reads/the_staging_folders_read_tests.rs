@@ -29,7 +29,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     StagingFolderFacts,
 };
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The staging prefix every folder's name begins with.
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::STAGING_FOLDER_PREFIX;
 /// The owner and mode bits a fixture's folders are given.

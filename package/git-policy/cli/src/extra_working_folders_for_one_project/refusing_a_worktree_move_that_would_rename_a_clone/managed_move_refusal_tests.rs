@@ -11,7 +11,7 @@
 //!  a path no record can be keyed by is left to Git,
 //!  and the sentence says the slot is fixed.
 
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::extra_working_folders_for_one_project::refusing_a_worktree_move_that_would_rename_a_clone::managed_move_refusal::{
     ManagedMoveRefusal,

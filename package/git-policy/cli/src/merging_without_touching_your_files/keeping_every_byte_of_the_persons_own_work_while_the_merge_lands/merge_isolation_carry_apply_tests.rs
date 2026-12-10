@@ -28,13 +28,13 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };
@@ -64,7 +64,7 @@ const PERSON_LINE: &str = "the person's line";
 ///  A child that has been signalled ends at once on this machine,
 ///  and the crate's own window for reaping a `SIGKILL`ed child is five seconds
 ///  (`REAPING`,
-///  `testing/fixture_git_query_bounds.rs`),
+///  `the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs`),
 ///  so this ceiling is six of those windows and only stops a hang.
 ///
 /// In TS you'd write (pseudocode):

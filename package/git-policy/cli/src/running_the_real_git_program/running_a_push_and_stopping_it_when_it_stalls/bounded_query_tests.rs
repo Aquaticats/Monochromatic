@@ -16,7 +16,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 #[cfg(test)]
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
-use crate::testing::test_support::scratch_environment;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment;
 #[cfg(test)]
 use std::process::Child;
 /// The pipe a control gives a writer.

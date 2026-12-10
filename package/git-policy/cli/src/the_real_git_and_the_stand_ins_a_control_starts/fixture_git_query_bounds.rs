@@ -79,7 +79,7 @@ pub(crate) const REPORTING_THE_END: std::time::Duration = std::time::Duration::f
 /// which makes thousands of these calls,
 /// measured 143 s with a ten-millisecond look and 25 s
 /// with a wait in another thread that this replaces.
-pub(super) const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(1);
+pub(crate) const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(1);
 
 /// How long a query this helper has killed may take to be reaped.
 /// Why five seconds:
@@ -87,4 +87,4 @@ pub(super) const LOOK_EVERY: std::time::Duration = std::time::Duration::from_mil
 /// so this window only covers the kernel and the scheduler;
 /// a query that still has not been reaped in it is a defect of this helper,
 /// not a slow host.
-pub(super) const REAPING: std::time::Duration = std::time::Duration::from_secs(5);
+pub(crate) const REAPING: std::time::Duration = std::time::Duration::from_secs(5);

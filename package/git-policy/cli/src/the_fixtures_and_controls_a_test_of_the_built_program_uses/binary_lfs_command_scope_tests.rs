@@ -17,7 +17,7 @@
 //! A run that states the real program must be there,
 //! which the container gate image does,
 //! fails these controls instead of passing them
-//! (`testing/real_git_lfs_the_run_requires.rs`).
+//! (`the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires.rs`).
 
 use super::commit::{
     git_text,
@@ -313,7 +313,7 @@ fn a_push_url_named_by_the_environment_carries_the_upload_to_the_push_remote() {
 ///  The absence and the statement are passed in because a control cannot change this process's environment beside the
 /// other controls of this binary;
 /// the variable itself is proved where a child process can set it
-///  (`testing/real_git_lfs_the_run_requires_tests.rs`).
+///  (`the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires_tests.rs`).
 #[test]
 #[should_panic(expected = "CLI_GIT_REQUIRE_REAL_GIT_LFS")]
 fn the_command_scoped_upload_fails_where_the_run_requires_the_program_and_path_finds_none() {

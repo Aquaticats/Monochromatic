@@ -257,7 +257,7 @@ fn the_removal_finish_pass_guest_arms() {
         budget: the_budget(&fixture),
         now: "2026-11-25T09:12:44-05:00",
         force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
-        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     println!("FINISH step=arm-1-enter");
     let stopped: Result<_, RemovalStop> = complete_the_removal(&completion);

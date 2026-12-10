@@ -16,7 +16,7 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::watched_repositories;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
 
@@ -106,14 +106,14 @@ fn warnings_about(
 /// Why:
 ///  The fixture root is the directory this suite's other test files keep their own under,
 ///  and it is the one a run moves with `CLI_GIT_TEST_ROOT`
-///  (`crate::testing::test_support::FIXTURE_ROOT_VARIABLE`).
+///  (`crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_ROOT_VARIABLE`).
 ///  A directory under the package's own `target/` stayed on the build filesystem,
 ///  which a ZFS dataset with `utf8only=on` makes refuse a name that is not UTF-8,
 ///  so the control that keeps such a name never reached the product
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  cause A2).
 fn scratch(name: &str) -> PathBuf {
-    let directory: PathBuf = crate::testing::test_support::fixture_root()
+    let directory: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root()
         .join("claim-watch-tests")
         .join(name);
     let _cleared = std::fs::remove_dir_all(&directory);

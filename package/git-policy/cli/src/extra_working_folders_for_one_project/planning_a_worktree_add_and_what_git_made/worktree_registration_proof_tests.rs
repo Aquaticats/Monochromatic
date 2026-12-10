@@ -11,9 +11,9 @@
 //! expect(registrationOf(commonDir, worktree)).toEqual(admin);
 //! ```
 
-use crate::testing::test_support::fixture;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::{
     RegistrationRefusal,
     registration_of,

@@ -29,7 +29,7 @@ use super::{
     rename_at,
     sync_directory,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::io::Write;
 use std::path::PathBuf;
 

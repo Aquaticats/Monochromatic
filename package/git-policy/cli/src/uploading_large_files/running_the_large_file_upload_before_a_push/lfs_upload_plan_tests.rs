@@ -10,11 +10,11 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::PlanError;
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::Settings;
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::read_settings;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use std::path::PathBuf;
 
 /// An argument list from words.
@@ -1247,7 +1247,7 @@ fn submodule_pushes_are_marked_and_bypasses_plan_nothing() {
 /// const LFS_SETTINGS_QUERY_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const LFS_SETTINGS_QUERY_BOUND: std::time::Duration =
-    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  The pattern the plan asks Git for selects every key the plan reads,
@@ -1652,7 +1652,7 @@ fn the_plan_names_the_lfs_server_of_its_destination() {
     };
     let directory = Path::new("/work");
     let environment: Vec<(OsString, OsString)> =
-        crate::testing::test_support::scratch_environment();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment();
     let push_url: &str = "http://git-remote-host.invalid:9/some/repository.git";
     for (case, pairs, region, wanted) in [
         (

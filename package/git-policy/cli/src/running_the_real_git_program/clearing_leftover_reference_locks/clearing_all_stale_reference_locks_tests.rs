@@ -18,10 +18,10 @@
 //! held.kill('SIGKILL'); expect(clearStaleRefLocks(roots, judge).cleared).toHaveLength(2); expect(lockFiles(gitDir)).toEqual([]);
 //! ```
 #![cfg(unix)]
-use crate::testing::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
 /// The name of the control this file asks about, by its place in the four the statement covers.
 const THE_WRITER_CONTROL: &str =
-    crate::testing::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[2];
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[2];
 
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
 

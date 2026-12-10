@@ -8,20 +8,20 @@ use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::re
     Probe,
     probe,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::recording_git::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,

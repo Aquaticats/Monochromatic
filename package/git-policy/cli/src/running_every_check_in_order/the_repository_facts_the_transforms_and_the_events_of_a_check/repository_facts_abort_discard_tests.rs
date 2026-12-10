@@ -56,11 +56,11 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
 };
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_worktree_entries::holds_an_entry;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::AbortDiscard;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::{
     OsStr,
     OsString,
@@ -387,7 +387,7 @@ fn a_record_that_is_no_regular_file_is_refused_without_waiting() {
 #[test]
 fn a_form_that_aborts_no_operation_asks_nothing() {
     let mut facts = crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::git_facts(
-        Path::new(crate::testing::test_support::REAL_GIT),
+        Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         &[],
         &[],
     );

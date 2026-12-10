@@ -21,23 +21,23 @@ use super::*;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 
 /// What:
 ///  How long one command of this control may run before the wait ends it.
 /// Why:
 ///  The crate gives one command of a control sixty seconds
 ///  (`FIXTURE_GIT_BOUND`,
-///  `testing/fixture_git_query_bounds.rs`),
+///  `the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs`),
 ///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
 ///  4.74 s;
 ///  `man` renders one page and answers in milliseconds,
@@ -309,7 +309,7 @@ fn real_git_runs_no_hook_file_and_no_configured_hook() {
     // Positive control: without the options the same hook file runs and refuses the commit.
     git(repo.as_path(), &["reset", "--quiet", "--soft", "HEAD~1"]);
     let direct =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             repo.as_path(),
             &["commit", "--quiet", "--message=one"],
         );
@@ -364,7 +364,7 @@ fn the_wrappers_own_start_never_runs_the_core_fsmonitor_program() {
         "the wrapper's own Git must not run the configured monitor program"
     );
     let direct =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             repo.as_path(),
             &["status", "--short"],
         );
@@ -462,7 +462,7 @@ fn every_listed_event_is_a_hook_event_of_real_git() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     for event in HOOK_EVENTS {
         let listed =
-            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
                 repo.as_path(),
                 &["hook", "list", event],
             );
@@ -470,7 +470,7 @@ fn every_listed_event_is_a_hook_event_of_real_git() {
         assert!(!text.contains("unknown hook event"), "{event}: {text}");
     }
     let unknown =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             repo.as_path(),
             &["hook", "list", "not-a-hook-event"],
         );
@@ -517,7 +517,7 @@ fn a_configured_hook_for_each_switched_off_event_does_not_run() {
             "{event}: {shown}"
         );
         let plain =
-            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
                 repo.as_path(),
                 &["hook", "list", event],
             );

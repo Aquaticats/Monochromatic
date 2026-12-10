@@ -39,8 +39,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryOutcome;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     TransactionOwner,
     current_transaction_owner,
@@ -602,7 +602,9 @@ fn the_recovery_checks_files_out_without_quiet() {
         Some("refs/heads/main"),
     );
     let (mut recording, log) =
-        crate::testing::recording_git::recording_context(world.parent.as_path());
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            world.parent.as_path(),
+        );
     // The checkout and the index update hand their paths on standard input, which a request makes in the common directory.
     recording.common_dir = Some(world.git_dir.clone());
     let recording_place: RecoveryPlace = RecoveryPlace {
@@ -615,7 +617,10 @@ fn the_recovery_checks_files_out_without_quiet() {
         recover_interrupted_merges(&recording_place, world.git_dir.as_path(), &mut Vec::new())
             .expect("recovery");
     assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);
-    let checkouts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
+    let checkouts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        )
         .into_iter()
         .filter(|start| {
             return start.contains("checkout-index");
@@ -627,7 +632,9 @@ fn the_recovery_checks_files_out_without_quiet() {
         "one start checks the files out: {checkouts:?}"
     );
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );

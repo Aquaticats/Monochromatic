@@ -15,7 +15,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
     OWN,
     an_owed_record,

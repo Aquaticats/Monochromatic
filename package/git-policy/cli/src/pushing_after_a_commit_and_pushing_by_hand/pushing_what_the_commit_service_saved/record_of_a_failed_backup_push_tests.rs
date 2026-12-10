@@ -43,7 +43,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.
 use std::io::Write as _;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -69,7 +69,7 @@ fn region(words: &[&str]) -> Vec<OsString> {
 /// shownNotices(pushFailures(directory))
 /// ```
 fn take_push_failures(directory: &Path) -> Vec<String> {
-    return crate::testing::test_support::shown_notices(push_failures(directory));
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(directory));
 }
 
 /// `take_push_failures` for the records of one asking worktree.
@@ -78,7 +78,7 @@ fn take_push_failures_for(
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
 ) -> Vec<String> {
-    return crate::testing::test_support::shown_notices(push_failures_for(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures_for(
         directory, worktrees, abbreviate,
     ));
 }
@@ -88,7 +88,7 @@ fn take_orphaned_failures(
     directory: &Path,
     abbreviate: &dyn CommitNamer,
 ) -> Vec<String> {
-    return crate::testing::test_support::shown_notices(orphaned_push_failures(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(orphaned_push_failures(
         directory, abbreviate,
     ));
 }
@@ -841,7 +841,7 @@ fn two_commands_that_read_a_record_show_it_once() {
         "the second finds it claimed and shows nothing"
     );
     assert_eq!(
-        crate::testing::test_support::shown_notices(first),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(first),
         vec![push_failure_text(
             BRANCH,
             COMMIT,
@@ -1019,7 +1019,7 @@ fn taking_over_an_abandoned_claim_keeps_the_record_it_claimed_first() {
         on_disk.contains("rejected for now"),
         "and the older one is held too: {on_disk}"
     );
-    let shown: Vec<String> = crate::testing::test_support::shown_notices(notices);
+    let shown: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(notices);
     assert_eq!(shown.len(), 2, "both statements are shown: {shown:?}");
     assert!(
         shown.contains(&push_failure_text(
@@ -1534,7 +1534,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = push_failures(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

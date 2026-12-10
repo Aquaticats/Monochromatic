@@ -5,12 +5,12 @@
 //! and it keeps the honest "not known" for both.
 
 use super::*;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::path::PathBuf;
 
 /// What:
@@ -65,10 +65,10 @@ fn the_awaited_branch_read_answers_what_the_synchronous_one_answers() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let made: String =
-        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
-    let elsewhere: String = crate::testing::test_support::git_text(
+    let elsewhere: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
         repo.as_path(),
         &["commit-tree", "-m", "elsewhere", "HEAD^{tree}"],
     )
@@ -131,10 +131,10 @@ fn the_awaited_silence_reports_what_the_synchronous_one_reports() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let made: String =
-        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
-    let elsewhere: String = crate::testing::test_support::git_text(
+    let elsewhere: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
         repo.as_path(),
         &["commit-tree", "-m", "elsewhere", "HEAD^{tree}"],
     )

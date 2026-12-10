@@ -24,7 +24,7 @@ use crate::understanding_the_git_command_you_typed::understanding_the_git_comman
     PolicyId,
     Severity,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::{
     Path,
     PathBuf,

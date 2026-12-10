@@ -20,7 +20,7 @@ use super::{
     read_own_mount_table,
     unmount,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::PathBuf;
 
 /// A bind whose source is not there is refused,

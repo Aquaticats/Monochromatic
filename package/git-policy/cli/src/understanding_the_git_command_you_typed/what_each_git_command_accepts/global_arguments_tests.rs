@@ -21,11 +21,11 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     parse_git_version,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::without_pathspec_mode_options;
-use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
 use std::ffi::OsString;
 use std::path::Path;
 

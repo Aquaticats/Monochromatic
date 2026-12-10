@@ -36,7 +36,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::launcher_records::stale_launch_records;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -90,7 +90,7 @@ const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `testing/the_tool_a_repair_runs_tests.rs` builds.
+///  `the_real_git_and_the_stand_ins_a_control_starts/the_tool_a_repair_runs_tests.rs` builds.
 const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// The launcher directory of a worktree,

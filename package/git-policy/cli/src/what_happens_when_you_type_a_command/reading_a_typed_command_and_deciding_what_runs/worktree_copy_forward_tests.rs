@@ -10,14 +10,14 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for a `bash` this control starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
     AddPlan,
     RemovePlan,
@@ -104,7 +104,7 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
             arguments(&["-C", main.to_str().expect("utf8"), "rev-parse", "--git-dir"]).as_slice(),
             isolated_overlay().as_slice(),
             None,
-            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ),
         ForwardedRun::Ran(0)
     );
@@ -114,7 +114,7 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
             arguments(&["no-such-subcommand"]).as_slice(),
             isolated_overlay().as_slice(),
             None,
-            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ),
         ForwardedRun::Ran(1)
     );
@@ -123,7 +123,7 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
         arguments(&["status"]).as_slice(),
         &[],
         None,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     ) {
         ForwardedRun::Failed {
             stderr,
@@ -175,7 +175,7 @@ fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(created, ForwardedRun::Ran(0));
     assert_eq!(
@@ -198,7 +198,7 @@ fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(failed, ForwardedRun::Ran(255));
     assert!(!root.join("again").exists());
@@ -228,7 +228,7 @@ fn a_settled_run_that_cannot_ask_git_fails_with_the_reason() {
         arguments(&["worktree", "list"]).as_slice(),
         &[],
         Some(&facts),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     ) {
         ForwardedRun::Failed {
             stderr,
@@ -292,7 +292,7 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
                 &crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|about: &WorktreeAboutToGo| asked.borrow_mut().push(about.clone()),
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -388,7 +388,7 @@ fn a_finished_bound_slots_removal_stops_its_units_and_takes_its_shadow_pool() {
             the_bound_slots_removal: &the_finished_removal,
             stop_units: &|about: &WorktreeAboutToGo| asked.borrow_mut().push(about.clone()),
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     match &finished {
         ForwardedRun::Failed {
@@ -469,7 +469,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
                 &crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -514,7 +514,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 #[test]
 fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
-    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
     use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
         commit_all,
@@ -604,7 +604,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
         .as_slice(),
         overlay.as_slice(),
         Some(&facts),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     CEILING_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<Duration>>| slot.set(None));
     // Ended at its ceiling, the step cannot complete the add; waiting for the filter would have.
@@ -693,7 +693,7 @@ fn a_persons_own_read_tree_is_not_ended_at_the_ladder_ceiling() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     CEILING_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<Duration>>| slot.set(None));
     assert_eq!(
@@ -784,7 +784,7 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 #[test]
 fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
-    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
     let Some(root) = btrfs_fixture("forward-trash-not-carried") else {
         return;
@@ -870,7 +870,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(made, ForwardedRun::Ran(0), "the add ran");
     // The positive control on the rung: the record of the add's steps names the leave-out, which only a snapshot runs.
@@ -964,7 +964,7 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
     // ```ts
     // await aCopyLeavesItsJournal({ commonDir: common, destinationRoot: worktree, selectedRoots: ['node_modules'] });
     // ```
-    crate::testing::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
+    crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
         common.as_path(),
         worktree.as_path(),
         &[b"node_modules"],
@@ -995,7 +995,7 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
                     .expect("a file the writer left");
             },
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -1067,7 +1067,7 @@ fn a_folder_this_removal_may_not_take_after_gits_own_removal_fails_the_command_w
                     .expect("a link at the name the removal freed");
             },
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     match finished {
         ForwardedRun::Failed {
@@ -1251,7 +1251,7 @@ fn a_removal_the_service_finished_before_git_ran_reports_success() {
             },
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -1312,7 +1312,7 @@ fn a_removal_of_a_worktree_that_still_stands_still_goes_to_git() {
             },
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the worktree");
     assert!(!worktree.exists(), "the worktree is gone");
@@ -1367,7 +1367,7 @@ fn a_registration_left_by_a_folder_that_is_gone_is_still_gits_to_remove() {
             },
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -1427,7 +1427,7 @@ fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
             },
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     match finished {
         ForwardedRun::Ran(code) => {
@@ -1495,7 +1495,7 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
             },
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert!(
         marker.exists(),

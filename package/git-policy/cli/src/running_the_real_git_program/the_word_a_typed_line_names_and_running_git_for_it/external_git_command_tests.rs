@@ -23,14 +23,14 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 
@@ -59,7 +59,7 @@ fn globals(words: &[&str]) -> Vec<OsString> {
 ///  and no configuration of its own.
 fn context() -> GitContext {
     return GitContext {
-        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
@@ -112,7 +112,7 @@ fn git_runs_external_with_globals(
     word: &str,
 ) -> bool {
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(directory)
         .env_clear()
@@ -545,7 +545,7 @@ fn the_answer_one_question_got(
 /// ```
 fn answers_in(directory: &Path) -> AnswersInOnePlace {
     let alias: Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             directory,
             &["-c", ALIAS_PRINTS_ITS_DIRECTORY, "where"],
         );
@@ -652,7 +652,7 @@ fn shapes_a_place_can_be_typed(name: &str) -> ShapesAPlaceCanBeTyped {
     let git_directory: PathBuf = repository.join(".git");
     let inside_the_git_directory: PathBuf = git_directory.join("refs");
     let bare: PathBuf = root.join("bare.git");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -865,7 +865,7 @@ const ALIAS_PRINTS_ITS_GIT_DIR: &str = "alias.printgitdir=!printf %s \"$GIT_DIR\
 /// ```
 fn the_git_dir_the_shell_was_given(place: &Path) -> String {
     let output: Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             place,
             &["-c", ALIAS_PRINTS_ITS_GIT_DIR, "printgitdir"],
         );
@@ -929,7 +929,7 @@ fn a_main_checkout_naming_its_own_work_tree(name: &str) -> PathBuf {
         .expect("the subdirectory below the top");
     let work_tree: &str = repository.to_str().expect("the fixture's path is UTF-8");
     // The spelling a person uses, through real Git, so the file is the one Git writes.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &["config", "core.worktree", work_tree],
     );

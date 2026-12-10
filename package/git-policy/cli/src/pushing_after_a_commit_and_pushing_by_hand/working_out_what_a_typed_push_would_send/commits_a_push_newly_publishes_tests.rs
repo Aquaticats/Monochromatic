@@ -20,11 +20,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_
     run_git_bytes,
     write_within,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use std::collections::BTreeMap;
 use std::path::{
     Path,
@@ -50,7 +50,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::testing::test_support::scratch_environment());
+    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return environment;
 }
 

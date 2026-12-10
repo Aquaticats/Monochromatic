@@ -30,7 +30,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_notice_sinks::SharedSink;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::SharedSink;
 use std::time::Duration;
 
 /// The longest a control here waits for its own child to end.
@@ -112,7 +112,7 @@ fn a_released_lock_ends_the_wait_after_a_notice() {
     // The lock goes when the first line has been written, so the control depends on the notice and not on a timer.
     let remover: lock_remover::Remover = lock_remover::Remover::new(lock.clone());
     let mut writer =
-        crate::testing::test_support::fixture_notice_sinks::ActionSink::new(&sink, 1, move || {
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::ActionSink::new(&sink, 1, move || {
             remover.remove();
         });
     let outcome: IndexWait = wait_for_index_release(index.as_path(), "merge", quick(), &mut writer);

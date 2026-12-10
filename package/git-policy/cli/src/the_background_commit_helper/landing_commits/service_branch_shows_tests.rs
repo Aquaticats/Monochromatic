@@ -12,20 +12,20 @@ use super::*;
 #[test]
 fn what_the_branch_shows_is_read_from_the_branch() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(
-            crate::testing::test_support::fixture_root().as_path(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-commit-branch-shows",
         );
     let made: String =
-        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let other: String =
-        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
             .trim()
             .to_string();
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::testing::test_support::git_context();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     // An object that is not there at all: Git answers 128, which is neither "yes" nor "no", so nothing is claimed.
     let at_the_commit: WhatTheBranchShows = what_the_branch_shows(
         &context,
@@ -73,44 +73,44 @@ fn what_the_branch_shows_is_read_from_the_branch() {
 #[test]
 fn a_commit_a_later_commit_sits_on_top_of_was_made() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(
-            crate::testing::test_support::fixture_root().as_path(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-branch-shows-on-top",
         );
     let earlier: String =
-        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=later"],
     );
     let later: String =
-        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let off_the_branch: String = {
         // A commit that is not on the branch at all.
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["checkout", "--quiet", "--detach", "HEAD~1"],
         );
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["commit", "--quiet", "--allow-empty", "--message=elsewhere"],
         );
         let made: String =
-            crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
                 .trim()
                 .to_string();
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["checkout", "--quiet", "main"],
         );
         made
     };
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::testing::test_support::git_context();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let on_top: WhatTheBranchShows = what_the_branch_shows(
         &context,
         root.as_path(),
@@ -199,16 +199,16 @@ fn the_silence_message_states_what_the_branch_shows() {
 #[test]
 fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(
-            crate::testing::test_support::fixture_root().as_path(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-branch-shows-made",
         );
     let made: String =
-        crate::testing::test_support::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::testing::test_support::git_context();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let at_the_commit: Option<
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
     > = the_silent_service_after_a_prepare(

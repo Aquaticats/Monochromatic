@@ -31,18 +31,18 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     ALLOWED_MODES,
     Change,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };
@@ -1555,7 +1555,7 @@ fn late_reference_git(
     let program: PathBuf = world.root.join("late-update-ref-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref --stdin \"*) sleep {seconds}; exec '{real}' \"$@\";;\n  *) exec '{real}' \"$@\";;\nesac\n",
-        real = crate::testing::test_support::REAL_GIT
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(&program, script).expect("script");
     std::fs::set_permissions(
@@ -1676,7 +1676,7 @@ fn git_that_hangs_on(
     let program: PathBuf = world.root.join(format!("hang-on-{subcommand}-git"));
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" {subcommand} \"*) sleep 600;;\n  *) exec '{}' \"$@\";;\nesac\n",
-        crate::testing::test_support::REAL_GIT
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(&program, script).expect("script");
     std::fs::set_permissions(
@@ -2829,7 +2829,9 @@ fn marks_outside_the_batch_are_ignored_and_a_missing_mark_is_no_answer() {
 fn the_import_and_the_connectivity_check_of_a_landing_start_without_quiet() {
     let mut world: World = world("service-land-no-quiet");
     let (mut recording, log) =
-        crate::testing::recording_git::recording_context(world.root.as_path());
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            world.root.as_path(),
+        );
     // The import hands its stream on standard input, which a request makes in the common directory.
     recording.common_dir = Some(world.repo.join(".git"));
     world.context.git = recording;
@@ -2842,7 +2844,10 @@ fn the_import_and_the_connectivity_check_of_a_landing_start_without_quiet() {
     std::fs::create_dir_all(world.repo.join(".git/info")).expect("info");
     std::fs::write(world.repo.join(".git/info/grafts"), "").expect("an empty graft file");
     land_batch(&world.context, 2, &[built]).expect("landed");
-    let starts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path());
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
     let named = |word: &str| -> usize {
         return starts
             .iter()
@@ -2864,7 +2869,9 @@ fn the_import_and_the_connectivity_check_of_a_landing_start_without_quiet() {
         "one connectivity check (rev-list --objects), for the commit Git built: {starts:?}"
     );
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -3020,7 +3027,7 @@ fn a_restart_finishes_the_index_of_a_path_that_is_not_text() {
 #[test]
 fn a_restart_finishes_the_index_without_a_git_reset() {
     use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
-    use crate::testing::recording_git::{
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
         recorded_starts,
         recording_context,
     };
@@ -3064,7 +3071,7 @@ fn a_restart_finishes_the_index_without_a_git_reset() {
 #[test]
 fn a_landing_keeps_an_earlier_stage_of_another_path() {
     use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
-    use crate::testing::recording_git::{
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
         recorded_starts,
         recording_context,
     };
@@ -3871,7 +3878,7 @@ pub(super) fn git_with_index(
     arguments: &[&str],
 ) -> String {
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(repository)
         .env("GIT_INDEX_FILE", index)
@@ -4003,7 +4010,7 @@ fn git_that_races_for_the_scratch_reference(
     let program: PathBuf = world.root.join("racing-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" refs/cli-git/kept/\"*) '{real}' -c core.logAllRefUpdates=false update-ref --no-deref '{scratch}' '{competing}';;\nesac\nexec '{real}' \"$@\"\n",
-        real = crate::testing::test_support::REAL_GIT
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(&program, script).expect("script");
     std::fs::set_permissions(

@@ -22,7 +22,7 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 ///  A child that has been signalled ends at once on this machine,
 ///  and the crate's own window for reaping a `SIGKILL`ed child is five seconds
 ///  (`REAPING`,
-///  `testing/fixture_git_query_bounds.rs`),
+///  `the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs`),
 ///  so this ceiling is six of those windows and only stops a hang.
 ///
 /// In TS you'd write (pseudocode):

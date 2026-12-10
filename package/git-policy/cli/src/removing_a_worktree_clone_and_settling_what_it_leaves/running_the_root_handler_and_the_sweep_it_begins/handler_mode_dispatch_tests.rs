@@ -37,8 +37,8 @@ use super::{
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::RecordPlace;
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
-use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
-use crate::testing::test_support::fixture;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{
     Facts,
     Verdict,

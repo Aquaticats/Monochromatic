@@ -15,7 +15,7 @@
 //! expect(answer.lines).toHaveLength(1);
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::VisiblePool;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_fixtures::{
     OWN,

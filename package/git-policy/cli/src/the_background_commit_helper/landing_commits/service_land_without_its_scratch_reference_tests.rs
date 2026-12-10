@@ -37,11 +37,11 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::{
     EXTRA_WAIT_FOR_THIS_THREAD,
     STEP_CEILING_FOR_THIS_THREAD,
@@ -361,7 +361,7 @@ fn a_write_whose_wait_ended_before_the_write_did_leaves_the_commit_made() {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref --no-deref refs/worktree/cli-git-service/\"*) while {alive}; do sleep 0.05; done;;\nesac\nexec '{real}' \"$@\"\n",
         alive = while_test_lives(world.root.as_path()),
-        real = crate::testing::test_support::REAL_GIT,
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -573,7 +573,7 @@ fn a_git_whose_second_import_is_ended_by_a_signal(world: &World) -> PathBuf {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" fast-import \"*)\n    if [ -e '{first}' ]; then cat > /dev/null; kill -KILL $$; fi\n    : > '{first}';;\nesac\nexec '{real}' \"$@\"\n",
         first = first_import_ran.display(),
-        real = crate::testing::test_support::REAL_GIT,
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -723,7 +723,7 @@ fn a_git_that_imports_from_another_base(
         "#!/bin/sh\ncase \" $* \" in\n  *\" fast-import \"*) sed \"s|^from {old}$|from {older}|\" | '{real}' \"$@\"; exit $?;;\nesac\nexec '{real}' \"$@\"\n",
         old = old,
         older = older,
-        real = crate::testing::test_support::REAL_GIT,
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -799,7 +799,7 @@ fn a_batch_that_will_not_land_says_nothing_about_a_commit_it_did_not_make() {
     let program: PathBuf = world.root.join("git-that-refuses-reference-writes");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref \"*) printf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every reference write' >&2; exit 1;;\nesac\nexec '{real}' \"$@\"\n",
-        real = crate::testing::test_support::REAL_GIT
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))

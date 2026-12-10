@@ -13,7 +13,7 @@ use std::path::PathBuf;
 /// as the binding record of an add does before this rung.
 #[cfg(target_os = "linux")]
 fn source_and_a_written_journal(label: &str) -> Option<(PathBuf, PathBuf)> {
-    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(label)?;
+    let root: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(label)?;
     let source: PathBuf = root.join("source");
     crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at(source.as_path())
         .expect("the source subvolume");

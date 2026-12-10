@@ -26,7 +26,7 @@ use super::{
     folder_facts,
     mount_id_of,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
 #[test]
 fn the_handle_record_round_trips() {

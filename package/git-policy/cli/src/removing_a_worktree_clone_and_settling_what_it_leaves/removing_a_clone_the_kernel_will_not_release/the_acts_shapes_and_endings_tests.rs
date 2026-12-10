@@ -39,7 +39,7 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
-use crate::testing::a_journal_socket_of_a_control::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::a_journal_socket_of_a_control::{
     THE_PROTOCOLS_OWN_FIELDS,
     a_socket_name,
     nothing_more_arrived,
@@ -47,7 +47,7 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_pairs_of_a_blocker_line,
     the_socket_of_the_entry,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::CallerIdentity;

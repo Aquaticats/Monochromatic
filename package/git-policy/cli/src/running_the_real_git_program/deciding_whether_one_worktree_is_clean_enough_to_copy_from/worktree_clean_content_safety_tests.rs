@@ -19,8 +19,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     age,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::{
     check_clean_tracked,
     check_clean_tracked_by_content,
@@ -796,7 +796,7 @@ fn a_content_proof_answers_under_each_variable_a_command_names() {
         //  the variable this control makes happens after this line.
         unsafe { std::env::set_var(variable.as_os_str(), value.as_os_str()) };
         let checked = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::check_clean_by_content(
-            &crate::testing::test_support::git_context(),
+            &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
             worktree.as_path(),
             found.admin.as_path(),
             found.common.as_path(),

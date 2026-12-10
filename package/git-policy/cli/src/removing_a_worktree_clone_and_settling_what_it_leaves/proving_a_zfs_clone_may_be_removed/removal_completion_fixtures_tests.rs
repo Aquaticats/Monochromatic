@@ -684,7 +684,7 @@ pub fn complete_with(
         staging,
         unmount,
         force,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
 }
 

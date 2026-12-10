@@ -26,10 +26,10 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
     ask_git,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::rule_commit_region_git_refuses::form_git_refuses;
-use crate::testing::test_support::fixture;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };

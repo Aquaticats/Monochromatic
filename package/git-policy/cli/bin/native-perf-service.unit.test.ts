@@ -75,7 +75,7 @@ const MKDTEMP_RANDOM_BYTES = 6;
  The places this account offers for the folder a service's runtime directory stands in, the longest first: the folder
  this package's fixtures keep their sockets in, the same place without the two segments the package adds, and the
  directory the wrapper itself serves a session's sockets in, which is the shortest place an account has
- (`src/native/testing/runtime_directory_folders.rs`, `places_this_account_offers`).
+ (`src/native/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/runtime_directory_folders.rs`, `places_this_account_offers`).
 
  @returns the places, as spelled for this account
  */
@@ -118,7 +118,7 @@ function socketFolderBytesIn(place: string): number {
  A socket path holds a number of bytes the kernel fixes, and the account's scratch folder under the home folder leaves
  room for it only while the home folder's name is short, which a system lets a person make any length. The places are
  tried from the package's own folder to the shortest this account has, and a place that leaves too little is named
- rather than assumed away (`src/native/testing/runtime_directory_folders.rs`, `runtime_directory_parent`).
+ rather than assumed away (`src/native/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/runtime_directory_folders.rs`, `runtime_directory_parent`).
 
  @returns the folder, which removes itself when the caller's scope ends, so a failing assertion leaves none behind
 

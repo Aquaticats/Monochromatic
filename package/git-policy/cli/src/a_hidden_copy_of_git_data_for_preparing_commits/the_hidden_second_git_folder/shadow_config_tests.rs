@@ -1,13 +1,13 @@
 //! Controls for the shadow `config` file and the copied repository format.
 
 use super::*;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::path::PathBuf;
 
 /// Quoting escapes exactly the characters Git's config syntax needs and keeps the rest literal.
@@ -231,7 +231,7 @@ fn entries_from_other_scopes_do_not_enter_the_snapshot_format() {
     let common: PathBuf = repo.join(".git");
     let global: PathBuf = root.join("global");
     std::fs::write(global.as_path(), "[extensions]\n\tfromglobal = yes\n").expect("global config");
-    let mut overlay = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
+    let mut overlay = crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay();
     overlay.retain(|(name, _value)| {
         return name != "GIT_CONFIG_GLOBAL";
     });

@@ -19,16 +19,16 @@ use super::{
 };
 /// Import the query helpers under test and shared fixtures.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{
@@ -347,12 +347,12 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
         "a_read_the_in_process_readers_decline_is_noted_as_a_step",
         || {
             let root: PathBuf = fixture("metadata-step");
-            let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+            let repo: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
                 root.as_path(),
                 "repo",
             );
             std::fs::write(repo.join("a.txt"), "a\n").expect("a file");
-            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
                 repo.as_path(),
                 &["add", "a.txt"],
             );

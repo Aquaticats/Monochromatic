@@ -28,14 +28,14 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };
@@ -101,20 +101,20 @@ fn bounded_git_query(
     // ```ts
     // const answer = realGitWithin(REAL_GIT, { cwd: repo, env: environment, args: words, bound: FIXTURE_GIT_BOUND });
     // ```
-    let answer: crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer =
-        crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
-            std::path::Path::new(crate::testing::test_support::REAL_GIT),
+    let answer: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within(
+            std::path::Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
             Some(repo),
             environment.as_slice(),
             words,
             None,
-            crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
         );
     // What:  the status that says the query ended on its own rather than at the bound.
     // Why:  a query the bound ended is this helper's answer and never a Git answer, so it is named here.
     assert_eq!(
         answer.ending,
-        crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding::Itself,
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding::Itself,
         "the Git query {words:?} did not answer within its bound"
     );
     return answer.output;
@@ -771,7 +771,7 @@ fn unmerged_paths_are_listed_once() {
     let info: String =
         format!("100644 {blob} 1\ta.txt\n100644 {blob} 2\ta.txt\n100644 {blob} 3\ta.txt\n");
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::testing::test_support::git_context();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let mut request = indexed_request(
         &context,
         repo.as_path(),
@@ -806,7 +806,7 @@ fn unmerged_paths_of_a_nested_directory_are_named_from_the_top() {
     let info: String =
         format!("100644 {blob} 1\tsub/f\n100644 {blob} 2\tsub/f\n100644 {blob} 3\tsub/f\n");
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::testing::test_support::git_context();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let mut request = indexed_request(
         &context,
         repo.as_path(),
@@ -1141,7 +1141,7 @@ fn names_that_are_not_utf8_stay_bytes_from_the_pathspec_to_the_listings() {
     );
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        crate::testing::test_support::git_context();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let mut request = indexed_request(
         &context,
         repo.as_path(),

@@ -63,14 +63,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_a
     StartMode,
     marker_value,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::resolve_worktree_identity;
 use std::ffi::{
     OsStr,
@@ -338,7 +338,7 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
         Ending::Handed(Pending::Coordinated(a_coordinated_run_started(Box::new(
             forward,
         )))),
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     remove(root.as_path());
     std::process::exit(code);
@@ -606,7 +606,7 @@ fn end_the_child_by_the_entry(
         arguments,
         environment,
         start,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     remove(root);
     std::process::exit(code);

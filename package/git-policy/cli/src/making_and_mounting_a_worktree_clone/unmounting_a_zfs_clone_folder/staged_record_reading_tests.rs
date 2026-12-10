@@ -42,7 +42,7 @@ fn fixture(
     std::fs::File,
     StagedFolderRecord,
 ) {
-    let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let folder_path: PathBuf =
         root.join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name(guid()));
@@ -85,7 +85,7 @@ fn row(path: &std::path::Path) -> MountFacts {
 /// An absent record is absent.
 #[test]
 fn an_absent_record_is_absent() {
-    let root: PathBuf = crate::testing::test_support::fixture_root().join("reading-absent");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("reading-absent");
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture cache opens");
@@ -188,7 +188,7 @@ fn a_folder_whose_identity_moved_refuses() {
 /// A malformed record is unrecorded and replaceable.
 #[test]
 fn a_malformed_record_is_unrecorded() {
-    let root: PathBuf = crate::testing::test_support::fixture_root().join("reading-malformed");
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("reading-malformed");
     std::fs::create_dir_all(root.as_path()).expect("the fixture cache is made");
     let name: PathBuf =
         root.join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_record_name(guid()));

@@ -34,8 +34,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_text,
 };
@@ -134,7 +134,7 @@ fn a_saved_merge_writes_the_mode_git_writes_over_a_permission_set_after_the_capt
     let side_ref: &str = "refs/cli-git/kept/62";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),
@@ -264,7 +264,7 @@ fn a_capture_another_record_still_names_keeps_its_ref() {
     let saved_ref: &str = "refs/cli-git/kept/72";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),
@@ -380,7 +380,7 @@ fn two_finished_records_of_one_capture_leave_no_ref_behind() {
     let world: World = world("merge-recovery-two-finished-records");
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),

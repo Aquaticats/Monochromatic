@@ -159,7 +159,7 @@ fn spellings_the_port_cannot_judge_are_declined() {
 /// The real `git-lfs` on the test process's PATH,
 /// or nothing with the line that says the real decoder was not consulted.
 fn real_git_lfs() -> Option<std::path::PathBuf> {
-    return crate::testing::real_git_lfs_the_run_requires::required(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::real_git_lfs_the_run_requires::required(
         "the real `git-lfs` pointer decoder",
     );
 }
@@ -176,7 +176,7 @@ fn real_git_lfs() -> Option<std::path::PathBuf> {
 /// const LFS_POINTER_QUERY_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const LFS_POINTER_QUERY_BOUND: std::time::Duration =
-    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// Whether `git-lfs pointer --check` takes the text for a pointer (`DecodePointerFromFile`,
 /// the decoder `git-lfs` uses).
@@ -310,12 +310,12 @@ fn the_port_agrees_with_the_real_decoder() {
 ///  The absence and the statement are passed in because a control cannot change this process's environment beside the
 /// other controls of this binary;
 /// the variable itself is proved where a child process can set it
-///  (`testing/real_git_lfs_the_run_requires_tests.rs`).
+///  (`the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires_tests.rs`).
 #[test]
 #[should_panic(expected = "CLI_GIT_REQUIRE_REAL_GIT_LFS")]
 fn the_decoder_comparison_fails_where_the_run_requires_the_program_and_path_finds_none() {
     let _absent: Option<std::path::PathBuf> =
-        crate::testing::real_git_lfs_the_run_requires::decided(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::real_git_lfs_the_run_requires::decided(
             "the real `git-lfs` pointer decoder",
             None,
             true,

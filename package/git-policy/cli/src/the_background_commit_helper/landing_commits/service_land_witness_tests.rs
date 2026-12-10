@@ -20,9 +20,9 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
     batch_path,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 
 /// How long the child this control started is waited for when it is a program as short as `true`.
 /// Why:
@@ -375,7 +375,7 @@ fn conflicted_autostash(
         );
         lines.push_str(format!("100644 {blob} {}\tc.txt\n", stage + 1).as_str());
     }
-    let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    let mut command = std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .env("GIT_INDEX_FILE", scratch.join("commit.index"))

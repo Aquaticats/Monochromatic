@@ -3,6 +3,7 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `fixture_content_decision.rs`
 //! - `worktree_clean_a_removals_proof.rs`:
 //!   the cleanliness proof a removal makes,
 //!   which reads through the marks of a bisect and a stopped rebase and judges a worktree whose
@@ -51,3 +52,8 @@ pub mod worktree_clean_content_attributes;
 /// Git's own reading of the files at a slot a removal without force refuses to take.
 #[cfg(unix)]
 pub mod the_slots_cleanliness;
+
+/// The configuration and attribute locations a content decision reads in a fixture;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod fixture_content_decision;

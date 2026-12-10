@@ -75,7 +75,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control wrote,
 /// which is the reader the layout takes in place of this machine's own.
-use crate::testing::mounted_dataset_table::ScriptedMountTable;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 /// The account this process runs as,
 /// which the fixture's folders belong to.
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants::this_account;

@@ -34,11 +34,11 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -227,13 +227,13 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
 fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why() {
     let root: PathBuf = fixture("unheld-real-editor");
     let repo: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), "a\n").expect("a");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "a.txt"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=a"],
     );
@@ -245,7 +245,7 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         b"#!/bin/sh\necho message > \"$1\"\ntouch \"$0.started\"\nlooks=0\nwhile [ ! -e \"$0.release\" ] && [ $looks -lt 1200 ]; do sleep 0.05; looks=$((looks + 1)); done\n",
     );
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(&repo)
         .env_clear()

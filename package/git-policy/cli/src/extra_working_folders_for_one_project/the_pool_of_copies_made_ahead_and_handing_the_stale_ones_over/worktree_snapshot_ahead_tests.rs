@@ -16,12 +16,12 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
     snapshot_create_at,
     subvolume_create_at,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::git_context;
-use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
     commit_all,
@@ -164,7 +164,7 @@ fn btrfs_an_add_claims_the_snapshot_the_wrapper_made_ahead() {
         &fixture.source,
         &fixture.plan,
         stage.as_path(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &service,
     );
     let AheadLook::Claimed {
@@ -249,7 +249,7 @@ fn btrfs_a_claim_hands_over_the_copies_an_add_keeps_no_longer() {
         &fixture.source,
         &fixture.plan,
         stage.as_path(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &service,
     );
     assert!(
@@ -318,7 +318,7 @@ fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
         &fixture.source,
         &fixture.plan,
         stage.as_path(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &service,
     );
     let spent: Duration = began.elapsed();
@@ -370,7 +370,7 @@ fn btrfs_a_snapshot_ahead_that_fell_behind_the_index_is_refused_and_handed_over(
         &source,
         &fixture.plan,
         stage.as_path(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &service,
     );
     assert!(
@@ -409,7 +409,7 @@ fn btrfs_the_wait_for_a_snapshot_ahead_ends_at_its_ceiling_and_says_so() {
         &fixture.source,
         &fixture.plan,
         stage.as_path(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &service,
     );
     let spent: Duration = began.elapsed();
@@ -472,7 +472,7 @@ fn btrfs_a_source_with_changes_is_not_served_a_snapshot_ahead() {
         &source,
         &fixture.plan,
         stage.as_path(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &service,
     );
     assert!(

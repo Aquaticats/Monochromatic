@@ -351,7 +351,7 @@ path = "src/native/main.rs"
     ),
     [
       '//! The file the changed row sends to the second folder.',
-      'use crate::testing::test_support::fixture;',
+      'use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;',
       '/// The alpha value.',
       'pub struct Alpha;',
       '/// The second item the braced list names.',
@@ -409,7 +409,7 @@ path = "src/native/main.rs"
     [
       '//! The file that makes a folder no move has made.',
       'use crate::first_folder::{ the_name_one, the_name_two };',
-      'use crate::testing::test_support::fixture;',
+      'use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;',
       '/// The delta value.',
       'pub fn delta() { let _ = (fixture(), the_name_one, the_name_two); }',
       '',
@@ -544,7 +544,7 @@ path = "src/native/main.rs"
     ),
     [
       '//! The fixture\'s only file of the folder that goes.',
-      'use crate::testing::test_support::fixture;',
+      'use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;',
       '/// The only file\'s own function.',
       'pub fn only() { fixture(); }',
       '',

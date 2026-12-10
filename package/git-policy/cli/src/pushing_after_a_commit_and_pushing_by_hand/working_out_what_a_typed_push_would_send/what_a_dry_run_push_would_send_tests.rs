@@ -15,11 +15,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_probe_confirmation::confirm_group;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::MEASURED_WHOLE_HISTORY_QUERY;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use std::path::{
     Path,
     PathBuf,
@@ -109,7 +109,7 @@ fn head_of(repo: &Path) -> String {
 /// const PROBE_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const PROBE_FIXTURE_GIT_BOUND: std::time::Duration =
-    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// The object a ref names in a bare remote,
 /// or nothing.

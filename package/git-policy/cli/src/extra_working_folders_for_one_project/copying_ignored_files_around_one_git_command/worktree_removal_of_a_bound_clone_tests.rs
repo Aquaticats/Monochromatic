@@ -15,17 +15,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     protect_path,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::fixture_zfs_binding_record::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
     publish_under,
     record_naming,
 };
-use crate::testing::mounted_dataset_table::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
@@ -312,7 +312,7 @@ fn refusal_of_or_none_with(
             common_dir: common.as_path(),
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNothingChanged,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -372,7 +372,7 @@ fn a_request<'a>(
         common_dir: common,
         force: RemovalForce::none(),
         cleanliness: &AWorktreeNothingChanged,
-        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
 }
 
@@ -390,7 +390,7 @@ fn refusal_of_with(
             common_dir: common.as_path(),
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNothingChanged,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads,
@@ -521,7 +521,7 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNothingChanged,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Scripted(&pool),
@@ -1508,11 +1508,11 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
     .collect();
     let run: crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun =
         crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git(
-            Path::new(crate::testing::test_support::REAL_GIT),
+            Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
             words.as_slice(),
-            crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
+            crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
             Some(&facts),
-            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         );
     assert_eq!(
         run,
@@ -1634,7 +1634,7 @@ fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_re
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::of_count(1),
             cleanliness: &AWorktreeNothingChanged,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1694,7 +1694,7 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::none(),
             cleanliness: &AWorktreeWithChanges,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1719,7 +1719,7 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::of_count(1),
             cleanliness: &AWorktreeWithChanges,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1770,7 +1770,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNoControlMayRead,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1795,7 +1795,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::of_count(1),
             cleanliness: &AWorktreeNoControlMayRead,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
@@ -1843,7 +1843,7 @@ fn a_removal_that_resumes_its_own_plan_reads_no_cleanliness_and_goes_on() {
             common_dir: fixture.common_dir.as_path(),
             force: RemovalForce::none(),
             cleanliness: &AWorktreeNoControlMayRead,
-            forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         },
         &TheRemovalsReadings {
             reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),

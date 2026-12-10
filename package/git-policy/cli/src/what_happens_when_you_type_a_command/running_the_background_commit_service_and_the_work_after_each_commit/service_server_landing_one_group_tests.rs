@@ -237,7 +237,7 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     let group: Vec<Queued> = vec![(request, reply, arrival)];
     // What: `GitContext` names the Git a landing runs and the place it records what that Git answered.
     // Why:  an empty group lands nothing, so this context is never used, but a landing group is handed one.
-    let git: GitContext = crate::testing::test_support::git_context();
+    let git: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     // What: `LandContext` is what a landing runs with: its Git, its journal and the ceiling of its lock.
     // Why:  the group's admission is decided in the journal the context names.
     let context: LandContext = LandContext {

@@ -31,8 +31,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::path::PathBuf;
 
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
@@ -62,7 +62,7 @@ fn a_branch_another_program_moved_away_from_the_merge_is_not_a_refusal() {
     let id: &str = "2a2a2a2a-0000-4000-8000-0000000000a2";
     let person: &[u8] = b"f.txt base\nthe person's line\n";
     std::fs::write(world.repo.join("f.txt"), person).expect("the person's edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
         crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
             &context,
@@ -206,7 +206,7 @@ fn a_saved_merge_over_the_persons_kept_edits_is_installed_and_carries_them() {
     let side_ref: &str = "refs/cli-git/kept/9";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
         crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
             &context,
@@ -298,7 +298,7 @@ fn a_saved_merge_whose_paths_hold_edits_newer_than_its_capture_settles_and_names
     let person: &[u8] = b"f.txt base\nthe person's line\ntheir later line\n";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
         crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
             &context,
@@ -488,7 +488,7 @@ fn settling_a_saved_merge_keeps_a_ref_that_names_the_merge() {
     let side_ref: &str = "refs/cli-git/kept/63";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the captured edit");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let capture = crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),

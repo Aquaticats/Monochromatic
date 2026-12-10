@@ -3,11 +3,11 @@
 
 use super::*;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
@@ -244,7 +244,7 @@ fn a_merge_names_what_neither_parent_holds_and_each_object_once() {
 /// const LFS_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const LFS_FIXTURE_GIT_BOUND: std::time::Duration =
-    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// Run Git in `repo` with the author and committer dates fixed to `date` (a raw Unix time and zone).
 fn dated(
@@ -261,7 +261,7 @@ fn dated(
     // const command = new Command(REAL_GIT, { cwd: repo, args: arguments });
     // ```
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(repo)
         .env_clear()

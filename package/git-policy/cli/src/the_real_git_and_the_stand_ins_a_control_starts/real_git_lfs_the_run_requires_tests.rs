@@ -24,7 +24,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     ChildTest,
     finished,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -40,7 +40,7 @@ use std::path::PathBuf;
 /// Why:
 ///   A child started on any other name would run nothing and pass,
 /// and a control that proves nothing must not read as green.
-const THIS_CONTROL: &str = "testing::real_git_lfs_the_run_requires_tests::the_requirement_from_the_environment_decides_whether_a_control_fails";
+const THIS_CONTROL: &str = "the_real_git_and_the_stand_ins_a_control_starts::real_git_lfs_the_run_requires_tests::the_requirement_from_the_environment_decides_whether_a_control_fails";
 
 /// What:
 ///  Whether this process is one of the children of [`THIS_CONTROL`].

@@ -28,8 +28,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 };
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::the_background_commit_helper::landing_commits::service_land::land_batch;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use std::io::{
@@ -98,7 +98,7 @@ impl World {
     /// The context the service lands in.
     fn context(&self) -> LandContext {
         return LandContext {
-            git: crate::testing::test_support::git_context(),
+            git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
             journal: self.journal.clone(),
             on_objects_written: None,
             lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,

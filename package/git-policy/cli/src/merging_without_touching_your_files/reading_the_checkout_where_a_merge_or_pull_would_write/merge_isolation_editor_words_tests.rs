@@ -26,12 +26,12 @@ use super::*;
 /// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::path::{
     Path,
     PathBuf,
@@ -47,7 +47,7 @@ const MESSAGE: &str = "MESSAGE";
 /// Why:
 ///  The crate gives one command of a control sixty seconds
 ///  (`FIXTURE_GIT_BOUND`,
-///  `testing/fixture_git_query_bounds.rs`),
+///  `the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs`),
 ///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
 ///  4.74 s;
 ///  a shell that prints a few words answers in milliseconds,

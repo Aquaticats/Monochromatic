@@ -52,8 +52,8 @@ use crate::running_every_check_in_order::running_every_check_in_order::the_repos
     main_worktree,
     scripted_facts,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use forbidden_strings::{
     CacheAccess,
     CandidateScan,

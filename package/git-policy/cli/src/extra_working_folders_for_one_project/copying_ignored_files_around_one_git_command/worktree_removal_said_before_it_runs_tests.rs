@@ -21,7 +21,7 @@ use super::{
     say_then_run_the_removal,
     the_opening_line,
 };
-use crate::testing::test_support::fixture_notice_sinks::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::{
     AStreamThatRefusesEveryByte,
     SharedSink,
 };

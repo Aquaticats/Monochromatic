@@ -29,9 +29,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     strace_program,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{git_context, git_text};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The Git context the production runners take.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::{
@@ -672,7 +672,7 @@ mod a_commit_reads_each_corrected_copy_once {
             "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\n{refusal}exec {real_git} \"$@\"\n",
             log = log.display(),
             refusal = refusal,
-            real_git = crate::testing::test_support::REAL_GIT,
+            real_git = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         );
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
             shim.as_path(),
@@ -687,7 +687,7 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let context: GitContext = GitContext {
             real_git: shim,
-            overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
+            overlay: crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
                 .into_iter()
                 .chain(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off())
                 .collect(),
@@ -884,9 +884,10 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let said: String =
             std::fs::read_to_string(workspace.join(OUTCOME)).expect("the outcome the child wrote");
-        let refused_starts: Vec<String> = crate::testing::recording_git::recorded_starts(
-            workspace.join(format!("refused-{STARTS}")).as_path(),
-        );
+        let refused_starts: Vec<String> =
+            crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+                workspace.join(format!("refused-{STARTS}")).as_path(),
+            );
         // What: the tracer's lines for the calls that name a copy.
         // Why:  each line is one open of one copy, which is where its whole read starts.
         //
@@ -993,7 +994,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     std::fs::write(repo.join("kept.txt"), b"the bytes the policy read").expect("the copy");
     git(repo.as_path(), &["add", "--", "kept.txt"]);
     let corrected: String =
-        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join("corrected-kept.txt").as_path(),
             b"the bytes the policy read\n",
@@ -1162,7 +1163,7 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
     // const correctedOf = (name) => hashObjectWriteSync(`${name} corrected\n`);
     // ```
     let corrected_of = |name: &str| -> String {
-        return crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        return crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join(format!("corrected-{name}")).as_path(),
             format!("{name} corrected\n").as_bytes(),
@@ -1222,7 +1223,7 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
         // hashObjectWriteSync(bytes);
         // ```
         let _original: String =
-            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
                 repo.as_path(),
                 root.join(format!("original-{name}")).as_path(),
                 bytes,

@@ -26,7 +26,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::pid_file_standing;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };

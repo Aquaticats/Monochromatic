@@ -74,3 +74,9 @@ pub mod service_unit_manager_recorder_test_support;
 /// One disposable machine for the controls of a removed worktree's service and of the files an instance keeps.
 #[cfg(test)]
 pub mod service_instance_fixture_test_support;
+
+/// Which folder a runtime directory stands in,
+/// and the runtime directory built to a length inside it;
+///  never part of the release executable.
+#[cfg(test)]
+pub(crate) mod runtime_directory_folders;

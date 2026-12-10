@@ -47,14 +47,14 @@ mod binary_support_an_edited_repository_with_a_short_runtime_directory;
 /// the folder they were written in,
 /// and the two names of the shared service,
 /// as that release spelled them.
-#[path = "../testing/the_unit_files_an_earlier_release_left.rs"]
+#[path = "../the_background_commit_helper/the_unit_files_an_earlier_release_left/the_unit_files_an_earlier_release_left.rs"]
 mod the_unit_files_an_earlier_release_left;
 
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
 /// the same file the unit tests use,
 /// which this crate includes because the library's own modules are private to it.
-#[path = "../testing/the_destruction_plan_a_control_plants.rs"]
+#[path = "../removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_destruction_plan_a_control_plants.rs"]
 mod the_destruction_plan_a_control_plants;
 
 /// The processes still in a helper's process group,
@@ -91,7 +91,7 @@ mod support_program_names_and_time_bound;
 
 /// The real `git-lfs` a control proves the upload against,
 /// and what a control does in a run that has none.
-#[path = "../testing/real_git_lfs_the_run_requires.rs"]
+#[path = "../the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires.rs"]
 mod real_git_lfs_the_run_requires;
 
 /// The native Git command a control starts,

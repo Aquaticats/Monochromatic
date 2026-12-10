@@ -733,3 +733,10 @@ pub use per_slot_root_claim::{
     SLOT_CLAIM_DIRECTORY,
     SlotClaimDirectory,
 };
+
+/// One tmpfs mounted at a fixture slot,
+/// and a standing-mount reader whose table names it as a clone's own mount;
+/// never part of the release executable.
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+pub(crate) mod standing_slot_mounts;

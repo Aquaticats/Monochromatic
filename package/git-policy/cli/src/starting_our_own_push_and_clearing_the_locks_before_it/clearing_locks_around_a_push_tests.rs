@@ -17,7 +17,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::Held;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_stage::Stage;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::testing::test_support::scratch_environment;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment;
 use std::time::Duration;
 
 /// The patience of a run that is never meant to be stopped.

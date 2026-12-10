@@ -256,9 +256,9 @@ fn push_git_in(repository: &Path) -> PushGit {
     })
     .collect();
     // The fixture's own home: a child that writes a scratch file writes it beside the fixtures.
-    environment.extend(crate::testing::test_support::scratch_environment());
+    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return PushGit {
-        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: repository.to_path_buf(),
         environment,
         lfs: false,
@@ -283,8 +283,8 @@ fn a_clone_whose_push_address_is(
     address: &str,
 ) -> PathBuf {
     let repo: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root, "repo");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root, "repo");
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "remote",
@@ -293,15 +293,15 @@ fn a_clone_whose_push_address_is(
             "https://example.invalid/backup.git",
         ],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["remote", "set-url", "--push", "origin", address],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["config", "branch.main.remote", "origin"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["config", "branch.main.merge", "refs/heads/main"],
     );
@@ -347,7 +347,7 @@ fn refused_push_words(
     address: &str,
 ) -> String {
     let refused: std::process::Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             repository,
             &["push", "origin", "refs/heads/main:refs/heads/main"],
         );
@@ -386,7 +386,7 @@ fn the_notice_a_plan_that_ends_leaves(
         said,
     )
     .expect("the record of a push that ended");
-    return crate::testing::test_support::shown_notices(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir),
     )
     .join("\n");
@@ -441,7 +441,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         proof, None,
         "a link below the worktree may point at a drive that is not mounted, so the plan keeps its retry"
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -450,7 +450,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
             target.to_str().expect("a root that is text"),
         ],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["push", "origin", "refs/heads/main:refs/heads/main"],
     );
@@ -460,7 +460,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         .to_owned();
     assert_eq!(
         delivered,
-        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
         "the address that kept its retry delivered once a repository stood where the link points"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
@@ -494,7 +494,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
     let root: PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("push-address-words-of-an-end");
     let git_dir: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo")
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo")
             .join(".git");
     let notice: String =
         the_notice_a_plan_that_ends_leaves(git_dir.as_path(), A_NAME_THAT_HOLDS_NO_REPOSITORY);

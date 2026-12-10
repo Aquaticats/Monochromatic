@@ -26,8 +26,8 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// A disposable repository,
 /// its real Git and its removal.
-use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The file operations the controls make.
 use std::ffi::{
     OsStr,

@@ -13,14 +13,14 @@
 //! ```
 
 /// The one path of the host's Git that the binary tests share.
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 /// The bound and the bounded query every fixture Git run here goes through:
 /// the query ends a Git that never answers,
 /// and answers what a descendant of it still holds.
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
 /// `OsStr` is borrowed operating-system text (siblings:
 /// `OsString`,
 /// which owns its bytes,

@@ -35,8 +35,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_pr
     SourceRefusal,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_source_name::ProbeSource;
-use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
-use crate::testing::mounted_dataset_table::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::{
     ScriptedMountTable,
     row,
     the_designs_table,

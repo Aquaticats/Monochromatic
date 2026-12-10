@@ -36,7 +36,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     REPAIR_TOOL_NOTICE_AFTER,
     REPAIR_TOOL_START_CEILING,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -171,7 +171,7 @@ const A_START_NO_CONTROL_REACHES: std::time::Duration = std::time::Duration::fro
 /// Why:
 ///  No control here stops draining a descriptor,
 ///  so a write a reader could hold is a state only the notice's own control in
-///  `testing/the_tool_a_repair_runs_tests.rs` builds.
+///  `the_real_git_and_the_stand_ins_a_control_starts/the_tool_a_repair_runs_tests.rs` builds.
 const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
     std::time::Duration::from_millis(250);
 
@@ -2113,11 +2113,11 @@ struct APrewarmedWorktree {
 /// ```
 fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     let root: PathBuf = fixture(name);
-    let repository: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+    let repository: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
         root.as_path(),
         "repository",
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &["worktree", "add", "--quiet", "--detach", "../worktree"],
     );
@@ -2208,7 +2208,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
 fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-removed");
     let named: String = scene.worktree.display().to_string();
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         scene.repository.as_path(),
         &["worktree", "remove", "--force", named.as_str()],
     );

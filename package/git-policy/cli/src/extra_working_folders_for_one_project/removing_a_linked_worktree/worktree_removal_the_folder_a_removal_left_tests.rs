@@ -6,14 +6,14 @@
 //! and the records the words name a writer by.
 
 use super::*;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;
@@ -231,7 +231,7 @@ fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_
     // The copy's journal names `node_modules` as a root it copies, which is what shows the folder the
     //  writer puts back to be this program's own leftovers rather than somebody else's.
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    crate::testing::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
+    crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
         common_dir.as_path(),
         worktree.as_path(),
         &[b"node_modules"],
@@ -633,7 +633,7 @@ fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    crate::testing::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
+    crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::a_copy_journal_a_control_writes::a_copy_leaves_its_journal(
         common_dir.as_path(),
         worktree.as_path(),
         &[b"node_modules", b"packages/one/dist"],

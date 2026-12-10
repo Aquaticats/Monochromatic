@@ -42,10 +42,10 @@ use crate::running_every_check_in_order::running_every_check_in_order::the_repos
     main_worktree,
     scripted_facts,
 };
-use crate::testing::test_support::{REAL_GIT, git_text};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{REAL_GIT, git_text};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{

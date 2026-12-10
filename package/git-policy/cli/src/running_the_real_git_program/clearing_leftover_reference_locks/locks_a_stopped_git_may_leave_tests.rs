@@ -19,7 +19,7 @@
 use super::*;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::PID_LOCK_SUFFIX;
 use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -614,7 +614,7 @@ fn a_lock_whose_pid_file_went_first_stays_and_is_named() {
 /// ```ts
 /// // const repo = makeRepository(); for (n of 40) git(repo, ['branch', `b${n}`]); timeEachSweep(300)
 /// ```
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::time::Instant;
 
 /// How many sweeps are timed,
@@ -662,7 +662,7 @@ fn measure_how_long_a_lock_sweep_takes() {
     let root: PathBuf = fixture("drop-time-measurement");
     let repo: PathBuf = repository(root.as_path(), "repo");
     for number in 0..40 {
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             repo.as_path(),
             &["branch", format!("b{number}").as_str()],
         );

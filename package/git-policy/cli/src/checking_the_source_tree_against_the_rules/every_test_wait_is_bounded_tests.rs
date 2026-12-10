@@ -345,7 +345,8 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
 
 /// The files that define the bounded helpers this guard names,
 /// which must stay inside the scope for the guard to mean anything.
-const HELPERS_IN_SCOPE: &[&str] = &["testing/fixture_git_bounded_query.rs"];
+const HELPERS_IN_SCOPE: &[&str] =
+    &["the_real_git_and_the_stand_ins_a_control_starts/fixture_git_bounded_query.rs"];
 
 /// What:
 ///  `struct SourceTree { ... }` is one source tree this guard reads:

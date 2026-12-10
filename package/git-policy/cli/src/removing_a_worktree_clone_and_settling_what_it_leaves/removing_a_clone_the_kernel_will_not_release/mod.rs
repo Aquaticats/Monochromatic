@@ -574,3 +574,9 @@ pub mod the_holders_a_force_ends;
 #[cfg(test)]
 #[path = "the_test_modules_of_the_forced_removals_arm.rs"]
 mod the_test_modules_of_the_forced_removals_arm;
+
+/// The arm a control hands a forwarded run or a removal when its subject is not what the arm does:
+/// one that answers every question with no ending;
+///  never part of the release executable.
+#[cfg(test)]
+pub(crate) mod an_arm_that_ends_nothing;

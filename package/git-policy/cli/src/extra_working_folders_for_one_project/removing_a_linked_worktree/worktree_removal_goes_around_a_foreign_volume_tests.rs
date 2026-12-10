@@ -26,11 +26,11 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     expect_words,
     path_of,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::shown_notices;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_directory;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place;
@@ -721,7 +721,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
                 left_in_place_notices(common.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

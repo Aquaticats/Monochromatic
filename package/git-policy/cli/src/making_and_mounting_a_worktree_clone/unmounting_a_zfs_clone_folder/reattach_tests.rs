@@ -106,7 +106,7 @@ fn fixture(
     name: &str,
     parent: u64,
 ) -> Fixture {
-    let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join(name);
     let slot: PathBuf = root.join(".claude/worktrees/one");
     std::fs::create_dir_all(slot.as_path()).expect("the fixture slot is made");
     let folder: std::fs::File =
@@ -298,7 +298,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         return;
     }
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture_root().join("reattach-may-not");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("reattach-may-not");
     let checkout: std::path::PathBuf = root.join("checkout");
     let slot: std::path::PathBuf = checkout.join(".claude/worktrees/one");
     let parent: std::path::PathBuf = checkout.join(".claude/worktrees");

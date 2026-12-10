@@ -9,12 +9,12 @@
 
 use super::*;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_text,
 };
@@ -44,7 +44,7 @@ fn push_git(root: &Path) -> PushGit {
         return (OsString::from(name), OsString::from(value));
     })
     .collect();
-    environment.extend(crate::testing::test_support::scratch_environment());
+    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return PushGit {
         real_git: PathBuf::from(REAL_GIT),
         cwd: root.to_path_buf(),

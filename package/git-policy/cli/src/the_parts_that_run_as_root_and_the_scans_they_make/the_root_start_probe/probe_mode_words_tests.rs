@@ -22,7 +22,7 @@ use super::{
 };
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
-use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 
 /// An empty report,
 /// which every verdict line reads without a step.
@@ -82,7 +82,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("probe-refusal-sentence");
     let missing: std::path::PathBuf = fixture.join("nothing.jsonc");
     let rows: Vec<String> = vec![
-        crate::testing::mounted_dataset_table::row(
+        crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::row(
             40,
             1,
             "/",
@@ -90,7 +90,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
             "zfs",
             "pool/home/monochromatic-git-checkout",
         ),
-        crate::testing::mounted_dataset_table::row(
+        crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::row(
             41,
             1,
             "/",
@@ -99,7 +99,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
             "other/home/monochromatic-git-checkout",
         ),
     ];
-    let table = crate::testing::mounted_dataset_table::ScriptedMountTable::holding(&rows);
+    let table = crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable::holding(&rows);
     let several_sentence: String =
         refusal_sentence("several-mounted-checkouts", missing.as_path(), &table)
             .expect("two instances are no single checkout");
@@ -142,7 +142,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
     );
 
     // Every file refusal the probe can meet has a sentence, and none of them borrows the sweep's remedy.
-    let single: Vec<String> = vec![crate::testing::mounted_dataset_table::row(
+    let single: Vec<String> = vec![crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::row(
         40,
         1,
         "/",
@@ -150,8 +150,8 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         "zfs",
         "pool/home/monochromatic-git-checkout",
     )];
-    let one = crate::testing::mounted_dataset_table::ScriptedMountTable::holding(&single);
-    let no_rows: Vec<String> = vec![crate::testing::mounted_dataset_table::row(
+    let one = crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable::holding(&single);
+    let no_rows: Vec<String> = vec![crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::row(
         1,
         0,
         "/",
@@ -159,11 +159,11 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
         "zfs",
         "pool/ROOT/cos/root",
     )];
-    let empty_table = crate::testing::mounted_dataset_table::ScriptedMountTable::holding(&no_rows);
+    let empty_table = crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable::holding(&no_rows);
     let shapes: [(
         &str,
         &str,
-        &crate::testing::mounted_dataset_table::ScriptedMountTable,
+        &crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable,
     ); 5] = [
         ("configuration-unparsable", "{\"startProbe\": ", &one),
         ("name-not-text", "{\"startProbe\":{\"dataset\": 7}}", &one),

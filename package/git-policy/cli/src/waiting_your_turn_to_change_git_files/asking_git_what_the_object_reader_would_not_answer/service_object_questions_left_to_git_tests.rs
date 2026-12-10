@@ -11,21 +11,21 @@
 //! ```
 
 use super::*;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::recording_git::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_text,
 };
@@ -204,7 +204,7 @@ fn commit_bytes_answers_with_the_commit_git_reads() {
             git_output(repo.as_path(), &["cat-file", "commit", older.as_str()]).stdout;
         assert_eq!(
             commit_bytes(
-                &crate::testing::test_support::git_context(),
+                &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
                 repo.as_path(),
                 older.as_str()
             ),
@@ -225,7 +225,7 @@ fn commit_bytes_answers_with_the_commit_git_reads() {
         let absent: String = "1".repeat(older.len());
         assert_eq!(
             commit_bytes(
-                &crate::testing::test_support::git_context(),
+                &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
                 repo.as_path(),
                 absent.as_str()
             ),
@@ -246,7 +246,7 @@ fn objects_missing_sees_a_blob_a_subtree_names() {
     for (kind, repo) in both_kinds(root.as_path()) {
         let common_dir: PathBuf = repo.join(".git");
         let (tree, blob) = a_tree_with_one_blob(repo.as_path());
-        let context = crate::testing::test_support::git_context();
+        let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
         assert_eq!(
             objects_missing(
                 &context,
@@ -454,7 +454,7 @@ fn object_missing_sees_a_gone_commit_git_built() {
             repo.as_path(),
             &["commit-tree", tree.as_str(), "-m", "built"],
         );
-        let context = crate::testing::test_support::git_context();
+        let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
         assert!(
             !object_missing(&context, repo.as_path(), built.as_str()),
             "{kind}: the commit is present"
@@ -485,7 +485,7 @@ fn built_commits_missing_asks_every_commit() {
     for (kind, repo) in both_kinds(root.as_path()) {
         let (_older, head) = last_two(repo.as_path());
         let absent: String = "2".repeat(head.len());
-        let context = crate::testing::test_support::git_context();
+        let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
         assert!(
             !built_commits_missing(&context, repo.as_path(), &[head.as_str()]),
             "{kind}: the commit is present"
@@ -600,7 +600,7 @@ fn a_question_whose_input_file_cannot_be_made_is_not_an_answer() {
     // A regular file where the repository's scratch directory belongs: no file can be made there.
     let blocked: PathBuf = root.join("not-a-directory");
     std::fs::write(blocked.as_path(), "x").expect("file");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     assert_eq!(
         objects_missing(&context, repo.as_path(), blocked.as_path(), TWO_NAMES),
         None,
@@ -669,7 +669,7 @@ fn child_asks_the_objects_question_under_a_file_size_limit() {
     );
     let repo: PathBuf = root.join("files");
     let common_dir: PathBuf = repo.join(".git");
-    let context = crate::testing::test_support::git_context();
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     assert_eq!(
         objects_missing(&context, repo.as_path(), common_dir.as_path(), TWO_NAMES),
         None,

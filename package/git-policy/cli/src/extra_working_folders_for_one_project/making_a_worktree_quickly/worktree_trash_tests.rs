@@ -29,15 +29,15 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
-use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
@@ -231,7 +231,7 @@ fn snapshot_of(
         stage.as_path(),
         &admin,
         pointer.as_slice(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .map_err(|failure| {
@@ -571,7 +571,7 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
         stage.as_path(),
         &admin,
         pointer.as_slice(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .map_err(|failure| {
@@ -913,18 +913,24 @@ mod safety;
 fn the_trash_location_question_starts_check_ignore_without_quiet() {
     let root: PathBuf = fixture("trash-check-ignore-no-quiet");
     let repo: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(
         repo.join(".gitignore"),
         format!("{TRASH_PARENT}/\n").as_bytes(),
     )
     .expect("gitignore");
-    let (context, log) = crate::testing::recording_git::recording_context(root.as_path());
+    let (context, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
     assert!(
         trash_location_is_ignored(&context, repo.as_path()),
         "the location is ignored"
     );
-    let asks: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
+    let asks: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        )
         .into_iter()
         .filter(|start| {
             return start.contains("check-ignore");
@@ -932,7 +938,9 @@ fn the_trash_location_question_starts_check_ignore_without_quiet() {
         .collect();
     assert_eq!(asks.len(), 1, "one start: {asks:?}");
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );

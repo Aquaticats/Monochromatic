@@ -38,8 +38,8 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_take_asides_finish::TakenOnDisk;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::Judged;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };
@@ -576,7 +576,7 @@ fn a_ref_lookup_that_cannot_start_reports_the_install_already_found() {
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    --path=gone.txt) rm --force -- '{shim}' ;;\n  esac\ndone\nexec {real} \"$@\"\n",
             shim = shim.display(),
-            real = crate::testing::test_support::REAL_GIT
+            real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
         )
         .as_bytes(),
     );

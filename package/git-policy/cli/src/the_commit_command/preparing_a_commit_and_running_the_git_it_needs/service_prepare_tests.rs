@@ -25,7 +25,7 @@ use std::path::Path;
 /// instead of appending one `--no-...` flag for one of them.
 #[test]
 fn the_unmerged_staging_start_declares_its_pathspecs_the_wrapper_own() {
-    let context: GitContext = crate::testing::test_support::git_context();
+    let context: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let request: GitRequest = unmerged_staging_request(
         &context,
         Path::new("sub"),

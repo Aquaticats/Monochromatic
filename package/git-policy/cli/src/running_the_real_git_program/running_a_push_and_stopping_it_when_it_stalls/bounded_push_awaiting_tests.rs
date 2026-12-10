@@ -6,7 +6,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PUSH_QUEUED_LINE;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::stop_of_a_push_and_sweep_of_its_locks::stop_push;
-use crate::testing::test_support::scratch_environment;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 
 /// A shell command running `script`.
@@ -188,7 +188,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
             prepare_to_notice().expect("the wake pipe");
             assert!(record_from_a_signal_handler(libc::SIGTERM));
             let marker: std::path::PathBuf =
-                crate::testing::test_support::fixture_root().join("refused-push-ran");
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("refused-push-ran");
             let attempt: Result<PushAttempt, SingleFlightError> =
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
                     shell(format!("touch '{}'", marker.display()).as_str()),

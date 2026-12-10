@@ -22,12 +22,12 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     StatData,
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::{
     ClockPin,
@@ -128,7 +128,7 @@ fn request_at_stamp<'a>(
     hashed: &'a StdCell<u64>,
 ) -> WorktreeStatRequest<'a> {
     let fixture: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: &'a Path = Box::leak(root.join(".git").into_boxed_path());
     let environment: &'a ConversionEnvironment = Box::leak(Box::new(fixture));
     let request: WorktreeStatRequest<'a> = WorktreeStatRequest {
@@ -157,7 +157,7 @@ fn recorded_with_indexed(
 ) -> Option<StatData> {
     let hashed: StdCell<u64> = StdCell::new(0);
     let fixture: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: &Path = Box::leak(root.join(".git").into_boxed_path());
     let environment: &ConversionEnvironment = Box::leak(Box::new(fixture));
     let request: WorktreeStatRequest<'_> = WorktreeStatRequest {

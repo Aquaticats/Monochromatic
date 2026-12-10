@@ -11,17 +11,17 @@ use super::*;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_context,
 };
@@ -365,8 +365,11 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         trash_ignored: false,
         dirty: None,
     };
-    let (recording, log) = crate::testing::recording_git::recording_context(root.as_path());
-    restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::testing::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
+    let (recording, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
+    restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
         let differences: std::process::Output = git_output(stage.as_path(), &["diff-files"]);
         panic!("the proof holds for a worktree that equals its commit: {reason}; Git says {} and the file holds {:?}", String::from_utf8_lossy(differences.stdout.as_slice()), std::fs::read(stage.join("a.txt")))
     });
@@ -383,7 +386,10 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         expected,
         "exactly this step goes through the runner"
     );
-    let cleans: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
+    let cleans: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        )
         .into_iter()
         .filter(|start| {
             return start.split(' ').any(|word| {
@@ -394,7 +400,9 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
     assert_eq!(cleans.len(), 1, "one captured clean: {cleans:?}");
     assert!(cleans[0].ends_with("clean --force -d"), "{cleans:?}");
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -460,7 +468,7 @@ fn a_restore_never_runs_in_the_source() {
         repo.as_path(),
         &mut runner,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     )
     .expect_err("the stage is the source");
     assert!(in_source.contains("source's own directory"), "{in_source}");
@@ -471,7 +479,7 @@ fn a_restore_never_runs_in_the_source() {
         elsewhere.as_path(),
         &mut runner,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     )
     .expect_err("the Git directory is the source's");
     assert!(
@@ -527,7 +535,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
             repo.as_path(),
             &mut failing,
             &git_context(),
-            &crate::testing::fixture_content_decision::content_environment()
+            &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment()
         )
         .expect_err("the reset failed")
         .contains("read-tree")
@@ -542,7 +550,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
     let idle_clean: PathBuf = root.join("idle-clean-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in *\" clean \"*) exit 0;; esac\nexec {} \"$@\"\n",
-        crate::testing::test_support::REAL_GIT
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         idle_clean.as_path(),
@@ -557,7 +565,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
             repo.as_path(),
             &mut succeeding,
             &leaving,
-            &crate::testing::fixture_content_decision::content_environment()
+            &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment()
         )
         .expect_err("the proof fails")
         .contains("left.txt")
@@ -657,7 +665,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
     assert_eq!(
@@ -784,7 +792,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(
         without_a_real_index,
@@ -804,7 +812,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(
         with_a_decoy,
@@ -817,7 +825,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     )
     .expect_err("the real name is what the build before this change read");
     assert!(
@@ -833,7 +841,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         stage.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(
         with_another_repositorys_index,
@@ -1099,7 +1107,7 @@ fn a_restore_replaces_an_edit_that_keeps_its_files_size_and_times() {
         repo.as_path(),
         &held,
         Some(seed.as_slice()),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         None,
         &std::collections::HashSet::new(),
     )
@@ -1112,7 +1120,7 @@ fn a_restore_replaces_an_edit_that_keeps_its_files_size_and_times() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
     assert_the_stage_holds_the_commits_bytes(repo.as_path(), admin.as_path());
@@ -1153,7 +1161,7 @@ fn a_restore_replaces_a_hidden_edit_when_the_index_recorded_no_nanoseconds() {
         repo.as_path(),
         &held,
         Some(without_nanoseconds.as_slice()),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         None,
         &std::collections::HashSet::new(),
     )
@@ -1181,7 +1189,7 @@ fn a_restore_replaces_a_hidden_edit_when_the_index_recorded_no_nanoseconds() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
     assert_the_stage_holds_the_commits_bytes(repo.as_path(), admin.as_path());
@@ -1292,7 +1300,7 @@ fn a_restore_refuses_a_copy_that_holds_an_untracked_repository() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     )
     .expect_err("the proof names the repository as untracked");
     assert!(
@@ -1348,7 +1356,7 @@ fn a_restore_refuses_a_copy_whose_tracked_file_is_a_directory() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     )
     .expect_err("the removal cannot unlink a directory");
     assert!(
@@ -1412,7 +1420,7 @@ fn a_restore_ends_at_the_clean_it_cannot_finish() {
         repo.as_path(),
         &mut steps,
         &git_context(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     )
     .expect_err("the clean cannot unlink the file");
     std::fs::set_permissions(

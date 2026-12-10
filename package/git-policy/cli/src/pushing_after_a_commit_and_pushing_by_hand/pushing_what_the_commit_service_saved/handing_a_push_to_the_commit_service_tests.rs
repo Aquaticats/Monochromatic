@@ -12,11 +12,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::try_watch_tip;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::watch_tip;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_in;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 
 /// A repository with a bare remote,
 /// `main` pushed and tracking `origin/main`.
@@ -66,7 +66,7 @@ fn git_says_ancestor(
     ancestor: &str,
     descendant: &str,
 ) -> bool {
-    return crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
         repo,
         &["merge-base", "--is-ancestor", ancestor, descendant],
     )
@@ -78,7 +78,7 @@ fn git_says_ancestor(
 /// with the fixture's environment.
 fn watch(repo: &Path) -> TipWatch {
     let overlay: Vec<(OsString, OsString)> =
-        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
+        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay();
     return watch_tip(repo, Path::new("/usr/bin/git"), overlay.as_slice(), &[])
         .expect("a branch with a tip");
 }
@@ -104,7 +104,7 @@ fn the_walk_agrees_with_git_about_ancestry() {
     let merged = oid(&repo, "HEAD");
     let layout = read_layout_in(
         &repo,
-        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
     )
     .expect("layout");
     let database = ObjectDatabase::open(layout.common_dir.as_path(), None, layout.object_format)
@@ -227,7 +227,7 @@ fn overlay_with(
     std::fs::write(file, format!("{settings}[user]\n\tname = Someone\n"))
         .expect("global configuration");
     let mut overlay: Vec<(OsString, OsString)> =
-        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
+        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
             .into_iter()
             .filter(|(name, _)| {
                 return name != "GIT_CONFIG_GLOBAL";
@@ -366,7 +366,7 @@ fn every_decline_names_its_reason() {
     let declined = try_watch_tip(
         &empty,
         Path::new("/usr/bin/git"),
-        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
         &[],
     )
     .expect_err("no repository");

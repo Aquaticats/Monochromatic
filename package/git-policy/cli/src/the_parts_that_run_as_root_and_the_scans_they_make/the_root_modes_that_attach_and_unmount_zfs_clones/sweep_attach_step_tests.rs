@@ -24,7 +24,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
-use crate::testing::standing_slot_mounts::the_slots_mount_reads;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::standing_slot_mounts::the_slots_mount_reads;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::{
     AttachRequest,
     AttachStepOutcome,

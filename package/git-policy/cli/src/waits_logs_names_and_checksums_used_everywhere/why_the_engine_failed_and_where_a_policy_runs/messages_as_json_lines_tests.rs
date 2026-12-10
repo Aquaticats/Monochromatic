@@ -37,7 +37,7 @@ fn bare_engine_failure(
     code: EngineFailureCode,
     message: &str,
 ) -> String {
-    return crate::testing::test_support::strip_hint_fields(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::strip_hint_fields(
         render_engine_failure(sequence, code, message).as_str(),
     );
 }
@@ -49,7 +49,7 @@ fn bare_configuration_warning(
     message: &str,
     path: &str,
 ) -> String {
-    return crate::testing::test_support::strip_hint_fields(
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::strip_hint_fields(
         render_configuration_warning(sequence, code, message, path).as_str(),
     );
 }

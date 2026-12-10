@@ -87,7 +87,7 @@ fn the_running_process_is_alive_and_a_killed_one_is_dead() {
     let anchor: &Path = Path::new("/");
     assert!(here.is_alive(anchor).expect("answer"));
     assert!(
-        !crate::testing::test_support_dead_copy_owner::dead_copy_owner()
+        !crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner()
             .is_alive(anchor)
             .expect("answer")
     );
@@ -121,7 +121,7 @@ fn only_a_proven_dead_or_nameless_owner_is_dead() {
     assert!(
         token_owner_is_dead(
             Some(
-                crate::testing::test_support_dead_copy_owner::dead_copy_owner()
+                crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner()
                     .token()
                     .as_str()
             ),

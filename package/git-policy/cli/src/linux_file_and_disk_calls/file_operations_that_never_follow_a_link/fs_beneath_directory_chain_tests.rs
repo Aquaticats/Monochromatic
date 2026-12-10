@@ -28,7 +28,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     restore_limit,
     set_soft_limit,
 };
-use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::ffi::{
     OsStr,
     OsString,

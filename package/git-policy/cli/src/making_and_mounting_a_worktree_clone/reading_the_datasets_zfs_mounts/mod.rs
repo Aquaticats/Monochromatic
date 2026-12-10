@@ -58,3 +58,9 @@ pub mod mounted_dataset_refusal;
 /// The design's own dataset names,
 /// and the lookups that find them.
 pub mod the_designs_datasets_in_the_mount_table;
+
+/// A mount table whose text a control writes,
+///  for the rules that count mounted datasets;
+///  never part of the release executable.
+#[cfg(test)]
+pub(crate) mod mounted_dataset_table;

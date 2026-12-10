@@ -30,7 +30,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use std::time::Instant;
 // The flood look's own test reads the size rule, which the wait's module owns.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_wait_until_done::is_flood;
-use crate::testing::test_support::scratch_environment;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment;
 // The floor a connected stop is judged on, and the window a connected run is stopped by, which the wait line names.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::PushStopWords;
@@ -586,7 +586,7 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
             connected: Duration::ZERO,
         },
         Duration::from_secs(1),
-        crate::testing::test_support::scratch_environment().as_slice(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment().as_slice(),
     )
     .expect("a push attempt");
     assert_eq!(

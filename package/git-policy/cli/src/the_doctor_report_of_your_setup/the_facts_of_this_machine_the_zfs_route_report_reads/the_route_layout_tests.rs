@@ -20,9 +20,9 @@ use super::super::the_route_places::TheRoutePlaces;
 use super::the_routes_layout;
 /// A mount table whose text a control writes,
 /// which is the reader the read takes in place of this machine's own.
-use crate::testing::mounted_dataset_table::ScriptedMountTable;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The three names a layout holds.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 /// The owner and mode bits a fixture's file is given.

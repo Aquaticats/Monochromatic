@@ -70,7 +70,7 @@ fn every_kind_of_address_is_named_in_words_a_person_can_act_on() {
 fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
     // What: A folder of this control's own, short enough for a socket address.
     // Why:  A socket address holds 107 bytes of path, so a fixture under the build directory could not name one.
-    let root: PathBuf = crate::testing::runtime_directory_folders::runtime_directory_parent(
+    let root: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent(
         "bind-one-winner",
         usize::MAX,
     );
@@ -167,7 +167,7 @@ fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
 fn a_takeover_of_a_stale_address_leaves_no_claim_file() {
     // A folder of this control's own, short enough for a socket address.
     let root: std::path::PathBuf =
-        crate::testing::runtime_directory_folders::runtime_directory_parent(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent(
             "bind-claim-gone",
             usize::MAX,
         );

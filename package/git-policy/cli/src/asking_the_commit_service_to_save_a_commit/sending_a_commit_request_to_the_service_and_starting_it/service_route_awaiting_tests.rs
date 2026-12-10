@@ -12,12 +12,12 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 
 const GIT: &str = "/usr/bin/git";
 
@@ -113,7 +113,7 @@ fn the_awaited_git_directory_is_the_one_the_synchronous_face_reads() {
         "the two faces name one Git directory for the worktree they are asked about"
     );
     // The files answer for a plain layout, where no global option names the repository.
-    let plain: GitContext = crate::testing::test_support::git_context();
+    let plain: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let (synchronous_plain, awaited_plain) = both_answers(&plain, repo.as_path());
     assert_eq!(
         synchronous_plain,
@@ -150,7 +150,7 @@ fn the_awaited_git_directory_is_the_one_the_synchronous_face_reads() {
 #[test]
 fn a_layout_reading_that_gives_no_answer_asks_git() {
     let (root, repo, _named) = a_repository_named_by_a_global_option("route-awaiting-no-answer");
-    let plain: GitContext = crate::testing::test_support::git_context();
+    let plain: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let _stated = state_the_answer(AStatesAnswer::NoAnswer);
     let awaited: Option<PathBuf> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         worktree_git_dir_awaiting(&plain, repo.as_path()),

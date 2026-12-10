@@ -370,7 +370,7 @@ pub fn copy_executable(
 /// read from this program's own environment and handed to the test-folders library;
 /// the same file the unit tests use,
 /// which this crate includes because it holds no `testing` module of its own.
-#[path = "../testing/the_statements_of_the_run.rs"]
+#[path = "../the_real_git_and_the_stand_ins_a_control_starts/the_statements_of_the_run.rs"]
 pub(crate) mod the_statements_of_the_run;
 
 /// What:

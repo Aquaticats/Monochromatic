@@ -212,16 +212,16 @@ fn a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one() {
         let submodule: PathBuf = registration.join("modules/lib");
         std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
         // A repository of real Git, with a commit its remote never saw, which is what the folder holds in a worktree.
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             submodule.as_path(),
             &["init", "--quiet", "--initial-branch=main"],
         );
         std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             submodule.as_path(),
             &["add", "unpushed.txt"],
         );
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             submodule.as_path(),
             &["commit", "--quiet", "--message=unpushed work"],
         );

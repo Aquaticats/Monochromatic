@@ -40,7 +40,7 @@ The packages that are here are the ones the crate's build and its controls use: 
  A **current Git** is built from its own release tarball, installed under `/opt/git`, and given to `/usr/bin/git` as
  one file, because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init
  --ref-format=reftable` arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's
- fixtures start that absolute path (`src/testing/test_support.rs`, `REAL_GIT`), so a search path is not enough;
+ fixtures start that absolute path (`src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`, `REAL_GIT`), so a search path is not enough;
  the container gate runs the tests against pacman's current Git for the same reason, and a machine that kept the
  distribution's Git would fail controls that have nothing to do with the work a round brought.
 
@@ -453,7 +453,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     '  rm --force /root/git.tar.xz',
     `  rm --recursive --force /root/git-${RENTED_GIT_RELEASE}`,
     'fi',
-    // The crate's fixtures start `/usr/bin/git` by its absolute path (`src/testing/test_support.rs`,
+    // The crate's fixtures start `/usr/bin/git` by its absolute path (`src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
     // `REAL_GIT`) and compare the executable a process runs with that path, read from `/proc/<pid>/exe`. A symbolic link
     // leaves that read naming the release under `/opt`, so the path holds the release as one file: a hard link, which
     // the kernel reports by the name it was started through. A link of either kind satisfies `-ef`, which follows it, so

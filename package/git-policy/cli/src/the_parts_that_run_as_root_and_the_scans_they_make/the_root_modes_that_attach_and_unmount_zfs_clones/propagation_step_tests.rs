@@ -39,7 +39,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     PropagationStep,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::cell::RefCell;
 use std::path::{
     Path,

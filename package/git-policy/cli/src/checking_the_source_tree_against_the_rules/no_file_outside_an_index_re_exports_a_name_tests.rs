@@ -551,7 +551,7 @@ fn a_pub_use_inside_a_literal_is_not_a_statement() {
 #[test]
 fn a_statement_of_a_module_written_in_the_same_file_is_not_a_finding() {
     use crate::checking_the_source_tree_against_the_rules::source_scan_tests::write_tree;
-    use crate::testing::test_support::fixture;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
     let root: std::path::PathBuf = fixture("source-guard-no-re-export-of-an-inline-module");
     write_tree(
         root.as_path(),
@@ -586,7 +586,7 @@ fn a_statement_of_a_module_written_in_the_same_file_is_not_a_finding() {
 #[test]
 fn a_facade_is_found_and_an_index_file_is_not() {
     use crate::checking_the_source_tree_against_the_rules::source_scan_tests::write_tree;
-    use crate::testing::test_support::fixture;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
     let root: std::path::PathBuf = fixture("source-guard-no-named-re-export-outside-an-index");
     write_tree(
         root.as_path(),

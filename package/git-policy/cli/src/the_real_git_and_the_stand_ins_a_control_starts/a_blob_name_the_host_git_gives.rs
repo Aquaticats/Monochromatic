@@ -43,17 +43,17 @@ pub(crate) fn blob_name_the_host_git_gives(
         OsString::from(written),
     ];
     // The answer of the bounded query, which `real_git_within` ends at the fixture's own bound.
-    let answer = crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
-        Path::new(crate::testing::test_support::REAL_GIT),
+    let answer = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within(
+        Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         Some(repo),
         &[],
         arguments.as_slice(),
         None,
-        crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
     );
     assert_eq!(
         answer.ending,
-        crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding::Itself,
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding::Itself,
         "the Git query {arguments:?} did not answer within its bound: the bound ended it"
     );
     return String::from_utf8_lossy(answer.output.stdout.as_slice())

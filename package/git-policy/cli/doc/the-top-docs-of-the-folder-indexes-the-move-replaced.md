@@ -1141,3 +1141,15 @@ The commit `refactor(cli): the source folder 'shadow' moves into the folders the
 //!  Commit preparation works on a shadow,
 //!  so its helpers stay together.
 ````
+
+### `testing/mod.rs`
+
+The commit `refactor(cli): the source folder 'testing' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Test-only fixtures shared by many unit tests,
+//!  never part of the release executable.
+//! Why:
+//!  Shared fixtures need one obvious home.
+````

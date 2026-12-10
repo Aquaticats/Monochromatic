@@ -5,7 +5,7 @@
 //! which names tools and no path.
 
 use super::*;
-// What:     `use crate::testing::test_support::{fixture, remove, repository, test_support_wait_bounds};`
+// What:     `use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{fixture, remove, repository, test_support_wait_bounds};`
 //           imports the fixture maker and the helper that removes it.
 // Why:      A control writes a real queue and a real worktree, so it takes the same fixture every
 //           control of this crate takes.
@@ -14,11 +14,11 @@ use super::*;
 // ```ts
 // import { fixture, remove, repository } from '../test_support';
 // ```
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
 // Why:      The filling's paths are built inside a fixture and read as borrowed ones.
 //

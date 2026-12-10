@@ -27,7 +27,7 @@ use super::scene_asked_for::Scene;
 /// The aging the private copy is given,
 /// and the text one Git start answers with.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 /// The private copy and the repository it is written to.
 use std::path::{
     Path,

@@ -6,11 +6,11 @@
 use super::*;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
     Path,
@@ -31,7 +31,7 @@ use std::path::{
 /// const STACKING_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const STACKING_FIXTURE_GIT_BOUND: std::time::Duration =
-    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// Environment of every Git child in these fixtures.
 fn fixture_environment() -> Vec<(OsString, OsString)> {
@@ -253,7 +253,7 @@ fn stack(
             state,
             answered,
             &mut err,
-            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ) {
             StackingStep::Done(code) => {
                 return (code, String::from_utf8_lossy(&err).into_owned());
@@ -594,7 +594,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             StackingState::TheCommandItself(Box::new(forward)),
             None,
             &mut err,
-            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ) {
             StackingStep::Done(code) => code,
             // What: this push cannot stack, so a command handed up would be a defect of the fixture.

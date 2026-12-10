@@ -59,22 +59,22 @@ use crate::understanding_the_git_command_you_typed::understanding_the_git_comman
 };
 /// The lifecycle point a forwarded command's policies run at.
 use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
-use crate::testing::fixture_zfs_binding_record::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
     CLONE_DATASET,
     RegisteredSlot,
     a_registered_slot,
     publish_under,
     record_naming,
 };
-use crate::testing::mounted_dataset_table::{
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The control that runs one body in a child started under a chosen file creation mask.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
@@ -305,7 +305,7 @@ fn run_the_removal_with(
             stop_units:
                 &|_about: &crate::the_background_commit_helper::ending_the_service_of_a_worktree_a_removal_took_away::worktree_removal_stops_units::WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
 }
 
@@ -1314,7 +1314,7 @@ fn a_prune_started_in_the_git_directory_restores_the_pointer() {
         words.as_slice(),
         isolated_overlay().as_slice(),
         None,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(run, ForwardedRun::Ran(0), "the prune itself ends well");
     assert!(
@@ -1420,7 +1420,7 @@ fn a_removal_that_names_no_bound_slot_is_git_s_own() {
     );
     let plain: PathBuf = bound.root.join("elsewhere").join("two");
     std::fs::create_dir_all(bound.root.join("elsewhere")).expect("elsewhere");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &[
             "worktree",
@@ -1676,7 +1676,7 @@ fn a_bound_slot_for_a_shell_alias(name: &str) -> RegisteredSlot {
 #[test]
 fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-removal-shell-aliases");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree remove"],
     );
@@ -1850,7 +1850,7 @@ fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
 #[test]
 fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-move-shell-aliases");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree move"],
     );
@@ -2008,7 +2008,7 @@ fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
 #[test]
 fn a_prune_behind_every_shell_alias_restores_the_pointer() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-prune-shell-aliases");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree prune"],
     );
@@ -2328,7 +2328,7 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
     let sub: PathBuf = a_subdirectory_of(repository.as_path());
     let asks_the_top: &str = "alias.where=!git rev-parse --show-toplevel --show-prefix";
     let inside: Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             sub.as_path(),
             &["-c", asks_the_top, "where"],
         );
@@ -2338,7 +2338,7 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
         "a caller below the top gets the top"
     );
     let outside: Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &[
                 "-C",
@@ -3243,7 +3243,7 @@ fn a_bound_slot_in_a_bare_repository(name: &str) -> RegisteredSlot {
     // The repository the bare one is cloned from holds the commit `worktree add` needs.
     let source: PathBuf = repository(root.as_path(), "source");
     let bare: PathBuf = root.join("bare.git");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "clone",
@@ -3254,7 +3254,7 @@ fn a_bound_slot_in_a_bare_repository(name: &str) -> RegisteredSlot {
         ],
     );
     let slot: PathBuf = root.join("one");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         bare.as_path(),
         &[
             "worktree",
@@ -3805,7 +3805,7 @@ fn a_prune_behind_a_shell_alias_in_a_bare_repository_is_refused() {
 fn a_bound_slots_removal_behind_a_place_the_caller_named_before_the_alias_is_refused() {
     let bound: RegisteredSlot =
         a_bound_slot_for_a_shell_alias("entry-slot-removal-place-before-the-alias");
-    let elsewhere: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+    let elsewhere: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
         bound.root.as_path(),
         "elsewhere",
     );

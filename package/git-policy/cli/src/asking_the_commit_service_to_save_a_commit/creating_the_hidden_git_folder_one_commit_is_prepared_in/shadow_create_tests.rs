@@ -23,14 +23,14 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     note_init_attempt,
     reset_init_attempts,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };
@@ -571,7 +571,7 @@ fn the_repository_format_comes_from_the_snapshot_unless_the_configuration_includ
     let root: PathBuf = fixture("shadow-create-format-source");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let trace: PathBuf = root.join("trace2.txt");
-    let mut overlay = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
+    let mut overlay = crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay();
     overlay.push((
         std::ffi::OsString::from("GIT_TRACE2_PERF"),
         trace.clone().into_os_string(),
@@ -688,7 +688,10 @@ fn the_reftable_shadow_is_made_by_an_init_without_quiet() {
     );
     let capture: InvocationCapture = capture_of(reftable.as_path());
     assert_eq!(capture.layout.ref_format, RefFormat::Reftable);
-    let (mut context, log) = crate::testing::recording_git::recording_context(root.as_path());
+    let (mut context, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
     // The shadow's ref writes hand their paths on standard input, which a request makes in the common directory.
     context.common_dir = Some(reftable.join(".git"));
     let transaction: PathBuf = root.join("transaction-init-no-quiet");
@@ -701,7 +704,10 @@ fn the_reftable_shadow_is_made_by_an_init_without_quiet() {
         transaction.as_path(),
     )
     .expect("shadow");
-    let inits: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
+    let inits: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        )
         .into_iter()
         .filter(|start| {
             return start.starts_with("init ");
@@ -713,7 +719,9 @@ fn the_reftable_shadow_is_made_by_an_init_without_quiet() {
         "the shadow is made by one start of init: {inits:?}"
     );
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );

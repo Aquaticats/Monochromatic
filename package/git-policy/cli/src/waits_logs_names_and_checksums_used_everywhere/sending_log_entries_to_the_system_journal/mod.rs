@@ -3,11 +3,11 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `where_journal_entries_are_sent.rs`:
-//!   the address native journal entries are sent to.
 //! - `journald_native_the_bounds_of_one_entry.rs`:
 //!   the most characters of a message,
 //!   of a field value and of a field name.
+//! - `journald_native_the_stream_writer.rs`:
+//!   a write to the stream that never waits for room.
 //! - `journald_native_the_words_of_one_entry.rs`:
 //!   how serious an entry is,
 //!   and the text of one entry cut and made one line.
@@ -17,11 +17,11 @@
 //! - `journald_native_where_an_entry_goes.rs`:
 //!   whether standard error is the journal,
 //!   and the address a datagram is sent to.
+//! - `where_journal_entries_are_sent.rs`:
+//!   the address native journal entries are sent to.
 //! - `journald_native_the_sink.rs`:
 //!   where the entries of one process go,
 //!   decided once.
-//! - `journald_native_the_stream_writer.rs`:
-//!   a write to the stream that never waits for room.
 //! - `writing_to_the_system_journal.rs`:
 //!   the native journal protocol and the standard error fallback the service's entries go through.
 //!
@@ -56,3 +56,9 @@ pub mod writing_to_the_system_journal;
 
 /// The address native journal entries are sent to.
 pub mod where_journal_entries_are_sent;
+
+/// The journal socket one control binds to read back the entry a shipped call sends,
+/// and the readers that turn one entry and one line of an act into their pairs;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod a_journal_socket_of_a_control;

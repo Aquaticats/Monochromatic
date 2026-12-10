@@ -14,7 +14,7 @@
 //!  Round 11 lifts this library,
 //!  so a name that grows back in either file keeps it from standing alone.
 //!  The round of 2026-12-08 closed the five paths the two files held:
-//!  `process/holder_identity_parts_and_the_readers_own_facts_tests.rs` named `crate::testing::test_support::fixture`,
+//!  `process/holder_identity_parts_and_the_readers_own_facts_tests.rs` named `crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture`,
 //!  the program's fixture hub,
 //!  and `process/captured_child_run_to_its_end_callers_tests.rs` named the four source-scan helpers
 //!  `crate::checking_the_source_tree_against_the_rules::source_scan_tests::{classified_sources, code_lines, real_roots, source_root}`,
@@ -120,7 +120,7 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
 /// ```ts
 /// import { fixture } from '../testing/test_support';
 /// ```
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// What:
 ///  `remove` takes the planted folder away again.
 /// Why:
@@ -454,7 +454,7 @@ fn identifier(text: &str) -> (&str, usize) {
 /// Why:
 ///  The plan's criterion is about the file a use reaches,
 ///  and the longest prefix of a path that is a file is that file:
-///  `crate::testing::test_support::fixture` reaches `testing/test_support.rs`,
+///  `crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture` reaches `the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
 ///  and `fixture` is an item of it.
 ///
 /// In TS you'd write (pseudocode):
@@ -679,7 +679,8 @@ fn the_two_ends_of_the_ban_are_still_what_this_guard_was_written_for() {
         "the placement data no longer puts {THE_SUBJECT_IN_THE_DATA} in {THE_LIBRARY}, so the sidecar follows a \
          subject that is no library file"
     );
-    let hub: &str = "testing/test_support.rs";
+    let hub: &str =
+        "the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs";
     assert!(
         root.join(hub).is_file(),
         "{hub} no longer stands under src, so the path this ban is about reaches no file"
@@ -710,7 +711,10 @@ fn a_planted_name_is_a_finding_only_where_the_data_places_its_file_in_the_progra
         ("process/mod.rs", "// the folder's index\n"),
         ("process/the_tests.rs", "// the control the plant writes\n"),
         ("testing/mod.rs", "// the folder's index\n"),
-        ("testing/test_support.rs", "pub(crate) fn fixture() {}\n"),
+        (
+            "the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs",
+            "pub(crate) fn fixture() {}\n",
+        ),
         ("scan_helper.rs", "pub(crate) fn code_lines() {}\n"),
         ("a_library_helper.rs", "pub(crate) fn thing() {}\n"),
     ] {
@@ -732,15 +736,17 @@ fn a_planted_name_is_a_finding_only_where_the_data_places_its_file_in_the_progra
     let crate_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let files: Vec<String> = vec![
         String::from("process/the_tests.rs"),
-        String::from("testing/test_support.rs"),
+        String::from(
+            "the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs",
+        ),
         String::from("scan_helper.rs"),
         String::from("a_library_helper.rs"),
     ];
     let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
         .expect("the planted documents");
-    let planted: &str = "use crate::testing::test_support::fixture;\n\
+    let planted: &str = "use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;\n\
         use crate::scan_helper::code_lines;\n\
-        // a comment naming crate::testing::test_support::fixture is no use\n\
+        // a comment naming crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture is no use\n\
         use crate::a_library_helper::thing;\n\
         use crate::nowhere_at_all::thing;\n";
     let found: Vec<String> = findings_in(root.as_path(), &plan, "process/the_tests.rs", planted);
@@ -748,8 +754,8 @@ fn a_planted_name_is_a_finding_only_where_the_data_places_its_file_in_the_progra
         found,
         vec![
             String::from(
-                "process/the_tests.rs:1 writes crate::testing::test_support::fixture, whose file \
-                 testing/test_support.rs the placement data puts in cli"
+                "process/the_tests.rs:1 writes crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture, whose file \
+                 the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs the placement data puts in cli"
             ),
             String::from(
                 "process/the_tests.rs:2 writes crate::scan_helper::code_lines, whose file scan_helper.rs the \

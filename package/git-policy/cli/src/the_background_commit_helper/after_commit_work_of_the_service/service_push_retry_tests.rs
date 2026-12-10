@@ -49,19 +49,19 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 };
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop::work_loop;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     WaitingFor,
     wait_until,
     wait_until_for,
 };
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_context,
     git_text,
@@ -337,7 +337,7 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    printf '%s\\n' 'Host key verification failed.' 'fatal: Could not read from remote repository.' '' 'Please make sure you have the correct access rights' 'and the repository exists.' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
-        real = crate::testing::test_support::REAL_GIT,
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
@@ -404,7 +404,7 @@ fn an_accepted_push_leaves_the_servers_own_remote_lines_for_the_person() {
         "the control's push delivered the commit, so the hook really spoke"
     );
     let shown: String =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains(SERVER_LINE),
         "the accepted push's server line was discarded; the person was shown {shown:?}"
@@ -461,7 +461,7 @@ fn a_delivered_push_whose_tracking_reference_was_locked_tells_the_person() {
         "the tracking reference stayed behind, so Git's refusal is still true"
     );
     let shown: String =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains("cannot lock ref"),
         "Git's tracking-reference refusal was discarded; the person was shown {shown:?}"
@@ -637,7 +637,7 @@ fn a_protected_branch_refusal_that_keeps_coming_back_ends_and_tells_the_person()
         "the stored record keeps what GitHub said: {record}"
     );
     // What the person reads at the next command, which is the record through the words the notice gives it.
-    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+    let shown: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the refusal: {shown:?}");
@@ -712,7 +712,7 @@ fn a_stall_before_a_protected_branch_refusal_spends_the_same_tries() {
         "the push was given its tries and no more, though the earlier ones met a stall"
     );
     assert!(retries.directories().is_empty(), "no plan is left");
-    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+    let shown: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
@@ -1099,7 +1099,7 @@ fn a_stopped_push_is_still_tried_again_after_the_service_restarts() {
             "nothing was delivered before the restart"
         );
         // The person's next command shows and removes the failure record, as it does in a day of work.
-        let _shown = crate::testing::test_support::shown_notices(
+        let _shown = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
             crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
         );
         let (nobody, second) = start_service(scope, &handlers, plans.as_path(), &busy);
@@ -1175,7 +1175,7 @@ fn a_plan_the_start_could_not_read_is_read_again_and_delivered() {
             "the plan of the push is on disk for the restart"
         );
         // The person's next command shows and removes the failure record, as it does in a day of work.
-        let _shown = crate::testing::test_support::shown_notices(
+        let _shown = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
             crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
         );
         let (nobody, second) =
@@ -1884,7 +1884,7 @@ fn a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan() {
     let stored: String = notice_text(&stage);
     // What the person reads at the next command, which is the record through the words the notice gives it.
     let shown: Vec<String> =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path()));
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path()));
     assert_eq!(shown.len(), 1, "one record for the refusal: {shown:?}");
     let record: &str = shown[0].as_str();
     for said in [
@@ -2156,7 +2156,7 @@ fn git_logs_the_recorders_question(
         .env_clear()
         .env("PATH", "/usr/bin:/bin");
     for (name, value) in
-        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
+        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
     {
         command.env(name, value);
     }
@@ -2425,7 +2425,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
     );
     std::fs::remove_file(planted.as_path()).expect("the planted file goes");
     let direct =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             stage.repo.as_path(),
             &["push", "origin", "main"],
         );
@@ -3253,7 +3253,7 @@ fn a_due_push_with_no_retry_plan_left_is_worded_as_one_nothing_tries_again() {
         "the branch's plan was dropped"
     );
     // The wording is applied when the notice is shown, so that is what the person reads.
-    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+    let shown: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
@@ -3325,7 +3325,7 @@ fn a_due_push_with_a_kept_plan_is_worded_as_one_the_service_keeps_trying() {
         }),
         "a new try was planned"
     );
-    let shown: Vec<String> = crate::testing::test_support::shown_notices(
+    let shown: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     );
     assert_eq!(shown.len(), 1, "one record for the push: {shown:?}");
@@ -3665,7 +3665,7 @@ fn a_push_of_a_commit_that_landed_after_its_record_keeps_the_earlier_commits_acc
         "the push sent the commit the branch named, not the one its record named"
     );
     let shown: Vec<String> =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path()));
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path()));
     let of_earlier: Option<&String> = shown.iter().find(|text| {
         return text.contains(stage.landed.as_str());
     });
@@ -3839,7 +3839,7 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
     .expect("the work is recorded again");
     let _again: Option<Duration> = round_with_real_git(&stage, &mut retries);
     let shown: String =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains(SERVER_LINE),
         "the refusal the service could not write reached nobody on the next try: {shown:?}"
@@ -3918,7 +3918,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
     let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
     let shown: String =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains("GH006"),
         "the refusal the plan kept reached nobody on its next look: {shown:?}"
@@ -3974,7 +3974,7 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
         "the plan's push landed the commit"
     );
     let shown: String =
-        crate::testing::test_support::shown_notices(push_failures(git_dir.as_path())).join("\n");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir.as_path())).join("\n");
     assert!(
         shown.contains(SERVER_LINE),
         "what the server said about the landed push reached nobody; the person was shown {shown:?}"
@@ -4267,7 +4267,7 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
         2,
         "the standing plan was tried once and not again"
     );
-    let record: String = crate::testing::test_support::shown_notices(
+    let record: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::push_failures(git_dir.as_path()),
     )
     .join("\n");
@@ -4348,7 +4348,7 @@ fn a_push_to_an_address_that_can_never_be_a_remote_ends_its_plan_and_tells_the_p
         retries.directories()
     );
     assert_eq!(notices(&stage), 1, "the person is told once");
-    let shown: String = crate::testing::test_support::shown_notices(push_failures(
+    let shown: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(
         stage.repo.join(".git").as_path(),
     ))
     .join("\n");
@@ -4514,7 +4514,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
         "#!/bin/sh\ncase \" $* \" in\n  *' push '*)\n    : > '{marker}'\n    cat '{words}' >&2\n    exit 128\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
         words = words.display(),
-        real = crate::testing::test_support::REAL_GIT,
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(

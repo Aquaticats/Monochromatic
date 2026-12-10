@@ -45,7 +45,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_state_a_read_answered,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::testing::a_journal_socket_of_a_control::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::a_journal_socket_of_a_control::{
     a_socket_name,
     nothing_more_arrived,
     the_one_entry,

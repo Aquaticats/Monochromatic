@@ -26,7 +26,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     PropagationStep,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shared_mounts_beneath::SharedMountsBeneath;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::os::unix::fs::PermissionsExt;
 
 /// What:

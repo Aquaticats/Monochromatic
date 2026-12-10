@@ -49,7 +49,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 #[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace_within;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  How long the shell that reports a started program's capabilities may take before the crate's own wait ends it.
@@ -110,7 +110,7 @@ const NAMESPACE_ROOT_UID: libc::uid_t = 0;
 #[test]
 fn a_program_started_from_the_any_name_root_holds_no_capability() {
     if !in_a_fixture_root_taking_any_name(
-        "testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
+        "the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
     ) {
         return;
     }
@@ -246,7 +246,7 @@ fn the_window_a_control_states_is_the_window_its_child_gets() {
     let caught: std::thread::Result<bool> = call_catching_panics((), |()| {
         return in_a_root_namespace_within(
             THE_CHILD_HALF,
-            "testing::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
+            "the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
             THE_WINDOW,
         );
     });

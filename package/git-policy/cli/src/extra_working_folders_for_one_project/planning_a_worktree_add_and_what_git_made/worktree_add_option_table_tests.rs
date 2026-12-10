@@ -18,12 +18,12 @@ use super::*;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 
@@ -111,7 +111,7 @@ fn the_option_table_matches_what_git_prints_for_dash_h() {
     // const command = commandOf(REAL_GIT).args(['worktree', 'add', '-h']).cwd(repo).env('GIT_CONFIG_NOSYSTEM', '1').stdin('ignore');
     // ```
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .args(["worktree", "add", "-h"])
         .current_dir(repo.as_path())

@@ -92,3 +92,10 @@ pub mod settings_of_the_worktree_a_command_runs_in;
 
 /// The `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 pub mod discarded_copies_settings;
+
+/// A fixture's configuration file,
+/// written with the mode the root modes' reader requires rather than the mode a shell's umask gives it;
+///  never part of the release executable.
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod a_fixture_configuration_only_this_account_may_write;

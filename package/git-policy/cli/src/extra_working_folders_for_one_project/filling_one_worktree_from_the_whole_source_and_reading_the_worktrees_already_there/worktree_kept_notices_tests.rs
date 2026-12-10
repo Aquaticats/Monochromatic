@@ -24,12 +24,12 @@ use super::{
     record_name,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::the_same_object;
-use crate::testing::test_support::shown_notices;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices;
 use std::path::{
     Path,
     PathBuf,
@@ -184,7 +184,7 @@ fn a_record_whose_words_could_not_be_written_stays_for_the_next_command() {
     let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
     assert_eq!(notices.len(), 1, "one record to show");
     let refused: std::io::Result<()> = notices[0]
-        .show(&mut crate::testing::test_support::fixture_notice_sinks::AStreamThatRefusesEveryByte);
+        .show(&mut crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::AStreamThatRefusesEveryByte);
     assert!(
         refused.is_err(),
         "a standard error that refuses the words says so"
@@ -280,7 +280,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

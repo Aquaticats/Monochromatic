@@ -13,7 +13,7 @@ use super::*;
 // import { subvolumeCreateAt } from '../fs_btrfs_ioctl';
 // ```
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
-// What:     `use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;` imports the fixture root a control
+// What:     `use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;` imports the fixture root a control
 //           that needs the btrfs ioctls is given, and the loud report where there is none.
 // Why:      A subvolume can be made only on btrfs, so the control names its fixture and returns
 //           where this run acknowledged that there is none.
@@ -22,8 +22,8 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
 // ```ts
 // import { btrfsFixture } from '../fs_btrfs_test_support';
 // ```
-use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
-// What:     `use crate::testing::test_support::{REAL_GIT, fixture, git, isolated_overlay, remove, repository};`
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+// What:     `use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{REAL_GIT, fixture, git, isolated_overlay, remove, repository};`
 //           imports the fixture maker and the helpers that start real Git hermetically.
 // Why:      The route is served through real Git, so the control makes the repository,
 //           its worktree and its endings the way every other control of this folder does.
@@ -32,14 +32,14 @@ use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 // ```ts
 // import { REAL_GIT, fixture, git, isolatedOverlay, remove, repository } from '../test_support';
 // ```
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 // What:     `use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;` imports the shape of the repository a
 //           forwarded command runs in.
 // Why:      The facts of one invocation say which worktree the command stands in.
@@ -183,7 +183,7 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
                 &crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -279,7 +279,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
                 &crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,

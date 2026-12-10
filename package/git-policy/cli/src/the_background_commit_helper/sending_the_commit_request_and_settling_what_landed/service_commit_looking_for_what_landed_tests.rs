@@ -12,9 +12,9 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::intent_text;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 
 /// The identity of the request the controls send.
 const ID: &str = "0d1e2f3a-4b5c-6d7e-8f90-a1b2c3d4e5f6";
@@ -89,7 +89,7 @@ fn a_finished_batch_names_the_commit_the_request_became() {
         intent_text(&record),
     )
     .expect("the finished record");
-    let context: GitContext = crate::testing::test_support::git_context();
+    let context: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: journal.as_path(),
@@ -135,7 +135,7 @@ fn an_open_batch_names_the_commit_the_branch_holds() {
         &[landed.as_str()],
     );
     write_intent(journal.as_path(), &record).expect("the open record");
-    let context: GitContext = crate::testing::test_support::git_context();
+    let context: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: repo.as_path(),
@@ -193,7 +193,7 @@ fn an_open_batch_is_looked_at_until_its_branch_moves() {
             &["update-ref", "refs/heads/main", moving_commit.as_str()],
         );
     });
-    let context: GitContext = crate::testing::test_support::git_context();
+    let context: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: repo.as_path(),
@@ -221,7 +221,7 @@ fn an_open_batch_is_looked_at_until_its_branch_moves() {
 #[test]
 fn a_look_that_finds_no_batch_does_not_wait() {
     let journal: PathBuf = a_journal("looking-nothing");
-    let context: GitContext = crate::testing::test_support::git_context();
+    let context: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let began: Instant = Instant::now();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
@@ -248,7 +248,7 @@ fn a_look_that_finds_no_batch_does_not_wait() {
 /// and the look must not guess one.
 #[test]
 fn a_look_with_no_journal_says_nothing() {
-    let context: GitContext = crate::testing::test_support::git_context();
+    let context: GitContext = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
     let looked: Option<String> = looking_for_what_landed(LookForWhatLanded {
         context: &context,
         cwd: std::path::Path::new("/nowhere"),

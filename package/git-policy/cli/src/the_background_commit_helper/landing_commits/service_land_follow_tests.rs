@@ -11,21 +11,21 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow::i
 use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_git_questions::classify;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::recording_git::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     git_context,
     git_text,
 };
@@ -708,7 +708,10 @@ fn a_conclusions_state_goes_when_the_clients_scratch_directory_is_gone_and_its_c
 fn the_index_update_starts_reset_without_quiet_in_every_form() {
     let (root, repo, first, second) =
         index_behind("service-follow-no-quiet", &[b"new.txt".to_vec()]);
-    let (mut context, log) = crate::testing::recording_git::recording_context(root.as_path());
+    let (mut context, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
     // The named form hands its paths on standard input, which a request makes in the common directory.
     context.common_dir = Some(repo.join(".git"));
     let listed: Vec<String> = vec![String::from("new.txt")];
@@ -734,7 +737,10 @@ fn the_index_update_starts_reset_without_quiet_in_every_form() {
             "{paths:?} brings the index to the commit"
         );
     }
-    let resets: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path())
+    let resets: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        )
         .into_iter()
         .filter(|start| {
             return start.starts_with("reset ");
@@ -746,7 +752,9 @@ fn the_index_update_starts_reset_without_quiet_in_every_form() {
         "one guarded reset for each of the three forms: {resets:?}"
     );
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -761,7 +769,7 @@ fn what_reset_says_is_kept_in_the_journal() {
     let words: &str = "Unstaged changes after reset:";
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in *\" reset \"*) printf '%s\\n' '{words}';; esac\nexec {} \"$@\"\n",
-        crate::testing::test_support::REAL_GIT
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     let mut context: GitContext = git_context();

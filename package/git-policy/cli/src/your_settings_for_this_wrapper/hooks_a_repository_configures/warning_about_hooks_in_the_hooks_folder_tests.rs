@@ -14,7 +14,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_f
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
-use crate::testing::test_support::fixture_notice_sinks::SharedSink;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::SharedSink;
 /// `Path` is a borrowed filesystem path a control probes.
 use std::path::Path;
 

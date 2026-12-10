@@ -23,7 +23,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
     socket_path_suffix_bytes,
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -49,11 +49,11 @@ fn runtime_directory_of_length(
     tag: &str,
 ) -> PathBuf {
     let longest_parent: usize = length.saturating_sub(
-        1 + crate::testing::runtime_directory_folders::room_a_runtime_name_needs(tag),
+        1 + crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::room_a_runtime_name_needs(tag),
     );
     let parent: PathBuf =
-        crate::testing::runtime_directory_folders::runtime_directory_parent("sa", longest_parent);
-    return crate::testing::runtime_directory_folders::runtime_directory_under(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent("sa", longest_parent);
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_under(
         parent.as_path(),
         length,
         tag,

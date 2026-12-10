@@ -29,7 +29,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     DONE,
     state_directory,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };

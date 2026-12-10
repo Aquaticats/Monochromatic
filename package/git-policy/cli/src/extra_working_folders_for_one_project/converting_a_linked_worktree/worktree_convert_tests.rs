@@ -22,8 +22,8 @@ use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::
 /// which is the crate's own bound for the `sleep` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::converting_the_main_checkout::worktree_convert_candidate::Candidate;
 use crate::converting_the_main_checkout::worktree_convert_candidate::inspect;
 use crate::converting_the_main_checkout::worktree_convert_inspection::CONVERTING_SUFFIX;
@@ -1371,7 +1371,7 @@ fn a_stage_container_left_in_the_old_tree_does_not_keep_it() {
 #[test]
 fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
     use crate::converting_the_main_checkout::subvolume_platform::LinuxPlatform;
-    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     let Some(probe) = btrfs_fixture("convert-real") else {
         return;
     };
@@ -1431,7 +1431,7 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
 #[test]
 fn btrfs_a_stage_container_is_left_out_of_the_new_subvolume() {
     use crate::converting_the_main_checkout::subvolume_platform::LinuxPlatform;
-    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     let Some(probe) = btrfs_fixture("convert-stage-container") else {
         return;
     };

@@ -26,10 +26,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// ```ts
 /// const answer = realGitWithin(git, dir, [], ['hash-object', '-w', '--stdin'], bytes, FIXTURE_GIT_BOUND);
 /// ```
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
@@ -184,7 +184,7 @@ fn unmerged_paths_equal_git() {
             .map(|each| return std::ffi::OsString::from(each))
             .collect();
         let answer: QueryAnswer = real_git_within(
-            Path::new(crate::testing::test_support::REAL_GIT),
+            Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
             Some(repo.as_path()),
             &[],
             arguments.as_slice(),
@@ -209,7 +209,7 @@ fn unmerged_paths_equal_git() {
         .map(|each| return std::ffi::OsString::from(each))
         .collect();
     let written: QueryAnswer = real_git_within(
-        Path::new(crate::testing::test_support::REAL_GIT),
+        Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         Some(repo.as_path()),
         &[],
         arguments.as_slice(),

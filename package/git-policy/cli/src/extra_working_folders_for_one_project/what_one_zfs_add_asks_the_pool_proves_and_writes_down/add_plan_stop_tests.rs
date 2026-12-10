@@ -22,8 +22,8 @@
 //! ```
 
 use super::refuse_while_a_plan_stands;
-use crate::testing::a_planted_plans_snapshot_line::a_line_of;
-use crate::testing::the_destruction_plan_a_control_plants::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_planted_plans_snapshot_line::a_line_of;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
     APlanAControlPlants,
     plant,

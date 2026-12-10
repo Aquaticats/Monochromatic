@@ -20,7 +20,7 @@
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::FixtureRootVariables;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_btrfs_test_support::btrfs_fixture as a_btrfs_root_the_library_makes;
-use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use std::path::PathBuf;
 
 /// What:
@@ -59,7 +59,7 @@ pub(crate) fn btrfs_fixture(name: &str) -> Option<PathBuf> {
     // ```ts
     // theRunStatesThis(); // idempotent: the library keeps the first statement it is handed
     // ```
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     return a_btrfs_root_the_library_makes(
         name,
         FixtureRootVariables {

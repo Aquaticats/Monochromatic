@@ -11,14 +11,14 @@ use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_rea
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::the_background_commit_helper::landing_commits::maintenance_decision::parse_config_records;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -193,7 +193,7 @@ fn every_boolean_spelling_agrees_with_real_git() {
     ] {
         git(repo.as_path(), &["config", "core.fsmonitor", written]);
         let pressed =
-            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
                 repo.as_path(),
                 &["config", "--type=bool", "--get", "core.fsmonitor"],
             );
@@ -568,7 +568,7 @@ fn generated_configurations_agree_with_git() {
             )));
         }
         let context: GitContext = GitContext {
-            real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
+            real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
             overlay,
             global_prefix: prefix,
             common_dir: None,

@@ -18,7 +18,7 @@
 //! expect(staging.asked).toEqual([thePoolsGuid]);
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::binding_name;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent;
@@ -273,7 +273,7 @@ fn a_reused_names_removal_makes_the_folder_the_handler_opens() {
             force: RemovalForce::of_count(2),
             forced_before: ForcedActs::nothing(),
             holders: None,
-            forced_arm: Some(&crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing),
+            forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         });
     assert_eq!(
         *staging.asked.borrow(),

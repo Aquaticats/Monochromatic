@@ -39,9 +39,9 @@ use crate::running_every_check_in_order::running_every_check_in_order::the_repos
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// Shared fixture directories and real Git.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The repository shape a location carries.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// Unix permission bits.
@@ -404,7 +404,7 @@ fn the_real_index_is_listed_in_the_repository_the_command_line_named() {
     let mut oracle: Vec<String> = options;
     oracle.extend(["ls-files", "--stage", "--", "a.json"].map(str::to_string));
     let answered: String =
-        crate::testing::test_support::git_text(work_tree.as_path(), oracle.as_slice());
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(work_tree.as_path(), oracle.as_slice());
     assert!(
         answered.contains(entry.1.as_str()),
         "the listing names the blob the real index holds: {answered}"

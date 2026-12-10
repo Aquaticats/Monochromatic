@@ -88,7 +88,7 @@ const STAYS: &[MayHold] = &[
               and no service is started by it",
     },
     MayHold {
-        file: "testing/test_support_tests.rs",
+        file: "the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls_tests.rs",
         text: "standard_error: std::process::Stdio::inherit(),",
         why: "the middle of the parent-death arm is this test binary running one named test, and its report of what it \
               could not do is read on the run's own output",

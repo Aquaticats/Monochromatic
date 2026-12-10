@@ -36,12 +36,12 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Integrated;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Reconcile;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
@@ -148,7 +148,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::testing::test_support::scratch_environment());
+    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return environment;
 }
 
@@ -2733,7 +2733,10 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
     let s = scenario("ar-no-quiet");
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
-    let (context, log) = crate::testing::recording_git::recording_context(s.root.as_path());
+    let (context, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            s.root.as_path(),
+        );
     let mut git = push_git(&s.local);
     git.real_git = context.real_git.clone();
     let mut err: Vec<u8> = Vec::new();
@@ -2745,7 +2748,10 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
         "{}",
         String::from_utf8_lossy(&err)
     );
-    let starts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path());
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
     let named = |word: &str| -> usize {
         return starts
             .iter()
@@ -2775,7 +2781,9 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
         "one update of the branch, named: {starts:?}"
     );
     assert_eq!(
-        crate::testing::recording_git::quiet_starts(log.as_path()),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
+            log.as_path()
+        ),
         Vec::<String>::new(),
         "no start carries --quiet or -q"
     );
@@ -2898,7 +2906,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
     let root: PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reconcile-no-input-thread");
     let repo: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git: PushGit = push_git(repo.as_path());
     let runner: PushRunner<'_> = PushRunner {
         git: &git,
@@ -2936,7 +2944,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
     let root: PathBuf =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reconcile-stalled-second-pass");
     let repo: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let shim: PathBuf = root.join("stalled-git");
     std::fs::write(
         &shim,

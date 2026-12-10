@@ -137,14 +137,14 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
 /// and the other answer is the opposite.
 #[test]
 fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
-    use crate::testing::test_support::fixture;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
     use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
 
     };
-    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-    use crate::testing::test_support::fixture_repository_makers::repository;
-    use crate::testing::test_support::{
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
         git_context,
         git_text,
     };
@@ -186,14 +186,14 @@ fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
 /// branch is never taken for the linked worktree's.
 #[test]
 fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
-    use crate::testing::test_support::fixture;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
     use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
 
     };
-    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-    use crate::testing::test_support::fixture_repository_makers::repository;
-    use crate::testing::test_support::git_context;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
     let root = fixture("head-linked-alternate");
     let repo = repository(root.as_path(), "repo");
     git(repo.as_path(), &["branch", "linked-branch"]);

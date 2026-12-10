@@ -25,7 +25,7 @@ use crate::converting_the_main_checkout::subvolume_index_refresh_of_every_worktr
 };
 use crate::converting_the_main_checkout::subvolume_test_support_fixtures::backdate;
 use crate::converting_the_main_checkout::subvolume_test_support_fixtures::make_checkout;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -35,7 +35,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     hold_the_only_place,
     room_for,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{
     Path,

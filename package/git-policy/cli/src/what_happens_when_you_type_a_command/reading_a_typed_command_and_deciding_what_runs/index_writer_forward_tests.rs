@@ -5,15 +5,15 @@
 
 use super::*;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::Route;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_text,
 };
@@ -71,7 +71,7 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
         matches!(
             run_coordinated_forward(
                 &forward,
-                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+                &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing
             ),
             BeforeTheSecondPass::Ran {
                 status: 0,
@@ -81,7 +81,7 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
         "the writer ran and ended with Git's own status"
     );
     let staged: String =
-        crate::testing::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
     assert_eq!(staged, "a.txt");
     remove(root.as_path());
 }
@@ -103,7 +103,7 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
         matches!(
             run_coordinated_forward(
                 &forward,
-                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+                &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing
             ),
             BeforeTheSecondPass::Ran {
                 status: 128,
@@ -121,7 +121,7 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
         "the foreign lock is left in place"
     );
     let staged: String =
-        crate::testing::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
     assert_eq!(
         staged, "",
         "Git could not take the lock, so nothing was staged"
@@ -221,7 +221,7 @@ fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> BeforeTheSecondPa
     }
     let run: BeforeTheSecondPass = run_coordinated_forward(
         &forward,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     remove(root.as_path());
     return run;
@@ -291,7 +291,7 @@ fn plain_route_death_of_a_git_killed_by_sigterm() -> BeforeTheSecondPass {
     forward.real_git = stand_in;
     let run: BeforeTheSecondPass = run_coordinated_forward(
         &forward,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     remove(root.as_path());
     return run;
@@ -336,7 +336,7 @@ fn a_non_writer_with_a_copy_runs_settled() {
         matches!(
             run_coordinated_forward(
                 &forward,
-                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+                &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing
             ),
             BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))
         ),
@@ -364,7 +364,7 @@ fn a_non_writer_is_not_coordinated() {
         matches!(
             run_coordinated_forward(
                 &forward,
-                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+                &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing
             ),
             BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated)
         ),
@@ -388,7 +388,7 @@ fn a_writer_of_another_index_file_is_not_coordinated() {
         matches!(
             run_coordinated_forward(
                 &other,
-                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+                &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing
             ),
             BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated)
         ),
@@ -536,7 +536,7 @@ fn a_merge_over_staged_work_is_completed_and_carries_it() {
     );
     let ended: BeforeTheSecondPass = run_coordinated_forward(
         &forward,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert!(
         matches!(ended, BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))),
@@ -593,7 +593,7 @@ fn a_merge_the_wrapper_defers_runs_as_native_git_and_reports_its_status() {
     );
     let ended: BeforeTheSecondPass = run_coordinated_forward(
         &forward,
-        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     let BeforeTheSecondPass::Ran {
         status: code,

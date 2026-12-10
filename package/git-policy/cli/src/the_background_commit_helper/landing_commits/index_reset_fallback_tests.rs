@@ -28,15 +28,15 @@ use crate::the_background_commit_helper::landing_commits::index_reset_file::supp
     landing_reset_copy,
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
-use crate::testing::recording_git::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::path::PathBuf;
 
 /// The files of the first commit.

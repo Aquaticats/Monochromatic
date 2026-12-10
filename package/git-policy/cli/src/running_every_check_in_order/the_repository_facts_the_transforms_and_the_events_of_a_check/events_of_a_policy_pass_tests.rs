@@ -18,7 +18,7 @@
 use crate::running_every_check_in_order::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, WARN_UNSAFE_CODE, event_blocks};
 use super::{render_policy_event, render_policy_events};
 use crate::running_every_check_in_order::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
-use crate::testing::test_support::strip_hint_fields;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::strip_hint_fields;
 
 /// The rendering of one event without its additive `hint` field.
 fn rendered_without_hint(

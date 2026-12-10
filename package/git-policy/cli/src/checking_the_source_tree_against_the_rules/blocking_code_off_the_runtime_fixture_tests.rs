@@ -15,7 +15,7 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     release_root,
     write_tree,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
 /// A line the `thread-start` rule matches.
 const THREAD_START: &str = "    let started = std::thread::Builder::new().spawn(move || work());\n";

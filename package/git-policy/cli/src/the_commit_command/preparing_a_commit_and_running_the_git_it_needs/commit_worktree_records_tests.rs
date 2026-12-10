@@ -13,13 +13,13 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -528,7 +528,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     let mut corrected: Vec<String> = Vec::new();
     for name in names {
         let blob: String =
-            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
                 repo.as_path(),
                 // The scratch file this one name is read from, per path so no read races another.
                 root.join(format!("corrected-{name}")).as_path(),
@@ -542,7 +542,9 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     }
     // The context whose Git logs every start and then runs the real Git, so a start per path shows in the log.
     let (recording, log): (GitContext, PathBuf) =
-        crate::testing::recording_git::recording_context(root.as_path());
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
     // The worktree copies still hold the bytes the policy read.
     let mut changes: Vec<InstallChange> = Vec::new();
     for name in names {
@@ -563,7 +565,10 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     )
     .expect("records");
     assert_eq!(records.len(), names.len(), "{records:?}");
-    let starts: Vec<String> = crate::testing::recording_git::recorded_starts(log.as_path());
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
     assert_eq!(
         starts.len(),
         1,
@@ -584,7 +589,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
         );
         assert_eq!(
             records[position].original_oid,
-            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
                 repo.as_path(),
                 root.join(format!("original-{name}")).as_path(),
                 format!("{name} without a newline").as_bytes(),
@@ -614,7 +619,7 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     git(repo.as_path(), &["add", "--", "a.txt"]);
     let index: PathBuf = repo.join(".git/index");
     let corrected: String =
-        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join("corrected-a.txt").as_path(),
             b"old\n",
@@ -646,7 +651,7 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     assert_eq!(records.len(), 1, "{records:?}");
     assert_eq!(
         records[0].original_oid,
-        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join("original-a.txt").as_path(),
             b"old",

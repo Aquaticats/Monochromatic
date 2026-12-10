@@ -9225,7 +9225,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   the checks this package keeps are the tasks listed here and the repository linter.
 - Every process a unit test starts dies with the test thread,
   however the test ends:
-  start helpers with `spawn_owned` in `src/testing/test_support.rs`,
+  start helpers with `spawn_owned` in `src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
   which gives the helper a process group of its own
    (so what it starts dies with it) and kills the group when the thread's fixtures are removed,
    the moment a failing or panicking test unwinds (`a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends`).
@@ -9375,7 +9375,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   with a tmpfs mounted at that root
   (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_root_taking_any_name.rs`,
   entered by `in_a_fixture_root_taking_any_name` in
-  `src/testing/fixture_root_taking_any_name_of_unit_tests.rs` for the unit controls,
+  `src/the_real_git_and_the_stand_ins_a_control_starts/fixture_root_taking_any_name_of_unit_tests.rs` for the unit controls,
   and in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_directories.rs` for the binary ones).
   This host's home dataset refuses such a name under `utf8only=on`,
   and the gate's fixture root is already a tmpfs,
@@ -11509,7 +11509,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   locks and claims,
   facts about processes,
   and shared building blocks that depend on no subsystem.
-- `src/testing/`:
+- `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/, src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/, src/making_and_mounting_a_worktree_clone/reading_the_datasets_zfs_mounts/, src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/, src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/, src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/, src/the_background_commit_helper/the_unit_files_an_earlier_release_left/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/, src/the_real_git_and_the_stand_ins_a_control_starts/, src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/, src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/, src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`:
   test-only fixtures shared by many unit tests,
   never part of the release executable.
 - `src/checking_the_source_tree_against_the_rules/`:
@@ -11532,7 +11532,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   never in `lib.rs`.
 - Its sidecar test file `<module>_tests.rs` sits beside it and is declared in the module with `#[path]`.
   Test support used by one subsystem stays in that folder under `#[cfg(test)]`;
-  support used by many goes in `src/testing/`.
+  support used by many goes in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/, src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/, src/making_and_mounting_a_worktree_clone/reading_the_datasets_zfs_mounts/, src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/, src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/, src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/, src/the_background_commit_helper/the_unit_files_an_earlier_release_left/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/, src/the_real_git_and_the_stand_ins_a_control_starts/, src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/, src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/, src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/, src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/, src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/`.
 - A data file that `include_str!` reads sits in a subfolder beside the module that reads it,
   and its path is added to the
   `include` list in `Cargo.toml` when the published crate needs it.

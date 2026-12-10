@@ -10,8 +10,8 @@
 //!  because the removal's plan reader calls this one rather than repeating it.
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::testing::a_planted_plans_snapshot_line::a_line_of;
-use crate::testing::the_destruction_plan_a_control_plants::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::a_planted_plans_snapshot_line::a_line_of;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
     APlanAControlPlants,
     plant,

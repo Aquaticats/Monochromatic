@@ -14,10 +14,10 @@ use crate::the_background_commit_helper::landing_commits::side_reference_written
     LockMark,
     SideReferenceWritePlan,
 };
-use crate::testing::test_support::fixture;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::path::PathBuf;
 
 /// The batch every control here lands.
@@ -37,7 +37,7 @@ const THE_BATCH: u64 = 7;
 fn a_git_that_cannot_be_started() -> GitContext {
     return GitContext {
         real_git: PathBuf::from("/nonexistent/git-the-landing-never-starts"),
-        ..crate::testing::test_support::git_context()
+        ..crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context()
     };
 }
 
@@ -190,7 +190,7 @@ fn a_landing_that_leaves_the_reference_to_git_lands_the_same_batch() {
     let scratch: String = scratch_ref(THE_BATCH);
     let context: GitContext = GitContext {
         common_dir: Some(request.common_dir.clone()),
-        ..crate::testing::test_support::git_context()
+        ..crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context()
     };
     let settings: Settings<'_> = the_settings(SideReferenceWritePlan::LeftToGit);
     let outcome: Result<(Vec<String>, String), FailureCode> = objects_of_batch(

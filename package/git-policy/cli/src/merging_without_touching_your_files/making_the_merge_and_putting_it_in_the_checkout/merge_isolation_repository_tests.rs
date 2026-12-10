@@ -56,15 +56,15 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_context,
     git_text,
@@ -80,7 +80,7 @@ use std::path::PathBuf;
 /// Why:
 ///  The crate gives one command of a control sixty seconds
 ///  (`FIXTURE_GIT_BOUND`,
-///  `testing/fixture_git_query_bounds.rs`),
+///  `the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs`),
 ///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
 ///  4.74 s;
 ///  `mkfifo` writes one directory entry and answers in milliseconds,

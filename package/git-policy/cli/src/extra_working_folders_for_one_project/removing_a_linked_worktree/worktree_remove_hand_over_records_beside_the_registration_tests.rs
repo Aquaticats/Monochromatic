@@ -4,7 +4,7 @@
 //! keeps the reading the first one wrote instead of failing on a file that is already there.
 
 use super::*;
-// What:     `use crate::testing::test_support::fixture;` imports the program's own way of making a
+// What:     `use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;` imports the program's own way of making a
 //           fixture directory for one control.
 // Why:      The test folders library is a package of its own since the lift of 6c3bcdfad4, and the
 //           program's wrapper is the one way a control here makes a fixture, so that the run's
@@ -14,7 +14,7 @@ use super::*;
 // ```ts
 // import { fixture } from '../testing/test_support';
 // ```
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
 /// What:
 ///  One registration and the worktree two commands of one repository prove.

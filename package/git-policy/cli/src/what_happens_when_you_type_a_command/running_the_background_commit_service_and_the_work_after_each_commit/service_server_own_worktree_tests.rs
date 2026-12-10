@@ -93,7 +93,7 @@ impl World {
     fn serve(&self) -> std::thread::JoinHandle<()> {
         let listener: UnixListener = UnixListener::bind(&self.socket).expect("bind");
         let context: LandContext = LandContext {
-            git: crate::testing::test_support::git_context(),
+            git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
             journal: self.journal.clone(),
             on_objects_written: None,
             lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -200,7 +200,7 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     settings.own_git_dir = Some(git_dir);
     let listener: UnixListener = UnixListener::bind(&world.socket).expect("bind");
     let context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -248,7 +248,7 @@ fn a_service_whose_worktree_is_on_a_device_that_is_not_mounted_keeps_serving() {
     settings.own_git_dir = Some(mount_point.join("repository/.git"));
     let listener: UnixListener = UnixListener::bind(&world.socket).expect("bind");
     let context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,

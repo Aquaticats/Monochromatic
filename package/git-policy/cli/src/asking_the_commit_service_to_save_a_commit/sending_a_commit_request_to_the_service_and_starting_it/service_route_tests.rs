@@ -20,11 +20,11 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::ffi::OsStr;
 
@@ -425,14 +425,14 @@ fn the_worktree_git_directory_keeps_a_path_that_is_not_text() {
     let root: PathBuf = fixture("route-git-dir-not-utf8");
     let repo: PathBuf = root.join(std::ffi::OsString::from_vec(b"rep\xefo".to_vec()));
     std::fs::create_dir(repo.as_path()).expect("repository directory");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
     // Global options name the repository, so the in-process reader leaves the answer to Git.
     let context: GitContext = GitContext {
         real_git: PathBuf::from(GIT),
-        overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
+        overlay: crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay(),
         global_prefix: vec![
             std::ffi::OsString::from("--git-dir"),
             repo.join(".git").into_os_string(),
@@ -464,7 +464,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         let worktree: PathBuf = root.join(format!("worktree-{label}"));
         std::fs::create_dir(worktree.as_path()).expect("worktree directory");
         let metadata: PathBuf = root.join(name);
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &[
                 "init",
@@ -477,7 +477,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         );
         let context: GitContext = GitContext {
             real_git: PathBuf::from(GIT),
-            overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
+            overlay: crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay(),
             global_prefix: vec![
                 std::ffi::OsString::from("--git-dir"),
                 metadata.clone().into_os_string(),

@@ -17,15 +17,15 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `bash` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
-use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Recorded,
@@ -724,11 +724,11 @@ fn killed_add(
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     std::fs::write(repo.join("file.txt"), b"content\n").expect("file");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "file.txt"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=first"],
     );
@@ -742,7 +742,7 @@ fn killed_add(
         &dead_copy_owner(),
     )
     .expect("claim");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -828,7 +828,7 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
         "the next command says the same"
     );
     // The person finishes the checkout the report names.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         destination.as_path(),
         &["reset", "--hard"],
     );
@@ -904,11 +904,11 @@ fn an_add_killed_after_binding_is_reported_and_nothing_is_changed() {
 #[test]
 fn a_replaced_destination_is_left_whole_and_reported() {
     let (root, repo, destination, _admin) = killed_add("claim-add-replaced", true, false);
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["worktree", "move", "../topic", "../moved"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -925,7 +925,7 @@ fn a_replaced_destination_is_left_whole_and_reported() {
         destination.join("mine.txt").exists() && destination.join("file.txt").exists(),
         "{notices:?}"
     );
-    let listed: String = crate::testing::test_support::git_text(
+    let listed: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
         repo.as_path(),
         &["worktree", "list", "--porcelain"],
     );
@@ -979,7 +979,7 @@ fn an_interrupted_add_is_named_by_every_recovery_until_it_is_finished_or_removed
     );
     // The person finishes the checkout the way the line tells them to; the copy that never recorded a completion is
     //  named once, and then the worktree is not reported again.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         destination.as_path(),
         &["reset", "--hard"],
     );
@@ -1014,7 +1014,7 @@ fn an_interrupted_add_that_is_removed_stops_being_reported() {
             .len(),
         1
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -1073,7 +1073,7 @@ fn a_leftover_index_lock_is_named_and_the_remedy_works() {
     );
     // The premise: the command the report offered cannot run while the lock stands.
     let blocked: std::process::Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             destination.as_path(),
             &["reset", "--hard"],
         );
@@ -1090,7 +1090,7 @@ fn a_leftover_index_lock_is_named_and_the_remedy_works() {
     );
     // The remedy the report prints: the named file goes once no Git runs there, and then the checkout finishes.
     std::fs::remove_file(lock.as_path()).expect("the named lock");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         destination.as_path(),
         &["reset", "--hard"],
     );
@@ -1379,11 +1379,11 @@ fn the_records_of_an_add_are_published_whole_and_flush_nothing() {
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     std::fs::write(repo.join("file.txt"), b"content\n").expect("file");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "file.txt"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=first"],
     );
@@ -1399,7 +1399,7 @@ fn the_records_of_an_add_are_published_whole_and_flush_nothing() {
     )
     .expect("claim");
     claim.remember_running_child(destination_wanted.as_path(), std::process::id());
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -1663,7 +1663,7 @@ fn an_add_interrupted_in_a_worktree_of_an_empty_tree_settles_once_its_checkout_i
     let root: PathBuf = fixture("claim-add-empty-tree");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--allow-empty", "--quiet", "--message=empty tree"],
     );
@@ -1676,7 +1676,7 @@ fn an_add_interrupted_in_a_worktree_of_an_empty_tree_settles_once_its_checkout_i
         &dead_copy_owner(),
     )
     .expect("claim");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -1701,7 +1701,7 @@ fn an_add_interrupted_in_a_worktree_of_an_empty_tree_settles_once_its_checkout_i
         "an add whose checkout never ran is named: {first:?}"
     );
     // The person finishes the checkout the report names: an empty tree writes nothing beside the pointer.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         destination.as_path(),
         &["reset", "--hard"],
     );
@@ -2021,11 +2021,11 @@ fn a_checkout_another_process_restored_partly_is_settled_as_whole() {
     for name in ["a.txt", "b.txt"] {
         std::fs::write(repo.join(name), format!("{name}\n").as_bytes()).expect("a tracked file");
     }
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "a.txt", "b.txt"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=two files"],
     );
@@ -2038,7 +2038,7 @@ fn a_checkout_another_process_restored_partly_is_settled_as_whole() {
         &dead_copy_owner(),
     )
     .expect("claim");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -2058,7 +2058,7 @@ fn a_checkout_another_process_restored_partly_is_settled_as_whole() {
     // The process dies here: the claim is neither released nor dropped cleanly.
     std::mem::forget(claim);
     // Another process installs the index without the files, then copies one of the two.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         destination.as_path(),
         &["read-tree", "HEAD"],
     );
@@ -2323,7 +2323,7 @@ fn a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent()
             .expect("claim");
     // The Git of a real `git worktree add` that has made nothing yet: `hash-object --stdin` needs no repository, which
     // the gate's container does not have around the test, and stays up until its input ends.
-    let mut command: Command = Command::new(crate::testing::test_support::REAL_GIT);
+    let mut command: Command = Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .arg("hash-object")
         .arg("--stdin")
@@ -3119,7 +3119,7 @@ fn a_stage_name_no_claim_reserves_gets_no_record() {
 /// const { root, repo, claim } = await killedSnapshotAdd('claim-add-snapshot'); expect(isSubvolume(claim.container)).toBe(true);
 /// ```
 fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
-    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
+    let root: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let repo: PathBuf =
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = repo.join(".git");
@@ -3128,7 +3128,7 @@ fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
             .expect("claim");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -3156,7 +3156,7 @@ fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
         container.as_path(),
         &bound.admin,
         bound.binding.pointer.as_slice(),
-        &crate::testing::fixture_content_decision::content_environment(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
     )
     .expect("the snapshot");
@@ -3883,7 +3883,7 @@ fn a_record_with_a_repeated_or_unknown_line_proves_nothing() {
 fn killed_snapshot_add_before_its_record(
     name: &str
 ) -> Option<(PathBuf, PathBuf, PathBuf, PathBuf)> {
-    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
+    let root: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let repo: PathBuf =
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = repo.join(".git");
@@ -3896,7 +3896,7 @@ fn killed_snapshot_add_before_its_record(
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
             .expect("claim");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -4185,7 +4185,7 @@ fn a_snapshot_holding_a_newer_entry_is_kept() {
 ///  a reaping that takes the shape for the identity deletes the person's snapshot and the only copy of a file in it.
 #[test]
 fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left() {
-    let Some(root) = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
+    let Some(root) = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
         "claim-add-window-replacement",
     ) else {
         return;
@@ -4205,7 +4205,7 @@ fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left()
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
             .expect("claim");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",

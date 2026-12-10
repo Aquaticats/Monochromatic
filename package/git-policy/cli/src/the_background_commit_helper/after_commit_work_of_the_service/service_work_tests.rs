@@ -58,11 +58,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::OpenOptionsExt as _;
@@ -88,7 +88,7 @@ const OID: &str = "0123456789abcdef0123456789abcdef01234567";
 /// shownNotices(pushFailures(gitDir))
 /// ```
 fn take_push_failures(git_dir: &Path) -> Vec<String> {
-    return crate::testing::test_support::shown_notices(push_failures(git_dir));
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir));
 }
 const OTHER_OID: &str = "89abcdef0123456789abcdef0123456789abcdef";
 const BRANCH: &str = "refs/heads/main";
@@ -1501,7 +1501,7 @@ fn a_claim_taken_over_when_no_renewal_has_run_is_not_run_from_the_old_claim() {
 ///  the service keeps never hold one.
 #[test]
 fn the_review_key_is_held_per_repository_in_the_round_copy_only() {
-    let handlers: GitHandlers = GitHandlers::new(crate::testing::test_support::git_context());
+    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let first: PathBuf = PathBuf::from("/srv/one/.git");
     let second: PathBuf = PathBuf::from("/srv/two/.git");
     let key: ReviewKey = ReviewKey::new("test-key-not-a-secret").expect("a key");
@@ -1532,7 +1532,7 @@ fn the_review_key_is_held_per_repository_in_the_round_copy_only() {
 fn a_round_leaves_no_credential_in_the_handlers() {
     let first: Repo = repo("work-round");
     let second: Repo = repo("work-round-other");
-    let handlers: GitHandlers = GitHandlers::new(crate::testing::test_support::git_context());
+    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let key: ReviewKey = ReviewKey::new("test-key-not-a-secret").expect("a key");
     let wakes: Vec<Wake> = vec![
         (first.common.clone(), Some(key.clone())),
@@ -1589,9 +1589,9 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
         TRACKED_LOG_RELATIVE,
         shared_log_path,
     };
-    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-    use crate::testing::test_support::fixture_repository_makers::repository;
-    use crate::testing::test_support::{
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
         git_context,
         git_text,
     };
@@ -1869,7 +1869,7 @@ fn lock_pid_files_enabled(environment: &[(OsString, OsString)]) -> bool {
 #[test]
 fn the_service_starts_its_push_git_with_lock_pid_files_on() {
     let repo: Repo = repo("service-push-lock-pid");
-    let handlers: GitHandlers = GitHandlers::new(crate::testing::test_support::git_context());
+    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let started: PushGit = handlers.push_git(&item(&repo, WorkKind::Push, OID, BRANCH));
     assert!(
         lock_pid_files_enabled(started.environment.as_slice()),
@@ -1889,7 +1889,7 @@ fn the_service_starts_its_push_git_with_lock_pid_files_on() {
 #[test]
 fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     let repo: Repo = repo("service-push-program-search");
-    let handlers: GitHandlers = GitHandlers::new(crate::testing::test_support::git_context());
+    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let item: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
 
     // Nothing was held for this record: the service's own list is the one searched, and the marker says so.
@@ -2958,9 +2958,9 @@ fn a_repository_to_review(
     name: &str,
 ) -> (PathBuf, PathBuf, WorkItem) {
     use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::TRACKED_LOG_RELATIVE;
-    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-    use crate::testing::test_support::fixture_repository_makers::repository;
-    use crate::testing::test_support::git_text;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
     let root: PathBuf = repository(parent, name);
     let log: PathBuf = root.join(TRACKED_LOG_RELATIVE);
     std::fs::create_dir_all(log.parent().expect("parent")).expect("directories");
@@ -3010,8 +3010,8 @@ fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers()
         http_reply,
     };
     use crate::reviewing_landed_commits_against_standards::which_commits_get_a_review::shared_log_path;
-    use crate::testing::test_support::fixture_repository_makers::repository as repository_at;
-    use crate::testing::test_support::git_context;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository as repository_at;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
     const ANSWER: &str =
         r#"{"answers":[{"choice":"no","probabilities":[{"value":"no","probability":1}]}]}"#;
     let root: PathBuf = fixture("handlers-awaiting-review");

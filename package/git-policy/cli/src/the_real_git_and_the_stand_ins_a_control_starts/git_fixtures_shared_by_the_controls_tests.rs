@@ -8,19 +8,19 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     TheDescriptorLimitThisProcessHad,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::QUIET_WINDOW;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::restore_owner_access;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::settle_fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::system_temporary_directories;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::this_test_binary;
-use crate::testing::runtime_directory_folders::room_a_runtime_name_needs;
-use crate::testing::runtime_directory_folders::runtime_directory_parent;
-use crate::testing::runtime_directory_folders::runtime_directory_under;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::room_a_runtime_name_needs;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_under;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY;
@@ -776,7 +776,7 @@ fn spawn_a_waiting_process(
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, root.as_os_str())];
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-            exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
+            exact_test: "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::a_child_dies_with_the_test_process_that_started_it",
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
@@ -844,7 +844,7 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         )]
         let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
             monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-                exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
+                exact_test: "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::a_child_dies_with_the_test_process_that_started_it",
                 environment: environment.as_slice(),
                 standard_output: std::process::Stdio::null(),
                 standard_error: std::process::Stdio::null(),
@@ -1008,10 +1008,9 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TEST = 'testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal';
+/// const TEST = 'the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::measure_which_child_keeps_the_parent_death_signal';
 /// ```
-const PDEATH_PROBE_TEST: &str =
-    "testing::test_support::tests::measure_which_child_keeps_the_parent_death_signal";
+const PDEATH_PROBE_TEST: &str = "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::measure_which_child_keeps_the_parent_death_signal";
 
 /// What:
 ///  The name of the variable that says what a run of this probe is:

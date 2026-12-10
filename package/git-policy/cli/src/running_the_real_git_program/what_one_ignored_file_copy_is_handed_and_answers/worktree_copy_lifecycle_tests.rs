@@ -15,22 +15,22 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The one way a control runs its body in a child of its own,
 /// with an environment of the fixture's naming.
 #[cfg(target_os = "linux")]
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
-use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
@@ -2030,7 +2030,7 @@ fn add_without_checkout(
 #[test]
 fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
     let Some(root) =
-        crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture("lifecycle-main-note")
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture("lifecycle-main-note")
     else {
         return;
     };
@@ -2069,7 +2069,7 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
 /// and the record of the add is settled because it is whole.
 #[test]
 fn btrfs_a_snapshot_add_that_carried_its_ignored_state_reports_no_missing_copy() {
-    let Some(root) = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
+    let Some(root) = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
         "lifecycle-snapshot-carried",
     ) else {
         return;

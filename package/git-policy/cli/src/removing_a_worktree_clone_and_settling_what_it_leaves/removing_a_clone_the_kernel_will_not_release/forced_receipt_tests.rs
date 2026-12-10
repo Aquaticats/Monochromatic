@@ -378,4 +378,4 @@ fn the_boot_and_the_time_are_the_callers_and_not_read_again() {
     assert_eq!(receipt.time, "2026-11-25T00:00:00.000-05:00");
     assert_eq!(receipt.outcome, ReceiptOutcome::Failed);
 }
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

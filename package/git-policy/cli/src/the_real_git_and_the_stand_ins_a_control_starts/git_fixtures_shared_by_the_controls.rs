@@ -67,15 +67,15 @@ pub(crate) mod fixture_repository_makers;
 #[cfg(unix)]
 #[path = "fixture_git_commands.rs"]
 pub(crate) mod fixture_git_commands;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 
 /// The sinks a control reads a notice from,
 /// in a file of their own.
-#[path = "fixture_notice_sinks.rs"]
+#[path = "../waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/fixture_notice_sinks.rs"]
 pub(crate) mod fixture_notice_sinks;
 
 /// The variables that isolate a fixture's Git children and name its cache place.
-use crate::testing::fixture_environment_naming_a_cache_place::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::*;
 
 /// The library's own fixture root,
 /// named here so this file's bodies call it once.
@@ -159,7 +159,7 @@ pub(crate) fn strip_hint_fields(text: &str) -> String {
 }
 
 /// Controls for the fixture helpers above.
-#[path = "test_support_tests.rs"]
+#[path = "git_fixtures_shared_by_the_controls_tests.rs"]
 mod tests;
 
 /// The controls of the Cargo lock a repair's clean displaces and restores,
@@ -197,14 +197,14 @@ pub(crate) mod a_paths_own_inside_tests;
 ///  so the statements this run makes are handed to it here,
 ///  once,
 ///  before it is asked anything
-///  (`crate::testing::the_statements_of_the_run`).
+///  (`crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
 /// ```
 pub(crate) fn fixture_root() -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     return the_librarys_fixture_root();
 }
 
@@ -215,14 +215,14 @@ pub(crate) fn fixture_root() -> std::path::PathBuf {
 ///  Every test of this crate makes its fixtures through this file,
 ///  and the library names no part of this program,
 ///  so this is where the run states what it was given
-///  (`crate::testing::the_statements_of_the_run`).
+///  (`crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function fixture(name: string): string { theRunStatesThis(); return theLibrary.fixture(name); }
 /// ```
 pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
 }
 
@@ -240,6 +240,6 @@ pub(crate) fn fixture_with_prefix(
     prefix: &str,
     name: &str,
 ) -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
 }

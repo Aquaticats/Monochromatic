@@ -64,7 +64,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 };
 /// A mount table whose text a control wrote,
 /// which is the reader the layout takes in place of this machine's own.
-use crate::testing::mounted_dataset_table::ScriptedMountTable;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 /// The kernel's facts about the entry,
 /// why a read of it was refused,
 /// the read the release makes,

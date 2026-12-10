@@ -14,7 +14,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_earlier_release_units_the_stop::stop_unit_names;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::PROBE_WAIT;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_what_a_start_needs::StartAttempt;
-use crate::testing::the_unit_files_an_earlier_release_left::{
+use crate::the_background_commit_helper::the_unit_files_an_earlier_release_left::the_unit_files_an_earlier_release_left::{
     THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
     THE_SHARED_SERVICE_UNIT_NAME,
     THE_SHARED_SOCKET_UNIT_NAME,
@@ -83,7 +83,7 @@ const MARKED: &str = "# Written by the git wrapper for its commit service (cli-g
 /// Why:
 ///  Every control here writes the files an earlier release left under the runtime directory's own unit folder,
 ///  and that folder's name is the earlier release's own fact
-///  (`testing/the_unit_files_an_earlier_release_left.rs`):
+///  (`the_background_commit_helper/the_unit_files_an_earlier_release_left/the_unit_files_an_earlier_release_left.rs`):
 ///  this build writes no unit file,
 ///  so it has no folder of its own to name.
 ///

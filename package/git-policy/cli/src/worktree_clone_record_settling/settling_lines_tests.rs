@@ -6,7 +6,7 @@
 //!  the removals are numbered in order,
 //!  and the last line names what the wrapper can no longer prove.
 
-use crate::testing::mounted_dataset_table::ScriptedMountTable;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::ScriptedMountTable;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::worktree_clone_record_settling::settling_absence::{
     TheClonesPresence,

@@ -286,3 +286,10 @@ pub use slot_state_readings::{
     read_binding_reading,
     read_plan,
 };
+
+/// One binding record whose slot,
+/// registration and pointer are a fixture's own paths,
+/// and the publication that puts it under a fixture's Git common directory;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod fixture_zfs_binding_record;

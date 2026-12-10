@@ -21,7 +21,7 @@
 
 use super::nameable_items_of_a_source_tree_tests::surface_of;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::write_tree;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::Path;
 
 /// Every entry the reader answers for the fixture tree at `root`,

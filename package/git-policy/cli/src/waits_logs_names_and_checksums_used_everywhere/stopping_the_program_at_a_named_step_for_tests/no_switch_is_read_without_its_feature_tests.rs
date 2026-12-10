@@ -98,7 +98,7 @@ const THE_CHILD: &str = "CLI_GIT_TEST_ONLY_SWITCH_CHILD";
 
 /// This control's own test path,
 /// which the child is started on.
-const THE_TEST: &str = "testing::no_switch_is_read_without_its_feature_tests::a_build_without_the_feature_reads_no_test_only_switch";
+const THE_TEST: &str = "waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::no_switch_is_read_without_its_feature_tests::a_build_without_the_feature_reads_no_test_only_switch";
 
 /// The fault point the fault-point switch names,
 /// which a build with the feature ends the process at.

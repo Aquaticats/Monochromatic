@@ -4,7 +4,7 @@
 
 use super::*;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 
 /// A subvolume made through the platform is a subvolume root,
 /// a directory beside it is not,
@@ -133,7 +133,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
     );
     let knowing: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::testing::test_support::REAL_GIT)),
+        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     assert!(
@@ -174,12 +174,12 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
     let variables = disposable_variables(root.as_path());
     let settling: LinuxPlatform = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::testing::test_support::REAL_GIT)),
+        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .with_its_conversion_environment_settled();
     let late: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::testing::test_support::REAL_GIT)),
+        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     let early: ConversionEnvironment = settling.conversion_environment();
@@ -210,7 +210,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     ));
     let environment: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::testing::test_support::REAL_GIT)),
+        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     assert!(environment.variables.iter().any(|(name, value)| {
@@ -236,7 +236,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     .concat();
     let kept: ConversionEnvironment = LinuxPlatform::forwarding_to(
         named_already.as_slice(),
-        Some(Path::new(crate::testing::test_support::REAL_GIT)),
+        Some(Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT)),
     )
     .conversion_environment();
     assert!(kept.variables.iter().any(|(name, value)| {

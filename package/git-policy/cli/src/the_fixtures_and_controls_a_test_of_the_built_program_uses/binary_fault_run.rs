@@ -88,7 +88,7 @@ const WRAPPER_BACKSTOP: Duration = super::supervisor_limits::SHARED.backstop;
 /// `${HOME}/temp/agent/plk/suite2.log`).
 /// A run that is stuck shows nothing instead,
 /// which is the evidence the whole-run watchdog reads
-/// (`testing/test_support.rs`,
+/// (`the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
 /// `QUIET_WINDOW`,
 /// whose 120 s is the longest quiet stretch a working run ever showed:
 /// 8.0 s),

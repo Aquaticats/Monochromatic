@@ -20,13 +20,13 @@
 use super::super::the_route_places::TheRoutePlaces;
 /// The read a control judges.
 use super::the_live_boot;
-/// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
 /// The check a failed read answers.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
+/// One fixture folder of this call's own.
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The owned paths these controls use.
 use std::path::PathBuf;
 

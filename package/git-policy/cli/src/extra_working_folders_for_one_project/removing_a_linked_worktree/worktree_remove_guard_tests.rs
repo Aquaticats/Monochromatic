@@ -28,18 +28,18 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     remove,
     spawn_owned_quiet,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::check_clean;
 // What:     `use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
 //           cleanliness refusal names the state by.
@@ -1017,16 +1017,16 @@ fn a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force() {
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
     let submodule: PathBuf = admin.join("modules/lib");
     std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         submodule.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
     std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         submodule.as_path(),
         &["add", "unpushed.txt"],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         submodule.as_path(),
         &["commit", "--quiet", "--message=unpushed work"],
     );
@@ -1262,7 +1262,7 @@ fn a_removal_whose_files_are_gone_is_finished_by_the_next_command_and_keeps_its_
     let problems: Vec<String> = finish_interrupted_destroys(common.as_path());
     assert!(problems.is_empty(), "{problems:?}");
     assert!(!admin.exists(), "the registration the destroy left is gone");
-    let shown: Vec<String> = crate::testing::test_support::shown_notices(orphaned_push_failures(
+    let shown: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(orphaned_push_failures(
         common.as_path(),
         &|commit: &str| {
             return commit.to_string();

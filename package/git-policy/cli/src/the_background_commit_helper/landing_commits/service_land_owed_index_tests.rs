@@ -26,11 +26,11 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 /// The trait that gives a child's input and this process's standard error their `write_all`.
 use std::io::Write as _;
 use std::path::Path;
@@ -91,7 +91,7 @@ fn index_text(
     arguments: &[&str],
 ) -> String {
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .env("GIT_INDEX_FILE", index)
@@ -424,7 +424,7 @@ fn a_path_with_conflict_stages_is_left_alone() {
         zero = "0".repeat(40)
     );
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
@@ -979,7 +979,7 @@ fn index_run(
     arguments: &[&str],
 ) {
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .env("GIT_INDEX_FILE", index)
@@ -1007,7 +1007,7 @@ fn git_refusing(
     script.push_str(
         format!(
             "esac\nexec '{}' \"$@\"\n",
-            crate::testing::test_support::REAL_GIT
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
         )
         .as_str(),
     );
@@ -1402,7 +1402,7 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
         theirs = stage("theirs\n")
     );
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
@@ -1618,7 +1618,7 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
     std::fs::copy(index.as_path(), commit_index.as_path())
         .expect("a commit of that index copies it");
     let left: Vec<String> = crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_what_a_landed_commit_left(
-        &crate::testing::test_support::git_context(),
+        &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         work.as_path(),
         metadata.as_path(),
         index.as_path(),
@@ -1647,7 +1647,7 @@ fn index_run_in(
     arguments: &[&str],
 ) {
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(repository)
         .env("GIT_INDEX_FILE", index)
@@ -1668,7 +1668,7 @@ fn index_run_text(
     arguments: &[&str],
 ) -> String {
     let mut command: std::process::Command =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+        std::process::Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command
         .current_dir(repository)
         .env("GIT_INDEX_FILE", index)
@@ -1963,7 +1963,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
             path: std::path::PathBuf::from("link"),
             mode: 0o120000,
             blob: Some(
-                crate::testing::test_support::git_text(
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
                     world.repo.as_path(),
                     &["hash-object", "-w", "--stdin"],
                 )
@@ -1991,9 +1991,9 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
         std::ffi::OsString::from("--stdin"),
     ];
     let answer = real_git_within(
-        Path::new(crate::testing::test_support::REAL_GIT),
+        Path::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         Some(world.repo.as_path()),
-        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
+        crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
         &words,
         Some(b"missing-new".as_slice()),
         FIXTURE_GIT_BOUND,
@@ -2253,7 +2253,7 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record a kill left");
     let left: Vec<String> = crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_what_a_landed_commit_left(
-        &crate::testing::test_support::git_context(),
+        &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         repo.as_path(),
         git_dir.as_path(),
         index.as_path(),
@@ -2330,7 +2330,7 @@ fn git_with_a_failing_head_probe(world: &World) -> PathBuf {
     let program: PathBuf = world.root.join("failing-head-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" rev-parse \"*) echo 'fatal: cannot read the head' >&2; exit 128;;\nesac\nexec '{}' \"$@\"\n",
-        crate::testing::test_support::REAL_GIT
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(program.as_path(), script).expect("script");
     std::fs::set_permissions(

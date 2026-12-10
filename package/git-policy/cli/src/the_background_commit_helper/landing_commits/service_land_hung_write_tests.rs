@@ -31,7 +31,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
-use crate::testing::test_support::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::io::Write;
 use std::os::unix::net::UnixListener;
 use std::sync::{
@@ -110,7 +110,7 @@ fn git_that_holds_the_branch_write(world: &World) -> (PathBuf, PathBuf, PathBuf)
         entered = entered.display(),
         release = release.display(),
         alive = while_test_lives(world.root.as_path()),
-        real = crate::testing::test_support::REAL_GIT
+        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(&program, script).expect("script");
     std::fs::set_permissions(
@@ -170,7 +170,7 @@ fn socket_folder(name: &str) -> PathBuf {
     // ```ts
     // return runtimeDirectoryParent(prefix, longest);
     // ```
-    return crate::testing::runtime_directory_folders::runtime_directory_parent(&prefix, longest);
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent(&prefix, longest);
 }
 
 /// A service on a socket of its own,
@@ -575,7 +575,7 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let (hanging, entered, release) = git_that_holds_the_branch_write(&world);
     let mut context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -705,7 +705,7 @@ fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_l
     // Why:  the control names it before the service starts so it can take the very folder that service made.
     let record: PathBuf = world.context.journal.join("busy");
     let context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -781,7 +781,7 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     let mut settings: ServeSettings = ServeSettings::new(PATIENCE);
     settings.place_after = Duration::ZERO;
     let context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: Some(hold),
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -850,7 +850,7 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let (hanging, entered, release) = git_that_holds_the_branch_write(&world);
     let mut context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -1001,7 +1001,7 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     let world: World = world("service-hung-write-told-at-start");
     let (hanging, entered, release) = git_that_holds_the_branch_write(&world);
     let mut context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
@@ -1064,7 +1064,7 @@ fn a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered() {
     let world: World = world("service-hung-write-says-nothing");
     let (hanging, entered, release) = git_that_holds_the_branch_write(&world);
     let mut context: LandContext = LandContext {
-        git: crate::testing::test_support::git_context(),
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,

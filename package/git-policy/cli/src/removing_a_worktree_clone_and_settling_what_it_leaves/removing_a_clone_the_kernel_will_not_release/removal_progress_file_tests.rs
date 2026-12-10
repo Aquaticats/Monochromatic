@@ -66,7 +66,7 @@ use super::{
     parse_progress,
     progress_text,
 };
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::GIVE_UP_HEARTBEATS;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::Stage;
 // What: `ProgressReading` is what one read of the progress file answers, and this

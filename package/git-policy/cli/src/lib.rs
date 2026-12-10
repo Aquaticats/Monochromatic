@@ -341,10 +341,10 @@ pub mod your_settings_for_this_wrapper;
 
 //region Test-only code, never part of the release executable
 
-/// Test-only fixtures shared by many unit tests,
-///  never part of the release executable.
+/// The real Git a control measures against, the stand-in that records each start,
+/// and the fixtures a control builds its repository with.
 #[cfg(test)]
-pub mod testing;
+pub mod the_real_git_and_the_stand_ins_a_control_starts;
 
 /// Checks the source text of this program's files, and of the packages beside it, for shapes the project forbids,
 /// such as a test that waits with no bound.

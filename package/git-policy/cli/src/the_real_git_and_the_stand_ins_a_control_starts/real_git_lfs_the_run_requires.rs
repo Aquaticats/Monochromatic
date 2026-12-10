@@ -39,7 +39,7 @@ use std::path::PathBuf;
 ///   This file is compiled into two targets and imports nothing of the crate,
 /// as `binary_support_program_names_and_time_bound.rs` does,
 /// so the name is written here;
-/// `testing/real_git_lfs_the_run_requires_tests.rs` fails the run where it and `lfs_pre_push::LFS_PROGRAM`
+/// `the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires_tests.rs` fails the run where it and `lfs_pre_push::LFS_PROGRAM`
 ///  disagree,
 /// so the copy cannot drift from the wrapper's own name.
 pub const PROGRAM: &str = "git-lfs";
@@ -134,7 +134,7 @@ pub fn required(what: &str) -> Option<PathBuf> {
 /// so the arm that fails is reached through this function,
 /// with the absence and the statement a gate image has.
 /// The environment itself is proved where a child process can set it
-/// (`testing/real_git_lfs_the_run_requires_tests.rs`).
+/// (`the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

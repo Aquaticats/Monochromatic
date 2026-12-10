@@ -3,11 +3,11 @@
 
 use super::*;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::CONTENT_LIMIT;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_content_attribute_bytes::INTERRUPTED_TRIES;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
@@ -63,7 +63,7 @@ fn an_attributes_file_that_grows_under_the_read_takes_no_byte_past_the_room() {
     };
     let spent: Cell<u64> = Cell::new(CONTENT_LIMIT - room);
     let environment: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
@@ -131,7 +131,7 @@ fn an_attributes_file_rewritten_under_the_read_is_refused() {
     };
     let spent: Cell<u64> = Cell::new(0);
     let environment: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
@@ -182,7 +182,7 @@ fn an_interrupted_attribute_read_is_tried_again() {
     };
     let spent: Cell<u64> = Cell::new(0);
     let environment: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
@@ -226,7 +226,7 @@ fn identity_at(
     let _pin = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::clock_reads(clock);
     let spent: Cell<u64> = Cell::new(0);
     let environment: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root).expect("the worktree opens");
@@ -333,7 +333,7 @@ fn a_configured_attributes_link_swapped_under_the_read_is_refused() {
     };
     let spent: Cell<u64> = Cell::new(0);
     let environment: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
@@ -378,7 +378,7 @@ fn repeatedly_interrupted_attribute_reads_end_in_a_refusal() {
     };
     let spent: Cell<u64> = Cell::new(0);
     let environment: ConversionEnvironment =
-        crate::testing::fixture_content_decision::content_environment();
+        crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");

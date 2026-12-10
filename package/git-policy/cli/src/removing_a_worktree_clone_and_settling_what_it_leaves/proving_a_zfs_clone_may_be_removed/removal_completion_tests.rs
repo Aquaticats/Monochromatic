@@ -1264,7 +1264,7 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
         budget: the_budget(),
         now: NOW,
         force: RemovalForce::of_count(2),
-        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     let stopped = complete_the_removal(&input);
     let stop: RemovalStop = match stopped {
@@ -1363,7 +1363,7 @@ fn a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal() {
         budget: the_budget(),
         now: NOW,
         force: RemovalForce::of_count(2),
-        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     let stop: RemovalStop = complete_the_removal(&input)
         .expect_err("a plan that cannot be read while the clone is gone stops the removal");
@@ -1451,7 +1451,7 @@ fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
         budget: the_budget(),
         now: NOW,
         force: RemovalForce::of_count(2),
-        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     let stop: RemovalStop =
         complete_the_removal(&input).expect_err("a lock that cannot be deleted stops the removal");
@@ -1560,7 +1560,7 @@ fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
         budget: the_budget(),
         now: NOW,
         force: RemovalForce::of_count(2),
-        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     let stop: RemovalStop = complete_the_removal(&input)
         .expect_err("a pool that cannot prove the clone's absence stops the removal");

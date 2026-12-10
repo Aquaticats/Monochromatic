@@ -32,7 +32,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-use crate::testing::test_support::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     age,
@@ -40,10 +40,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
     saying_its_program_is,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     REAL_GIT,
     git_context,
     git_text,
@@ -131,7 +131,7 @@ fn a_repository_with_a_worktree_and_ignore_rules(
     // ```ts
     // theRunStatesThis(); // idempotent: the first statement wins
     // ```
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
@@ -932,7 +932,7 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
     );
     // What the next command does with the removal this one made.
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::settle_removals(landed.common.as_path());
-    let texts: Vec<String> = crate::testing::test_support::shown_notices(
+    let texts: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
         crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::orphaned_push_failures(landed.common.as_path(), &plain),
     );
     assert!(
@@ -3188,7 +3188,7 @@ fn a_landed_worktree_whose_files_went_and_whose_registration_stayed_is_not_repor
 /// const landed = aRepositoryWithASubvolumeWorktree('landed-unfinished'); // undefined off btrfs
 /// ```
 fn a_repository_with_a_subvolume_worktree(name: &str) -> Option<Landed> {
-    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
+    let root: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
     std::fs::write(tracked.as_path(), b"# fixture\n").expect("a tracked file");
@@ -3249,7 +3249,7 @@ fn a_repository_with_a_subvolume_worktree(name: &str) -> Option<Landed> {
 /// const landed = aBtrfsLandedWorktree(name); // undefined with no btrfs fixture root
 /// ```
 fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
-    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
+    let root: PathBuf = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let main: PathBuf = repository(root.as_path(), "main");
     let tracked: PathBuf = main.join("README.md");
     std::fs::write(tracked.as_path(), b"# fixture\n").expect("a tracked file");
@@ -3457,7 +3457,7 @@ fn a_btrfs_fixture_root(
         return true;
     }
     let acknowledged: bool = std::env::var_os(
-        crate::testing::the_btrfs_fixture_root_a_run_states::BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE,
     )
     .is_some_and(|value| return !value.is_empty());
     assert!(
@@ -3465,7 +3465,7 @@ fn a_btrfs_fixture_root(
         "the control {control} needs a btrfs fixture root, but {} is on another filesystem; set CLI_GIT_TEST_ROOT to a \
          directory on btrfs, or set {} to state that this run has none",
         root.display(),
-        crate::testing::the_btrfs_fixture_root_a_run_states::BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
     );
     eprintln!(
         "BTRFS CONTROL NOT RUN: {control} (the fixture root {} is on another filesystem)",
