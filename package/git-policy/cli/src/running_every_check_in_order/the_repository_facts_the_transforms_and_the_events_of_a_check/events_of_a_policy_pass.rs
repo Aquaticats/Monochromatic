@@ -442,7 +442,7 @@ pub fn render_policy_event(
 /// ```ts
 /// function renderPolicyEvents(firstSequence: number, events: PolicyEvent[]): string;
 /// ```
-pub(crate) fn render_policy_events(
+pub fn render_policy_events(
     first_sequence: u64,
     events: &[PolicyEvent],
 ) -> String {

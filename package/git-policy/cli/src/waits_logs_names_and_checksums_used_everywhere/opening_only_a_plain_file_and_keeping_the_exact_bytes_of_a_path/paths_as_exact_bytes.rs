@@ -59,7 +59,7 @@ pub fn os_from_path_bytes(bytes: &[u8]) -> OsString {
 /// ```ts
 /// Buffer.from(path)
 /// ```
-pub(crate) fn path_bytes_of(path: &Path) -> &[u8] {
+pub fn path_bytes_of(path: &Path) -> &[u8] {
     use std::os::unix::ffi::OsStrExt;
     return path.as_os_str().as_bytes();
 }
@@ -78,7 +78,7 @@ pub(crate) fn path_bytes_of(path: &Path) -> &[u8] {
 /// ```ts
 /// Buffer.from(argument)
 /// ```
-pub(crate) fn argument_bytes(argument: &OsStr) -> &[u8] {
+pub fn argument_bytes(argument: &OsStr) -> &[u8] {
     // The encoded form is the operating system's own bytes on Unix and the one reversible form elsewhere.
     return argument.as_encoded_bytes();
 }
@@ -183,7 +183,7 @@ pub(crate) fn quoted_path_text(bytes: &[u8]) -> String {
 /// ```ts
 /// bytes.toString('utf8')
 /// ```
-pub(crate) fn path_message_text(bytes: &[u8]) -> String {
+pub fn path_message_text(bytes: &[u8]) -> String {
     // `.into_owned()` copies the borrowed text only when no replacement was needed.
     return String::from_utf8_lossy(bytes).into_owned();
 }

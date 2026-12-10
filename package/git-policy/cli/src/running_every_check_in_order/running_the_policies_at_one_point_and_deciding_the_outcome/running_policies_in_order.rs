@@ -64,7 +64,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
 /// ```ts
 /// const BLOCKED_EXIT_CODE = 1;
 /// ```
-pub(crate) const BLOCKED_EXIT_CODE: i32 = 1;
+pub const BLOCKED_EXIT_CODE: i32 = 1;
 
 /// What:
 ///  One thing a policy reports.
@@ -85,24 +85,24 @@ pub(crate) const BLOCKED_EXIT_CODE: i32 = 1;
 /// type PolicyFinding = { code: string; message: string; path?: EventPath; location?: FindingLocation; patch?: PolicyPatch };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct PolicyFinding {
+pub struct PolicyFinding {
     /// The policy-local code,
     ///  lower-case words joined by hyphens.
-    pub(crate) code: &'static str,
+    pub code: &'static str,
     /// The explanation for the person who ran the command.
-    pub(crate) message: String,
+    pub message: String,
     /// The repository path the finding is about,
     ///  when it has one.
     pub path: Option<EventPath>,
     /// The byte range the finding is about,
     ///  when it has one.
-    pub(crate) location: Option<FindingLocation>,
+    pub location: Option<FindingLocation>,
     /// Whether the policy proposed a correction for this finding.
-    pub(crate) fix_available: bool,
+    pub fix_available: bool,
     /// What a commit that takes the bytes this finding names does with them,
     ///  when the hint of its code has to say it;
     ///  `None` for a finding whose hint never speaks of a commit.
-    pub(crate) commit_correction: Option<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
+    pub commit_correction: Option<crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::CommitCorrection>,
 }
 
 /// What:
@@ -129,15 +129,15 @@ pub(crate) struct PolicyFinding {
 /// type PolicyNote = { message: string; path?: EventPath; hint?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct PolicyNote {
+pub struct PolicyNote {
     /// The explanation for the person who ran the command.
-    pub(crate) message: String,
+    pub message: String,
     /// The repository path the note is about,
     ///  when it is about one.
     pub path: Option<EventPath>,
     /// The hint the failure carrying this note gives,
     ///  or none for no hint at all.
-    pub(crate) hint: Option<&'static str>,
+    pub hint: Option<&'static str>,
 }
 
 /// What:
@@ -160,7 +160,7 @@ pub(crate) struct PolicyNote {
 /// type PolicyOutcome = { kind: 'findings'; findings: PolicyFinding[] } | { kind: 'findings-with-notes'; findings: PolicyFinding[]; notes: PolicyNote[] } | ...;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum PolicyOutcome {
+pub enum PolicyOutcome {
     /// The policy was evaluated;
     ///  an empty list means it found nothing.
     Findings(Vec<PolicyFinding>),
@@ -267,16 +267,16 @@ pub(crate) trait PolicyChecks {
 /// type StageRequest = { trigger: PolicyTrigger; config: PolicyConfig; controls: Controls; selected: PolicyId[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct StageRequest {
+pub struct StageRequest {
     /// The lifecycle point being checked.
-    pub(crate) trigger: Trigger,
+    pub trigger: Trigger,
     /// Effective severities.
-    pub(crate) config: PolicyConfig,
+    pub config: PolicyConfig,
     /// Keep-going and per-invocation escapes.
-    pub(crate) controls: Controls,
+    pub controls: Controls,
     /// The `--policy` filter of a direct command;
     ///  empty selects every policy.
-    pub(crate) selected: Vec<PolicyId>,
+    pub selected: Vec<PolicyId>,
 }
 
 /// What:
@@ -289,7 +289,7 @@ pub(crate) struct StageRequest {
 /// type Unavailable = { kind: 'lifecycle'; trigger } | { kind: 'policy'; policy; needs: string };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Unavailable {
+pub enum Unavailable {
     /// The lifecycle of this trigger is not ported.
     Lifecycle(Trigger),
     /// This policy needs something that is not ported.
@@ -313,7 +313,7 @@ pub(crate) enum Unavailable {
 /// type StageEnd = 'completed' | 'stopped' | 'proposed' | 'failed' | Unavailable;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum StageEnd {
+pub enum StageEnd {
     /// Every applicable policy was evaluated and none stopped the pass.
     Completed,
     /// An error finding stopped the pass.
@@ -339,11 +339,11 @@ pub(crate) enum StageEnd {
 /// type StageResult = { events: PolicyEvent[]; end: StageEnd };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct StageResult {
+pub struct StageResult {
     /// Events in emission order.
-    pub(crate) events: Vec<PolicyEvent>,
+    pub events: Vec<PolicyEvent>,
     /// How the stage ended.
-    pub(crate) end: StageEnd,
+    pub end: StageEnd,
 }
 
 /// What:
@@ -388,7 +388,7 @@ fn policy_applies(
 /// ```ts
 /// const any = policies.some(policy => applies(policy));
 /// ```
-pub(crate) fn any_policy_applies(
+pub fn any_policy_applies(
     request: &StageRequest,
     policies: &[PolicyId],
 ) -> bool {
@@ -419,7 +419,7 @@ pub(crate) fn any_policy_applies(
 /// ```ts
 /// async function runPolicyStage(request: StageRequest, policies: PolicyId[], checks: PolicyChecks): Promise<StageResult>;
 /// ```
-pub(crate) fn run_policy_stage(
+pub fn run_policy_stage(
     request: &StageRequest,
     policies: &[PolicyId],
     checks: &mut dyn PolicyChecks,
@@ -605,7 +605,7 @@ pub(crate) fn run_policy_stage(
 /// ```ts
 /// const exitCode = !complete ? 2 : (hasError || patchProposed) ? 1 : 0;
 /// ```
-pub(crate) fn pass_exit_code(
+pub fn pass_exit_code(
     events: &[PolicyEvent],
     end: StageEnd,
 ) -> i32 {

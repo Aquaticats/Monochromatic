@@ -72,7 +72,7 @@ pub enum Trigger {
 /// ```ts
 /// function triggerName(trigger: PolicyTrigger): string { return trigger; }
 /// ```
-pub(crate) fn trigger_name(trigger: Trigger) -> &'static str {
+pub fn trigger_name(trigger: Trigger) -> &'static str {
     // `match` picks one arm per variant; the compiler refuses the code if one is forgotten.
     match trigger {
         Trigger::PreForward => return "pre-forward",
@@ -118,7 +118,7 @@ const EVERY_TRIGGER: &[Trigger] = &[
 /// ```ts
 /// function policyTriggers(id: PolicyId): readonly PolicyTrigger[];
 /// ```
-pub(crate) fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
+pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
     // `|` joins patterns that share one arm; `&[...]` is a list baked into the program.
     match id {
         PolicyId::RequireRoot | PolicyId::ForbiddenRootContext => {
@@ -161,7 +161,7 @@ pub(crate) fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
 /// ```ts
 /// const runs = policy.triggers.includes(trigger);
 /// ```
-pub(crate) fn policy_runs_on(
+pub fn policy_runs_on(
     id: PolicyId,
     trigger: Trigger,
 ) -> bool {
@@ -184,7 +184,7 @@ pub(crate) fn policy_runs_on(
 /// ```ts
 /// const ported = (trigger: Trigger): boolean => true;
 /// ```
-pub(crate) fn trigger_is_ported(trigger: Trigger) -> bool {
+pub fn trigger_is_ported(trigger: Trigger) -> bool {
     match trigger {
         Trigger::PreForward
         | Trigger::PostCommit

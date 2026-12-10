@@ -30,10 +30,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// const SCHEMA_VERSION = 1;
 /// ```
-pub(crate) const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 1;
 
 /// Code of the warning for a legacy executable configuration left beside a JSONC file.
-pub(crate) const LEGACY_CONFIG_IGNORED_CODE: &str = "legacy-config-ignored";
+pub const LEGACY_CONFIG_IGNORED_CODE: &str = "legacy-config-ignored";
 
 /// What:
 ///  The stable causes of an engine failure this foundation and its successors report.
@@ -99,7 +99,7 @@ pub enum EngineFailureCode {
 /// ```ts
 /// function engineFailureCodeName(code: EngineFailureCode): string;
 /// ```
-pub(crate) fn engine_failure_code_name(code: EngineFailureCode) -> &'static str {
+pub fn engine_failure_code_name(code: EngineFailureCode) -> &'static str {
     // What: `match` picks the arm for the variant; the compiler rejects a missing one.
     // Why:  A new code cannot be added without giving it a wire spelling.
     //
@@ -210,7 +210,7 @@ pub fn engine_failure_hint(code: &str) -> Option<&'static str> {
 /// ```ts
 /// if (hint !== undefined) event.hint = hint;
 /// ```
-pub(crate) fn push_hint_field(
+pub fn push_hint_field(
     line: &mut String,
     hint: Option<&str>,
 ) {
@@ -239,7 +239,7 @@ pub(crate) fn push_hint_field(
 /// ```ts
 /// function jsonString(text: string): string { return JSON.stringify(text); }
 /// ```
-pub(crate) fn json_string(text: &str) -> String {
+pub fn json_string(text: &str) -> String {
     // What: `String::with_capacity(n)` is empty owned text with room for `n` bytes;
     //       `mut` allows appending.
     // Why:  Most text needs only its two surrounding quotes added.
@@ -322,7 +322,7 @@ pub fn render_engine_failure(
 /// ```ts
 /// function renderEngineFailureWithHint(sequence: number, code: EngineFailureCode, message: string, hint?: string): string;
 /// ```
-pub(crate) fn render_engine_failure_with_hint(
+pub fn render_engine_failure_with_hint(
     sequence: u64,
     code: EngineFailureCode,
     message: &str,
@@ -354,7 +354,7 @@ pub(crate) fn render_engine_failure_with_hint(
 /// ```ts
 /// function renderConfigurationWarning(sequence: number, code: string, message: string, path: string): string;
 /// ```
-pub(crate) fn render_configuration_warning(
+pub fn render_configuration_warning(
     sequence: u64,
     code: &str,
     message: &str,

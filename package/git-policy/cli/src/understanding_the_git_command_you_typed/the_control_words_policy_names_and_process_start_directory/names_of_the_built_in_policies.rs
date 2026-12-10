@@ -106,9 +106,9 @@ pub struct PolicyDescriptor {
     /// The incumbent policy definition's `defaultSeverity`.
     ///  A built-in policy the
     /// repository configuration does not name runs at this severity.
-    pub(crate) default_severity: Severity,
+    pub default_severity: Severity,
     /// Whether `warn` keeps the policy's protection (an unsafe `warn` earns a warning event).
-    pub(crate) warn_safe: bool,
+    pub warn_safe: bool,
     /// Whether the `["severity", { ... }]` form is accepted for this policy.
     pub accepts_options: bool,
     /// Whether the policy runs only where `monochromatic-git-policy-cli.config.jsonc` names it.
@@ -121,7 +121,7 @@ pub struct PolicyDescriptor {
     /// is optional the same way,
     /// so a configuration that does not
     /// name it behaves as it did before the policy shipped.
-    pub(crate) off_unless_listed: bool,
+    pub off_unless_listed: bool,
 }
 
 /// What:
@@ -258,7 +258,7 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
 /// ```ts
 /// function policyByName(name: string): PolicyDescriptor | undefined;
 /// ```
-pub(crate) fn policy_by_name(name: &str) -> Option<&'static PolicyDescriptor> {
+pub fn policy_by_name(name: &str) -> Option<&'static PolicyDescriptor> {
     // What: `usize` is the index type of every Rust list (siblings `u32`, `i64`);
     //       `&POLICY_REGISTRY[index]` borrows one row without copying it.
     // Why:  Ten rows make a linear scan cheaper than building a map, and an indexed
@@ -297,7 +297,7 @@ pub(crate) fn policy_by_name(name: &str) -> Option<&'static PolicyDescriptor> {
 /// ```ts
 /// function policyDescriptor(id: PolicyId): PolicyDescriptor;
 /// ```
-pub(crate) fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
+pub fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
     // `for descriptor in POLICY_REGISTRY` borrows each row in order; no index is needed
     // because the row itself is returned, not wrapped in `Some(...)`.
     for descriptor in POLICY_REGISTRY {
@@ -328,7 +328,7 @@ pub(crate) fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
 /// ```ts
 /// function severityFromName(name: string): Severity | undefined;
 /// ```
-pub(crate) fn severity_from_name(name: &str) -> Option<Severity> {
+pub fn severity_from_name(name: &str) -> Option<Severity> {
     if name == "off" {
         return Some(Severity::Off);
     }

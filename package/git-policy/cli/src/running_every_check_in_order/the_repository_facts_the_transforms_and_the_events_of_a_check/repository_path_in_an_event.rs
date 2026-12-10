@@ -125,7 +125,7 @@ impl EventPath {
     /// ```ts
     /// static display(text: string): EventPath;
     /// ```
-    pub(crate) fn display(text: &str) -> EventPath {
+    pub fn display(text: &str) -> EventPath {
         return EventPath {
             text: String::from(text),
             exact: None,

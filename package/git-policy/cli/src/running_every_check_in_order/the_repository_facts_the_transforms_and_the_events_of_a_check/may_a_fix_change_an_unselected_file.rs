@@ -80,17 +80,17 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// The reason `HEAD` does not hold the file the correction was computed against.
-pub(crate) const ADDED_PATH_HEAD_REASON: &str =
+pub const ADDED_PATH_HEAD_REASON: &str =
     "HEAD does not hold it as the ordinary file the fix was computed against";
 
 /// The reason the index holds a different entry than `HEAD`.
-pub(crate) const ADDED_PATH_STAGED_REASON: &str = "it has staged changes";
+pub const ADDED_PATH_STAGED_REASON: &str = "it has staged changes";
 
 /// The reason the worktree has no copy of the file.
-pub(crate) const ADDED_PATH_MISSING_REASON: &str = "its worktree copy is missing";
+pub const ADDED_PATH_MISSING_REASON: &str = "its worktree copy is missing";
 
 /// The reason the worktree copy differs from `HEAD`.
-pub(crate) const ADDED_PATH_UNSTAGED_REASON: &str = "its worktree copy has unstaged changes";
+pub const ADDED_PATH_UNSTAGED_REASON: &str = "its worktree copy has unstaged changes";
 
 /// What:
 /// An index or tree entry:
@@ -104,7 +104,7 @@ pub(crate) const ADDED_PATH_UNSTAGED_REASON: &str = "its worktree copy has unsta
 /// ```ts
 /// type Entry = { mode: CandidateMode; object: ObjectId };
 /// ```
-pub(crate) type Entry = (CandidateMode, ObjectId);
+pub type Entry = (CandidateMode, ObjectId);
 
 /// What:
 /// The `patch-conflict` message for a file and a reason.
@@ -117,7 +117,7 @@ pub(crate) type Entry = (CandidateMode, ObjectId);
 /// ```ts
 /// const directFixMessage = ({ path, reason }) => `A policy fix needs to change ${path}, ...`;
 /// ```
-pub(crate) fn added_path_message(
+pub fn added_path_message(
     path: &str,
     reason: &str,
 ) -> String {
@@ -147,7 +147,7 @@ pub(crate) fn added_path_message(
 /// ```ts
 /// const commitMessage = ({ path, name, from, to, reason }) => `A policy fix needs to add ${path} to this commit, but ${reason}. ${name} keeps ${from} ...`;
 /// ```
-pub(crate) fn commit_added_path_message(
+pub fn commit_added_path_message(
     path: &str,
     name: &str,
     from: &str,
@@ -192,7 +192,7 @@ fn is_ordinary(mode: CandidateMode) -> bool {
 /// ```ts
 /// function headMode(head: Entry | undefined, index: Entry): CandidateMode; // throws the reason
 /// ```
-pub(crate) fn head_mode(
+pub fn head_mode(
     head: Option<&Entry>,
     index: &Entry,
 ) -> Result<CandidateMode, &'static str> {
@@ -251,7 +251,7 @@ fn executable_matches(
 /// ```ts
 /// async function worktreeRefusal(file: string, mode, headBytes): Promise<string | undefined>;
 /// ```
-pub(crate) fn worktree_refusal(
+pub fn worktree_refusal(
     file: &Path,
     mode: CandidateMode,
     head_bytes: &[u8],
@@ -285,20 +285,20 @@ pub(crate) fn worktree_refusal(
 /// ```ts
 /// type CommitAddedPath = { path: string; head?: Entry; commit: Entry; real?: Entry; original: Uint8Array; root: string };
 /// ```
-pub(crate) struct CommitAddedPath<'a> {
+pub struct CommitAddedPath<'a> {
     /// The repository path the correction names.
     pub path: &'a [u8],
     /// `HEAD`'s entry,
     ///  when `HEAD` holds the path.
-    pub(crate) head: Option<Entry>,
+    pub head: Option<Entry>,
     /// The commit index's entry,
     ///  whose bytes the correction was computed against.
-    pub(crate) commit: Entry,
+    pub commit: Entry,
     /// The real index's entry,
     ///  when it holds the path.
-    pub(crate) real: Option<Entry>,
+    pub real: Option<Entry>,
     /// The bytes the correction was computed against.
-    pub(crate) original: &'a [u8],
+    pub original: &'a [u8],
     /// The worktree root the copy is read under.
     pub root: &'a Path,
 }
@@ -326,9 +326,7 @@ pub(crate) struct CommitAddedPath<'a> {
 /// ```ts
 /// async function commitRefusal(added: CommitAddedPath): Promise<string | undefined>;
 /// ```
-pub(crate) fn commit_refusal(
-    added: &CommitAddedPath<'_>
-) -> Result<Option<&'static str>, std::io::Error> {
+pub fn commit_refusal(added: &CommitAddedPath<'_>) -> Result<Option<&'static str>, std::io::Error> {
     let mode: CandidateMode = match head_mode(added.head.as_ref(), &added.commit) {
         Ok(found) => found,
         Err(reason) => return Ok(Some(reason)),
@@ -398,7 +396,7 @@ fn is_tab_byte(byte: &u8) -> bool {
 /// ```ts
 /// async function realIndexEntries({ gitPath, location, realIndexPath, paths }): Promise<Map<string, { mode; oid }>>;
 /// ```
-pub(crate) fn real_index_entries(
+pub fn real_index_entries(
     context: &GitContext,
     location: &RepositoryLocation,
     index: &Path,
