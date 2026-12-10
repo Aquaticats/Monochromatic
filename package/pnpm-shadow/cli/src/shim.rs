@@ -126,6 +126,7 @@ use crate::refused_start::{
     StartRefusal,
     describe_refused_start,
     describe_start_refusal,
+    the_exit_status_part,
 };
 /// Imports the report renderer.
 use crate::report::render_report;
@@ -363,6 +364,16 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             "pnpm-shadow: stopped after {hops} hops: the {SHADOWED_NAME} found on PATH keeps leading back to this shadow (tried {})",
             joined_display(&skipped)
         );
+        // What:     The sentence every refused start prints as its third part, from the same function, so the number
+        //           the cap returns is explained where a person meets it.
+        // Why:      The cap ends a run with `EXEC_FAILED_EXIT_CODE` and used to print the bare line above, which left a
+        //           person who saw `126` to look the number up (finding L-3 of the second read of 0.1.3-alpha.7).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.stderr.write(theExitStatusPart() + '\n');
+        // ```
+        eprintln!("{}", the_exit_status_part());
         return EXEC_FAILED_EXIT_CODE;
     }
 

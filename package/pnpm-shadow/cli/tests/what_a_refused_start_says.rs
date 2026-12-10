@@ -15,6 +15,33 @@
 //! The states whose sentence no fixture can reach are held by unit tests beside the sentence
 //! (`src/refused_start_tests.rs`),
 //! each named as a stand-in for its state.
+//! Which arms a fixture reaches,
+//! and which it cannot:
+//! this file reaches the busy file at both start sites (the exec site and the child site),
+//! a script whose interpreter this account may not run at both sites,
+//! a program this shadow may not read at the exec site,
+//! and an executable the kernel will not start at the child site only;
+//! `tests/the_line_when_the_interpreter_is_missing.rs` reaches the missing interpreter at both sites and the missing
+//! loader at the exec site.
+//! No fixture reaches a candidate swapped between the search and the check
+//! (a shadow,
+//! or a file that went),
+//! a folder whose search bit denies the check's own open,
+//! or a fault injected into a call,
+//! such as `EMFILE`:
+//! the search runs before the check,
+//! and a path where nothing stands,
+//! a folder,
+//! a file this account may not execute and a file that is or leads to a shadow are all passed over there,
+//! so a run of those states ends at `127`,
+//! with the block that names whatever the search passed over,
+//! and prints no refusal at all.
+//! The executable the kernel will not start is the one arm that differs by start site:
+//! the child site reads the kernel's `Exec format error` and prints the arm for a system answer this crate has no
+//! sentence of its own for,
+//! while the exec site hands the program to the C library's search,
+//! which runs a file the kernel answers `ENOEXEC` for with `/bin/sh`,
+//! so the shell's own line is what a person reads and no line of this crate is printed (measured 2026-12-10).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,9 +63,11 @@ use crate::world::{
     STAND_IN_EXIT_CODE,
     STAND_IN_MARKER,
     START_ARGUMENTS,
+    VERSION_ARGUMENT,
     World,
     a_folder_holding,
     a_program_named,
+    a_program_the_kernel_will_not_start,
     a_program_whose_loader_is_missing,
     a_script_naming,
     a_stand_in_for_the_real_tool,
@@ -52,6 +81,9 @@ use crate::world::{
 /// Imports the exit code the shadow answers for a program it found and could not start,
 /// so an expectation and the code cannot disagree.
 use pnpm_shadow::constants::EXEC_FAILED_EXIT_CODE;
+/// Imports the exit code a shell answers for a command it cannot find,
+/// which is the status the exec site passes on for a file the kernel will not start.
+use pnpm_shadow::constants::NOT_FOUND_EXIT_CODE;
 /// Imports the file-system module,
 /// which opens the program a test holds open for writing and reads the mode of another.
 /// Why:
@@ -532,4 +564,123 @@ fn a_pnpm_this_shadow_may_not_read_is_told_how_the_next_line_names_what_is_missi
         after_stderr.contains("the loader it was built to need is not there"),
         "the line does not name the missing file once the program may be read: {after_stderr}"
     );
+}
+
+/// What:
+/// `fn an_executable_the_kernel_will_not_start_is_told_to_read_the_systems_answer()` reaches the arm for a system
+/// answer this crate has no sentence of its own for,
+/// through the built binary at the child site:
+/// the `pnpm` on `PATH` is a file this account may read and run whose bytes are no program,
+/// and the kernel answers `Exec format error`.
+/// Why:
+/// The arm was held only by a unit test with a `EMFILE` built by hand,
+/// and a fixture reaches a real `ENOEXEC` without a mount and without a fault injected into a call,
+/// so the words a person reads for it had no control at the boundary.
+/// The status and the three parts are read here,
+/// and the second part is the one that says which evidence the repair rests on.
+#[test]
+fn an_executable_the_kernel_will_not_start_is_told_to_read_the_systems_answer() {
+    let world: World = make_world();
+    let entry: PathBuf = a_folder_holding("entry-no-program", &world.root);
+    let program: PathBuf = a_program_the_kernel_will_not_start(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output: Output = run(&world, &path, &[VERSION_ARGUMENT]);
+    let stderr: String = stderr_of(&output);
+    let parts: Vec<String> = the_three_parts(&program, &stderr);
+
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    // What:     The first part keeps the kernel's own words for `ENOEXEC`, which name neither a mode nor a folder.
+    // Why:      The arm has no cause of its own, so the system's answer is the whole evidence a person has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(parts[0]).toContain('Exec format error (os error 8)');
+    // ```
+    assert!(
+        parts[0].contains("Exec format error (os error 8)"),
+        "the first part does not carry the system's own answer: {stderr}"
+    );
+    // What:     The second part sends the reader to that answer and names the file system the program stands on.
+    // Why:      This arm's repair cannot be more specific than the answer it rests on, and the path is what a person
+    //           inspects.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(parts[1]).toContain("read the system's answer above");
+    // expect(parts[1]).toContain(program);
+    // ```
+    assert!(
+        parts[1].contains("read the system's answer above"),
+        "the second part does not say which evidence the repair rests on: {stderr}"
+    );
+    assert!(
+        parts[1].contains(&program.display().to_string()),
+        "the second part does not name the program it is about: {stderr}"
+    );
+    assert!(
+        !stdout_of(&output).contains(STAND_IN_MARKER),
+        "the real tool ran although the kernel refused the start: {}",
+        stdout_of(&output)
+    );
+}
+
+/// What:
+/// `fn the_pass_through_site_does_not_report_an_executable_the_kernel_will_not_start()` runs the same file at the
+/// start site that replaces the shadow with pnpm,
+/// and reads what a person is given there instead.
+/// Why:
+/// The C library's search runs a program the kernel answers `ENOEXEC` for with `/bin/sh` (measured 2026-12-10),
+/// so the shell's own line is what a person reads and this crate prints nothing:
+/// a control that expected the three parts at both sites would be wrong about the state,
+/// and one that expected them nowhere would leave the child site unpinned.
+#[test]
+fn the_pass_through_site_does_not_report_an_executable_the_kernel_will_not_start() {
+    let world: World = make_world();
+    let entry: PathBuf = a_folder_holding("entry-no-program", &world.root);
+    let program: PathBuf = a_program_the_kernel_will_not_start(&entry);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output: Output = run(&world, &path, PASS_THROUGH_ARGUMENTS);
+    let stderr: String = stderr_of(&output);
+
+    // What:     `!stderr.contains("pnpm-shadow: ")` is the claim: the file was run, and no sentence of this crate was
+    //           printed for it.
+    // Why:      The C library replaced the refusal with a shell, which then failed on the file's own first word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).not.toContain('pnpm-shadow: ');
+    // ```
+    assert!(
+        !stderr.contains("pnpm-shadow: "),
+        "the exec site printed a line of this crate for a file the shell was given: {stderr}"
+    );
+    // What:     The shell's line names the file it read, which is the evidence that the program was handed on rather
+    //           than reported.
+    // Why:      A status alone would also fit a refusal that printed nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).toContain(program);
+    // ```
+    assert!(
+        stderr.contains(&program.display().to_string()),
+        "no line names the program that was run: {stderr}"
+    );
+    // What:     `Some(NOT_FOUND_EXIT_CODE)` is the status the shell ends with for a command it cannot find, passed on
+    //           as pnpm's own because the shadow replaced itself with the program.
+    // Why:      That is the number a person sees, and it is the shell's, not this crate's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.status).toBe(127);
+    // ```
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
 }

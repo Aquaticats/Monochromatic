@@ -188,6 +188,28 @@ fn what_to_do_about_a_system_answer(program: &Path) -> String {
 }
 
 /// What:
+/// `pub(crate) fn the_exit_status_part() -> String` is the third part a start that did not happen prints:
+/// the sentence that says what [`EXEC_FAILED_EXIT_CODE`] means.
+/// Why:
+/// Two states end a run with that status,
+/// a start that was refused (built by `the_message` below) and the loop guard's cap (`shim.rs`),
+/// and neither may print a number a person has to look up.
+/// Both read the sentence from here,
+/// so the words cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theExitStatusPart(): string {
+///   return `pnpm-shadow: exit status: pnpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran`;
+/// }
+/// ```
+pub(crate) fn the_exit_status_part() -> String {
+    return format!(
+        "pnpm-shadow: exit status: pnpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran"
+    );
+}
+
+/// What:
 /// `fn the_message(program: &Path, words: &CauseAndRemedy) -> String` builds the three parts a refused start prints:
 /// what happened,
 /// what to do next,
@@ -196,7 +218,9 @@ fn what_to_do_about_a_system_answer(program: &Path) -> String {
 /// This is the only text a person sees for a start that did not happen,
 /// so it is built once and printed by every arm,
 /// and every caller then returns `EXEC_FAILED_EXIT_CODE`,
-/// which is the status the third part explains.
+/// which the third part explains.
+/// That third part is `the_exit_status_part` above,
+/// which the loop guard's cap prints too.
 /// An arm that ends with another status needs a function of its own rather than this one.
 ///
 /// In TS you'd write (pseudocode):
@@ -205,7 +229,7 @@ fn what_to_do_about_a_system_answer(program: &Path) -> String {
 ///   return [
 ///     `pnpm-shadow: could not start ${program}: ${words.cause}`,
 ///     `pnpm-shadow: what to do: ${words.remedy}`,
-///     `pnpm-shadow: exit status: pnpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran`,
+///     theExitStatusPart(),
 ///   ].join('\n');
 /// }
 /// ```
@@ -214,10 +238,11 @@ fn the_message(
     words: &CauseAndRemedy,
 ) -> String {
     return format!(
-        "pnpm-shadow: could not start {}: {}\npnpm-shadow: what to do: {}\npnpm-shadow: exit status: pnpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports {EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran",
+        "pnpm-shadow: could not start {}: {}\npnpm-shadow: what to do: {}\n{}",
         program.display(),
         words.cause,
-        words.remedy
+        words.remedy,
+        the_exit_status_part()
     );
 }
 

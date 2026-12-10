@@ -1,6 +1,12 @@
 //! Integration tests:
 //! the built binary started as `pnpm` and as `pnpm-shadow`,
 //! against a fake pnpm on PATH.
+//! The loop guard's cap has its own controls here,
+//! because the guard is the shim's own rule and its line is one a person reads:
+//! a small shell forges the value with its own process id and then replaces itself with the shadow or stays as its
+//! parent,
+//! so each of the guard's two proofs is honoured by a real start,
+//! and one control starts the same world one hop short of the cap to show which arm must differ.
 
 /// Includes the launcher arrangement from its own file in this test's folder.
 #[path = "shim/launcher.rs"]
@@ -17,8 +23,10 @@ use crate::world::{
     CLEAN,
     DISTINCT_EXIT_CODE,
     FAKE_MARKER,
+    FIRST_TRIED_PATH,
     KILL_VARIABLE,
     LITERAL,
+    SECOND_TRIED_PATH,
     SHADOW_BINARY,
     SIGTERM_NUMBER,
     a_path_whose_first_entry_is_not_text,
@@ -28,10 +36,19 @@ use crate::world::{
     run_shadow,
     run_shadow_with_a_path_of_bytes,
     run_shadow_with_no_path,
+    run_through_a_forged_guard,
     write_workspace,
 };
+/// Imports the exit code every start that was found and not started ends with,
+/// so the expectation and the code cannot disagree.
+use pnpm_shadow::constants::EXEC_FAILED_EXIT_CODE;
 /// Imports the exit code the shadow uses when the search found no real pnpm.
 use pnpm_shadow::constants::NOT_FOUND_EXIT_CODE;
+/// Imports the two proofs a forged loop-guard value can carry.
+use pnpm_shadow::guard::GuardKind;
+/// Imports the loop guard's cap,
+/// so a control says which hop count the cap is about without writing the number.
+use pnpm_shadow::guard::MAX_HOPS;
 /// What:
 /// `use std::os::unix::ffi::OsStrExt;` imports a trait that adds `as_bytes` to `OsStr`,
 /// which lends the value's bytes without decoding them.
@@ -461,4 +478,166 @@ fn an_unset_path_says_the_variable_is_missing() {
         format!("{FAKE_MARKER} list\n")
     );
     assert!(with_path.stderr.is_empty());
+}
+
+/// What:
+/// `fn the_hop_limit_stop() -> String` is the whole text the loop guard's cap prints:
+/// the line naming the hop count and the paths the chain already tried,
+/// then the part that says what the status means.
+/// Why:
+/// Both lines are what a person reads,
+/// so both are written out here rather than built by a function of the crate:
+/// a control that called the crate's own builder would pass with the words changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theHopLimitStop = (): string =>
+///   `pnpm-shadow: stopped after ${MAX_HOPS} hops: the pnpm found on PATH keeps leading back to this shadow (tried ${FIRST_TRIED_PATH}, ${SECOND_TRIED_PATH})\n` +
+///   `pnpm-shadow: exit status: pnpm-shadow exits with ${EXEC_FAILED_EXIT_CODE}, the shell convention for a program that was found but could not be started; the command you ran therefore reports ${EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran\n`;
+/// ```
+fn the_hop_limit_stop() -> String {
+    // What:     The tried paths are joined with a comma and a space, which is the join the shadow writes.
+    // Why:      Two paths pin the join as well as the words around it, and no path here is opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tried = [FIRST_TRIED_PATH, SECOND_TRIED_PATH].join(', ');
+    // ```
+    let tried: String = format!("{FIRST_TRIED_PATH}, {SECOND_TRIED_PATH}");
+    let stop: String = format!(
+        "pnpm-shadow: stopped after {MAX_HOPS} hops: the pnpm found on PATH keeps leading back to this shadow (tried {tried})\n"
+    );
+    // What:     The second line is the third part of a refused start, word for word.
+    // Why:      The cap ends a run with the same status a refused start does (`EXEC_FAILED_EXIT_CODE`), and the number
+    //           has to be explained where a person meets it (finding L-3 of the read of 0.1.3-alpha.7).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = `pnpm-shadow: exit status: ...\n`;
+    // ```
+    let status: String = format!(
+        "pnpm-shadow: exit status: pnpm-shadow exits with {EXEC_FAILED_EXIT_CODE}, the shell convention for a \
+         program that was found but could not be started; the command you ran therefore reports \
+         {EXEC_FAILED_EXIT_CODE}, not an exit status of pnpm's own, and nothing of pnpm ran\n"
+    );
+    return format!("{stop}{status}");
+}
+
+/// What:
+/// `fn the_hop_limit_stops_a_pass_through_run_that_reached_the_cap_with_a_guard_of_its_own()` reaches the loop guard's
+/// cap through the built binary at the start site that replaces the shadow with pnpm:
+/// a small shell writes a guard naming its own process id and `exec`s the shadow,
+/// so the shadow is the very process the guard was left for.
+/// Why:
+/// `src/shim.rs` ended that start with one bare sentence and no word about the status it returns,
+/// so a person who saw `126` had to look the number up (finding L-3 of the second read of 0.1.3-alpha.7).
+/// The words are read as text off standard error,
+/// and the status is read from the constants the code exits with.
+#[test]
+fn the_hop_limit_stops_a_pass_through_run_that_reached_the_cap_with_a_guard_of_its_own() {
+    let world = make_world();
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    let output = run_through_a_forged_guard(
+        &world,
+        &path,
+        GuardKind::Exec,
+        MAX_HOPS,
+        &["run", "task"],
+        DISTINCT_EXIT_CODE,
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    assert_eq!(stderr, the_hop_limit_stop(), "{stderr}");
+    // What:     An empty standard output is the proof that nothing of pnpm ran.
+    // Why:      The stop is a refusal, and a refusal that printed the fake's line would be no refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.stdout).toBe('');
+    // ```
+    assert!(
+        output.stdout.is_empty(),
+        "the real pnpm ran: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+/// What:
+/// `fn the_hop_limit_stops_a_version_run_that_reached_the_cap_through_its_parents_guard()` reaches the same cap at the
+/// start site that runs pnpm as a child:
+/// the shell keeps itself in place as the shadow's parent,
+/// writes the guard with its own process id,
+/// and hands the child's status on.
+/// Why:
+/// The guard's spawn proof is a different branch of the same line,
+/// and a control over the exec proof alone would pass with that branch left unbound.
+#[test]
+fn the_hop_limit_stops_a_version_run_that_reached_the_cap_through_its_parents_guard() {
+    let world = make_world();
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    let output = run_through_a_forged_guard(
+        &world,
+        &path,
+        GuardKind::Spawn,
+        MAX_HOPS,
+        &["--version"],
+        DISTINCT_EXIT_CODE,
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    assert_eq!(stderr, the_hop_limit_stop(), "{stderr}");
+    assert!(
+        output.stdout.is_empty(),
+        "the real pnpm ran: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+/// What:
+/// `fn one_hop_below_the_cap_still_starts_the_real_pnpm()` starts the same world with a guard one hop short of the cap
+/// and reads the fake pnpm's own output and status.
+/// Why:
+/// The two controls above prove what the cap prints,
+/// not that the line is about the cap:
+/// a guard that was never honoured,
+/// or a shadow that refused every guarded start,
+/// would satisfy them.
+/// This is the arm that must differ,
+/// and `MAX_HOPS - 1` is the hop count on the other side of the comparison.
+#[test]
+fn one_hop_below_the_cap_still_starts_the_real_pnpm() {
+    let world = make_world();
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    let output = run_through_a_forged_guard(
+        &world,
+        &path,
+        GuardKind::Exec,
+        MAX_HOPS - 1,
+        &["run", "task"],
+        DISTINCT_EXIT_CODE,
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(output.status.code(), Some(DISTINCT_EXIT_CODE), "{stderr}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        format!("{FAKE_MARKER} run task\n")
+    );
+    assert!(
+        stderr.is_empty(),
+        "a guarded start that is under the cap met a line: {stderr}"
+    );
 }

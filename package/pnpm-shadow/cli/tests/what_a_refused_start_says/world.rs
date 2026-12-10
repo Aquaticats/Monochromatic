@@ -356,6 +356,37 @@ pub(crate) fn a_program_named(
 }
 
 /// What:
+/// `const NOT_A_PROGRAM_TEXT: &str = "this file is no program this machine can start\n";` is what a file the kernel
+/// will not start holds.
+/// Why:
+/// The kernel reads neither an interpreter line nor a loader in those bytes,
+/// so it answers `Exec format error` for the file,
+/// and a shell that is handed the file runs its first word and finds no such command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_A_PROGRAM_TEXT = 'this file is no program this machine can start\n';
+/// ```
+const NOT_A_PROGRAM_TEXT: &str = "this file is no program this machine can start\n";
+
+/// What:
+/// `fn a_program_the_kernel_will_not_start(folder: &Path) -> PathBuf` writes a file named `pnpm` in `folder` that this
+/// account may read and run and that holds [`NOT_A_PROGRAM_TEXT`],
+/// and answers its path.
+/// Why:
+/// A file the kernel refuses to start because its bytes are no program is one system answer this crate has no
+/// sentence of its own for,
+/// and a fixture reaches it without a mount of its own and without a fault injected into a call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aProgramTheKernelWillNotStart = (folder: string): string => aProgramNamed(folder, NOT_A_PROGRAM_TEXT, RUNNABLE_MODE);
+/// ```
+pub(crate) fn a_program_the_kernel_will_not_start(folder: &Path) -> PathBuf {
+    return a_program_named(folder, NOT_A_PROGRAM_TEXT, RUNNABLE_MODE);
+}
+
+/// What:
 /// `fn a_script_naming(first_line: &str) -> String` builds the text of a shell program whose first line is
 /// `first_line` and whose body prints [`STAND_IN_MARKER`] with the arguments it was given and exits
 /// [`STAND_IN_EXIT_CODE`].
