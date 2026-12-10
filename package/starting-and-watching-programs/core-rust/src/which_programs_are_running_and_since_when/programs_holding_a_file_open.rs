@@ -49,7 +49,9 @@ pub const RESTART_MANAGER_SCRIPT: &str = include_str!("index_lock_restart_manage
 /// The word the shipped script holds where the caller's variable name stands,
 ///  which the library writes the name over before PowerShell reads the script.
 /// Why:
-///  The name is the program's, so the script cannot spell it, and the placeholder is the library's own word.
+///  The name is the program's,
+///  so the script cannot spell it,
+///  and the placeholder is the library's own word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,7 +221,8 @@ fn scan_lsof_holders(
 ///  The variable's name is this program's and arrives as an argument,
 ///  because a library file names no program setting.
 ///  The script holds a placeholder where the name stands
-///  (`index_lock_restart_manager.ps1`), and the name is written in before the script is handed to PowerShell,
+///  (`index_lock_restart_manager.ps1`),
+///  and the name is written in before the script is handed to PowerShell,
 ///  because `-Command` takes every later argument as part of the command text.
 ///
 /// In TS you'd write (pseudocode):

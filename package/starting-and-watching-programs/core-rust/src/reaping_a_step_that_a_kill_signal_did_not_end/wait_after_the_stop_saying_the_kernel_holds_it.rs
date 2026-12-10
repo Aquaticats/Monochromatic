@@ -164,6 +164,7 @@ async fn reaped(owned: &mut OwnedChild) -> std::io::Result<ExitStatus> {
 }
 
 /// A control's hold on the reap of a step the kernel is said to hold:
-/// the module its own row places beside the watch clock, taken here under the name this file reads it by.
+/// the module its own row places beside the watch clock,
+/// taken here under the name this file reads it by.
 #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 use crate::watching_a_started_program_until_it_stops_making_progress::wait_after_the_stop_saying_the_kernel_holds_it_control_window as the_controls_window;

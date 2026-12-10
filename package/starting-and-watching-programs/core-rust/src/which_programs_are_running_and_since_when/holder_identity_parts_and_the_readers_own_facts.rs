@@ -202,7 +202,8 @@ pub fn current_machine_id() -> &'static str {
 
 /// A machine ID a control gives this thread in place of the host's,
 /// so that a control does not depend on the host having one:
-/// the module its own decided row places in this folder, taken here under the name this file reads it by.
+/// the module its own decided row places in this folder,
+/// taken here under the name this file reads it by.
 #[cfg(any(test, feature = "test-only-switches"))]
 use super::holder_identity_parts_machine_id_test_support as test_machine;
 
