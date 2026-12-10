@@ -194,6 +194,13 @@
 //!   a removal,
 //!   a move or a prune behind a `!` alias whose shell's directory Git never answered.
 //!
+//! - `entry_forward_action_planning_the_worktree_plans.rs`:
+//!   the worktree plans the forward decision reads from a resolved command:
+//!   the add the cheap-worktree ladder serves,
+//!   the destination any form of an add names,
+//!   the plan of a plain remove,
+//!   and the worktree a removal names in every form Git accepts.
+//!
 //! - `entry_forward_action_planning.rs`:
 //!   plans what a forwarded Git command does once the wrapper has stripped its own controls:
 //!   plain forward,
@@ -237,6 +244,9 @@ pub mod deciding_what_one_git_command_does;
 /// settled worktree copy,
 /// or index-writer coordination.
 pub mod entry_forward_action_planning;
+
+/// The worktree plans a forwarded command's decision reads from the resolved command.
+pub mod entry_forward_action_planning_the_worktree_plans;
 
 /// What a forwarded Git command does when it meets a managed clone's slot:
 /// the refusal of a move,
