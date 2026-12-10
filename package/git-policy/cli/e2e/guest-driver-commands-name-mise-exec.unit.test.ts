@@ -31,6 +31,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { GUEST_BACKEND_ENV_VAR, } from '../bin/mvm-guest-backend.ts';
+
 /**
  The folder the guest drivers and the driver page live in, which is this file's own.
  */
@@ -350,13 +352,13 @@ await describe({
               'A round runs the guest for the whole arm:',
               '',
               '```sh',
-              'MVM_BACKEND=ovh node e2e/c-guest.ts all --name <guest>',
+              `${GUEST_BACKEND_ENV_VAR}=ovh node e2e/c-guest.ts all --name <guest>`,
               '```',
               '',
               'A bare `node e2e/c-guest.ts` reaches no provider at all.',
               '',
               '```sh',
-              'MVM_BACKEND=ovh mise exec -- node e2e/c-guest.ts all --name <guest>',
+              `${GUEST_BACKEND_ENV_VAR}=ovh mise exec -- node e2e/c-guest.ts all --name <guest>`,
               '```',
               '',
             ].join('\n',),
@@ -367,7 +369,7 @@ await describe({
         },),).toEqual([
           {
             where: `${driverPageName}:4`,
-            command: 'MVM_BACKEND=ovh node e2e/c-guest.ts all --name <guest>',
+            command: `${GUEST_BACKEND_ENV_VAR}=ovh node e2e/c-guest.ts all --name <guest>`,
           },
         ],);
       },
