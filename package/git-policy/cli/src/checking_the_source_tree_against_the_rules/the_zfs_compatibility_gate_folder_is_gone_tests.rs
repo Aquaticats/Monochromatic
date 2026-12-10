@@ -57,7 +57,7 @@ const THE_NEW_FOLDER: &str = "the_zfs_kernel_gate";
 ///  The names of the folders that sit directly inside one folder,
 ///  in the order the filesystem answers them.
 /// Why:
-///  The crate root's folder holds one folder per source folder,
+///  The group folder holds one folder per source folder round 7 placed there,
 ///  and the name this control holds out is a folder that must not be among them.
 fn folder_names_below(folder: &Path) -> Vec<String> {
     // An owned reader over the folder's entries, which ends when it is dropped.
@@ -172,7 +172,9 @@ fn lines_naming_the_folder(
 #[test]
 fn no_folder_beside_the_crate_root_is_named_zfs_compatibility_gate() {
     // The crate's own folder for its sources, taken from the manifest rather than from the run's directory.
-    let native: std::path::PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    // The group folder round 7 put the gate's own folder in: the gate stands one level below the crate root now.
+    let native: std::path::PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/the_parts_that_run_as_root_and_the_scans_they_make");
     let folders: Vec<String> = folder_names_below(native.as_path());
     let found: Vec<String> = folders_named(folders.as_slice(), THE_OLD_FOLDER);
     assert!(

@@ -55,7 +55,7 @@ fn a_forbidden_import_in_a_nested_production_file_is_discovered_and_rejected() {
             ("forwarding/mod.rs", "mod extra;\n"),
             (
                 "forwarding/extra.rs",
-                "use super::super::standards_review_client::post_decision;\n",
+                "use super::super::the_one_https_call_of_a_review::post_decision;\n",
             ),
             ("entry/mod.rs", "mod agent;\n"),
             (
@@ -100,14 +100,14 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
             ),
             (
                 "nested/mod.rs",
-                "mod standards_review_client;\nmod standards_review_run;\n",
+                "mod the_one_https_call_of_a_review;\nmod running_a_review_end_to_end;\n",
             ),
             (
-                "nested/standards_review_client.rs",
+                "nested/the_one_https_call_of_a_review.rs",
                 "let client = hyper_util::client::legacy::Client::builder(executor);\n",
             ),
             (
-                "nested/standards_review_run.rs",
+                "nested/running_a_review_end_to_end.rs",
                 "use crate::the_background_commit_helper::after_commit_work_of_the_service::service_review::run;\n",
             ),
         ],
@@ -116,8 +116,8 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
     assert_eq!(
         found,
         vec![
-            String::from("nested/standards_review_client.rs names the HTTP library"),
-            String::from("nested/standards_review_run.rs names a service-only module"),
+            String::from("nested/the_one_https_call_of_a_review.rs names the HTTP library"),
+            String::from("nested/running_a_review_end_to_end.rs names a service-only module"),
         ]
     );
 }
@@ -132,8 +132,11 @@ fn a_module_declaration_in_a_nested_module_file_is_not_a_use() {
         "boundary-scan-declaration",
         &[
             ("lib.rs", "mod bridge;\n"),
-            ("bridge/mod.rs", "mod standards_review_run;\n"),
-            ("bridge/standards_review_run.rs", "// the run itself\n"),
+            ("bridge/mod.rs", "mod running_a_review_end_to_end;\n"),
+            (
+                "bridge/running_a_review_end_to_end.rs",
+                "// the run itself\n",
+            ),
         ],
     )
     .expect("a resolvable layout");
@@ -150,9 +153,12 @@ fn a_use_beside_a_declaration_in_a_nested_module_file_is_rejected() {
             ("lib.rs", "mod bridge;\n"),
             (
                 "bridge/mod.rs",
-                "mod standards_review_run;\nuse self::standards_review_run::run;\n",
+                "mod running_a_review_end_to_end;\nuse self::running_a_review_end_to_end::run;\n",
             ),
-            ("bridge/standards_review_run.rs", "// the run itself\n"),
+            (
+                "bridge/running_a_review_end_to_end.rs",
+                "// the run itself\n",
+            ),
         ],
     )
     .expect("a resolvable layout");

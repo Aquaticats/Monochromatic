@@ -209,10 +209,14 @@ fn without_the_registered_file_name(line: &str) -> String {
 fn violations(sources: &[(String, String)]) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for (file, text) in sources {
-        let client_tests: bool = file.starts_with("standards_review/standards_review_client");
+        let client_tests: bool = file.starts_with(
+            "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review",
+        );
         if names_http_library(text)
             && !client_tests
-            && !file.starts_with("source_guard/standards_review_boundary_")
+            && !file.starts_with(
+                "checking_the_source_tree_against_the_rules/standards_review_boundary_",
+            )
         {
             found.push(format!("{file} names the HTTP library"));
         }
@@ -265,7 +269,7 @@ fn the_scan_sees_the_client_and_flags_a_planted_import() {
     let mut planted: Vec<(String, String)> = sources.clone();
     planted.push((
         String::from("forwarding_extra.rs"),
-        String::from("use super::standards_review_client::post_decision;"),
+        String::from("use super::the_one_https_call_of_a_review::post_decision;"),
     ));
     planted.push((
         String::from("entry_extra.rs"),

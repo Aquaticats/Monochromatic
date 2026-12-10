@@ -812,14 +812,24 @@ fn the_scan_reads_the_release_sources_and_their_functions() {
     assert!(sources.iter().any(|path| {
         return Path::new(path).ends_with("name_held_while_one_thread_publishes_it.rs");
     }));
-    let compiled_for_tests: Vec<&String> = sources
+    // What: The classification the scan is built on, read once more here.
+    // Why:  A file name says nothing about what compiles it: the scan's own tree does, and a gate that was lost
+    //       shows as a file the tree calls test-only standing among the release sources.
+    let classified =
+        classified_sources(&root, &real_roots()).expect("the crate's classified sources");
+    let compiled_for_tests: Vec<&String> = classified
         .iter()
-        .filter(|path| return path.ends_with("_tests.rs"))
+        .filter(|file| return file.test_only && sources.contains(&file.path))
+        .map(|file| return &file.path)
         .collect();
     assert!(
         compiled_for_tests.is_empty(),
         "a scan of the release sources handed back files the build compiles only for tests, which means a \
          declaration reaching one of them has lost its gate: {compiled_for_tests:?}"
+    );
+    assert!(
+        classified.iter().any(|file| return file.test_only),
+        "the tree classifies every source as release, so this control would pass a list that stopped reading gates"
     );
     let text: String =
         std::fs::read_to_string(root.join("../../../parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/blocking_job.rs")).expect("a release file");
