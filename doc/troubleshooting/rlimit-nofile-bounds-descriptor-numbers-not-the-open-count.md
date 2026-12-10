@@ -2,6 +2,7 @@
 
 Read on 2026-12-10 on this workstation,
 whose kernel is `7.3.8-1-cachyos`,
+and on a rented machine made from the recipe's `Ubuntu 24.04` image,
 against the `getrlimit(2)` and `open(2)` pages `man-pages` installs here,
 while mending the descriptor-room controls of `package/git-policy/cli`
 and of `package/disposable-test-folders/core-rust`.
@@ -134,10 +135,19 @@ mise run //package/disposable-test-folders/core-rust:test -- a_sparse_table_leav
 
 A small launcher opens 104 descriptors on `/dev/null`,
 closes the lowest 36,
-and marks the rest inheritable before it executes a test binary,
-so the binary and its child both hold 68 descriptors numbered up to `baseline + 103`.
-The round ran the two descriptor-room modules of `package/git-policy/cli` under it,
-and their controls passed there as they did without it.
+and marks the rest inheritable before it executes a program,
+so the program and every child it starts hold 68 descriptors numbered up to `baseline + 103`.
+Measured on the rented machine this round used,
+four execs deep,
+which is the depth of that machine's own chain:
+the build tool,
+its runner,
+the test binary,
+and the child that binary starts.
+That process held 72 descriptors numbered 0 to 106,
+with the numbers 4 to 38 free.
+The round ran the two descriptor-room modules of `package/git-policy/cli` behind the launcher and without it,
+and their 25 controls passed in both runs.
 
 ## Verified workarounds
 
