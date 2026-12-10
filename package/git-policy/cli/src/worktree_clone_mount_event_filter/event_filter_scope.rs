@@ -16,7 +16,7 @@
 //!  it opens no file,
 //!  takes no claim and asks the compatibility gate nothing,
 //!  so a dropped event costs the fork ZED already paid and nothing more,
-//!  and `source_guard/event_filter_opens_nothing_tests.rs` refuses a call from
+//!  and `checking_the_source_tree_against_the_rules/event_filter_opens_nothing_tests.rs` refuses a call from
 //!  this folder to the device,
 //!  the gate or the run claim.
 //!  Two kinds of delivery pass that the route's scope does not name:

@@ -18,7 +18,7 @@
 //! Scope:
 //!  every `.rs` file of this crate's source root,
 //!  test files included:
-//!  the list comes from `source_guard::source_scan_tests::classified_sources`,
+//!  the list comes from `checking_the_source_tree_against_the_rules::source_scan_tests::classified_sources`,
 //!  which enters each folder once and reads nothing through a symbolic link,
 //!  and one file is read at a time.
 //!  A declaration is a line whose words hold `fn` followed by one of the eight names,
@@ -35,12 +35,12 @@
 //! ```
 
 use super::*;
-use crate::source_guard::source_scan_tests::tree::{
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
     CrateRoot,
     SourceFile,
     classified_sources,
 };
-use crate::source_guard::source_scan_tests::{
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     real_roots,
     source_root,
 };

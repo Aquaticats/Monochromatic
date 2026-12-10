@@ -2,7 +2,7 @@
 #
 # One line per site: the file's path relative to `src`, a `|`, and why the site is not
 # moved onto `test_support::spawn_owned` yet.  A line that begins with `#`, and a blank line, is a
-# note.  `source_guard/test_children_owned_tests.rs` reads this file and fails on a bare start the
+# note.  `checking_the_source_tree_against_the_rules/test_children_owned_tests.rs` reads this file and fails on a bare start the
 # ledger does not name, and on a line whose site the file no longer holds, so moving a site means
 # deleting its line.  A round that moves a folder deletes that folder's lines and says so in its
 # report.

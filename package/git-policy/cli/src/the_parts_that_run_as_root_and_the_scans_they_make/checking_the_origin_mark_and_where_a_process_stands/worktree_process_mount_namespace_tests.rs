@@ -336,7 +336,7 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
         running_program: Some(ProgramRunningTheTest {
             // `unshare` makes the namespace, and the child's own shell changes into the worktree before the test
             // binary is started: a directory belongs to the whole process, so no source of this crate may change
-            // this one (`source_guard::no_test_changes_the_process_directory_tests`). `$@` is the test binary and
+            // this one (`checking_the_source_tree_against_the_rules::no_test_changes_the_process_directory_tests`). `$@` is the test binary and
             // the words it is given, which follow the shell's own name.
             program: "unshare",
             arguments_before_the_test_binary: &[

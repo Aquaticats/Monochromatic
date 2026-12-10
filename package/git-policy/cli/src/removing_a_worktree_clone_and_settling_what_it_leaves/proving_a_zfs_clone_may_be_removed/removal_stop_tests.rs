@@ -195,7 +195,7 @@ fn the_cancel_words_of_a_slot(slot: &str) -> Vec<Vec<u8>> {
 ///  and the command they name is the way back.
 ///  Quoting settles which words reach the program,
 ///  and the mark settles what it does with a word that begins with a dash
-///  (`source_guard/every_printed_command_ends_its_options_first_tests.rs`,
+///  (`checking_the_source_tree_against_the_rules/every_printed_command_ends_its_options_first_tests.rs`,
 ///  and the second-pass read of `0.6.1-alpha.60` of 2026-12-02,
 ///  finding L2).
 ///

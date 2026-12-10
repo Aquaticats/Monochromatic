@@ -78,7 +78,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 ///  "the settle that destroys them is plan step 14's").
 ///  Choice 3C moves the two `destroy` grants into this table at the step that
 ///  makes the add's own failure path destroy,
-///  and `source_guard/add_route_issues_no_destroy_tests.rs` is the check that
+///  and `checking_the_source_tree_against_the_rules/add_route_issues_no_destroy_tests.rs` is the check that
 ///  fails when that step names a destroy without moving them.
 ///
 /// In TS you'd write (pseudocode):

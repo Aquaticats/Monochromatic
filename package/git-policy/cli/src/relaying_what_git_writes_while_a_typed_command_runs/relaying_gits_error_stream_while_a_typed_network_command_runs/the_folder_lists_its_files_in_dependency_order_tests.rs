@@ -25,7 +25,7 @@
 //! // expect(theOrderFindings()).toEqual([])
 //! ```
 
-use crate::source_guard::source_scan_tests::{
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     source_root,
     source_text,
     write_tree,

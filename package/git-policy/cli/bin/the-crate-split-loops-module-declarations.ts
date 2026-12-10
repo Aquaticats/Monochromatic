@@ -3,7 +3,7 @@
  redirects it to another file, and whether a `cfg` attribute compiles it only when testing.
 
  The compiler decides a file's module from the declarations that reach it, so this reading follows declarations rather than
- guessing a file from a module name. The rules are the crate's own: `source_guard/source_scan_declaration_tests.rs` reads
+ guessing a file from a module name. The rules are the crate's own: `checking_the_source_tree_against_the_rules/source_scan_declaration_tests.rs` reads
  the same lines for the source guard.
 
  @module

@@ -681,7 +681,7 @@ fn the_signal_at_the_bound_reaches_the_command_and_no_other_process() {
 ///  `binary_support_observation_bound.rs` into two siblings,
 ///  so a ban over the two originals stopped reading half of it (issue 6599).
 ///  This folder is a target of its own,
-///  where the shared scan of `source_guard` is not compiled,
+///  where the shared scan of `checking_the_source_tree_against_the_rules` is not compiled,
 ///  so the files are named here:
 ///  each receiver is named,
 ///  and each entry states the text the file is still about,

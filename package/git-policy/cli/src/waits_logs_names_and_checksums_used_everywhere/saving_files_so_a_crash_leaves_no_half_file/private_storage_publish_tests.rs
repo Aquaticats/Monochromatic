@@ -9,7 +9,7 @@ use super::*;
 #[cfg(unix)]
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::settle_directory_sync;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
-use crate::source_guard::{
+use crate::checking_the_source_tree_against_the_rules::{
     HoldingLine,
     MayHold,
     anchors_the_scope_no_longer_holds,

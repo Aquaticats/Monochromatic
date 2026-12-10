@@ -288,7 +288,7 @@ pub struct TheDestroyReAsk<'a> {
 /// The pause the release makes between two asks:
 /// the thread the removal runs on waits,
 /// which is not the async runtime's
-/// (`source_guard`'s runtime guard).
+/// (`checking_the_source_tree_against_the_rules`'s runtime guard).
 pub fn wait_out_the_pause(pause: std::time::Duration) {
     std::thread::sleep(pause);
 }

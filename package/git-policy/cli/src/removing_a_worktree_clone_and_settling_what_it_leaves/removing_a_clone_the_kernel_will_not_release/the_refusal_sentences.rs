@@ -25,7 +25,7 @@
 //!  the record keeps the kernel's own bytes,
 //!  so the sentence that shows them is where they enter a line
 //!  (`AGENTS.md` rule `SYB`,
-//!  and `source_guard/every_sentence_that_names_a_process_shows_it_tests.rs`,
+//!  and `checking_the_source_tree_against_the_rules/every_sentence_that_names_a_process_shows_it_tests.rs`,
 //!  which holds both of these sentences to it).
 //!  The sentence about a command whose control-group line names no unit is
 //!  built here too (`the_refusal_text`),

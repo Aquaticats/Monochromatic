@@ -27,7 +27,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_t
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_wire_format::decode_reply;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_wire_format::encode_call;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus_wire_format::*;
-use crate::source_guard::{
+use crate::checking_the_source_tree_against_the_rules::{
     HoldingLine,
     MayHold,
     anchors_the_scope_no_longer_holds,

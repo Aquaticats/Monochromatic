@@ -98,10 +98,10 @@ const crateEntryNames = {
     'SPEC.md',
     'clippy.toml',
     'e2e',
-    // `source_guard/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads this folder at run time, and a machine
+    // `checking_the_source_tree_against_the_rules/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads this folder at run time, and a machine
     // given the sources without it fails that control with "could not be read" where a checkout holds the path.
     'layout-allow-list',
-    // `source_guard/no_test_changes_the_process_directory_tests.rs` and
+    // `checking_the_source_tree_against_the_rules/no_test_changes_the_process_directory_tests.rs` and
     // `source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` read the decided rows and the lifted
     // list here at run time, for the crate the plan places a release file in, and fail in the image without them.
     'layout-placement',

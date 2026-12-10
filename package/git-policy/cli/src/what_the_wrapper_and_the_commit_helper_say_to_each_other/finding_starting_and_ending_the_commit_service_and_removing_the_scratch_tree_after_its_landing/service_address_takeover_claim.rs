@@ -215,7 +215,7 @@ impl Drop for AddressTakeoverClaim {
         // Lock kept: the right to replace one worktree's address's socket file, held for the three system calls of a
         //            takeover and nothing else, taken without waiting, and given up by the kernel when its holder ends at
         //            any instruction (AGENTS.md's "one owner per item", and the record in
-        //            `source_guard/service_lock_inventory_tests.rs`).
+        //            `checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs`).
         // SAFETY: `flock` takes one descriptor of this claim's file and one number, and touches no memory.
         let _released: libc::c_int = unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) };
     }

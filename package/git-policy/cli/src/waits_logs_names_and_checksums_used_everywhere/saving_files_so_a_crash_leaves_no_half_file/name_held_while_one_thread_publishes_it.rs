@@ -49,7 +49,7 @@
 //! the one wait this design needs,
 //! so that
 //!  the loser can read the winner's file whole afterwards;
-//! the lock-inventory guard `source_guard/service_lock_inventory_tests.rs`
+//! the lock-inventory guard `checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs`
 //!  names mutexes,
 //! read-write locks,
 //! condition variables and `flock`,

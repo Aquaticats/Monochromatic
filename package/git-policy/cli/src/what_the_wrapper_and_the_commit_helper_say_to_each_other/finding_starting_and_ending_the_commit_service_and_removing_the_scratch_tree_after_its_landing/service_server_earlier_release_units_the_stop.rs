@@ -341,7 +341,7 @@ pub(crate) fn stop_client_of_this_session(manager: Option<&Path>) -> Option<Path
 ///  The name is spelled here as the program's own name and never held in a constant:
 ///  the guard that refuses a unit file and a start of the manager's program in release code
 ///  reads this stop as what it is
-///  (`source_guard/no_start_at_login_tests.rs`),
+///  (`checking_the_source_tree_against_the_rules/no_start_at_login_tests.rs`),
 ///  and a stop that spelled the program through a constant would be a stop that guard could not see.
 ///
 /// In TS you'd write (pseudocode):

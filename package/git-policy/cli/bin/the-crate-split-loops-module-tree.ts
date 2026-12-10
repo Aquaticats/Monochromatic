@@ -4,7 +4,7 @@
 
  The compiler decides a file's module from the declarations that reach it, never from the file's own name, and a
  `#[path = "..."]` declaration names a file whose module name is the declared one. So this walk follows declarations
- (`source_guard/source_scan_declaration_tests.rs` and `source_guard/source_scan_tree_tests.rs` are the crate's own
+ (`checking_the_source_tree_against_the_rules/source_scan_declaration_tests.rs` and `checking_the_source_tree_against_the_rules/source_scan_tree_tests.rs` are the crate's own
  reading of the same rules) rather than guessing a file from a module name.
 
  A file a release path reaches and a test-only path reaches is release, because the build compiles it either way. A file

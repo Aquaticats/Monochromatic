@@ -14,7 +14,7 @@ use super::{
     guid_of,
     refuse_any_element,
 };
-use crate::source_guard::{
+use crate::checking_the_source_tree_against_the_rules::{
     HoldingLine,
     MayHold,
     anchors_the_scope_no_longer_holds,

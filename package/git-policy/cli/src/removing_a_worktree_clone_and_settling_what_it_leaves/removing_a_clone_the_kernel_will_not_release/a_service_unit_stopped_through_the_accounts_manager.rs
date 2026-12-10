@@ -540,7 +540,7 @@ pub fn stop_the_unit(
 /// Why:
 ///  The pause is made on the thread the stop runs on,
 ///  which is the forced removal's command and no worker of the async runtime
-///  (`source_guard`'s runtime guard records that reason beside its `blocking-sleep` line for this file),
+///  (`checking_the_source_tree_against_the_rules`'s runtime guard records that reason beside its `blocking-sleep` line for this file),
 ///  so one function here says where every wait of a locked holder's stop is spent.
 ///  A wait the runtime could end is a task,
 ///  and the removal's order is a synchronous step

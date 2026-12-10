@@ -615,7 +615,7 @@ fn start_task(
         // What:
         //  `.stderr(Stdio::inherit())` leaves this child's standard error on the run's own, and `.stdout(Stdio::null())`
         //  closes its standard output; the two are written in this order because
-        //  `source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` excuses this file's line as it stands.
+        //  `checking_the_source_tree_against_the_rules/no_test_service_is_handed_the_runs_streams_tests.rs` excuses this file's line as it stands.
         // Why:
         //  The launcher's refusals are the only account of a namespace a guest could not make, and a guest run's log
         //  is where they are read, so the stream is the run's on purpose; the task's own output nothing reads.

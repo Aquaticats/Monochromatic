@@ -8,7 +8,7 @@
 //! and Git's `launch_editor` hands that line to a shell.
 //!  The wrapper starts no shell and writes no shell text
 //! (`doc/planning/cli-git-no-self-invocation.md`,
-//! `source_guard/no_self_invocation_tests.rs`),
+//! `checking_the_source_tree_against_the_rules/no_self_invocation_tests.rs`),
 //! so the words are made here instead:
 //! blanks separate them,
 //! single quotes hold their bytes,

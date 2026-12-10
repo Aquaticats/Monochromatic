@@ -41,7 +41,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // A slice, so an entry added or removed edits no count beside it (`source_guard::no_constant_list_of_text_carries_a_hand_counted_length`).
+/// // A slice, so an entry added or removed edits no count beside it (`checking_the_source_tree_against_the_rules::no_constant_list_of_text_carries_a_hand_counted_length`).
 /// const THE_NAMES_THE_FOLDER_HELD: readonly string[] = ['cache-ignored-folder', 'claude-ignored-folder', 'idea-ignored-folder', 'slopo-ignored-folder', 'tracked.md', 'first.local.md', 'second.local.md'];
 /// ```
 const THE_NAMES_THE_FOLDER_HELD: &[&str] = &[

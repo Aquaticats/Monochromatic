@@ -12,7 +12,7 @@
 //!  (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`).
 //!  The reading happens here and never on a worker:
 //!  a blocking wait inside a task holds the very task that would end it
-//!  (`source_guard`'s runtime rules).
+//!  (`checking_the_source_tree_against_the_rules`'s runtime rules).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

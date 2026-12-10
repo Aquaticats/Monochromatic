@@ -22,7 +22,7 @@ use crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_er
     TypedNetworkCommandEnding,
     relay_when_ssh_carries,
 };
-use crate::source_guard::source_scan_tests::source_text;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::source_text;
 use std::ffi::OsString;
 use std::path::Path;
 

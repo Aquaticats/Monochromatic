@@ -178,7 +178,7 @@ export function roundOne({
  re-exports anything (measured above: a re-export in the root makes the root use the folder)", and "So every `lib.rs` in
  the target tree holds only `mod` lines and its top doc, with no re-exports"), and its decision excuses a re-export inside
  an index file. The project's own guard names an index file as the library root `lib.rs` or a folder's `mod.rs` and bans a
- re-export in either (`src/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`, line 28), so the command
+ re-export in either (`src/checking_the_source_tree_against_the_rules/no_file_outside_an_index_re_exports_a_name_tests.rs`, line 28), so the command
  leaves alone only the folder's `mod.rs`, which holds that folder's `mod` lines and its public re-exports.
  */
 const UNREAD_RE_EXPORTS = 'it reads a pub use in a lib.rs, the crate\'s root or a lifted package\'s, and not one inside '

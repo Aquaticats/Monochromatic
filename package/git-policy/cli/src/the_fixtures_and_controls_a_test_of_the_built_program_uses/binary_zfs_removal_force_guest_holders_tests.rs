@@ -1078,7 +1078,7 @@ fn a_shell_whose_working_directory_is(scene: &TheSceneOfAShell<'_>) -> Child {
     // const shell = command.spawn()!; const led = waitForTheSessionItLeads(shell.pid); const ms = led ?? theShellThatNeverLed(shell); ownGroup(shell);
     // ```
     // What: the shell's own start, its wait, and the group this test then owns.
-    // Why:  `source_guard`'s ownership rule reads `own_group` on the start's line or the three after it,
+    // Why:  `checking_the_source_tree_against_the_rules`'s ownership rule reads `own_group` on the start's line or the three after it,
     //  and this arm needs its wait between the two,
     //  so the next four lines are written to fit that window rather than excusing a site that is owned.
     //

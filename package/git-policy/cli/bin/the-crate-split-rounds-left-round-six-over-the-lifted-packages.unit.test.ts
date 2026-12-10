@@ -10,7 +10,7 @@
  re-exports anything", and "every `lib.rs` in the target tree holds only `mod` lines and its top doc, with no
  re-exports" (`doc/planning/cli-git-source-layout-target-tree.md`). The project's own guard names an index file the same
  way, the library root `lib.rs` or a folder's `mod.rs`, and bans a re-export in either
- (`src/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`). So the crate's own root and each lifted
+ (`src/checking_the_source_tree_against_the_rules/no_file_outside_an_index_re_exports_a_name_tests.rs`). So the crate's own root and each lifted
  package's root are read, and a folder's `mod.rs` is the one file a `pub use` is left alone in.
 
  Each case builds a fixture tree of its own (`AGENTS.md` rule `THR`), because a tree another case edits cannot show what

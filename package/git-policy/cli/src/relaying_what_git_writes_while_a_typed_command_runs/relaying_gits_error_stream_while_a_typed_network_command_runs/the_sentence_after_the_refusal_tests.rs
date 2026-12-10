@@ -24,7 +24,7 @@ use crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_er
 // ```ts
 // const index = sourceText('relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/mod.rs');
 // ```
-use crate::source_guard::source_scan_tests::source_text;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::source_text;
 // What: `Path` is a borrowed filesystem path of raw bytes (its owned sibling is `PathBuf`).
 // Why:  the probe's Git and its folder are named exactly as the caller found them.
 //

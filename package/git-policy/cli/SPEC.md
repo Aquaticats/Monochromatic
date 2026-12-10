@@ -269,7 +269,7 @@ One file and not two because cargo-binstall refuses an archive that lacks any `[
  so the manifest,
  the release job,
  the release list and the toolchain lock name one executable and nothing else
- (`src/source_guard/release_bins_tests.rs`,
+ (`src/checking_the_source_tree_against_the_rules/release_bins_tests.rs`,
  `bin/native-release-bins.unit.test.ts`).
 The root modes are modes of this file,
  and root reaches them two ways
@@ -16015,7 +16015,7 @@ and
   (`systemd_dbus.rs`,
   `ALLOWED_MEMBERS`),
   and a guard fails if a member outside that set comes back
-  (`src/source_guard/no_start_at_login_tests.rs`).
+  (`src/checking_the_source_tree_against_the_rules/no_start_at_login_tests.rs`).
   It asks for no start and for no reload,
   because this release starts no unit and writes no file for a reload to read:
   the scope the enhancement asks for is a transient unit,
@@ -16057,7 +16057,7 @@ and
   - A manager-wide reload holds every start request of every client for as long as it runs.
     No release code asks for one:
     the member list the client is checked against holds none
-    (`src/source_guard/no_start_at_login_tests.rs`),
+    (`src/checking_the_source_tree_against_the_rules/no_start_at_login_tests.rs`),
     and a control over every release source fails if one comes back
     (`no_release_code_line_makes_the_manager_read_every_unit_it_holds`).
     So nothing this wrapper does can put another client's start behind a reload it asked for.
@@ -18651,7 +18651,7 @@ every character outside printable ASCII and every line separator
 is written as an escape
 (`src/foundation/shown_so_it_cannot_rewrite_the_line.rs`,
 the one function that writes such a name into a line,
-and `src/source_guard/every_sentence_that_names_a_process_shows_it_tests.rs`
+and `src/checking_the_source_tree_against_the_rules/every_sentence_that_names_a_process_shows_it_tests.rs`
 holds every sentence of this program that shows a name to it).
 So one name is shown the same way wherever a person meets it in a line,
 and no name can end the sentence's own punctuation,
@@ -20840,7 +20840,7 @@ Tests:
 `a_wrapper_that_could_not_start_git_ends_by_the_status_it_means`,
 `a_replacement_that_cannot_run_the_program_puts_sigpipe_back`,
 `a_failed_exec_returns_its_error_and_puts_the_signal_action_back`,
-and `src/source_guard/every_exec_puts_the_signal_action_back_tests.rs`.
+and `src/checking_the_source_tree_against_the_rules/every_exec_puts_the_signal_action_back_tests.rs`.
 
 When real Git runs,
 preserve its exit code except for a landed commit followed by a post-commit policy or engine failure,
@@ -21343,7 +21343,7 @@ atomic rename,
 exclusive creation,
 one owner per item.
 Every lock that remains covers the smallest unit and has its reason written beside it in the code.
-`src/source_guard/service_lock_inventory_tests.rs` fails when a lock primitive (a mutex,
+`src/checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs` fails when a lock primitive (a mutex,
 a read-write lock,
 a condition variable,
 an `flock`) appears in the service and support sources outside its inventory,
@@ -22123,7 +22123,7 @@ reclaimed,
 the hold lasts a few system calls,
 and a dead claimer's claim is passed over,
 so no leftover can block a reclaim.
-It holds no lock primitive the inventory scan looks for (`src/source_guard/service_lock_inventory_tests.rs`),
+It holds no lock primitive the inventory scan looks for (`src/checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs`),
 and its reason stands beside
 `take_claim`.
 Two reclaimers,
@@ -26580,7 +26580,7 @@ and a pipe at the identity file's name is an identity this command cannot use,
 which it says before the command goes on.
 An entry of the queue that is not a plain file is moved to `failed` with a line naming it,
 where nothing runs it again.
-`source_guard`'s `records_read_without_blocking_tests` fails a release file that names one of those folders or files
+`checking_the_source_tree_against_the_rules`'s `records_read_without_blocking_tests` fails a release file that names one of those folders or files
 and reads with a call that can wait,
 so a waiting read this folder gains again fails there.
 
@@ -26611,7 +26611,7 @@ a head cannot answer so Git is asked,
 a pull or a merge runs through native Git,
 a todo list asks for no editor,
 and a configuration that cannot be read leaves its answer to Git.
-`source_guard`'s `raw_file_reads_tests` fails a release file outside `src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs` that reads a file
+`checking_the_source_tree_against_the_rules`'s `raw_file_reads_tests` fails a release file outside `src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs` that reads a file
 with `std::fs::read` or `std::fs::read_to_string`,
 and the sites that stay are on a list of exact counts that may only shrink,
 each under the class whose reason keeps it:

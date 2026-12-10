@@ -75,7 +75,7 @@ impl Drop for Held {
 ///  within this file's own patience.
 /// Why:
 ///  A control may not wait for a child without a bound
-///  (`source_guard/every_test_wait_is_bounded_tests.rs`),
+///  (`checking_the_source_tree_against_the_rules/every_test_wait_is_bounded_tests.rs`),
 ///  and a killed service ends at once,
 ///  so this loop is the end of the child and never a wait for work.
 ///  A service that is still there when the patience passes is left to the harness's own backstop,

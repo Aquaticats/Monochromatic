@@ -23,7 +23,7 @@
 //! // itemsAnIndexMayNotHold(text): string[]; expect(itemsAnIndexMayNotHold(indexOf('testing'))).toEqual([])
 //! ```
 
-use crate::source_guard::source_scan_tests::source_text;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::source_text;
 
 /// What:
 /// The three words a public re-export opens with.

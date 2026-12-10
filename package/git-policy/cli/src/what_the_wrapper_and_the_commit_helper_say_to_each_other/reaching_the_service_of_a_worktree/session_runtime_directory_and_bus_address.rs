@@ -15,7 +15,7 @@
 //!  A build the release ships answers them from the process's own environment,
 //!  which is how a command started with another `XDG_RUNTIME_DIR` is judged.
 //!  Every read of either name that decides which session this process acts in comes through this file,
-//!  which `source_guard/no_release_read_of_the_session_places_tests.rs` refuses to let drift.
+//!  which `checking_the_source_tree_against_the_rules/no_release_read_of_the_session_places_tests.rs` refuses to let drift.
 //!  Three reads take the value from the environment the entry handed in,
 //!  which in a release run is this process's own environment:
 //!  the `service status` count,

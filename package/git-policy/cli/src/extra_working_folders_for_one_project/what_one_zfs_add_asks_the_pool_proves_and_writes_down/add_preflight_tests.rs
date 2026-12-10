@@ -41,7 +41,7 @@
 //!  so a control drives the preflight no further than the device source it hands
 //!  in,
 //!  and this crate's own idiom for the shape a release file must have is
-//!  `source_guard`.
+//!  `checking_the_source_tree_against_the_rules`.
 //!  The arm fails when the read is dropped from the preflight,
 //!  which is the defect the read was built for.
 //!

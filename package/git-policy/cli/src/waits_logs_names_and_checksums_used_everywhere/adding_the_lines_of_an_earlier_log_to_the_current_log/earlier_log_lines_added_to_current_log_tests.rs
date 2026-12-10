@@ -14,7 +14,7 @@
 //! The writer of the earlier log that a control keeps open across two folds is copied the same way,
 //! and the fold reads the copy as a program still holding the moved log open,
 //! so it leaves the fold for a later command where that control expects `Folded`.
-//! `source_guard/no_control_folds_a_log_twice_in_the_run_tests.rs` refuses a control that folds twice without the
+//! `checking_the_source_tree_against_the_rules/no_control_folds_a_log_twice_in_the_run_tests.rs` refuses a control that folds twice without the
 //! child.
 
 use super::*;

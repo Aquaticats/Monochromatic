@@ -28,7 +28,7 @@
 
 /// The source guard's ledger of the states this tree still holds,
 /// read through that module's one reading.
-use crate::source_guard::the_policy_folder_stands_no_more_tests::ledger_entries;
+use crate::checking_the_source_tree_against_the_rules::the_policy_folder_stands_no_more_tests::ledger_entries;
 /// The file-system calls and the two path types this control reads a folder and a module path with.
 use std::{
     fs,

@@ -22,7 +22,7 @@
 //! and the figure is their subject.
 
 use super::*;
-use crate::source_guard::{
+use crate::checking_the_source_tree_against_the_rules::{
     MayHold,
     anchors_the_scope_no_longer_holds,
     lines_holding_one_of,

@@ -29,7 +29,7 @@
 //!  The record holds no lock (the owner:
 //! "Use as few locks as possible.";
 //! the lock inventory guard,
-//!  `source_guard/service_lock_inventory_tests.rs`):
+//!  `checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs`):
 //! one owner per item and exclusive creation,
 //! in a directory of the journal.
 //!  Admission and cancellation are one decision per request,

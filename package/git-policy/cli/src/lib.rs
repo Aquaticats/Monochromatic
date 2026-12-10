@@ -349,8 +349,9 @@ pub mod your_settings_for_this_wrapper;
 #[cfg(test)]
 pub mod testing;
 
-/// Controls that read the crate's own source text.
+/// Checks the source text of this program's files, and of the packages beside it, for shapes the project forbids,
+/// such as a test that waits with no bound.
 #[cfg(test)]
-pub mod source_guard;
+pub mod checking_the_source_tree_against_the_rules;
 
 //endregion

@@ -2380,7 +2380,7 @@ The wrapper never starts its own executable,
 never writes shell text or scripts,
 and explains a failure from the
 parent process that owns the child (see `doc/planning/cli-git-no-self-invocation.md`).
-A Clippy rule bans `std::env::current_exe` and `src/source_guard/no_self_invocation_tests.rs` scans the source for the rest;
+A Clippy rule bans `std::env::current_exe` and `src/checking_the_source_tree_against_the_rules/no_self_invocation_tests.rs` scans the source for the rest;
 nothing is on its exception list that starts the wrapper.
 
 Exactly one scope is required:
@@ -10822,7 +10822,7 @@ because a release waits on that gate and its suite is what the CPUs shorten
   Of that anonymous memory,
   892.2 MiB was one control,
   `what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::tests::the_service_setup_and_its_words_are_used_only_by_the_service_mode`,
-  holding it for 25.4 s beside three `source_guard::` controls of 28.2 to 29.1 MiB each
+  holding it for 25.4 s beside three `checking_the_source_tree_against_the_rules::` controls of 28.2 to 29.1 MiB each
   and nextest's own 82.2 MiB,
   which is why the peak is not nextest's concurrency.
   `doc/planning/git-policy-cli-cachyos-test-containers.md`
@@ -11362,7 +11362,7 @@ each with its sidecar test file.
   A statement whose names come from a module written inside its own file re-exports nothing of another file,
   which is what `src/saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_store.rs`
   and `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder.rs` write for a build this platform does not compile;
-  `source_guard::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
+  `checking_the_source_tree_against_the_rules::no_file_outside_an_index_re_exports_a_name_tests` is the guard,
   and it reads the tree's own answer rather than a list of lines.
 - From another crate the same module is `git_policy_cli::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option`.
   The fuzz crate and the integration tests name modules the same way.
@@ -11416,7 +11416,7 @@ Measured on 2026-11-25 in the round whose commit `457a1f6142` wrote it into
 `doc/planning/cli-git-source-layout.md`:
 `cargo package --list` answered in 1.9 s with the 109 links the crate had then,
 and gave no answer after 120 s with the 421 links it owed then.
-The crate's own control `source_guard::packaged_uses_links_tests` reads that list,
+The crate's own control `checking_the_source_tree_against_the_rules::packaged_uses_links_tests` reads that list,
 and a release runs `cargo publish --dry-run`.
 So a round writes a folder's links when that folder's uses no longer loop,
 and deletes the lines of those links from the list in the same change.
@@ -11512,7 +11512,7 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
 - `src/testing/`:
   test-only fixtures shared by many unit tests,
   never part of the release executable.
-- `src/source_guard/`:
+- `src/checking_the_source_tree_against_the_rules/`:
   the controls that read the crate's own source text.
 - `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`:
   the consumer-level controls that start the built executable;
@@ -11544,11 +11544,11 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   singular where it reads naturally.
 - Do not put a module in `lib.rs` or beside it;
   the folders exist so the top level stays short.
-- The source scans (`src/source_guard/`) follow `mod` declarations from the `Cargo.toml` targets,
+- The source scans (`src/checking_the_source_tree_against_the_rules/`) follow `mod` declarations from the `Cargo.toml` targets,
   so a file that no
   declaration reaches fails them.
 - A change that adds,
-  moves or links anything under `src/` runs the whole `source_guard` set
+  moves or links anything under `src/` runs the whole `checking_the_source_tree_against_the_rules` set
   (`cargo nextest run --lib -E 'test(source_guard)'` in the gate container),
   not only the tests of the modules it touched:
   the scans read the whole tree and refuse what they cannot prove they read,
@@ -11764,7 +11764,7 @@ and on 2026-11-12 one of those,
 139,770 ms long,
 ended a desktop session (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 Guard tests keep it so:
-`src/source_guard/no_start_at_login_tests.rs`.
+`src/checking_the_source_tree_against_the_rules/no_start_at_login_tests.rs`.
 A manager that is absent,
 slow,
 refusing or in error leaves the plain start exactly as it was and costs the commit nothing.

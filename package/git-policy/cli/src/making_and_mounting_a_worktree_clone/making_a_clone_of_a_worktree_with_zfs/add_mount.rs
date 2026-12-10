@@ -75,7 +75,7 @@ pub struct MountedHere {
 ///  which runs no task of the runtime;
 ///  the guard's exception list
 ///  names it for that reason and awaits it when the route is a task
-///  (`source_guard/blocking_code_off_the_runtime_rules_tests.rs`).
+///  (`checking_the_source_tree_against_the_rules/blocking_code_off_the_runtime_rules_tests.rs`).
 ///
 /// # Errors
 /// The deadline passed,

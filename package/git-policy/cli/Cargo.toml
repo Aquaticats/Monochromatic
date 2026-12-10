@@ -31,7 +31,7 @@ include = [
   "/Cargo.lock",
   "/README.md",
   # Two controls read these from the crate root at run time, so a `cargo test` of the packaged crate needs them here:
-  # `source_guard/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests` and
+  # `checking_the_source_tree_against_the_rules/typed_ban_configuration_tests.rs` reads `clippy.toml`, and `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests` and
   # `making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_tests` read `SPEC.md`.
   "/clippy.toml",
   "/SPEC.md",
