@@ -28,7 +28,8 @@ use super::names_and_bounds::TAG;
 
 /// Import the two slots a control stands a concurrent writer and a kill in,
 /// which only a control build has:
-/// the two words stand for a build of this crate as a library, which a depending crate's tests reach,
+/// the two words stand for a build of this crate as a library,
+/// which a depending crate's tests reach,
 /// so the switch a reader keeps behind them must answer in either build.
 #[cfg(any(test, feature = "test-only-switches"))]
 use super::names_and_bounds::{

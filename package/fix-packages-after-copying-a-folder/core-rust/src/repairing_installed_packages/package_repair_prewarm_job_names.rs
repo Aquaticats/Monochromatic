@@ -413,8 +413,11 @@ pub enum TheMarkersAnswer {
 ///   The write is the program's own (`exclusive_write` of a repair's request),
 ///   which publishes by a rename that refuses to replace,
 ///   then a hard link,
-///   and then, on a file system that answers neither, a checked rename under a held name:
-///   the three ways the project kept (`doc/planning/cli-git-full-tokio.md`, "Keep the fallback"),
+///   and then,
+///  on a file system that answers neither,
+///  a checked rename under a held name:
+///   the three ways the project kept (`doc/planning/cli-git-full-tokio.md`,
+///  "Keep the fallback"),
 ///   so a library file keeps no copy of them and none can drift from the program's.
 ///   An exclusive write makes two fillings of one workspace agree on one marker instead of replacing
 /// each other's,

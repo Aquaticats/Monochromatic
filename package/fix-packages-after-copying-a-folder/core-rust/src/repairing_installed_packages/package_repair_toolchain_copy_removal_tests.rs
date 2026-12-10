@@ -530,11 +530,13 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
 }
 
 /// What:
-///  The program's own part of a repair, as a stand-in for a control whose subject is the library's lane:
+///  The program's own part of a repair,
+///  as a stand-in for a control whose subject is the library's lane:
 ///  it records every notice it is asked for and hands nothing of the relink,
 ///  which these controls never ask of it.
 /// Why:
-///  A control of the toolchain lane asks the library's repair, and the library takes the program's part as a value;
+///  A control of the toolchain lane asks the library's repair,
+///  and the library takes the program's part as a value;
 ///  a stand-in keeps the library's own test files naming no file of the program,
 ///  and what the program does with a notice is the program's own control's subject.
 ///
@@ -544,7 +546,8 @@ fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_event
 /// ```
 /// What a stand-in answers when it is asked for a notice.
 /// Why:
-///  The two lines of the route are the answers `Ok(false)` and `Err`, so a control picks the one its subject is about.
+///  The two lines of the route are the answers `Ok(false)` and `Err`,
+/// so a control picks the one its subject is about.
 #[derive(Default)]
 enum AnAnswerAboutTheNotice {
     /// The words were written.
@@ -631,10 +634,13 @@ impl crate::repairing_installed_packages::package_repair_the_programs_own_part::
 }
 
 /// What:
-///  The program's part of one repair, as the control that reads the service-log line for a worktree with no readable Git
-///  directory hands it: the notice is not written and no reason is given.
+///  The program's part of one repair,
+///  as the control that reads the service-log line for a worktree with no readable Git
+///  directory hands it:
+///  the notice is not written and no reason is given.
 /// Why:
-///  That line is the library's answer to `Ok(false)`, so the control's value is what puts the library in that state.
+///  That line is the library's answer to `Ok(false)`,
+///  so the control's value is what puts the library in that state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -649,10 +655,13 @@ fn the_program_with_no_git_directory() -> std::sync::Arc<
 }
 
 /// What:
-///  The program's part of one repair, as the control that reads the service-log line for a notice that could not be
-///  written hands it: the write is refused with a reason.
+///  The program's part of one repair,
+///  as the control that reads the service-log line for a notice that could not be
+///  written hands it:
+///  the write is refused with a reason.
 /// Why:
-///  That line is the library's answer to `Err`, so the control's value is what puts the library in that state.
+///  That line is the library's answer to `Err`,
+///  so the control's value is what puts the library in that state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

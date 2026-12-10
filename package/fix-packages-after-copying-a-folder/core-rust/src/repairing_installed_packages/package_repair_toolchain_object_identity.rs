@@ -25,7 +25,8 @@
 
 /// Import the slot a control stands a concurrent writer in,
 /// which only a control build has,
-/// and which a build of this crate as a library keeps as well, because a depending crate's tests reach the reader.
+/// and which a build of this crate as a library keeps as well,
+/// because a depending crate's tests reach the reader.
 #[cfg(any(test, feature = "test-only-switches"))]
 use super::names_and_bounds::WHEN_THE_RECORD_IS_OPENED;
 /// Import the lock file's name and the record's key.
