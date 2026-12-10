@@ -27,8 +27,8 @@
 //! const answers = writePlan('/', plan, false); // [{ path, kind: 'wrote' | 'stands' }]
 //! ```
 
-use crate::checkout_boot_units::InstalledUnitFile;
-use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::InstalledUnitFile;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,

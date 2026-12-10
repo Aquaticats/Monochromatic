@@ -20,14 +20,14 @@
 //! expect(paths[0]).toBe('/etc/systemd/system/reconcile-git-worktree-clone-mounts.service');
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
     NestedDatasetMount,
     UnitTextRefusal,
 };
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
-use crate::checkout_boot_units::unit_text_sections::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_text_sections::{
     assert_file_shape,
     carries,
 };

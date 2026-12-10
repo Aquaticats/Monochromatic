@@ -24,16 +24,16 @@
 //! expect(linesOf(bootGateUnit(facts), '[Unit]')).toContain('Before=umount.target');
 //! ```
 
-use crate::checkout_boot_units::boot_gate_unit_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_gate_unit_text::{
     boot_gate_unit,
     provider_restart_drop_in,
     stop_failure_drop_in,
 };
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     UnitTextRefusal,
 };
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     BOOT_RECONCILE_MODE_WORD,
     GATE_START_BOUND,
@@ -44,7 +44,7 @@ use crate::checkout_boot_units::boot_unit_names::{
     STOP_FAILURE_MODE_WORD,
     root_words,
 };
-use crate::checkout_boot_units::unit_text_sections::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_text_sections::{
     assert_file_shape,
     carries,
     holds,

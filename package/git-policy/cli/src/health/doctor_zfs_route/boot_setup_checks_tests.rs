@@ -26,13 +26,13 @@ use super::{
     first_difference,
     words_after,
 };
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
     NestedDatasetMount,
 };
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_PATH,
     GATE_START_BOUND,
     GATE_STOP_BOUND,

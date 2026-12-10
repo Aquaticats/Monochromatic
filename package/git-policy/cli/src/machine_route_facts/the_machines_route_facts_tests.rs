@@ -41,7 +41,7 @@ use super::{
 };
 /// The gate's install path,
 /// which the boot setup's finding names.
-use crate::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 /// One check's stable name,
 /// and its report line.
 use crate::health::doctor_zfs_route::check_outcome::{

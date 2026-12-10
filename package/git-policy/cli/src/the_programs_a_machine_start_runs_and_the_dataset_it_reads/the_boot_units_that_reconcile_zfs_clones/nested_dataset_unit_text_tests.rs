@@ -16,21 +16,21 @@
 //! expect(linesOf(nestedDatasetUnit(nested, facts), '[Unit]')).toContain('Requires=reconcile-…service');
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     NestedDatasetMount,
     UnitTextRefusal,
 };
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     root_words,
 };
-use crate::checkout_boot_units::nested_dataset_unit_text::nested_dataset_unit;
-use crate::checkout_boot_units::nested_dataset_unit_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::nested_dataset_unit_text::nested_dataset_unit;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::nested_dataset_unit_text::{
     DATASET_OPTION,
     MOUNT_PATH_DESCENDANT_MODE_WORD,
 };
-use crate::checkout_boot_units::unit_text_sections::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_text_sections::{
     assert_file_shape,
     carries,
     holds,

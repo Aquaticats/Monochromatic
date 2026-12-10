@@ -23,12 +23,12 @@
 //! expect(linesOf(text, '[Unit]')).toContain('Before=umount.target');
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
     NestedDatasetMount,
 };
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
 use std::path::{
     Path,
     PathBuf,
@@ -153,11 +153,11 @@ pub(crate) fn assert_file_shape(text: &str) {
 
 #[test]
 fn the_plan_s_units_and_drop_ins_are_told_apart() {
-    let facts: CheckoutBootFacts = crate::checkout_boot_units::boot_unit_facts::tests::facts_of(
+    let facts: CheckoutBootFacts = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::tests::facts_of(
         "/home/user/Monochromatic",
         "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets",
     );
-    let nested: NestedDatasetMount = crate::checkout_boot_units::boot_unit_facts::tests::nested_of(
+    let nested: NestedDatasetMount = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::tests::nested_of(
         "zpcachyos/nosnap/vm-builder-output",
         "/home/user/Monochromatic/package/vm-builder/cli/output",
         "output",

@@ -161,13 +161,13 @@ export const cratePackage: string = `${crateDirectory}/package/git-policy/cli`;
  The variable the units' and the boot arm's tests read, so an arm that ran elsewhere printed `SKIPPED` and the driver
  refuses a log that lacks the line it expects.
  */
-export const bootTest: string = 'checkout_boot_units::guest_tests::the_plan_parses_and_reports_the_owner_s_order_in_a_guest';
+export const bootTest: string = 'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::the_plan_parses_and_reports_the_owner_s_order_in_a_guest';
 
 /**
  The boot arm's test, whose phases a reboot splits.
  */
 export const rebootTest: string =
-  'checkout_boot_units::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest';
+  'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest';
 
 /**
  The immutable entry's arm.

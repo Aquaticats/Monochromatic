@@ -20,7 +20,7 @@
 //! expect(mountUnitName('/home/user/Monochromatic')).toBe('home-user-Monochromatic.mount');
 //! ```
 
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     BOOT_GATE_UNIT_PATH,
     STOP_FAILURE_DROP_IN_NAME,

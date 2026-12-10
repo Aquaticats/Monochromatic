@@ -5,7 +5,7 @@
 //!  the files written at the paths systemd reads,
 //!  and the `--print` that answers the same texts and writes nothing.
 //! Why:
-//!  `checkout_boot_units::install_plan` builds every boot and shutdown unit of
+//!  `the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::install_plan` builds every boot and shutdown unit of
 //!  the route,
 //!  and until this mode existed no command reached it:
 //!  a person following the runbook had six file names and no text to write
@@ -20,7 +20,7 @@
 //!  reads the checkout from the record another root run proved against the
 //!  kernel,
 //!  and refuses before it writes anything when the plan refuses a value
-//!  (`checkout_boot_units::boot_unit_install_plan`,
+//!  (`the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan`,
 //!  `# Errors`).
 //!  It installs no unit and starts none:
 //!  the manager's own re-read of the unit files it holds,
@@ -44,10 +44,10 @@ use super::write_boot_units_mode_writing::{
     what_each_file_needs,
     write_each,
 };
-use crate::checkout_boot_units::InstalledUnitFile;
-use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
-use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::InstalledUnitFile;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::CheckoutBootFacts;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::WriteBootUnitsRequest;
 use rustix::process::geteuid;
 use std::path::{

@@ -365,24 +365,13 @@ pub mod worktree_clone_origin_cleanup;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_removal_finish_pass;
 
-/// The boot and shutdown units of the ZFS route,
-/// as the setup writes them:
-///  the gate that reconciles clone mounts after boot,
-///  its two drop-ins,
-///  the propagation service and the mount drop-in that starts it,
-///  one unit per dataset whose mountpoint lies inside the checkout,
-///  and the list of files a setup run writes.
-/// Plan step 19's piece,
-/// written by `zfs-root write-boot-units`:
-/// that mode builds every text with `install_plan`,
-/// writes the plan's files in the plan's order,
-/// or prints the same texts and writes nothing,
-/// and it installs nothing and starts nothing,
-/// so the owner's own act installs them.
-/// It is Linux only,
-/// like the modes those lines run.
+/// The programs a machine's start and shutdown run to reconnect worktree clones, the dataset the checkout sits on,
+/// and what a program reads from a machine or writes to one: the per-person service manager over the session bus,
+/// the errno and reason words a status line carries, a Git settings file's text,
+/// the directory a `.git` pointer file names, a review's credential, the limits of the saved copies,
+/// and the name a worktree's commit helper answers to.
 #[cfg(target_os = "linux")]
-pub mod checkout_boot_units;
+pub mod the_programs_a_machine_start_runs_and_the_dataset_it_reads;
 
 /// What one root run does about the checkout's mount propagation:
 ///  the check that the mount passes no mounts on,

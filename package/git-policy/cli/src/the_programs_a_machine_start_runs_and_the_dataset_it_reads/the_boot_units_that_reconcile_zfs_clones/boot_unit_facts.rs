@@ -276,7 +276,7 @@ pub fn path_text<'a>(
             path: path.to_path_buf(),
         });
     }
-    return match crate::checkout_boot_units::boot_unit_names::path_as_one_word(path) {
+    return match crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::path_as_one_word(path) {
         Some(text) => Ok(text),
         None => Err(UnitTextRefusal::PathNotOneWord {
             what,
@@ -294,7 +294,7 @@ pub fn check_unit_name(
     what: &'static str,
     word: &str,
 ) -> Result<(), UnitTextRefusal> {
-    if !crate::checkout_boot_units::boot_unit_names::is_one_unit_name(word) {
+    if !crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::is_one_unit_name(word) {
         return Err(UnitTextRefusal::WordNotOneWord {
             what,
             word: String::from(word),
@@ -313,7 +313,7 @@ pub fn check_word(
     what: &'static str,
     word: &str,
 ) -> Result<(), UnitTextRefusal> {
-    if !crate::checkout_boot_units::boot_unit_names::is_one_word(word) {
+    if !crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::is_one_word(word) {
         return Err(UnitTextRefusal::WordNotOneWord {
             what,
             word: String::from(word),

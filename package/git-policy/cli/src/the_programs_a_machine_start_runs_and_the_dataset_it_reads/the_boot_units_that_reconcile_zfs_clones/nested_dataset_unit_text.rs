@@ -29,19 +29,19 @@
 //! const text = nestedDatasetUnit({ dataset, mountpoint, slug }, facts);
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     NestedDatasetMount,
     UnitTextRefusal,
     check_word,
     path_text,
 };
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     nested_unit_name,
     root_words,
 };
-use crate::checkout_boot_units::unit_file_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_file_text::{
     file_text,
     path_comment,
 };
@@ -78,7 +78,7 @@ pub fn nested_dataset_unit(
     nested.checked()?;
     check_word("the nested dataset's name", nested.dataset.as_str())?;
     let name: String = nested_unit_name(nested.slug.as_str());
-    let path: PathBuf = crate::checkout_boot_units::boot_unit_names::unit_path(name.as_str());
+    let path: PathBuf = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::unit_path(name.as_str());
     let mountpoint: &str = path_text(
         "the nested dataset's mountpoint",
         nested.mountpoint.as_path(),

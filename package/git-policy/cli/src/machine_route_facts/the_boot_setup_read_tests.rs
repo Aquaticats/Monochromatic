@@ -49,7 +49,7 @@ use super::super::the_route_section::the_route_section;
 /// the two bounds,
 /// the key-loading unit's name,
 /// and the folder a unit's path hangs under.
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_PATH,
     GATE_START_BOUND,
     GATE_STOP_BOUND,

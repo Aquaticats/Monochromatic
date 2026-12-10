@@ -40,13 +40,13 @@ use super::zfs_checks_limits::{
     CANMOUNT_NOAUTO,
     CANMOUNT_PROPERTY,
 };
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
     NestedDatasetMount,
 };
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
-use crate::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 use crate::health::doctor_zfs_route::boot_setup_facts::{
     BootSetupFacts,
     FileAtInstallPath,

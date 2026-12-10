@@ -50,20 +50,20 @@
 //! expect(await systemctlShow('TimeoutStartUSec')).toBe('5min');
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
     NestedDatasetMount,
 };
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     PROPAGATION_SERVICE_NAME,
     PROVIDER_UNIT_NAME,
     mount_unit_name,
     nested_unit_name,
 };
-use crate::checkout_boot_units::unit_text_sections::unit_files_of;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_text_sections::unit_files_of;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
 use std::path::PathBuf;

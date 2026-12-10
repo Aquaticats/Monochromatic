@@ -121,6 +121,7 @@ missing-link src/foundation -> src/safe_file_saving/saving_files_so_a_crash_leav
 missing-link src/foundation -> src/service
 missing-link src/foundation -> src/worktree
 missing-link src/health/doctor_zfs_route -> src/subvolume
+missing-link src/health/doctor_zfs_route -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_binding_record
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
 missing-link src/health/doctor_zfs_route -> src/worktree_clone_mount
@@ -199,6 +200,7 @@ missing-link src/lock -> src/subvolume
 missing-link src/lock -> src/transaction
 missing-link src/lock -> src/worktree
 missing-link src/lock -> src/worktree_copying
+missing-link src/machine_route_facts -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones
 missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/foundation
 missing-link src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add -> src/start_probe
 missing-link src/markdown -> src/config
@@ -356,6 +358,7 @@ missing-link src/worktree_clone_add_route -> src/worktree_clone_removal_proof_an
 missing-link src/worktree_clone_add_route -> src/worktree_copying
 missing-link src/worktree_clone_add_route -> src/zfs_mounted_dataset
 missing-link src/worktree_clone_mount_handler -> src/lock
+missing-link src/worktree_clone_mount_handler -> src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones
 missing-link src/worktree_clone_record_settling -> src/subvolume
 missing-link src/worktree_clone_removal_proof_and_plan -> src/clone_holder_scan
 missing-link src/worktree_clone_removal_proof_and_plan -> src/mount_namespace_scan

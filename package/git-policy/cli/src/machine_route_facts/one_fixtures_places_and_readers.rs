@@ -39,16 +39,16 @@
 use super::the_route_places::TheRoutePlaces;
 /// The facts every unit text of the plan is built from,
 /// which this fixture's checkout and a control's key unit fill.
-use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::CheckoutBootFacts;
 /// One file of the plan,
 /// which this fixture writes at its install path.
-use crate::checkout_boot_units::boot_unit_facts::InstalledUnitFile;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::InstalledUnitFile;
 /// The plan a setup run writes,
 /// which this fixture writes under its own unit folder.
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
 /// The folder systemd reads a unit from,
 /// which the plan's paths hang under.
-use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.

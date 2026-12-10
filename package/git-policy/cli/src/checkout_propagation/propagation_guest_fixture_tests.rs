@@ -23,7 +23,7 @@ use std::time::Duration;
 /// Why 120 s:
 ///  each call is one OpenZFS command or one kernel call that answers at once,
 ///  and this is the same window the boot-unit arm beside this folder gives its own guest commands
-///  (`COMMAND_DEADLINE` in `checkout_boot_units/boot_unit_guest_tests.rs`),
+///  (`COMMAND_DEADLINE` in `the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/boot_unit_guest_tests.rs`),
 ///  which exist to end a mount that waits for a device;
 ///  a phase that hung had held the whole arm until the harness ended it.
 const A_COMMAND_IS_GIVEN_UP_AT: Duration = Duration::from_secs(120);

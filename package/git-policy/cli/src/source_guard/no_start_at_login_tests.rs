@@ -33,7 +33,7 @@
 //! and what a reader therefore checks by hand:
 //!  a start whose program is a value rather than a literal
 //!  (`Command::new(EXECUTABLE_SYSTEMCTL)`,
-//!  whose path `checkout_boot_units/boot_unit_names.rs` holds),
+//!  whose path `the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/boot_unit_names.rs` holds),
 //!  a `member:` whose name is a constant or whose literal a line break separates from its key,
 //!  a unit text or an install line that a macro of another file expands to,
 //!  and a release file whose name this guard reads as test code
@@ -375,7 +375,7 @@ fn the_longest_text_a_line_carries<'text>(
 /// Why:
 ///  the ban read one literal (`Command::new("systemctl`),
 ///  so `Command::new("/usr/bin/systemctl").arg("enable")` passed it,
-///  and `checkout_boot_units/boot_unit_names.rs` holds the path as `EXECUTABLE_SYSTEMCTL`.
+///  and `the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/boot_unit_names.rs` holds the path as `EXECUTABLE_SYSTEMCTL`.
 ///  A start whose program is a value names no literal here,
 ///  which this guard's top doc says.
 fn starts_the_manager_s_program(line: &str) -> bool {
@@ -468,8 +468,8 @@ fn lines_starting_the_manager_s_program(text: &str) -> Vec<(usize, String)> {
 /// It is by exact file,
 /// never by folder or pattern.
 const UNIT_TEXTS_INSTALLED_AT_BOOT: &[&str] = &[
-    "checkout_boot_units/boot_gate_unit_text.rs",
-    "checkout_boot_units/nested_dataset_unit_text.rs",
+    "the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/boot_gate_unit_text.rs",
+    "the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/nested_dataset_unit_text.rs",
 ];
 
 /// The one target line those unit texts may name.

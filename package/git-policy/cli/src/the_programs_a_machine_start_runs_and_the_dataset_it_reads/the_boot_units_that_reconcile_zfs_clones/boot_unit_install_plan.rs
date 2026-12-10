@@ -22,18 +22,18 @@
 //! const files = installPlan(facts, nested); // gate, stop drop-in, provider drop-in, propagation pair, nested units
 //! ```
 
-use crate::checkout_boot_units::boot_gate_unit_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_gate_unit_text::{
     boot_gate_unit,
     provider_restart_drop_in,
     stop_failure_drop_in,
 };
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
     NestedDatasetMount,
     UnitTextRefusal,
 };
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     BOOT_GATE_UNIT_PATH,
     PROPAGATION_MOUNT_DROP_IN_NAME,
@@ -46,8 +46,8 @@ use crate::checkout_boot_units::boot_unit_names::{
     propagation_service_path,
     unit_path,
 };
-use crate::checkout_boot_units::nested_dataset_unit_text::nested_dataset_unit;
-use crate::checkout_boot_units::propagation_unit_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::nested_dataset_unit_text::nested_dataset_unit;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::propagation_unit_text::{
     propagation_mount_drop_in,
     propagation_service,
 };

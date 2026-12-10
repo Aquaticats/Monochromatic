@@ -37,7 +37,7 @@
 //! ```
 
 // The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
-use git_policy_cli::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 use git_policy_cli::health::doctor_zfs_route::{
     check_outcome::CheckOutcome,
     check_outcome::CheckReport,

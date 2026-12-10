@@ -31,12 +31,12 @@
 //! write('/etc/systemd/system/home-user-Monochromatic.mount.d/10-upholds-propagation.conf', propagationMountDropIn(facts));
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     UnitTextRefusal,
     check_path,
 };
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     EXECUTABLE_SYSTEMCTL,
     PROPAGATION_MOUNT_DROP_IN_NAME,
@@ -44,7 +44,7 @@ use crate::checkout_boot_units::boot_unit_names::{
     drop_in_path,
     mount_unit_name,
 };
-use crate::checkout_boot_units::unit_file_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_file_text::{
     file_text,
     path_comment,
 };
@@ -75,7 +75,7 @@ pub fn propagation_service(facts: &CheckoutBootFacts) -> Result<String, UnitText
         "{EXECUTABLE_SYSTEMCTL} --no-block --no-ask-password reload-or-restart {BOOT_GATE_UNIT_NAME}"
     );
     let path: PathBuf =
-        crate::checkout_boot_units::boot_unit_names::unit_path(PROPAGATION_SERVICE_NAME);
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::unit_path(PROPAGATION_SERVICE_NAME);
     return Ok(file_text(vec![
         path_comment(path.as_path()),
         String::from("[Unit]"),

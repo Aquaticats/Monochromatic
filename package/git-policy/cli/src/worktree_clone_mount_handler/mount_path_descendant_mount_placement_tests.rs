@@ -12,7 +12,7 @@
 //!  by then the placement has opened the mountpoint through the checkout's own descriptor,
 //!  which is the whole of what a mountpoint one name under the checkout turns on.
 //!  A mount that really stands under the checkout after a reboot is the step 19 boot arm's,
-//!  `checkout_boot_units::guest_tests::reboot_tests`.
+//!  `the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

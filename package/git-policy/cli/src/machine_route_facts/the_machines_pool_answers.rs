@@ -32,7 +32,7 @@
 /// The places the device is named by.
 use super::the_route_places::TheRoutePlaces;
 /// The name the generator gives a key-loading unit.
-use crate::checkout_boot_units::boot_unit_names::key_load_unit_name;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::key_load_unit_name;
 /// The delegation reply the route's grant model is built from.
 use crate::health::doctor_zfs_route::delegation_reply::{
     Grant,

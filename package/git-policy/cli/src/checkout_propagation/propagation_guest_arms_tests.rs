@@ -52,7 +52,7 @@ use super::propagation_words::{
     PropagationOutcome,
     PropagationStep,
 };
-use crate::checkout_boot_units::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::{
     CheckoutBootFacts,
     propagation_mount_drop_in,
     propagation_service,
@@ -752,9 +752,9 @@ fn write_the_gate_and_the_pair(fixture: &Fixture) {
         .expect("the unit folder");
     std::fs::write(service_path.as_path(), service.as_str()).expect("the propagation service");
     let drop_in: String = propagation_mount_drop_in(&facts).expect("the mount drop-in's text");
-    let drop_in_path: PathBuf = crate::checkout_boot_units::drop_in_path(
-        crate::checkout_boot_units::mount_unit_name(fixture.checkout.as_path()).as_str(),
-        crate::checkout_boot_units::PROPAGATION_MOUNT_DROP_IN_NAME,
+    let drop_in_path: PathBuf = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::drop_in_path(
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::mount_unit_name(fixture.checkout.as_path()).as_str(),
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::PROPAGATION_MOUNT_DROP_IN_NAME,
     );
     std::fs::create_dir_all(drop_in_path.parent().expect("the drop-in folder"))
         .expect("the drop-in folder");

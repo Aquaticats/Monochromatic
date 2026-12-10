@@ -10728,7 +10728,7 @@ which no command of this release does.
 
 #### The boot and shutdown units, and the one root mode that writes them
 
-Plan step 19's texts live in `src/checkout_boot_units/`,
+Plan step 19's texts live in `src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/`,
 and `zfs-root write-boot-units` is the one command that writes them:
 
 - `reconcile-git-worktree-clone-mounts.service`:

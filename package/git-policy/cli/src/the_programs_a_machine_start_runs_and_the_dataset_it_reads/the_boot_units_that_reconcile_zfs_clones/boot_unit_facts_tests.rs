@@ -13,7 +13,7 @@
 //! expect(() => checked({ checkout: 'Monochromatic' })).toThrow(UnitTextRefusal);
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     NestedDatasetMount,
     UnitTextRefusal,

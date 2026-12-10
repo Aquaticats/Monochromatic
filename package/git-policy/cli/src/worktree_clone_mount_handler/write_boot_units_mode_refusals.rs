@@ -20,7 +20,7 @@
 //! type WriteBootUnitsFailure = { kind: 'not-root'; user: number } | { kind: 'no-record'; path } | { kind: 'not-the-recorded-checkout'; asked; recorded } | { kind: 'plan'; refusal } | { kind: 'outside'; path } | { kind: 'differs'; path } | { kind: 'unreadable'; path; reason } | { kind: 'unwritable'; path; reason };
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::UnitTextRefusal;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::UnitTextRefusal;
 use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordCheckoutFailure;
 use crate::worktree_clone_mount_handler::root_mode_caller::NotRootRefusal;
 use std::path::PathBuf;
@@ -135,7 +135,7 @@ impl WriteBootUnitsFailure {
             } => format!(
                 "the plan names `{}`, which is outside {}, the one folder this mode writes. Nothing was written. Ways forward: run this build's own plan; a path outside that folder is a defect of the build rather than of this machine.",
                 path.display(),
-                crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY
+                crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::SYSTEM_UNIT_DIRECTORY
             ),
             WriteBootUnitsFailure::Differs {
                 path,

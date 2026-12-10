@@ -3745,7 +3745,7 @@ and names the pool's answer for the clone's name as the read that failed.
 
 #### The boot and shutdown units, and the one root mode that writes them
 
-Plan step 19's unit and drop-in texts are built in `src/checkout_boot_units/`,
+Plan step 19's unit and drop-in texts are built in `src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_boot_units_that_reconcile_zfs_clones/`,
 with the immutable underlay entry's verdict beside them in `src/the_dataset_the_checkout_sits_on/`,
 and one command writes them where systemd reads them:
 `monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`.

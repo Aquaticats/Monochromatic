@@ -24,7 +24,7 @@
 //!  and that wiring is where the step's "Depends on" still holds").
 //!  A refusal here costs the pass and never the shutdown,
 //!  because the gate's stop line carries the dash systemd reads as ignoring a command's failure
-//!  (`checkout_boot_units::boot_gate_unit_text`,
+//!  (`the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_gate_unit_text`,
 //!  `FAILURE_IGNORED_PREFIX`).
 //!
 //! In TS you'd write (pseudocode):

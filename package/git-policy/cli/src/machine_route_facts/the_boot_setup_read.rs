@@ -51,16 +51,16 @@ use super::the_route_places::TheRoutePlaces;
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// The values every unit text of the plan is built from,
 /// and one file of it.
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,
 };
 /// The plan a setup run writes,
 /// which is the text this check compares with the machine.
-use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan::install_plan;
 /// The gate's install path,
 /// and the folder every unit of the plan hangs under.
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_PATH,
     SYSTEM_UNIT_DIRECTORY,
 };

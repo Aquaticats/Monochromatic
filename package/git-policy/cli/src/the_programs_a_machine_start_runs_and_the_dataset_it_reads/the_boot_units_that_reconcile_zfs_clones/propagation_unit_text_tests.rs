@@ -17,20 +17,20 @@
 //! expect(linesOf(propagationService(facts), '[Unit]')).toContain('BindsTo=home-user-Monochromatic.mount');
 //! ```
 
-use crate::checkout_boot_units::boot_unit_facts::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     UnitTextRefusal,
 };
-use crate::checkout_boot_units::boot_unit_names::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
     BOOT_GATE_UNIT_NAME,
     PROPAGATION_MOUNT_DROP_IN_NAME,
     PROPAGATION_SERVICE_NAME,
 };
-use crate::checkout_boot_units::propagation_unit_text::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::propagation_unit_text::{
     propagation_mount_drop_in,
     propagation_service,
 };
-use crate::checkout_boot_units::unit_text_sections::{
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::unit_text_sections::{
     assert_file_shape,
     carries,
     holds,
