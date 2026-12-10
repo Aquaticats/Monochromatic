@@ -102,10 +102,9 @@ use git_policy_cli::running_the_real_git_program::the_repository_locations_and_w
     WorktreeIdentity,
     common_directory,
 };
-use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does::{
-    WrappedOutcome,
-    run_wrapped_command,
-};
+use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does::run_wrapped_command;
+/// The shape every ending of the wrapped command's lifecycle answers with.
+use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
 use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     ControlMeaning,
     Controls,

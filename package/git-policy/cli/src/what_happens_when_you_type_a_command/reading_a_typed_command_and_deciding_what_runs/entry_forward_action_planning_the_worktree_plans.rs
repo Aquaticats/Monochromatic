@@ -1,0 +1,241 @@
+//! What:
+//!  The worktree plans a forwarded command's decision reads:
+//!  the plan of a `git worktree add` the cheap-worktree ladder serves,
+//!  the destination any form of an add names,
+//!  the plan of a plain `git worktree remove`,
+//!  and the worktree a removal names in every form Git accepts.
+//! Why:
+//!  Every one of them reads the same resolved command and the same directory the command was started in,
+//!  so they stand together in one file and the file that decides how a forwarded command runs
+//!  names them rather than carrying their own reading of Git's grammar.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // planWorktreeAdd / planCopyDestination / planWorktreeRemove / planRemovalTarget,
+//! // each read from a resolved command and the directory Git starts in.
+//! ```
+
+/// Import the reader that answers the directory Git starts in from the global options,
+///  and whether an add's own words ask for quiet.
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::{
+    parse_add_plan,
+    start_directory,
+};
+/// Import the same reading for the destination of an add in any form of Git's options.
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan_copy_destination::{
+    copy_start_directory,
+    parse_copy_destination,
+};
+/// Import the reading of a removal's target and of the removal plan the ladder serves.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::{
+    parse_removal_target,
+    parse_remove_plan,
+};
+/// Import the command as the wrapper's own reader resolved it.
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
+/// Import the two plan shapes these functions answer,
+///  and the reading of a path.
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
+    AddPlan,
+    RemovePlan,
+};
+/// What:
+///  `Path` and `PathBuf` are a borrowed and an owned filesystem path of raw OS bytes
+///  (the siblings `&str` and `String` carry text that must be UTF-8).
+/// Why:
+///  A worktree's name is a directory name,
+///  which no operating system promises to be text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // string, but byte-preserving and with path rules.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  The plan of a `git worktree add` in a form the cheap-worktree ladder serves,
+/// read from the resolved command and the
+///  directory this command was started in.
+/// Why:
+///   The destination is relative to the directory Git starts in,
+/// which the global `-C` options move;
+/// a directory the caller could
+///  not name or a form outside the table leaves the command to plain Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planWorktreeAdd(command: ResolvedCommand, current?: string): AddPlan | undefined;
+/// ```
+pub(super) fn plan_worktree_add(
+    command: &ResolvedCommand,
+    current: Option<&Path>,
+) -> Option<AddPlan> {
+    // What: the directory Git starts in, read from the global options before the subcommand, or nothing when the
+    //  caller's words name none this build can read.
+    // Why: the `?` here is what leaves an add no ladder serves to plain Git, because every plan below is relative
+    //  to that directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = startDirectory(command.arguments.slice(0, command.subcommandIndex), current);
+    // if (start === undefined) return undefined;
+    // ```
+    let start: PathBuf = start_directory(&command.arguments[..command.subcommand_index], current?)?;
+    // What: the plan the add's own words make, read from the same directory.
+    // Why: the ladder serves only the forms that table knows, and everything else is Git's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseAddPlan(command.arguments, command.subcommandIndex, start);
+    // ```
+    return parse_add_plan(
+        command.arguments.as_slice(),
+        command.subcommand_index,
+        start.as_path(),
+    );
+}
+
+/// What:
+///  The destination of a `git worktree add` in any form of Git's documented options,
+/// read from the resolved command and the
+///  directory this command was started in.
+/// Why:
+///   The ignored-state copy goes to the worktree this command created,
+/// which the command line names;
+/// a form the reading
+///  does not know leaves the destination unknown,
+/// and the copy then says it did not run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planCopyDestination(command: ResolvedCommand, current?: string): string | undefined;
+/// ```
+pub(super) fn plan_copy_destination(
+    command: &ResolvedCommand,
+    current: Option<&Path>,
+) -> Option<PathBuf> {
+    // What: the directory Git starts in, read over Git's whole global table.
+    // Why: the destination is relative to it, and a `-c` or a `--git-dir` before the subcommand changes nothing
+    //  about where the operand lies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = copyStartDirectory(command.arguments.slice(0, command.subcommandIndex), current);
+    // if (start === undefined) return undefined;
+    // ```
+    let start: PathBuf =
+        copy_start_directory(&command.arguments[..command.subcommand_index], current?)?;
+    // What: the destination the add's own words name.
+    // Why: the copy follows the worktree the command creates, and a form this reading does not know leaves it
+    //  unnamed rather than guessed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseCopyDestination(command.arguments, command.subcommandIndex, start);
+    // ```
+    return parse_copy_destination(
+        command.arguments.as_slice(),
+        command.subcommand_index,
+        start.as_path(),
+    );
+}
+
+/// What:
+///  The plan of a plain `git worktree remove <directory>`,
+/// read from the resolved command and the directory this
+///  command was started in.
+/// Why:
+///   The directory is relative to where Git starts,
+/// which the global `-C` options move,
+/// and Git picks a
+///  registered worktree by the last components of its path before it reads the name as a path,
+/// so the common
+///  directory that holds that list is passed beside the start directory.
+/// Anything else is Git's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planWorktreeRemove(command: ResolvedCommand, commonDir?: string, current?: string): RemovePlan | undefined;
+/// ```
+pub(super) fn plan_worktree_remove(
+    command: &ResolvedCommand,
+    common_dir: Option<&Path>,
+    current: Option<&Path>,
+) -> Option<RemovePlan> {
+    // What: the directory Git starts in, or nothing when these words name none this build reads.
+    // Why: a removal plan whose start directory is unknown would name a worktree nobody asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = startDirectory(command.arguments.slice(0, command.subcommandIndex), current);
+    // if (start === undefined) return undefined;
+    // ```
+    let start: PathBuf = start_directory(&command.arguments[..command.subcommand_index], current?)?;
+    // What: the removal plan, read from the words, the start directory and the common directory.
+    // Why: the ladder serves only the forms that table knows, and Git takes the rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseRemovePlan(command.arguments, command.subcommandIndex, start, commonDir);
+    // ```
+    return parse_remove_plan(
+        command.arguments.as_slice(),
+        command.subcommand_index,
+        start.as_path(),
+        common_dir,
+    );
+}
+
+/// What:
+///  The worktree a `git worktree remove` names in any form Git accepts,
+///  read from the resolved command and the directory this
+///  command was started in.
+/// Why:
+///   The refusal of a removal of a bound slot reads the command whatever its
+///  options,
+///  and the operand's relation to the directory Git starts in is the same one
+///  the plan reads.
+///  The start directory is read over Git's whole global table rather than the
+///  ladder's short list,
+///  because `-c`,
+///  `--no-optional-locks` and a `--git-dir` change nothing about
+///  where the operand lies and must not hide it from the refusal;
+///  a spelling that table does not know still names a registered worktree,
+///  which is what Git matches first (`parse_removal_target`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planRemovalTarget(command, commonDir?, current?): string | undefined;
+/// ```
+pub(super) fn plan_removal_target(
+    command: &ResolvedCommand,
+    common_dir: Option<&Path>,
+    current: Option<&Path>,
+) -> Option<PathBuf> {
+    // What: the directory Git starts in, read over Git's whole global table.
+    // Why: the refusal reads every spelling of a removal, so a start directory the short ladder would not read
+    //  must not hide the operand from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = copyStartDirectory(command.arguments.slice(0, command.subcommandIndex), current);
+    // ```
+    let start: Option<PathBuf> =
+        copy_start_directory(&command.arguments[..command.subcommand_index], current?);
+    // What: the registered worktree the removal names, or nothing when the words name none this reading follows.
+    // Why: a removal the wrapper cannot place is left to Git, and one it can place reaches the slot refusals.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseRemovalTarget(command.arguments, command.subcommandIndex, start, commonDir);
+    // ```
+    return parse_removal_target(
+        command.arguments.as_slice(),
+        command.subcommand_index,
+        start.as_deref(),
+        common_dir,
+    );
+}

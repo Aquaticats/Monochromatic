@@ -105,7 +105,7 @@ enum WhatALineDoesWithAPlace {
 /// ```
 const LINES_ALLOWED_TO_NAME_A_PLACE: &[(&str, &str, WhatALineDoesWithAPlace, &str)] = &[
     (
-        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does.rs",
+        "what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_cli_git_command_does_the_direct_and_service_plans.rs",
         "let runtime: Option<PathBuf> = match environment_value(environment, \"XDG_RUNTIME_DIR\") {",
         WhatALineDoesWithAPlace::ReadsTheEnvironmentTheCallerHandedIn,
         "counts the socket files and notes of the runtime directory the invocation handed in, which is the \

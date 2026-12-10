@@ -469,23 +469,21 @@ with:
 - The decisions of the session and the questions for the owner stand in one file,
   `doc/handover/questions-for-the-owner.md`.
 
-## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T10:06:00-05:00 (in progress)
+## Trial coordinator log (Gemini 4 Neon), 2026-12-09T13:49:33-05:00 to 2026-12-10T10:53:00-05:00 (in progress)
 
 Unapproved and non-final:
 only the project's owner declares the split finished.
 Scratch and read records stand under `~/temp/agent/gemini-coordinator-split-trial-2026-12-09/keep/`.
 
-### `split:left` at checkpoint (`53a943d74d`)
+### `split:left` at checkpoint (`7222457e34`)
 
 `thirteen rounds: 12 read done, 1 not done` (exit status 1).
 Changes since `c45ea5d3d7`:
 
 - Round 2:
-  14 files to 13 files over the code-line budget
-  (all 13 stand in leaf target folders with no `group-file` blocker;
-  two parallel rounds,
-  2A and 2B,
-  are actively splitting all 13).
+  14 files to 7 files over the code-line budget
+  (Round 2A split all 6 files in `reading_a_typed_command_and_deciding_what_runs`;
+  Round 2B is actively splitting the remaining 7 files across their 7 separate leaf folders).
 - Round 5:
   **done** (41 program paths and 4 unplaced to 0 program,
   0 below,
@@ -725,6 +723,25 @@ Changes since `c45ea5d3d7`:
   `oxlint` reports 0 warnings and 0 errors,
   and `split:left` Round 9 now reads `done`,
   bringing `split:left` to `12 read done, 1 not done`).
+- `7222457e34`:
+  `refactor/git-policy-cli-split-the-six-command-reading-files`
+  (Round 2A,
+  order 821,
+  run 1,
+  tip `10fa04b1da`,
+  log `80039`;
+  whole read in `keep/read-80039-round-2a.md`;
+  splits all 6 oversized files in `reading_a_typed_command_and_deciding_what_runs` into 12 cohesive sibling modules
+  at or under 297 code lines,
+  verified green on rented OVH VM across `check`,
+  `clippy`,
+  `309/309` source guards on its own tip,
+  `267/267` module tests,
+  `12095/12095` library tests,
+  and `1571/1571` executable tests,
+  and drops Round 2 from 13 to 7 files;
+  its merged-tip run also caught 2 red source guards on `main` from Round 9C,
+  routed immediately to round `825`).
 
 ### Rounds sent back and currently running or queued
 
@@ -788,7 +805,13 @@ Changes since `c45ea5d3d7`:
   - `refactor/git-policy-cli-split-the-six-command-reading-files`
     (Round 2A,
     order 821):
-    splits the 6 oversized files in `what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`.
+    completed and merged as `7222457e34` (Round 2 dropped from 13 to 7 files).
+  - `fix/git-policy-cli-fix-two-source-guards-after-round-nine-uses-links`
+    (order 825,
+    queued now):
+    fixes the two source guards on `main` that Round 9C tripped
+    (`the_zfs_compatibility_gate_folder_is_gone_tests` expecting non-empty `folder-rule.txt`,
+    and `packaged_uses_links_tests` timing out on `cargo package --list` over `uses/` symlinks).
   - `refactor/git-policy-cli-split-the-seven-other-oversized-files`
     (Round 2B,
     order 822):

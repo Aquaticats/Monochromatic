@@ -112,6 +112,13 @@
 //!   merge in what landed on the remote,
 //!   and hand the push of that merge to the top level.
 //!
+//! - `management_service_settle_earlier_batches_the_sentences.rs`:
+//!   the sentences the settling command says:
+//!   the way on when a hold stops it,
+//!   the program behind that hold,
+//!   the condition it is safe under,
+//!   and one line for each batch it dealt with.
+//!
 //! - `management_service_settle_earlier_batches.rs`:
 //!   `git monochromatic-git-policy-cli service settle-earlier-batches`:
 //!   finishes,
@@ -155,6 +162,23 @@
 //!   says what became of it,
 //!   and ends one that is there and does not answer or does not leave.
 //!
+//! - `deciding_what_a_cli_git_command_does_the_host_sections.rs`:
+//!   the doctor's filesystem section,
+//!   read from the running system,
+//!   and the two host sections the executable hands the report.
+//!
+//! - `deciding_what_a_cli_git_command_does_the_direct_and_service_plans.rs`:
+//!   the plans of the service words and of the conversion:
+//!   the check of this worktree's commit service,
+//!   the settling of the batches an earlier release left open,
+//!   the real Git a command that can run without one is given,
+//!   and an answer of a route word as this process's action.
+//!
+//! - `deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans.rs`:
+//!   the plans of the words that convert a checkout into a btrfs subvolume,
+//!   the doctor's report,
+//!   and the place a ZFS route word runs in.
+//!
 //! - `deciding_what_a_cli_git_command_does.rs`:
 //!   decide what one `git monochromatic-git-policy-cli ...` invocation does.
 //!
@@ -170,12 +194,36 @@
 //!   the `--skip-repo` the wrapper adds to `git lfs install` inside a repository,
 //!   and the notice that says why.
 //!
-//! - `wrapped_command_notices_snapshots_and_manual_push.rs`:
-//!   steps of a wrapped command that do not decide its ending:
-//!   the escape-hatch use record,
-//!   the push failure notices shown before the next command,
+//! - `wrapped_command_notices_snapshots_and_manual_push_the_held_commits.rs`:
+//!   the commits a reference lock keeps off their branch:
+//!   the settlement the next command of the worktree gives them,
+//!   the lines that name them,
+//!   and the name Git gives one of them.
+//!
+//! - `wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs`:
 //!   the snapshot taken before a linked worktree is removed,
-//!   and the preparation of a manual push.
+//!   the sweep of the shadow pools a gone worktree left,
+//!   and the discovery a manual push's scope is read from.
+//!
+//! - `wrapped_command_notices_snapshots_and_manual_push.rs`:
+//!   the notices a wrapped command shows before it runs,
+//!   and the record of an escape-hatch use:
+//!   the push failure notices shown before the next command,
+//!   and the line that says a discarding form was let through.
+//!
+//! - `deciding_what_a_wrapped_command_does_the_endings.rs`:
+//!   what the lifecycle of one wrapped command ends in:
+//!   a forward with the words Git runs,
+//!   or a stop with the code and the text the person reads,
+//!   and the two builders of a stop.
+//!
+//! - `deciding_what_a_wrapped_command_does_the_preparation.rs`:
+//!   what a wrapped command prepares before its policies run:
+//!   its configuration,
+//!   the dead transactions recovered first,
+//!   the real commit that runs through the transaction,
+//!   the recovery a read-only command makes,
+//!   and whether a push's own words say it is a dry run.
 //!
 //! - `deciding_what_a_wrapped_command_does.rs`:
 //!   decide what one wrapped Git command does once real Git is known:
@@ -194,6 +242,13 @@
 //!   a removal,
 //!   a move or a prune behind a `!` alias whose shell's directory Git never answered.
 //!
+//! - `entry_forward_action_planning_the_worktree_plans.rs`:
+//!   the worktree plans the forward decision reads from a resolved command:
+//!   the add the cheap-worktree ladder serves,
+//!   the destination any form of an add names,
+//!   the plan of a plain remove,
+//!   and the worktree a removal names in every form Git accepts.
+//!
 //! - `entry_forward_action_planning.rs`:
 //!   plans what a forwarded Git command does once the wrapper has stripped its own controls:
 //!   plain forward,
@@ -211,9 +266,28 @@
 //!   the end of a command that stops without running the caller's request:
 //!   its report on standard output and its text on standard error.
 //!
+//! - `deciding_what_one_git_command_does_a_forwarded_command_is_planned.rs`:
+//!   what an invocation that is not a management command does once real Git is known:
+//!   the overlay every child is given,
+//!   the announced queries,
+//!   the facts the shipped checks read,
+//!   and the wrapped command's own lifecycle.
+//!
+//! - `deciding_what_one_git_command_does_the_endings_a_running_command_becomes.rs`:
+//!   what a running command's steps end in:
+//!   the words every step of a run is driven with,
+//!   the action an invocation planned carried out,
+//!   and the endings a plain forward,
+//!   a settled forward and a broken start answer.
+//!
 //! - `deciding_what_one_git_command_does.rs`:
-//!   decide what one `git` invocation of the native wrapper does,
-//!   and perform it.
+//!   decide what one `git` invocation of the native wrapper does.
+//!
+//! - `deciding_what_one_git_command_does_the_run_and_the_steps_it_drives.rs`:
+//!   run one invocation and drive every step it hands up:
+//!   the runtime probe and the lock sweep of a person's own command,
+//!   the question each step is asked,
+//!   and the status the outermost invocation ends with.
 //!
 //! - `message_when_the_program_panics.rs`:
 //!   the panic hook of the executable:
@@ -232,11 +306,25 @@ pub mod the_decision_one_command_ends_in;
 /// The per-invocation decision the thin executable performs.
 pub mod deciding_what_one_git_command_does;
 
+/// What an invocation does once real Git is known,
+/// and a forwarded command's lifecycle.
+pub mod deciding_what_one_git_command_does_a_forwarded_command_is_planned;
+
+/// What a running command's steps end in,
+/// and what a command becomes when it is run.
+pub mod deciding_what_one_git_command_does_the_endings_a_running_command_becomes;
+
+/// The run of one invocation and the loop that drives every step it hands up.
+pub mod deciding_what_one_git_command_does_the_run_and_the_steps_it_drives;
+
 /// Plans what a forwarded Git command does:
 /// plain forward,
 /// settled worktree copy,
 /// or index-writer coordination.
 pub mod entry_forward_action_planning;
+
+/// The worktree plans a forwarded command's decision reads from the resolved command.
+pub mod entry_forward_action_planning_the_worktree_plans;
 
 /// What a forwarded Git command does when it meets a managed clone's slot:
 /// the refusal of a move,
@@ -274,6 +362,18 @@ pub mod entry_rules_text_change_warm;
 ///  and direct `check`/`fix`.
 pub mod deciding_what_a_cli_git_command_does;
 
+/// The doctor's filesystem section,
+///  read from the running system.
+pub mod deciding_what_a_cli_git_command_does_the_host_sections;
+
+/// The plans of the service words and of the conversion.
+pub mod deciding_what_a_cli_git_command_does_the_direct_and_service_plans;
+
+/// The plans of the subvolume conversions,
+/// of the doctor's report,
+/// and of the ZFS route words.
+pub mod deciding_what_a_cli_git_command_does_the_subvolume_and_doctor_plans;
+
 /// The notes the `doctor` decision adds on standard error at its end:
 ///  the units of worktrees that no longer exist,
 ///  and the batches an earlier release left open.
@@ -289,6 +389,10 @@ pub mod management_service_repository_selection;
 /// `service settle-earlier-batches`,
 /// and the note `doctor` adds about the batches it would settle.
 pub mod management_service_settle_earlier_batches;
+
+/// The sentences the settling command says about a hold it stops on,
+/// and about each batch.
+pub mod management_service_settle_earlier_batches_the_sentences;
 
 /// `service stop`:
 /// ask this worktree's commit service to leave,
@@ -311,12 +415,33 @@ pub mod message_when_the_program_panics;
 ///  from refusals to forwarding.
 pub mod deciding_what_a_wrapped_command_does;
 
+/// What one wrapped command ends in:
+///  a forward,
+///  or a stop with its code and text.
+pub mod deciding_what_a_wrapped_command_does_the_endings;
+
+/// What a wrapped command prepares before its policies run:
+///  configuration,
+///  recovery,
+///  the real commit,
+///  and a push's dry-run question.
+pub mod deciding_what_a_wrapped_command_does_the_preparation;
+
 /// The steps of a wrapped command beside its guarded stages:
 /// escape-hatch record,
 /// push failure notices,
 /// snapshots,
 /// manual push.
 pub mod wrapped_command_notices_snapshots_and_manual_push;
+
+/// The commits a reference lock keeps off their branch,
+/// and the lines that name them.
+pub mod wrapped_command_notices_snapshots_and_manual_push_the_held_commits;
+
+/// The snapshot before a removal,
+/// the shadow pool sweep,
+/// and the manual push's discovery.
+pub mod wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push;
 
 /// The `--skip-repo` a `git lfs install` inside a repository runs with,
 /// and the notice that says why no hook is needed.

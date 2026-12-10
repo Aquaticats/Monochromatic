@@ -151,7 +151,14 @@ waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_li
 understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory struct StartDirectory
 waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new const DATA_FOLDER
 running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target struct ToolCacheDirectory
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does fn run_process
+# What changed on 2026-12-10, in the round that splits the six oversized files of the folder that reads a typed
+#       command (`split-oversized-files`, round 2 part 1): one line moved between modules and none joined or left
+#       the list. `run_process` left `deciding_what_one_git_command_does` for
+#       `deciding_what_one_git_command_does_the_run_and_the_steps_it_drives`, the file that runs one invocation and
+#       drives every step it hands up; the decision's own file keeps `plan_invocation`, and the loop calls it, so the
+#       run and the plan stand in two files that name each other only one way. The name was published before the
+#       move and is published after it, so it keeps its reach and moves its line.
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_the_run_and_the_steps_it_drives fn run_process
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::message_when_the_program_panics fn install_payload_free_panic_hook
 asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route field Route::host
 asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route field RouteInputs::state_home
@@ -3339,9 +3346,15 @@ waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_
 waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off fn switched_off_events
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::lfs_install_arguments const SKIP_REPO_OPTION
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::lfs_install_arguments fn with_skip_repo
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn filesystem_section_with_link_line
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn host_filesystem_section
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn host_section_with
+# What changed on 2026-12-10, in the round that splits the six oversized files of the folder that reads a typed
+#       command (`split-oversized-files`, round 2 part 1): three lines moved between modules and none joined or left
+#       the list. `filesystem_section_with_link_line`, `host_filesystem_section` and `host_section_with` left
+#       `deciding_what_a_cli_git_command_does` for `deciding_what_a_cli_git_command_does_the_host_sections`, the
+#       file that reads the doctor's filesystem section on each platform. Each name was published before the move
+#       and is published after it, so each keeps its reach and moves its line.
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections fn filesystem_section_with_link_line
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections fn host_filesystem_section
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections fn host_section_with
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn plan_management
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn plan_management_with_section
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does fn retired_explanation
@@ -3471,7 +3484,14 @@ relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_
 relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_sentence_after_the_refusal fn remember_printed
 relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_sentence_after_the_refusal fn sentence_after_a_refused_probe_of_a_push
 relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_sentence_after_the_refusal fn sentence_for
-what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does enum WrappedOutcome
+# What changed on 2026-12-10, in the round that splits the six oversized files of the folder that reads a typed
+#       command (`split-oversized-files`, round 2 part 1): one line moved between modules and none joined or left the
+#       list. `WrappedOutcome` left `deciding_what_a_wrapped_command_does` for
+#       `deciding_what_a_wrapped_command_does_the_endings`, the file that builds every ending the lifecycle answers
+#       with, and it is the only name of that file published, because the two builders it also holds take
+#       `pub(super)`. The name was published before the move and is published after it, so it keeps its reach and
+#       moves its line.
+what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings enum WrappedOutcome
 what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does fn run_wrapped_command
 understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper const CONTROL_SPELLINGS
 understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper const KEEP_GOING_FLAG
