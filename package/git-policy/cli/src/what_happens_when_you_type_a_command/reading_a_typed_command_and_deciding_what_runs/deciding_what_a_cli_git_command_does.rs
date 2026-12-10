@@ -487,7 +487,7 @@ pub fn filesystem_section_with_link_line(viewpoint: &CheckoutViewpoint<'_>) -> S
     return format!(
         "{}{}",
         facts,
-        crate::repository_link_check::repository_link_doctor_line::doctor_link_line(viewpoint.home)
+        crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_doctor_line::doctor_link_line(viewpoint.home)
     );
 }
 

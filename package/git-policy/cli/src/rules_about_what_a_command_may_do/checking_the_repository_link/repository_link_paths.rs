@@ -11,7 +11,7 @@
 //! ```
 
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::VALUE_OPTIONS;
-use crate::repository_link_check::repository_link_identity::LinkIdentity;
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::LinkIdentity;
 use std::ffi::{
     OsStr,
     OsString,

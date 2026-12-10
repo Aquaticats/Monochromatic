@@ -46,7 +46,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 ///  for comparing two spellings of one file,
 ///  and the directory a command runs in,
 ///  which `--work-tree` does not move.
-use crate::repository_link_check::repository_link_paths::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_paths::{
     chain_directory,
     resolve_as_far_as_it_exists,
 };

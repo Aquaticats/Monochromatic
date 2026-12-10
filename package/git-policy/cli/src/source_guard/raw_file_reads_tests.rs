@@ -231,12 +231,12 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "git-directory",
     ),
     (
-        "repository_link_check/repository_move_freeze.rs",
+        "rules_about_what_a_command_may_do/checking_the_repository_link/repository_move_freeze.rs",
         1,
         "own-record",
     ),
     (
-        "repository_link_check/repository_link_probe.rs",
+        "rules_about_what_a_command_may_do/checking_the_repository_link/repository_link_probe.rs",
         1,
         "person-path",
     ),

@@ -16,7 +16,7 @@
 //! const frozen = manifestRows(await readFile(join(stateFolder, 'freeze-manifest.tsv'))).some(({ path }) => isUnder(repository, path));
 //! ```
 
-use crate::repository_link_check::repository_link_paths::resolve_as_far_as_it_exists;
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_paths::resolve_as_far_as_it_exists;
 use std::path::{
     Path,
     PathBuf,

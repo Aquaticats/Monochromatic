@@ -263,13 +263,13 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
             (
                 "identity.rs",
                 "pub fn read(home: &std::path::Path) -> Option<Vec<u8>> {\n    let path = \
-                 home.join(crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
+                 home.join(crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
                  std::fs::read(path).ok();\n}\n",
             ),
             (
                 "plain.rs",
                 "pub fn read(home: &std::path::Path) -> Option<Vec<u8>> {\n    let path = \
-                 home.join(crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
+                 home.join(crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
                  crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path.as_path(), 4096).ok();\n}\n",
             ),
             (

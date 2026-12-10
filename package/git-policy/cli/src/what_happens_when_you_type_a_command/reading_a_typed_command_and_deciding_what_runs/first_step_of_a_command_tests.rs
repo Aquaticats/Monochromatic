@@ -289,7 +289,7 @@ fn invocation_home(name: &str) -> InvocationHome {
     std::fs::create_dir_all(mount_point.as_path()).expect("mount point stand-in");
     std::os::unix::fs::symlink(target.as_path(), link.as_path()).expect("dangling link");
     let identity: PathBuf =
-        home.join(crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH);
+        home.join(crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::IDENTITY_RELATIVE_PATH);
     std::fs::create_dir_all(identity.parent().expect("parent")).expect("config folder");
     std::fs::write(
         identity,

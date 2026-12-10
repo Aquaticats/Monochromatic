@@ -18,15 +18,15 @@
 //! const line = (await readIdentity(path)).found ? `repository link: ${(await check()).message}\n` : '';
 //! ```
 
-use crate::repository_link_check::repository_link_check_walk::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_check_walk::{
     DEFAULT_DEADLINE,
     check_repository_link_within,
 };
-use crate::repository_link_check::repository_link_identity::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::{
     IdentityRead,
     read_identity,
 };
-use crate::repository_link_check::repository_link_probe::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_probe::{
     LinkProbe,
     RealLinkProbe,
 };

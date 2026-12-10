@@ -4,13 +4,13 @@
 //! inside this crate because the container gate copies only the crate);
 //! edit a row there and both suites follow.
 
-use crate::repository_link_check::repository_link_answer::LinkAnswer;
-use crate::repository_link_check::repository_link_check_walk::check_repository_link;
-use crate::repository_link_check::repository_link_fixture_probe::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_answer::LinkAnswer;
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_check_walk::check_repository_link;
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_fixture_probe::{
     FixtureProbe,
     World,
 };
-use crate::repository_link_check::repository_link_identity::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::{
     LinkIdentity,
     identity_from_text,
 };
@@ -18,7 +18,7 @@ use serde_json::Value;
 
 /// The table,
 /// read at compile time so a path that stops resolving stops the build.
-const TABLE: &str = include_str!("repository_link_shared_table.json");
+const TABLE: &str = include_str!("../../repository_link_check/repository_link_shared_table.json");
 
 /// The identity of a row:
 /// the table's base identity with the row's changes.
@@ -42,7 +42,7 @@ fn answer_of(
 ) -> LinkAnswer {
     if row["found"] == Value::Bool(false) {
         // No identity file was read: nothing is asked of the world.
-        return crate::repository_link_check::repository_link_check_walk::answer_when_identity_is_missing();
+        return crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_check_walk::answer_when_identity_is_missing();
     }
     let probe: FixtureProbe = FixtureProbe::over(World::from_json(&row["world"]));
     return check_repository_link(&identity_of(table, row), &probe);

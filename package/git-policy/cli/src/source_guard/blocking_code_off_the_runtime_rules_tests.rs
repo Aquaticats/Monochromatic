@@ -307,7 +307,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the thread that feeds a batch query the request list of a push range",
     },
     Allowed {
-        file: "repository_link_check/repository_link_check_walk.rs",
+        file: "rules_about_what_a_command_may_do/checking_the_repository_link/repository_link_check_walk.rs",
         rule: "thread-start",
         why: "the walk of the link check on its own thread, awaited under a ceiling",
     },

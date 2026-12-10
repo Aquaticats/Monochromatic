@@ -8,21 +8,21 @@
 //! const gate = repositoryLinkGate({ home, paths });
 //! ```
 
-use crate::repository_link_check::repository_link_check_walk::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_check_walk::{
     DEFAULT_DEADLINE,
     check_repository_link_within,
 };
-use crate::repository_link_check::repository_link_identity::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::{
     IdentityRead,
     LinkIdentity,
     LinkPhase,
     read_identity,
 };
-use crate::repository_link_check::repository_link_paths::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_paths::{
     named_paths,
     touches_repository,
 };
-use crate::repository_link_check::repository_link_probe::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_probe::{
     EntryKind,
     LinkProbe,
     RealLinkProbe,

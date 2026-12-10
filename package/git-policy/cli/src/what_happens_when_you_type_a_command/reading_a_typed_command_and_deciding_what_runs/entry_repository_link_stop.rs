@@ -18,8 +18,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     GlobalLayout,
     GlobalOutcome,
 };
-use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
-use crate::repository_link_check::repository_link_gate::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_answer::EXIT_GIT_FATAL;
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_gate::{
     LinkGate,
     invocation_link_gate,
 };

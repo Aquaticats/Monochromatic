@@ -39,7 +39,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
-use crate::repository_link_check::repository_link_gate::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_gate::{
     LinkGate,
     link_gate,
 };

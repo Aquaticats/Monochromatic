@@ -301,10 +301,6 @@ pub mod linux_file_and_disk_calls;
 /// and asks real Git which system settings and attribute files it compiles in.
 pub mod reading_what_git_saved_on_disk;
 
-/// Whether the repository path is a usable link to the 860 drive,
-/// and the gate that asks it before a command touches the repository.
-pub mod repository_link_check;
-
 /// What the doctor command prints about this machine and this checkout: the hooks, settings and file watching,
 /// the ZFS route's device, dataset and mount checks, the sanoid.conf sections that cover the home folder,
 /// and the coverage check with the corrections it writes and what the space guard can prune.

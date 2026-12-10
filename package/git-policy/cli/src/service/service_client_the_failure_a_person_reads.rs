@@ -38,7 +38,7 @@ pub fn read_only_failure(
     state_folder: Option<&Path>,
 ) -> ClientFailure {
     if let Some(folder) = state_folder
-        && crate::repository_link_check::repository_move_freeze::freeze_covers(
+        && crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_move_freeze::freeze_covers(
             folder,
             Path::new(repository),
         )
@@ -73,7 +73,7 @@ pub fn failure_for(
         FailureCode::RepositoryFull => ClientFailure::RepositoryFull(repository),
         FailureCode::RepositoryReadOnly => read_only_failure(
             repository.as_str(),
-            crate::repository_link_check::repository_move_freeze::move_state_folder().as_deref(),
+            crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_move_freeze::move_state_folder().as_deref(),
         ),
         FailureCode::PermissionDenied => ClientFailure::PermissionDenied(repository),
         FailureCode::IndexInUse => ClientFailure::IndexInUse(String::from("Another program")),

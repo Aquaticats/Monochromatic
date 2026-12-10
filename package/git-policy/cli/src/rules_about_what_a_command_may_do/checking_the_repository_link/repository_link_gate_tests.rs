@@ -5,15 +5,15 @@
 //! and what a dangling link prints.
 
 use super::*;
-use crate::repository_link_check::repository_link_fixture_probe::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_fixture_probe::{
     FixtureProbe,
     World,
 };
-use crate::repository_link_check::repository_link_identity::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::{
     IDENTITY_RELATIVE_PATH,
     LinkPhase,
 };
-use crate::repository_link_check::repository_link_probe::{
+use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_probe::{
     EntryKind,
     RealLinkProbe,
 };
@@ -311,7 +311,7 @@ const SAYS_ONCE_CHILD_VARIABLE: &str = "CLI_GIT_LINK_GATE_SAYS_ONCE_CHILD";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const child = finished({ exactTest: 'repository_link_check::repository_link_gate::tests::a_command_whose_identity_file_cannot_be_used_says_so_once', environment: [[MARK, '1']] });
+/// const child = finished({ exactTest: 'rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_gate::tests::a_command_whose_identity_file_cannot_be_used_says_so_once', environment: [[MARK, '1']] });
 /// expect(count(child.stderr, LEAD)).toBe(1);
 /// ```
 #[test]
@@ -320,7 +320,7 @@ fn a_command_whose_identity_file_cannot_be_used_says_so_once() {
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(SAYS_ONCE_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
         let said: std::process::Output = finished(ChildTest {
-            exact_test: "repository_link_check::repository_link_gate::tests::a_command_whose_identity_file_cannot_be_used_says_so_once",
+            exact_test: "rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_gate::tests::a_command_whose_identity_file_cannot_be_used_says_so_once",
             environment: environment.as_slice(),
             ..ChildTest::default()
         })
@@ -396,8 +396,8 @@ fn ready_world() -> World {
 /// The identity of `ready_world`.
 fn ready_identity(home: &Path) -> LinkIdentity {
     write_identity(home, "after", "/mnt/860");
-    match crate::repository_link_check::repository_link_identity::read_identity(home) {
-        crate::repository_link_check::repository_link_identity::IdentityRead::Found(identity) => {
+    match crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::read_identity(home) {
+        crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::IdentityRead::Found(identity) => {
             return identity;
         }
         other => panic!("the identity file was written: {other:?}"),
