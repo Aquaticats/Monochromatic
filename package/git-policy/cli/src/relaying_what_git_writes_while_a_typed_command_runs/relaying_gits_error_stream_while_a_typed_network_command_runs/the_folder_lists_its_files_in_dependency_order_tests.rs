@@ -45,9 +45,9 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THIS_FOLDER = 'invocation/typed_network_command_relay';
+/// const THIS_FOLDER = 'relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs';
 /// ```
-const THIS_FOLDER: &str = "invocation/typed_network_command_relay";
+const THIS_FOLDER: &str = "relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs";
 
 /// What:
 /// The file the relay's own lines moved into.

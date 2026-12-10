@@ -120,7 +120,7 @@ fn a_caught_panic_shows_only_the_notice_in_its_own_process() {
     // With the hook: the notice and its location, never the payload.
     assert!(
         stderr_by_mode[0].contains("monochromatic-git-policy-cli: internal error at ")
-            && stderr_by_mode[0].contains("panic_notice_tests.rs"),
+            && stderr_by_mode[0].contains("message_when_the_program_panics_tests.rs"),
         "{}",
         stderr_by_mode[0]
     );

@@ -175,7 +175,7 @@ pub struct DependentCheck<'a, 'index, F: RepositoryFacts> {
 /// ```ts
 /// async function checkDependentVersion(check: DependentCheck): Promise<PolicyOutcome>;
 /// ```
-pub(crate) fn check_dependent_version<F: RepositoryFacts>(
+pub fn check_dependent_version<F: RepositoryFacts>(
     check: DependentCheck<'_, '_, F>
 ) -> PolicyOutcome {
     let DependentCheck {

@@ -586,12 +586,14 @@ fn a_fixture_index_holding_an_attribute_and_an_item_on_one_line_is_refused_with_
     );
 }
 
-/// Neither of the crate's two old indexes holds an item other than a `mod` line and a public re-export.
+/// The one old index that still stands holds an item other than a `mod` line and a public re-export nowhere.
+/// The crate had two;
+/// the split's round 7 took `testing/mod.rs`'s folder apart and the index with it,
+/// so the reading holds the index that stands.
 #[test]
 fn the_crate_s_two_old_indexes_hold_only_their_doors() {
     for relative in [
         "relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/mod.rs",
-        "testing/mod.rs",
     ] {
         let findings: Vec<String> = items_an_index_may_not_hold(source_text(relative).as_str());
         assert!(

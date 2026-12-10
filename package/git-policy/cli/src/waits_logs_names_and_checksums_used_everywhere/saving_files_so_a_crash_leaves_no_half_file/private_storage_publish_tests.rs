@@ -227,10 +227,12 @@ fn a_filesystem_without_directory_sync_counts_as_synced() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_MODULE = ['private_storage', 'a_record', 'entries_of_one_open_folder'];
+/// const THE_MODULE = ['saving_private_files', 'private_storage_replacing_a_record', 'a_record', 'entries_of_one_open_folder'];
 /// ```
 const THE_MODULE: &[&str] = &[
     "saving_private_files",
+    // The publish over an existing record kept its own name through the move, so it is read by that name.
+    "private_storage_replacing_a_record",
     "a_record",
     "entries_of_one_open_folder",
 ];
