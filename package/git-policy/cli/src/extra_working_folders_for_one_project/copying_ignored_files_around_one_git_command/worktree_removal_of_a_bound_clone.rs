@@ -310,7 +310,7 @@ pub fn the_removal_with(
             code: REFUSED_EXIT_CODE,
         });
     }
-    let at = crate::worktree_clone_link_repair::the_slot_at_with(
+    let at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
         request.common_dir,
         slot.as_str(),
         request.target,

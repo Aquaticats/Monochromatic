@@ -6080,7 +6080,7 @@ The states and the report are in `src/making_and_mounting_a_worktree_clone/the_r
 the refusal in `src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/`,
 the pointer and its pass before a prune in
 `src/the_link_between_a_worktree_and_its_git_registration/the_pointer_a_prune_keeps/`,
-and the repair report in `src/worktree_clone_link_repair/`.
+and the repair report in `src/extra_working_folders_for_one_project/reading_the_state_and_link_of_a_worktree_clone/, src/the_link_between_a_worktree_and_its_git_registration/repairing_the_links_of_a_zfs_clone/`.
 
 A managed clone is one worktree in more than one visible state,
 and the wrapper reads which of them a slot is in from its own records rather than from

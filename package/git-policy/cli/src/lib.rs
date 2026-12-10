@@ -171,17 +171,6 @@ pub mod making_and_mounting_a_worktree_clone;
 #[cfg(target_os = "linux")]
 pub mod the_link_between_a_worktree_and_its_git_registration;
 
-/// The report of a damaged link between a worktree and its Git registration:
-///  what was found,
-///  what is kept,
-///  what a repair can and cannot restore,
-///  and the one next safe command,
-///  read live for one slot.
-/// It is Linux only,
-///  like the record and the mount table it reads.
-#[cfg(target_os = "linux")]
-pub mod worktree_clone_link_repair;
-
 /// btrfs is a kind of disk that can copy a whole folder instantly; this converts the main project folder so it can be
 /// copied that way.
 pub mod converting_the_main_checkout;

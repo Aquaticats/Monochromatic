@@ -259,7 +259,7 @@ fn run_the_route(
         // The slot is a whole worktree, and a person reads its state, its dataset and the one next safe action rather
         // than a guess between a deleted worktree and a pending add
         // (`doc/planning/cli-git-zfs-worktree-design-proposal.md`, "Unmounted, pruned or moved worktrees"; step 12).
-        let slot = crate::worktree_clone_link_repair::the_slot_at(
+        let slot = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at(
             route.common_dir.as_path(),
             route.slot.as_str(),
             route.destination.as_path(),

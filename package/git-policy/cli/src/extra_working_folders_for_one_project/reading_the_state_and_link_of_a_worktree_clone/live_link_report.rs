@@ -32,7 +32,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     slot_of,
 };
-use crate::worktree_clone_link_repair::repair_report::{
+use crate::the_link_between_a_worktree_and_its_git_registration::repairing_the_links_of_a_zfs_clone::repair_report::{
     LinkRepair,
     LinkRepairReport,
     class_of,

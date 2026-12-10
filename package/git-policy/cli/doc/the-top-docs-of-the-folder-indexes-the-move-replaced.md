@@ -1219,3 +1219,32 @@ The commit `refactor(cli): the source folder 'worktree_clone_managed_lock' moves
 //!  landed in step 10 with the write path,
 //!  so this folder reads them and restates none of them.
 ````
+
+### `worktree_clone_link_repair/mod.rs`
+
+The commit `refactor(cli): the source folder 'worktree_clone_link_repair' moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The report of a damaged link between a worktree and its Git registration:
+//!  what was found,
+//!  which copy of the pointer was read,
+//!  what is kept,
+//!  what a repair can and cannot restore,
+//!  and the one next safe command,
+//!  printed live for one slot.
+//! Why:
+//!  Plan step 12 builds the report that says what a damaged link can and cannot
+//!  restore
+//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  "Step 12";
+//!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  "Unmounted,
+//! pruned or moved worktrees").
+//!  A surviving registration can have its pointer rebuilt by
+//!  `git worktree repair`,
+//!  while a registration Git already pruned takes HEAD,
+//!  the index and the worktree's lock with it,
+//!  and a report that hid the difference would invite a person to trust a
+//!  rebuilt pointer that brings nothing back.
+````

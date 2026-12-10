@@ -12,6 +12,7 @@ pub mod printing_the_zfs_route_section_from_one_gather_of_facts;
 pub mod reading_and_parsing_one_attributes_file;
 pub mod reading_attribute_files_and_proving_removal_cleanliness;
 pub mod reading_the_ignored_files_and_stage_containers_standing_in_the_tree;
+pub mod reading_the_state_and_link_of_a_worktree_clone;
 pub mod reading_the_wrapper_words_out_of_one_invocation;
 pub mod refusing_a_worktree_move_that_would_rename_a_clone;
 pub mod removing_a_linked_worktree;
