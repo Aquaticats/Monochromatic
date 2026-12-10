@@ -45,7 +45,7 @@ pub(crate) fn identity_of(
 /// ```ts
 /// const identityAtPath = (path) => { const found = statSync(path); return [found.dev, found.ino]; };
 /// ```
-pub(super) fn identity_at_path(path: &Path) -> Result<(u64, u64), String> {
+pub(crate) fn identity_at_path(path: &Path) -> Result<(u64, u64), String> {
     let examined: std::fs::Metadata = std::fs::metadata(path).map_err(error_text)?;
     return Ok((examined.dev(), examined.ino()));
 }
@@ -71,7 +71,7 @@ pub(crate) fn error_text(error: std::io::Error) -> String {
 /// ```ts
 /// const identityBeneath = (directory) => { const found = lstatAt(directory, '.gitattributes'); return [found.dev, found.ino]; };
 /// ```
-pub(super) fn identity_beneath(
+pub(crate) fn identity_beneath(
     directory: &std::fs::File,
     _label: &str,
 ) -> Result<(u64, u64), String> {

@@ -132,7 +132,7 @@ pub(crate) fn remove_the_trees(
 /// ```ts
 /// releasedTrees(trees, handedBack) // the trees no client still reads
 /// ```
-pub(super) fn released_trees<'a>(
+pub(crate) fn released_trees<'a>(
     trees: &'a [(String, std::path::PathBuf)],
     handed_back: &std::collections::HashSet<String>,
 ) -> Vec<&'a std::path::PathBuf> {

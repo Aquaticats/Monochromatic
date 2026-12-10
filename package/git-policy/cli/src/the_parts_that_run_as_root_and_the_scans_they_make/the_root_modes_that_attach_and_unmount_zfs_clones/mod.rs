@@ -526,7 +526,7 @@ pub mod handler_mode_arguments;
 pub mod root_mode_caller;
 
 /// The unmount arm's GUID read and refusal answer.
-mod sweep_unmount_answers;
+pub(crate) mod sweep_unmount_answers;
 
 /// What one clone's turn reads and writes,
 /// the outcome it answers with,

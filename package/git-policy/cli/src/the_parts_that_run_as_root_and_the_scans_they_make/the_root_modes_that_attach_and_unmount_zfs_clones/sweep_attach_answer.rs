@@ -59,7 +59,7 @@ const TAG: &str = "sweepAttachAnswer";
 /// ```ts
 /// const outcome = answerTheAttach(context, verified, request, stepOutcome);
 /// ```
-pub(super) fn answer_the_attach(
+pub(crate) fn answer_the_attach(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
     request: &MountIntent,

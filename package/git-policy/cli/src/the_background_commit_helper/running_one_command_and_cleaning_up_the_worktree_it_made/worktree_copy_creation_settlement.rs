@@ -111,7 +111,7 @@ impl ChildStarted for ChildOfACreatingCommand<'_> {
 /// ```ts
 /// const before = isRegistered(destination); const status = await runLadder(); await synchronize(destination, before);
 /// ```
-pub(super) fn settle_creation(
+pub(crate) fn settle_creation(
     invocation: &Invocation,
     observation: &WorktreeCopyObservation,
     run_git: &mut dyn GitRunner,

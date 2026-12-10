@@ -26,7 +26,7 @@
 /// ```ts
 /// const isEncodingHeader = (line: string) => line.startsWith('encoding ');
 /// ```
-pub(super) fn is_encoding_header(line: &str) -> bool {
+pub(crate) fn is_encoding_header(line: &str) -> bool {
     return line.starts_with("encoding ");
 }
 
@@ -40,7 +40,7 @@ pub(super) fn is_encoding_header(line: &str) -> bool {
 /// ```ts
 /// const authorOfHeaderLine = (line: string) => line.startsWith('author ') ? line.slice(7) : undefined;
 /// ```
-pub(super) fn author_of_header_line(line: &str) -> Option<&str> {
+pub(crate) fn author_of_header_line(line: &str) -> Option<&str> {
     return line.strip_prefix("author ");
 }
 
@@ -53,7 +53,7 @@ pub(super) fn author_of_header_line(line: &str) -> Option<&str> {
 /// ```ts
 /// const withoutFinalLineBreaks = (text: string) => text.replace(/\n+$/, '');
 /// ```
-pub(super) fn without_final_line_breaks(text: String) -> String {
+pub(crate) fn without_final_line_breaks(text: String) -> String {
     return text.trim_end_matches('\n').to_string();
 }
 

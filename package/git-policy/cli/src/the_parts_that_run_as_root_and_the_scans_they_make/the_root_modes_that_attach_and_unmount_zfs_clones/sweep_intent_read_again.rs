@@ -67,7 +67,7 @@ const TAG: &str = "sweepIntentReadAgain";
 /// the checks refused it,
 /// or its intent is absent,
 /// inherited or malformed now.
-pub(super) fn reread_under_the_claim(
+pub(crate) fn reread_under_the_claim(
     context: &SweepContext<'_>,
     name: &str,
 ) -> Result<(VerifiedClone, MountIntent), CloneOutcome> {
@@ -127,7 +127,7 @@ pub(super) fn reread_under_the_claim(
 /// ```ts
 /// const changed = theIntentChanged(context, name, request); // true when a read answers another request
 /// ```
-pub(super) fn the_intent_changed(
+pub(crate) fn the_intent_changed(
     context: &SweepContext<'_>,
     name: &str,
     request: &MountIntent,

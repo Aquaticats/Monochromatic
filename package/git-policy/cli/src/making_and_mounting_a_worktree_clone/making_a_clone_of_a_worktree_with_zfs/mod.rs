@@ -124,7 +124,7 @@ pub mod add_registration_reads;
 
 /// Why the route declined an add after its gate,
 /// and the one line a person reads for it.
-mod add_route_decline;
+pub(crate) mod add_route_decline;
 
 /// Which add the route serves,
 /// and the facts every step uses.

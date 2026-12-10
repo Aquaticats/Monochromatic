@@ -120,7 +120,7 @@ pub(crate) struct Preflight {
 /// # Errors
 /// The sentence each refusal prints,
 /// which names the check and the way forward.
-pub(super) fn preflight_the_add(
+pub(crate) fn preflight_the_add(
     route: &RouteFacts,
     plan: &AddPlan,
     context: &GitContext,

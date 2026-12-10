@@ -28,7 +28,7 @@ mod the_delegation_read;
 pub mod the_machines_route_facts;
 
 /// The `doctor` section the checks print from one gather.
-mod the_route_section;
+pub(crate) mod the_route_section;
 
 /// This machine's route facts,
 /// the checks a failed read leaves unproven,
