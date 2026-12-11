@@ -20,13 +20,9 @@
 //!  step 16,
 //!  "VM measurements" items 14,
 //! 17 and 18 repeated through the binding).
-//!  The hold arm shows the kernel's own
-//!  no-destruction-on-failure rule:
-//! the per-name list names the held snapshot and
-//!  every other name is intact,
-//! because a refused request destroys none of its set
-//!  (`module/zfs/dsl_destroy.c:618` to `:706`,
-//!  OpenZFS `zfs-2.4.4`).
+//!  OpenZFS 2.4.4 checks for holds across the whole request.
+//!  OpenZFS 2.4.5 may already have destroyed the names before a held snapshot.
+//!  The arm checks the reply separately from the remaining live names.
 //!  A run outside the
 //!  guest prints `SKIP` and returns,
 //! which the recipe refuses to count as a pass.
@@ -342,12 +338,12 @@ fn snapshot_batch_arm_one_request_destroys_the_whole_set() {
     );
 }
 
-/// A held snapshot is named in the per-name list and every name stays.
+/// A held name is refused and only the live inventory reveals whether earlier names survived.
 #[test]
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
-fn snapshot_batch_arm_a_hold_names_one_and_keeps_every_name() {
+fn snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled() {
     let Some(guest) = in_the_guest(
-        "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_hold_names_one_and_keeps_every_name",
+        "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled",
     ) else {
         return;
     };
@@ -366,7 +362,7 @@ fn snapshot_batch_arm_a_hold_names_one_and_keeps_every_name() {
     assert_eq!(
         outcome.errno(),
         Some(libc::EBUSY),
-        "a hold makes the kernel refuse the whole request with EBUSY"
+        "a held snapshot makes the request report EBUSY"
     );
     assert_eq!(
         outcome.failures(),
@@ -383,22 +379,29 @@ fn snapshot_batch_arm_a_hold_names_one_and_keeps_every_name() {
         })
     );
     for name in &names {
-        if *name == held {
-            continue;
+        if *name != held {
+            assert!(matches!(
+                outcome.outcome_of(name.as_str()),
+                Some(NameOutcome::Unknown { .. })
+            ));
         }
-        assert_eq!(
-            outcome.outcome_of(name.as_str()),
-            Some(&NameOutcome::Intact),
-            "the kernel destroys none of a refused request, so {name} is intact"
-        );
     }
     let mut still_there: Vec<String> = guest.live_snapshots(clone.as_str());
     still_there.sort();
     let mut wanted: Vec<String> = names.clone();
     wanted.sort();
-    assert_eq!(
-        still_there, wanted,
-        "every name of the refused set is still there"
+    let held_at: usize = wanted
+        .iter()
+        .position(|name| {
+            return *name == held;
+        })
+        .expect("the held snapshot belongs to this request");
+    assert!(
+        still_there == wanted || still_there == wanted[held_at..],
+        "expected the whole set or the suffix starting with {held}, got {still_there:?}"
+    );
+    println!(
+        "MEASUREMENT held-snapshot={held} submitted={wanted:?} live={still_there:?} unreported=unknown"
     );
     assert!(
         guest
