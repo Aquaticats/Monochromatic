@@ -19,6 +19,7 @@
  */
 import {
   basename,
+  dirname,
   join,
 } from 'node:path';
 
@@ -215,7 +216,10 @@ await describe({
         /**
          The control, which stands in the subject's folder.
          */
-        const control = subject.replace(/[^/]+$/u, `${THE_MOVED_CONTROL}.rs`,);
+        const control = join(
+          dirname(subject,),
+          `${THE_MOVED_CONTROL}.rs`,
+        );
         expect(sources.sources,).toContain(control,);
         expect(sources.texts.get(subject,) ?? '',).toContain(`#[path = "${THE_MOVED_CONTROL}.rs"]`,);
       },
@@ -240,9 +244,9 @@ await describe({
         /**
          The folder a path stands in.
          */
-        const folderOf = function folder(path: string): string {
-          return path.replace(/[^/]+$/u, '');
-        };
+        function folderOf(path: string,): string {
+          return dirname(path,);
+        }
         expect(folderOf(control,),).toBe(folderOf(subject,),);
         expect(await readText({ path: subject, },),).toContain(`#[path = "${THE_PANIC_CONTROL}"]`,);
         expect(await readText({ path: control, },),).not.toContain('crate::merge::',);

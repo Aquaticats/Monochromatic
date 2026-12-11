@@ -30,8 +30,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
 import type { CrateSources, } from './the-crate-split-rounds-left-reading.ts';
+import type { PlacementData, } from './the-crate-split-rounds-left-data-shapes.ts';
+import type { PlacementFaults, } from './the-crate-split-rounds-left-placement-faults.ts';
 import { roundFive, } from './the-crate-split-rounds-left-round-five.ts';
 import {
   type Placements,
@@ -530,12 +534,12 @@ async function placedIn({
   readonly root: string;
   readonly pathUnderSource: string;
 },): Promise<CaseTree & {
-  readonly row: {
+  readonly row?: {
     readonly crate: string;
     readonly folder: string;
     readonly file: string
-  } | undefined;
-  readonly rule: string | undefined
+  };
+  readonly rule?: string
 }> {
   /**
    The crate's sources, walked once for this case.
@@ -578,8 +582,8 @@ async function placedIn({
     sources,
     sourceRoot,
     placements,
-    row: answer.row,
-    rule: answer.rule,
+    ...(answer.row === undefined ? {} : { row: answer.row, }),
+    ...(answer.rule === undefined ? {} : { rule: answer.rule, }),
   };
 }
 
@@ -621,6 +625,31 @@ async function aTreeWithABrokenListOfLiftedLibraries(): Promise<string> {
 }
 
 /**
+ The reading of the faults of the plan's data, which a case on an older reading cannot import.
+
+ @returns the function that reads the faults, and no function at all when the module exports none
+
+ @throws Error when the module could not be loaded
+ */
+async function theFaultsFunction(): Promise<{
+  readonly faultsOf?: (options: {
+    readonly data: PlacementData;
+    readonly pathsUnderSource: readonly string[];
+  }) => PlacementFaults
+}> {
+  try {
+    return await import('./the-crate-split-rounds-left-placement-faults.ts',);
+  }
+  catch (error) {
+    throw new Error(
+      'the reading of a placement cannot name a fault of the plan\'s data: the module that reads the faults could not '
+        + `be loaded, and it answered \`${caughtValueText(error,)}\``,
+      { cause: error, },
+    );
+  }
+}
+
+/**
  The two faults of the plan's data, read from the fixture.
 
  @returns the rows at neither end and the places two rows name, and nothing when the reading is absent
@@ -640,14 +669,8 @@ async function theFaultsOf(): Promise<{
   /**
    The reading of the faults, which a case on an older reading cannot import.
    */
-  const faultsModule = await import('./the-crate-split-rounds-left-placement-faults.ts',)
-    .catch(function refused(error: unknown) {
-      throw new Error(
-        'the reading of a placement cannot name a fault of the plan\'s data: the module that reads the faults could not '
-          + `be loaded, and it answered \`${Error.isError(error,) ? error.message : String(error,)}\``,
-      );
-    },);
-  if (faultsModule.faultsOf === undefined) {
+  const { faultsOf, } = await theFaultsFunction();
+  if (faultsOf === undefined) {
     throw new Error(
       'the reading of a placement cannot name a fault of the plan\'s data: '
         + 'the-crate-split-rounds-left-placement-faults.ts exports no faultsOf',
@@ -661,7 +684,7 @@ async function theFaultsOf(): Promise<{
    The folder those sources start under.
    */
   const sourceRoot = sourceRootOf({ root: fixtureRoot, },);
-  return faultsModule.faultsOf({
+  return faultsOf({
     data: await placementDataOf({ root: fixtureRoot, },),
     pathsUnderSource: sources.sources
       .map(function under(file) {
