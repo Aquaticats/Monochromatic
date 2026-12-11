@@ -37,13 +37,13 @@ use super::context::{
     Context,
     Host,
 };
-/// Imports `ToolchainError` from `super::error`.
-use super::error::ToolchainError;
 /// Counts the tools in the lock and the items reported separately.
 use super::counted_nouns::{
     counted,
     counted_tools,
 };
+/// Imports `ToolchainError` from `super::error`.
+use super::error::ToolchainError;
 /// Imports `NoNetwork` from `super::http`.
 use super::http::NoNetwork;
 /// Imports the question that says which declared Rust parts a toolchain lacks.
