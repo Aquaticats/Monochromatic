@@ -21,7 +21,20 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import type {
   AddedAllowLine,
+  AllowLineAnswer,
 } from './native-source-folder-move-types.ts';
+
+/**
+ The answer of a branch that no line of the list reaches, which a caller reads as a line for another branch to rewrite.
+ */
+export const NOT_A_LINE_OF_THIS_BRANCH: unique symbol = Symbol(
+  'branch reached no line',
+);
+
+/**
+ The front every path under the crate's sources carries, which a line of the list writes and a module path does not.
+ */
+const SOURCE_PREFIX = 'src/';
 
 /**
  The lines a `names-group` line becomes when the folder it names stands inside the folder the move carries away.
@@ -32,10 +45,26 @@ import type {
  line's group end names the moved folder too, that folder is gone with the group it stood for, so the groups the line can
  name are the shelves the move's target folders stand under.
 
- @param options - the line's words, the moved folder, the source folder's path, the placement, the rewritten sources, the
- target folders' paths, the crate's root, the source root and whether the move takes that root's own level
+ @param words - the line's own words
 
- @returns the lines the move writes, each beyond the first with the file pair that proves it
+ @param oldPath - the moved folder's path as the list spells it
+
+ @param sourceFolder - the folder the move was handed
+
+ @param placements - the files the move places
+
+ @param newSourceText - every source file's text after the move
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param crateRoot - the crate's root
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param levelTake - whether the move takes the source root's level
+
+ @returns the lines the move writes, each beyond the first with the file pair that proves it, or
+ {@link NOT_A_LINE_OF_THIS_BRANCH} when no file that lands in a target folder names the group
 
  @example
  ```ts
@@ -62,10 +91,7 @@ export function namesGroupOfAFolderInsideTheMovedOne({
   readonly crateRoot: string;
   readonly sourceRoot: string;
   readonly levelTake: boolean;
-},): {
-  readonly lines: readonly string[];
-  readonly added: readonly AddedAllowLine[]
-} | undefined {
+},): AllowLineAnswer | typeof NOT_A_LINE_OF_THIS_BRANCH {
   /**
    The nested folder the line's first end names, as its path under `src/`.
    */
@@ -84,7 +110,7 @@ export function namesGroupOfAFolderInsideTheMovedOne({
     return placement.source
       .startsWith(`${sourceFolder}/${inside}/`,);
   },);
-  if (moved.length === 0) return undefined;
+  if (moved.length === 0) return NOT_A_LINE_OF_THIS_BRANCH;
   /**
    The group the line names at its second end, and its path after the move.
    */
@@ -92,6 +118,9 @@ export function namesGroupOfAFolderInsideTheMovedOne({
     words,
     position: 2,
   },);
+  /**
+   The group's path after the move.
+   */
   const groupAfter: string = folderAfterTheMove({
     path: group,
     levelTake,
@@ -123,7 +152,13 @@ export function namesGroupOfAFolderInsideTheMovedOne({
       levelTake,
       sourceRoot,
     },),];
+  /**
+   The lines the move writes.
+   */
   const lines: string[] = [];
+  /**
+   Each line beyond the first, with the file pair that proves it.
+   */
   const added: AddedAllowLine[] = [];
   for (const target of targetsOf({ placements: moved, },)) {
     /**
@@ -144,7 +179,13 @@ export function namesGroupOfAFolderInsideTheMovedOne({
         sourceRoot,
       },);
       if (proof.length === 0) continue;
+      /**
+       The line this pair of folders writes.
+       */
       const line: string = `names-group ${folder} ${oneGroup}`;
+      /**
+       Whether this line takes the old line's place, whose finding is answered where it stands.
+       */
       const first: boolean = lines.length === 0;
       lines.push(line,);
       if (first) continue;
@@ -164,7 +205,19 @@ export function namesGroupOfAFolderInsideTheMovedOne({
 /**
  The files of one target folder whose text after the move names a folder.
 
- @param options - the nested folder's placement, the target folder, the folder the line names and the rewritten sources
+ @param placements - the files of the nested folder this move carries
+
+ @param target - the target folder whose files are read
+
+ @param folder - the folder the line names, as the list spells it
+
+ @param newSourceText - every source file's text after the move
+
+ @param crateRoot - the crate's root
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param sourceRoot - the source root the crate's sources stand below
 
  @returns each file's path as the tree held it, in code unit order
 
@@ -190,19 +243,22 @@ function filesNamingTheFolderAfterTheMove({
   readonly folderPaths: ReadonlyMap<string, string>;
   readonly sourceRoot: string;
 },): readonly string[] {
+  /**
+   Each file of the target folder whose text names the folder.
+   */
   const files: string[] = [];
   for (const placement of placements) {
     if (placement.targetFolder !== target) continue;
+    /**
+     The file's path as the tree held it before the move.
+     */
     const standing: string = `src/${placement.source}`;
     if (!textNamesFolder({
       text: productionTextOf({
         text: newSourceText.get(standing,) ?? '',
         path: standing,
       },),
-      folder: folder.replace(
-        /^src\//u,
-        '',
-      ),
+      folder: folder.startsWith(SOURCE_PREFIX,) ? folder.slice(SOURCE_PREFIX.length,) : folder,
       sourceRoot,
       crateRoot,
       folderPaths,

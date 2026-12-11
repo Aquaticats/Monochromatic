@@ -27,6 +27,7 @@ import {
 } from './native-source-folder-move-a-two-ended-line-in-the-allow-list.ts';
 import {
   namesGroupOfAFolderInsideTheMovedOne,
+  NOT_A_LINE_OF_THIS_BRANCH,
 } from './native-source-folder-move-a-folder-named-in-the-allow-list.ts';
 import {
   splitUseLine,
@@ -224,7 +225,10 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     },);
   }
   if ((words[0] === 'names-group') && second.startsWith(`${oldPath}/`,)) {
-    return namesGroupOfAFolderInsideTheMovedOne({
+    /**
+     The answer the line's own folder end reads, and nothing when no file that lands in a target folder names the group.
+     */
+    const answer = namesGroupOfAFolderInsideTheMovedOne({
       words,
       oldPath,
       sourceFolder,
@@ -235,6 +239,7 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
       sourceRoot,
       levelTake,
     },);
+    if (answer !== NOT_A_LINE_OF_THIS_BRANCH) return answer;
   }
   if ((words[0] === 'names-group') && (second === oldPath)) {
     return aNamesGroupLineOfTheMovedFolder(context,);
