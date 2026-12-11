@@ -717,7 +717,7 @@ fn zfs_removal_refusal_guest() {
     );
     assert!(
         unmounted.contains(&format!(
-            "run `git worktree remove --force {SLOT}`, which destroys the clone"
+            "run `git worktree remove --force -- {SLOT}`, which destroys the clone"
         )),
         "the refusal names the one force that passes it: {unmounted}"
     );
@@ -772,7 +772,7 @@ fn zfs_removal_refusal_guest() {
     );
     assert!(
         promoted.contains(&format!(
-            "Two forces pass this refusal: `git worktree remove --force --force {SLOT}`"
+            "Two forces pass this refusal: `git worktree remove --force --force -- {SLOT}`"
         )),
         "the proof's refusal names the count that passes it: {promoted}"
     );
