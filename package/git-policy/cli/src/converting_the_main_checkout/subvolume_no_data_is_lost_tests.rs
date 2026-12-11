@@ -53,10 +53,16 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+/// The wait one command of a control is given,
+/// which is the crate's own bound for a child that never answers (`child_test_process`).
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a tool that never answers fails the control instead of holding the run.
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -333,17 +339,44 @@ fn real_btrfs_fixture(
 ///   The kernel's ioctl and the tool's reading of it are two answers,
 /// and the positive control wants the tool's,
 /// which names a subvolume and refuses a plain directory.
+///  The tool is waited for within `CHILD_TEST_DEADLINE`,
+/// so a tool that never answers fails the control it stands in instead of holding the run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const shown = spawnSync('btrfs', ['subvolume', 'show', path]);
+/// const shown = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
 /// ```
 fn btrfs_subvolume_show(path: &Path) -> std::process::Output {
-    return std::process::Command::new("btrfs")
-        .args(["subvolume", "show"])
-        .arg(path)
-        .output()
-        .expect("btrfs-progs is installed, as a mounted btrfs test root needs it");
+    // What: `Command::new("btrfs")` builds the tool's own command, which the next line gives its words and its path.
+    // Why:  the answer the positive control wants is the tool's own reading of the B-tree, so the real `btrfs` runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('btrfs').args(['subvolume', 'show', path]);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("btrfs");
+    command.args(["subvolume", "show"]).arg(path);
+    // What: `Stdio::null()` gives the tool the null device on standard input, which is where `Command::output()` put it.
+    // Why:  the tool asks no question of its own, so it must never read the input of the run that started the control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.stdin('ignore');
+    // ```
+    command.stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the tool and ends it at `CHILD_TEST_DEADLINE`, keeping what it printed.
+    // Why:  the tool answered in 5 to 7 ms to the account it refuses and in 22 to 28 ms as root on a loopback mount
+    // measured on `bw-wait-1` (btrfs-progs 6.6.3), and the ceiling only stops a hang: a tool that never answered had
+    // held the run until the harness ended it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shown = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    return output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect(
+        "btrfs-progs is installed, as a mounted btrfs test root needs it, and it answers `btrfs subvolume show` \
+         within `CHILD_TEST_DEADLINE`",
+    );
 }
 
 /// What:
