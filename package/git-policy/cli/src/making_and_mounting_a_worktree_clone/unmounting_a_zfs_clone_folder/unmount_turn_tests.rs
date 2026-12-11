@@ -926,7 +926,7 @@ fn every_removal_asks_the_preflight_before_the_bind() {
         "ffeeddccbbaa99887766554433221100",
     )
     .expect("the other fixture nonce parses");
-    let (foreign, _calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
+    let (foreign, _foreign_calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
     assert_eq!(
         preflight.asked.get(),
         2,
@@ -937,7 +937,7 @@ fn every_removal_asks_the_preflight_before_the_bind() {
         "the turn went on to its own checks, and answered {foreign:?}"
     );
     let force = the_force_word();
-    let (forced, _calls) = run_with_a_preflight(&fixture, Some(&force), &preflight);
+    let (forced, _forced_calls) = run_with_a_preflight(&fixture, Some(&force), &preflight);
     assert_eq!(
         preflight.asked.get(),
         3,
@@ -963,13 +963,13 @@ fn every_removal_asks_the_preflight_before_the_bind() {
 fn the_preflight_is_asked_under_the_requests_own_nonce_and_count() {
     let fixture = fixture("turn-preflight-question");
     let stated = ARecordingPreflight::default();
-    let (ordinary, _calls) = run_with_a_preflight(&fixture, None, &stated);
+    let (ordinary, _ordinary_calls) = run_with_a_preflight(&fixture, None, &stated);
     assert!(
         matches!(ordinary, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
         "the turn went on to its own checks, and answered {ordinary:?}"
     );
     let force = the_force_word();
-    let (forced, _calls) = run_with_a_preflight(&fixture, Some(&force), &stated);
+    let (forced, _forced_calls) = run_with_a_preflight(&fixture, Some(&force), &stated);
     assert!(
         matches!(forced, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
         "the turn went on to its own checks, and answered {forced:?}"
