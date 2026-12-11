@@ -1575,6 +1575,81 @@ fn a_landed_worktree_whose_hidden_process_is_a_listed_program_is_removed_past_it
 }
 
 /// What:
+///  A landed worktree whose only claimant is the hidden `sshd` of this account is removed,
+///  and the notice names `sshd` and says the removal went on past a listed program.
+/// Why:
+///   The owner's answer of 2026-12-11 added `sshd` to the wrapper's list beside the screen locker:
+///  an `sshd` process of this account hides its working folder,
+///  starts when a connection arrives,
+///  and is therefore younger than every worktree made before that connection,
+///  which is the state that keeps a landed worktree.
+///  What decides the answer is the same as for the screen locker,
+///  and what this control adds is that the second entry is really on the list:
+///  it fails while the list holds the screen locker's name alone.
+#[test]
+fn a_landed_worktree_whose_hidden_sshd_is_a_listed_program_is_removed_past_it() {
+    let landed: Landed = a_repository_with_a_worktree("landed-hidden-sshd");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
+    let table: PathBuf = a_table_with_one_process(&landed, 4344, None, 1_000, 100_000);
+    saying_its_program_is(table.as_path(), 4344, "sshd");
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    let before: String = head_of(landed.main.as_path());
+    git(
+        landed.main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+    );
+    let after: String = head_of(landed.main.as_path());
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    let place: LandedPlace<'_> = place_of(
+        &landed,
+        &context,
+        &registered_before,
+        table.as_path(),
+        landed.common.as_path(),
+    );
+    let sweep: LandedSweep =
+        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    assert!(
+        sweep.kept.is_empty(),
+        "a listed program does not keep the worktree: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "the landed worktree is removed, here or by the service: {sweep:?}"
+    );
+    let said: String =
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
+    assert!(
+        said.contains("`sshd`"),
+        "the notice names the daemon the kernel shows: {said}"
+    );
+    assert!(
+        said.contains("went on past a listed program"),
+        "the notice says the removal went on past a listed program: {said}"
+    );
+    assert!(
+        !said.contains("is outside it"),
+        "the notice never says the program is outside the worktree: {said}"
+    );
+    assert_eq!(
+        let_the_service_finish(&sweep, &landed),
+        vec![Verdict::Done],
+        "the service's own removal of it succeeds"
+    );
+    assert!(!landed.worktree.exists(), "the worktree directory is gone");
+}
+
+/// What:
 ///  A landed worktree whose claimant really is working in it stays,
 ///  whatever the program's name is.
 /// Why:
