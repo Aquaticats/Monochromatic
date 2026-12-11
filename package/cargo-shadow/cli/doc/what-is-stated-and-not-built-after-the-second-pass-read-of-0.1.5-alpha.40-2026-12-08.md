@@ -11,10 +11,12 @@ Its page stands beside this one:
 Their merge reads named states that nobody has met on a real repository,
 and in all but the install step's skip nothing is lost;
 that skip let a new dependency of a crate at the catalog root be locked and downloaded unchecked in a scratch run,
-and it still does.
+and it did until 2026-12-11,
+when the install step began to read that crate
+(`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
 Each gets one sentence here and no change to the program,
 except the install step's skip of a crate at the catalog root,
-which `0fb5d70dc6` changed:
+which `0fb5d70dc6` and the round of 2026-12-11 changed:
 its bullet says what the program does now.
 The file and line references are the merge readers',
 taken at those two commits.
@@ -24,59 +26,44 @@ taken at those two commits.
 The base lockfile of such a crate is read since `119e56a607`,
 and the line that names its crate root names it.
 
-- About a dozen other printed lines of the update and install paths still name the crate root of such a crate as nothing:
-  they stand in `shadow_update.rs`,
-  `update_resolve.rs`,
-  `update_error.rs`,
-  `set_aside.rs`,
-  `command_report_printing.rs`,
-  `install_stale_roots.rs` and `install_error.rs`.
-- The journal's lines print the lockfile of such a crate as `/Cargo.lock`,
-  with a leading slash
-  (`journal.rs` and `journal_recover_one.rs`).
-  Only the printed text carries the slash:
-  the path the journal opens is built from the root and the crate folder,
-  which is the root's own lockfile.
-- The install step skips a crate at the catalog root and runs the command with no policy check.
-  Since `0fb5d70dc6` the step says so,
-  in one line on standard error before the command runs:
-  this step checks no dependency of the crate whose folder is the catalog root,
-  because it reads a crate only when that crate's folder stands below the catalog root,
-  and `cargo update` does check that crate.
-  The skip itself is unchanged,
-  so nothing in that layout is held to the catalog policy before a command that resolves dependencies;
-  whether the step checks such a crate is the second of two questions for the owner,
-  in `doc/handover/questions-for-the-owner.md`;
-  its first option makes the step read and compare there,
-  and that option is not built.
-  The first of the two questions is about the three repository-wide commands,
-  and neither of its options changes the step.
-  The line was run on the installed 0.1.5-alpha.42,
-  started as `cargo` in a scratch fixture whose crate is the catalog root,
-  and a second fixture one folder below printed no line
-  (`second-pass-read-of-0.1.5-alpha.42-of-2026-12-08.md`).
-  The control `a_crate_at_the_catalog_root_is_not_skipped_without_a_line` holds facts of the line,
-  not its other clauses,
-  and no committed test starts the binary in this layout.
-  The same line prints for a workspace whose root is the catalog root,
-  when the command runs in a member crate or at the root,
-  including a workspace with no crate at its root,
-  where it names a crate the root does not hold;
-  and for a crate that the root workspace excludes,
-  where `cargo update` checks the root's lockfile and not that crate's.
-  It prints whether or not a lockfile stands,
-  where the README says the step does nothing without one.
+Since 2026-12-11 the shim reads that crate at all:
+its crate dir is `.`,
+so the lines of the shim's install and update paths that name a crate root name the catalog root for it,
+and the journal prints that crate's lockfile as `./Cargo.lock` where it printed `/Cargo.lock`
+(`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
+Only the printed text ever carried the leading slash:
+the path the journal opens is built from the root and the crate folder,
+which is the root's own lockfile.
+
+- The install step reads a crate at the catalog root since 2026-12-11:
+  it resolves the crate dir as `.`,
+  reads the manifest and the lockfile the workspace that holds the working directory resolves,
+  and holds what cargo resolves there to the catalog policy.
+  The four layouts are a crate at the catalog root,
+  a member of a workspace whose root is the catalog root,
+  a workspace at that root with no crate of its own,
+  and a crate that the root workspace's `exclude` list keeps out of itself,
+  whose own lockfile is then the one read.
+  Each has a control in `src/install_step_tests.rs`,
+  and each was shown red on the code before the change
+  (`doc/the-install-step-checks-a-crate-whose-folder-is-the-catalog-root-2026-12-11.md`).
+- The line this step printed from `0fb5d70dc6` until 2026-12-11,
+  that it checks no dependency of the crate whose folder is the catalog root,
+  is gone with the skip,
+  and so is the skip:
+  the step skips only a workspace that is not below the catalog repository.
+  The state finding S-3 named is answered too:
+  a crate at the catalog root with no lockfile yet is a quiet skip,
+  which is what the README says of a workspace without a `Cargo.lock`.
+- Nobody ran a commit Git cannot read against a crate at the catalog root;
+  that answer is read from arms the change did not touch.
+- The repository-wide commands still find no crate root in a repository whose crate is the catalog root:
+  they take their crate roots from `src/crates.rs`,
+  and the owner's answer of 2026-12-11 widens them in a round of their own,
+  not this one.
 - The copy of the crate-root sentence in `install_stale_roots.rs` has no control of its own;
   the copy in `verify.rs` has one,
   and both call the one helper `crate_root_spelled_for_a_person`.
-- Nobody ran a commit Git cannot read against a crate at the catalog root;
-  that answer is read from arms the change did not touch.
-
-The first two belong with a question that waits for the owner,
-on whether the repository-wide commands serve a crate at the catalog root
-(`doc/handover/questions-for-the-owner.md`).
-If the owner widens them,
-the change that widens them gives those printed lines the helper.
 
 ## A read of the base lockfile that is stopped at its bound
 
