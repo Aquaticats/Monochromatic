@@ -35,9 +35,44 @@ import {
 } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 
 /**
+ One folder's own entries, read without following a link.
+
+ @param folder - the folder's own path
+
+ @returns each entry the folder holds, and none when the folder stands nowhere
+
+ @throws Error when the folder is there and cannot be read
+
+ @example
+ ```ts
+ await entriesOf({ folder: '/repo/package/git-policy/cli/src' });
+ ```
+ */
+async function entriesOf({ folder, }: {
+  readonly folder: string;
+},): Promise<readonly Dirent[]> {
+  try {
+    return await readdir(
+      folder,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    /**
+     A folder that stands nowhere answers nothing, which is what a move of a folder an earlier move took away reads.
+     */
+    if (Error.isError(error) && ('code' in error)
+      && (error.code === 'ENOENT')) return [];
+    throw error;
+  }
+}
+
+/**
  A folder's path with the source root's own level taken off it, which is how a `crate::` path names it.
 
- @param options - the folder's path under `src/` and the source root's path under `src/`
+ @param path - the folder's path under `src/`
+
+ @param sourceRoot - the source root's path under `src/`
 
  @returns the folder's path as a module path writes it
 
@@ -68,7 +103,13 @@ export function modulePathOfFolder({
  A path whose next segment names a folder inside names that folder, not the folder above it. A target folder the move
  writes does not stand on disk while the move is planned, so the target folders' own paths are asked beside the tree.
 
- @param options - the folder's path under `src/`, the one name, the crate's root and each target folder's path
+ @param folder - the folder's path under `src/`
+
+ @param name - the one name asked for
+
+ @param crateRoot - the crate's root
+
+ @param folderPaths - the path each target folder has after the move
 
  @returns whether a folder of that name stands inside the folder, now or after the move
 
@@ -146,22 +187,9 @@ export async function sourceFoldersInside({
     folder,
   );
   /**
-   The folder's own entries, which a folder that stands nowhere answers no name for.
+   The folder's own entries, and none when it stands nowhere.
    */
-  let entries: readonly Dirent[];
-  try {
-    entries = await readdir(
-      below,
-      { withFileTypes: true, },
-    );
-  }
-  catch (error) {
-    /**
-     A folder that stands nowhere answers no name, which is what a move of a folder an earlier move took away reads.
-     */
-    if ((error as { readonly code?: unknown; }).code === 'ENOENT') return names;
-    throw error;
-  }
+  const entries = await entriesOf({ folder: below, },);
   for (const entry of entries) {
     if ((!entry.isDirectory()) || (entry.name === 'uses')) continue;
     names.add(entry.name,);
@@ -176,7 +204,11 @@ export async function sourceFoldersInside({
  folder are groups, and a lifted library's own folder holds the library's target folders, so it is one too. A folded
  library's folder stands under a shelf that is already a group.
 
- @param options - the group record and the source root
+ @param group - the group record
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param levelTake - whether the move takes the source root's level
 
  @returns each group folder's path under `src/`
 
@@ -201,6 +233,10 @@ export function groupPathsOf({
   /**
    The path one shelf or library folder stands at beside the target folders the move writes, which a level take lifts
    with every other entry of the source root.
+
+   @param name - the shelf or library folder's own name
+
+   @returns the folder's path under `src/` after the move
    */
   function pathOf(name: string): string {
     return levelTake ? name : underSourceRoot({
@@ -221,7 +257,9 @@ export function groupPathsOf({
 /**
  The entry a folder belongs to: the outermost group above it, or the folder itself outside every group.
 
- @param options - the folder's path under `src/` and every group folder's path under `src/`
+ @param path - the folder's path under `src/`
+
+ @param groups - every group folder's path under `src/`
 
  @returns the entry's path under `src/`
 
@@ -261,7 +299,15 @@ export function entryOf({
  The linter reads a use of a module whose file stands in a folder as a use of that folder, and a use of a folder inside it
  as a use of that folder. So a path whose next segment names a folder is no use of the folder above it.
 
- @param options - the text, the folder's path under `src/` and the crate's root
+ @param text - the file's own text
+
+ @param folder - the folder's path under `src/`
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param crateRoot - the crate's root
+
+ @param folderPaths - the path each target folder has after the move
 
  @returns whether the text names the folder
 
@@ -282,7 +328,7 @@ export function textNamesFolder({
   readonly folder: string;
   readonly sourceRoot: string;
   readonly crateRoot: string;
-  readonly folderPaths?: ReadonlyMap<string, string> | undefined;
+  readonly folderPaths?: ReadonlyMap<string, string>;
 },): boolean {
   if (folder === '') return false;
   /**
@@ -294,18 +340,21 @@ export function textNamesFolder({
   },)
     .split('/',)
     .join('::',)}`;
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own module path is read from the caller, so the pattern is built at run time, and only a lookahead spells where the path ends; input: one file's text; backtracking: one escaped literal and a fixed-width lookahead, so no repetition can nest
   if (new RegExp(
     `${escapeForRegExp({ text: prefix, },)}(?![A-Za-z0-9_:])`,
     'u',
   ).test(text,)) return true;
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own module path is read from the caller, so the pattern is built at run time, and one segment below it is what the reading keeps; input: one file's text; backtracking: one escaped literal and one bounded name class, so no repetition can nest
   for (const found of text.matchAll(new RegExp(
-    `${escapeForRegExp({ text: `${prefix}::`, },)}([A-Za-z_][A-Za-z0-9_]*)`,
+    `${escapeForRegExp({ text: `${prefix}::`, },)}(?<name>[A-Za-z_][A-Za-z0-9_]*)`,
     'gu',
   ))) {
     /**
      The path segment that stands under the folder here.
      */
-    const name = found[1];
+    const name = found.groups
+      ?.name;
     if (name === undefined) continue;
     if (isFolderInside({
       folder,
@@ -321,8 +370,19 @@ export function textNamesFolder({
 /**
  Whether one target folder's moved files use a folder, read from the text they take there.
 
- @param options - the placement, the rewritten sources, the target folder, the folder's path under `src/` and the crate's
- root
+ @param placements - the files the move places
+
+ @param newSourceText - every source file's text after the move
+
+ @param target - the target folder asked about
+
+ @param folder - the folder's path under `src/`
+
+ @param crateRoot - the crate's root
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param sourceRoot - the source root the crate's sources stand below
 
  @returns whether a file of the target folder names the folder
 
@@ -371,7 +431,9 @@ export function targetUsesFolder({
  The shelves one move's target folders stand under, each once, which is what a group folder the move carries away
  becomes.
 
- @param options - the move's placement and the path of each target folder
+ @param placements - the files the move places
+
+ @param folderPaths - the path each target folder has after the move
 
  @returns each shelf's path under `src/`, in code unit order
 
