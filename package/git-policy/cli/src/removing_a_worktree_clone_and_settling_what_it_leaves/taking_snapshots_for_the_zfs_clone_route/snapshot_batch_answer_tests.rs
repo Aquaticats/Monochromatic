@@ -6,14 +6,12 @@
 //!  a shortened list,
 //! and replies that contradict the request.
 //! Why:
-//!  The kernel's no-destruction-on-failure rule is what lets an unnamed name be
-//!  `intact`,
-//! and every answer that does not carry a complete list must leave the
-//!  names it cannot speak for `unknown` rather than guessing.
+//!  A refused request can already have deleted a prefix of its snapshots.
+//!  The per-name errors alone cannot tell which of the other snapshots are gone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(outcomeOfAnswer(pool, names, refusal(EBUSY, [second])).names()[0].outcome).toEqual({ kind: 'intact' });
+//! expect(outcomeOfAnswer(pool, names, refusal(EBUSY, [second])).names()[0].outcome).toMatchObject({ kind: 'unknown' });
 //! ```
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_answer::{
@@ -85,9 +83,9 @@ fn a_success_with_no_failures_destroys_every_name() {
     }));
 }
 
-/// A refused request names its failures and leaves the rest intact.
+/// Even a complete error list leaves the names before and after the failure unsettled.
 #[test]
-fn a_refusal_names_its_failures_and_leaves_the_rest_intact() {
+fn a_refusal_leaves_other_names_unknown_even_with_a_complete_error_list() {
     let set: Vec<String> = submitted();
     let refused: String = second(set.as_slice());
     let answer: Result<Option<NvList>, DeviceError> = Err(DeviceError::Request {
@@ -108,14 +106,14 @@ fn a_refusal_names_its_failures_and_leaves_the_rest_intact() {
             errno: libc::EBUSY
         })
     );
-    assert_eq!(
+    assert!(matches!(
         outcome.outcome_of(set[0].as_str()),
-        Some(&NameOutcome::Intact)
-    );
-    assert_eq!(
+        Some(NameOutcome::Unknown { .. })
+    ));
+    assert!(matches!(
         outcome.outcome_of(set[2].as_str()),
-        Some(&NameOutcome::Intact)
-    );
+        Some(NameOutcome::Unknown { .. })
+    ));
 }
 
 /// A failure without a per-name list is unknown for every name.

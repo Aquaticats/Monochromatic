@@ -465,7 +465,6 @@ pub(super) fn attempt_line(
 ) -> Result<PlanAttempt, RemovalStop> {
     let (word, errno): (SnapshotOutcome, Option<u32>) = match outcome {
         NameOutcome::Destroyed => (SnapshotOutcome::Destroyed, None),
-        NameOutcome::Intact => (SnapshotOutcome::Intact, None),
         NameOutcome::Unknown {
             ..
         } => (SnapshotOutcome::Unknown, None),

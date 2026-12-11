@@ -8,15 +8,10 @@
 //! a
 //!  refusal with per-name failures,
 //! and a failure with no per-name list at all.
-//!  Only the first two let a name be settled,
-//! and a list that cannot be the
-//!  complete one leaves the names it does not mention unknown rather than
-//!  intact,
-//! because the kernel shortens a list too large for the caller's buffer
-//!  (`module/zfs/zfs_ioctl.c`,
-//!  `nvlist_smush`) and the binding's reader keeps
-//!  at most [`MAXIMUM_ELEMENTS_KEPT`] entries
-//!  (`requests/element_error.rs`).
+//!  A complete list of errors says nothing about any other name.
+//!  OpenZFS 2.4.5 can destroy a prefix before reporting the first failure.
+//!  A shortened list can also omit failures,
+//!  so keep its completeness separately.
 //!  A reply that contradicts the request,
 //! or a success that names a failure,
 //!  settles nothing.
@@ -24,7 +19,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const outcome = outcomeOfAnswer(pool, submitted, answer);
-//! outcome.names(); // [{ name, outcome: { kind: 'destroyed' | 'refused' | 'intact' | 'unknown' } }]
+//! outcome.names(); // [{ name, outcome: { kind: 'destroyed' | 'refused' | 'unknown' } }]
 //! ```
 
 /// The failure a live call returned,
@@ -71,11 +66,9 @@ pub const MORE_ERRORS_KEY: &str = "N_MORE_ERRORS";
 /// What:
 ///  Read one request's answer as the outcome of every name it submitted.
 /// Why:
-///  A success is every name destroyed,
-/// a refusal is its named failures plus the
-///  names the kernel's no-destruction-on-failure rule leaves intact,
-/// and any
-///  other answer is unknown for every name.
+///  A success covers the full set.
+///  A refusal proves only its named errors.
+///  A fresh inventory must settle every name the failure did not account for.
 pub fn outcome_of_answer(
     pool: &str,
     submitted: &[String],
@@ -230,7 +223,11 @@ fn from_failure(
                         "the kernel's per-name list was shortened, so it cannot show whether this name failed",
                     ),
                 },
-                None => NameOutcome::Intact,
+                None => NameOutcome::Unknown {
+                    said: String::from(
+                        "OpenZFS can destroy some snapshots before reporting a failure. This name has no individual result. Check the live inventory against the recorded snapshot identity.",
+                    ),
+                },
             };
             return SubmittedName {
                 name: name.clone(),

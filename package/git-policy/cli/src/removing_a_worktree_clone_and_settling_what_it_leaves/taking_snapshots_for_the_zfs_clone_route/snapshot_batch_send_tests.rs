@@ -170,10 +170,10 @@ fn a_refusal_is_answered_per_name() {
             errno: libc::EBUSY
         })
     );
-    assert_eq!(
+    assert!(matches!(
         outcome.outcome_of(set[0].as_str()),
-        Some(&NameOutcome::Intact)
-    );
+        Some(NameOutcome::Unknown { .. })
+    ));
 }
 
 /// A failure the answer cannot attribute is kept as unknown,

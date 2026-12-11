@@ -52,8 +52,7 @@
 //! - `snapshot_name_outcome.rs`:
 //!   one submitted name's answer as `destroyed`,
 //!   `refused`,
-//!   `intact` or
-//!   `unknown`.
+//!   or `unknown`.
 //! - `snapshot_batch_outcome.rs`:
 //!   one request's outcome as a value,
 //!   with the kernel's per-name list kept.

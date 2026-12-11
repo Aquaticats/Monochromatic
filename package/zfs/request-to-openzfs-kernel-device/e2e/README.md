@@ -1179,21 +1179,12 @@ The three arms and what each proves:
   every name is `destroyed`,
   and the
   clone itself stands.
-- a hold:
-  four snapshots,
-  one of them held with `zfs hold`;
-  the request returns `EBUSY`,
-  the per-name list names the held snapshot alone,
-  every other submitted name is
-  `intact`,
-  and every snapshot is still there.
-  A refused request destroys
-  none of its set
-  (`module/zfs/dsl_destroy.c:596` to `:600`,
-  OpenZFS `zfs-2.4.4`),
-  so the arm
-  cannot show the rest being destroyed;
-  a removal reports the hold and stops.
+- a hold on the second snapshot returns `EBUSY` for the held name alone.
+  The other names are `unknown` in the reply.
+  The test prints the submitted and live sets on the `MEASUREMENT held-snapshot=` line.
+  The `2.4.4` kernel retained the entire set.
+  The `2.4.5` kernel removed the first snapshot and left the held name and the names after it.
+  A rerun checks the old clone's origin and queries holds by full snapshot name before clearing its own tag.
 - a split:
   six snapshots and a budget that exactly fits two names;
   the plan makes
