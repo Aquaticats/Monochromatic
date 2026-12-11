@@ -473,7 +473,8 @@ git monochromatic-git-policy-cli doctor
 ```
 
 The guest reported `keystatus` as `unavailable` and `mounted` as `no`.
-With the layout configured, `zfs: key: finding` named the encryption root
+With the layout configured,
+`zfs: key: finding` named the encryption root
 and `zfs: checkout-mount: finding` named the missing mount.
 After the key provider loaded the key,
 the checkout was mounted and the gate ran again,
@@ -507,7 +508,9 @@ sudo zfs list -H -r -t filesystem,snapshot -o name,mounted zpcachyos/nosnap
 Leave the parent and its other children alone.
 If the dedicated child exists,
 check the setup record for its origin and use the verification commands.
-Stop on a missing parent, missing key, unknown contents or a conflicting source.
+Stop on a missing parent,
+missing key,
+unknown contents or a conflicting source.
 Never snapshot an existing tree to fill a missing `@ready` or replace an existing snapshot by name.
 
 ### Create a fresh source only when the child is absent
@@ -525,7 +528,8 @@ sudo zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=fa
 ```
 
 Both commands should exit successfully without output.
-If snapshot creation fails, leave the new dataset unmounted and record the failure.
+If snapshot creation fails,
+leave the new dataset unmounted and record the failure.
 Resume only after verifying that this setup made the child and it has stayed empty.
 Keep the source during rollback until its origin and every boot consumer have been checked.
 
@@ -541,7 +545,10 @@ sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_
 sudo cat /run/git-worktree-clone-mount-probe/result
 ```
 
-Expect `legacy`, `off`, `false`, `available` for encrypted storage and `no`,
+Expect `legacy`,
+`off`,
+`false`,
+`available` for encrypted storage and `no`,
 then the exact snapshot name.
 Read the result even when the command exits successfully.
 Require `verdict passed` and a pass for every arm before counting the route as usable.
