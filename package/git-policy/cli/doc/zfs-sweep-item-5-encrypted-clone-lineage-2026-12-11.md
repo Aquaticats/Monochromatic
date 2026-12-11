@@ -257,7 +257,8 @@ Its record is `keep/lint-after-all.jsonl`.
   A run whose propagation step came after the keys would reach it,
   and that is a change to the shipped order rather than to an arm,
   so it is the owner's to decide and no part of this round,
-  and it waits in `doc/handover/questions-for-the-owner.md`.
+  and the owner chose to retain the mount check first at `2026-12-11T15:07:24-05:00`.
+  See [the recorded order](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md).
 - The runner's 300-second bound,
   which ends this arm on a guest of this size,
   is unchanged.

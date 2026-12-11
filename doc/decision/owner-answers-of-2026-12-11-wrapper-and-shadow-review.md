@@ -26,6 +26,21 @@ What item 5 proves instead,
 and why the key step stays the crate's own control's,
 is `package/git-policy/cli/doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`.
 
+### Check the checkout mount before inspecting any clone
+
+Recorded `2026-12-11T15:07:24-05:00`.
+The owner chose to keep the mount check first.
+The sweep checks the mount and its private propagation before reading clone properties.
+An unloaded key prevents the encrypted checkout from mounting.
+The sweep reports the mount problem and leaves the clone alone.
+`doctor` can identify the missing key.
+Reading clone keys first would inspect a clone before proving the checkout was mounted.
+
+The guest test covers refusal without changes and attachment after the key is loaded again.
+The separate key check keeps its direct test.
+The decision settles the order.
+It does not approve a release or a checkout migration.
+
 ## Crates.io publishing of the five lifted crates and alpha releases
 
 The owner reaffirmed the standing release policy (`doc/planning/crates-io-footprint.md`,

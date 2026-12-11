@@ -16835,15 +16835,3 @@ and neither is crossed here.
 - The 44000 MiB quota also bounds the picked route's concurrency:
   two `b3-16-flex` machines fit where five
   `b3-8-flex` ones do.
-
-## The sweep's key check and the propagation step's place in its order
-
-Round 866 measured that no fixture reaches the sweep's key refusal,
-because a clone always takes its origin's encryption root,
-and a mounted encrypted checkout's key cannot be unloaded.
-So that check stays a control's and no guest arm's.
-Reaching it in a guest arm needs a shipped change:
-the sweep would read each clone's key before the propagation step,
-where that step runs before any clone is read today.
-That is your decision and not a round's.
-The measurement is `package/git-policy/cli/doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`.
