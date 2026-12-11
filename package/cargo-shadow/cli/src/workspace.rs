@@ -147,7 +147,9 @@ fn workspace_excludes(
 
 /// Whether one `exclude` entry names the same folder as one crate dir.
 /// Why:
-/// A folder has more than one spelling (`a`, `a/`, `./a`),
+/// A folder has more than one spelling (`a`,
+/// `a/`,
+/// `./a`),
 /// and Cargo compares them as paths below the workspace root,
 /// so this does too.
 fn same_folder(
@@ -157,7 +159,8 @@ fn same_folder(
     return folder_spelling(entry) == folder_spelling(crate_dir);
 }
 
-/// One path below a workspace root as the folder it names, or as nothing when it names none.
+/// One path below a workspace root as the folder it names,
+/// or as nothing when it names none.
 fn folder_spelling(path: &str) -> String {
     let parts: Vec<&str> = path
         .split('/')
@@ -264,7 +267,8 @@ pub fn find_cargo_root(start: &Path) -> Option<PathBuf> {
 /// with forward slashes,
 /// and answers `None` when it does not stand inside that repository.
 /// Why:
-/// The crate dir is what the install, the journal and the remembered passes name one crate root by,
+/// The crate dir is what the install,
+/// the journal and the remembered passes name one crate root by,
 /// and it is a folder a printed line can name and a file name can be built from:
 /// the crate root that IS the catalog root has an empty relative path,
 /// which would name no folder and would put a leading `/` in front of the lockfile's own name,

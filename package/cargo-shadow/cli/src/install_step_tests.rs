@@ -22,17 +22,12 @@ use crate::cargo_run::{
 use crate::constants::{
     CATALOG_MARKER,
     CATALOG_ROOT_CRATE_DIR,
-    WARNING_LEAD,
 };
-use crate::git_base::{
-    LockBaseRead,
-    crate_root_spelled_for_a_person,
-};
+use crate::git_base::LockBaseRead;
 use crate::http::RegistryError;
 use crate::install_step::{
     StepOutcome,
     StepRequest,
-    line_for_a_crate_at_the_catalog_root,
     run_install_step,
 };
 use crate::policy::VersionRecord;
@@ -456,11 +451,8 @@ fn repository_with_a_crate_the_workspace_excludes(
         &manifest_of_a_workspace_that_excludes_the_member(),
         workspace_lock,
     );
-    fs::write(
-        root.path().join(MEMBER_DIR).join("Cargo.lock"),
-        member_lock,
-    )
-    .expect("the member's own lockfile");
+    fs::write(root.path().join(MEMBER_DIR).join("Cargo.lock"), member_lock)
+        .expect("the member's own lockfile");
     return root;
 }
 
@@ -501,8 +493,10 @@ fn outside_every_catalog_repository() -> tempfile::TempDir {
 /// the step did nothing,
 /// and the shim neither stops nor changes the user's command for it.
 /// Why:
-/// A line belongs to the one state in which a crate is under this repository's policy and unchecked;
-/// every other skip is a state the policy is not about.
+/// Every skip is a state this repository's policy is not about,
+/// so none of them says anything a person must read:
+/// a workspace above the catalog repository is outside its policy,
+/// and a crate with no lockfile yet has nothing this step can read.
 fn assert_a_quiet_skip(
     outcome: &StepOutcome,
     what: &str,
@@ -518,18 +512,20 @@ fn assert_a_quiet_skip(
     );
 }
 
-/// A skip that is not a crate at the catalog root carries no line:
+/// Every skip of the step is quiet:
 /// the step did nothing,
 /// the shim prints nothing about it,
 /// and the user's command runs as typed.
 /// Why:
 /// A workspace outside the catalog repository is not under its policy,
-/// and a working directory with no `Cargo.toml` above it has no lockfile to check,
+/// a working directory with no `Cargo.toml` above it has no lockfile to check,
+/// and a crate at the catalog root with no lockfile yet has nothing to read,
 /// so a line on every such command would be noise.
 /// The child reads the process's own standard error,
-/// where such a line would be written.
+/// which is where a line would be written,
+/// and the leg for the catalog root holds that the step no longer says it checks nothing there.
 #[test]
-fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
+fn every_skip_of_the_step_is_quiet() {
     if is_the_child() {
         let runner: FakeCargo = cargo(SATISFIED);
 
@@ -592,7 +588,7 @@ fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
     let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
     assert!(
         heard.trim().is_empty(),
-        "a skip that is not a crate at the catalog root printed a line: {heard:?}"
+        "a skip of the step printed a line: {heard:?}"
     );
 }
 
@@ -640,7 +636,8 @@ fn a_crate_at_the_catalog_root_is_held_to_the_catalog_policy() {
 /// A crate whose folder is the catalog root has its stale lockfile brought in line,
 /// and the pass it records answers the next call without cargo.
 /// Why:
-/// The stamp, the remembered pass and the journal are all filed under the crate dir,
+/// The stamp,
+/// the remembered pass and the journal are all filed under the crate dir,
 /// so a crate dir the step writes under and cannot read back would check the same crate on every call.
 #[test]
 fn a_crate_at_the_catalog_root_has_its_stale_lockfile_updated_and_then_costs_no_cargo() {

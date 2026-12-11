@@ -60,18 +60,21 @@ use crate::bounded_run::{
     output_within,
 };
 /// What:
-/// `use crate::constants::LOCKFILE_NAME;` imports the lockfile name every crate root carries.
-/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// `use crate::constants::{CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD};` imports the crate dir of the catalog
+/// root,
+/// the lockfile name every crate root carries,
+/// and the text every warning this crate prints begins with.
 /// Why:
 /// The reader looks for that file in each root,
-/// and the line it prints when Git does not answer begins with that lead.
+/// the line it prints when Git does not answer begins with that lead,
+/// and the catalog root's crate dir names that folder in both of its path answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LOCKFILE_NAME } from 'crate/constants';
-/// import { WARNING_LEAD } from 'crate/constants';
+/// import { CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD } from 'crate/constants';
 /// ```
 use crate::constants::{
+    CATALOG_ROOT_CRATE_DIR,
     LOCKFILE_NAME,
     WARNING_LEAD,
 };
@@ -166,17 +169,18 @@ pub fn resolve_trust_base(
 /// so a path built from an empty crate dir with a separator in front names a file outside the repository,
 /// which `git ls-tree` refuses.
 /// Gotcha:
-/// The empty text is the catalog root itself,
-/// which is a folder a reader can name,
-/// and not a missing value.
+/// `.` is the crate dir of the catalog root since 2026-12-11,
+/// and the empty text names that same folder;
+/// a path spelled `./` twice over is read by Git like any other,
+/// and one separator in front of the name would not be.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lockfilePathForGit = (crateDir: string): string => crateDir === '' ? LOCKFILE_NAME : `${crateDir}/${LOCKFILE_NAME}`;
+/// const lockfilePathForGit = (crateDir: string): string => crateDir === '' || crateDir === '.' ? LOCKFILE_NAME : `${crateDir}/${LOCKFILE_NAME}`;
 /// ```
 fn lockfile_path_for_git(crate_dir: &str) -> String {
     // `.is_empty()`: says whether the text holds no characters at all.
-    if crate_dir.is_empty() {
+    if crate_dir.is_empty() || crate_dir == CATALOG_ROOT_CRATE_DIR {
         // `.to_string()`: copies the borrowed name into an owned `String`, because the caller gets one.
         return LOCKFILE_NAME.to_string();
     }
@@ -189,22 +193,23 @@ fn lockfile_path_for_git(crate_dir: &str) -> String {
 /// `.` when the crate root is the catalog root,
 /// and the crate dir itself when it is a folder below it.
 /// Why:
-/// The update hands the catalog root over as the empty text,
-/// and a sentence that prints it as it stands names no folder at all
+/// The catalog root's crate dir is `.` since 2026-12-11,
+/// and the empty text names that same folder;
+/// a sentence that printed the empty text would name no folder at all
 /// (`AGENTS.md` rule `DGT`).
 /// The two lines that print a crate root beside an unreadable base take this one spelling,
 /// so they keep one text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' ? '.' : crateDir;
+/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' || crateDir === '.' ? '.' : crateDir;
 /// ```
 pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str {
     // `.is_empty()`: says whether the text holds no characters at all.
-    if crate_dir.is_empty() {
+    if crate_dir.is_empty() || crate_dir == CATALOG_ROOT_CRATE_DIR {
         // What: `.` is the folder that holds `.git` and `rust-catalog.toml`, which is the crate root of this layout.
         // Why: a person can open that folder, where an empty place names nothing.
-        return ".";
+        return CATALOG_ROOT_CRATE_DIR;
     }
     return crate_dir;
 }

@@ -1,11 +1,14 @@
 //! The unit tests of the repository and workspace lookup.
 
 use std::fs;
+use std::path::Path;
 
+use crate::constants::CATALOG_ROOT_CRATE_DIR;
 use crate::test_scratch::scratch;
 use crate::workspace::{
     find_cargo_root,
     find_catalog_root,
+    relative_crate_dir,
 };
 
 #[test]
@@ -144,4 +147,28 @@ fn an_exclude_that_names_another_folder_keeps_the_member_in_the_workspace() {
         find_cargo_root(&root.path().join("ws/a/src")),
         Some(root.path().join("ws"))
     );
+}
+
+/// What:
+/// `relative_crate_dir` names a crate root inside the catalog repository by its folder with forward slashes,
+/// names the catalog root itself `.`,
+/// and answers none for a crate root that stands above the catalog repository.
+/// Why:
+/// That text is the crate dir the install,
+/// the journal and the remembered passes file one crate root under:
+/// the empty text would name no folder,
+/// and a leading `/` would name a lockfile outside the repository.
+#[test]
+fn a_crate_dir_is_named_below_the_catalog_root_and_dot_at_the_catalog_root() {
+    let catalog: &Path = Path::new("/a/catalog");
+
+    assert_eq!(
+        relative_crate_dir(catalog, Path::new("/a/catalog")),
+        Some(CATALOG_ROOT_CRATE_DIR.to_string())
+    );
+    assert_eq!(
+        relative_crate_dir(catalog, Path::new("/a/catalog/package/x")),
+        Some("package/x".to_string())
+    );
+    assert_eq!(relative_crate_dir(catalog, Path::new("/a")), None);
 }
