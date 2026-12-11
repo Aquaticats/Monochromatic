@@ -35,9 +35,10 @@ import {
   folderAfterTheMove,
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import type {
-  MovedPath,
   AddedAllowLine,
+  AllowLineAnswer,
   AllowListReport,
+  MovedPath,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -48,7 +49,33 @@ import type {
  `uses` line whose endpoint named the moved folder becomes one line per target folder the use reaches, and every added
  line carries the files that made the use before the move.
 
- @param options - the crate's root, the old folder's name, the placement, the links and both readings of the sources
+ @param crateRoot - the crate's root
+
+ @param oldFolder - the old folder's name
+
+ @param sourceFolder - the folder the move was handed
+
+ @param placements - the files the move places
+
+ @param links - every link the move writes
+
+ @param removed - the paths the move removes
+
+ @param oldSourceText - every source file's text before the move
+
+ @param newSourceText - every source file's text after the move
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param modulePaths - the segments each target folder is named by after the move
+
+ @param levelTake - whether the move takes the source root's level
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param group - the group record each target folder belongs to
+
+ @param splitIndexes - the indexes a split folder answered
 
  @returns the file's new text and what the move did to it
 
@@ -94,15 +121,24 @@ export async function planAllowList({
   readonly text: string;
   readonly report: AllowListReport
 }> {
+  /**
+   The folder rule's list, which the move rewrites.
+   */
   const path: string = join(
     crateRoot,
     'layout-allow-list',
     'folder-rule.txt',
   );
+  /**
+   The list's own text before the move.
+   */
   const text: string = await readFile(
     path,
     'utf8',
   );
+  /**
+   The list's own lines.
+   */
   const lines: readonly string[] = text.split('\n',);
   /**
    The lines before the list itself, which stay as they stand.
@@ -110,10 +146,16 @@ export async function planAllowList({
   const headerEnd: number = lines.findIndex(function isData(line): boolean {
     return (line !== '') && (!line.startsWith('#',));
   },);
+  /**
+   The lines that stand before the list's own entries.
+   */
   const header: readonly string[] = lines.slice(
     0,
     headerEnd,
   );
+  /**
+   The list's own entries, with every blank line left out.
+   */
   const data: readonly string[] = lines.slice(headerEnd,)
     .filter(function isEntry(line): boolean {
       return line !== '';
@@ -122,17 +164,26 @@ export async function planAllowList({
    The new lines the move writes, each with what it reports.
    */
   const kept: string[] = [];
+  /**
+   Each line the move rewrites in place, with the lines it becomes.
+   */
   const renamed: {
-    from: string;
-    to: readonly string[]
+    readonly from: string;
+    readonly to: readonly string[]
   }[] = [];
+  /**
+   Each line the move empties, whose finding it answers elsewhere.
+   */
   const emptied: string[] = [];
+  /**
+   Each line the move adds, with the file pair that proves it.
+   */
   const added: AddedAllowLine[] = [];
   for (const line of data) {
-    const next: {
-      readonly lines: readonly string[];
-      readonly added: readonly AddedAllowLine[]
-    } | undefined = allowLine({
+    /**
+     The lines the branch reads the line as, and nothing when no branch of the list is this line's.
+     */
+    const next = allowLine({
       line,
       oldFolder,
       sourceFolder,
@@ -172,6 +223,10 @@ export async function planAllowList({
   /**
    One line with the source root's own level taken off every path, when this move takes it: a line names a folder of the
    crate, and every folder of the crate moves up with the level.
+
+   @param line - the line as the list would hold it after the move
+
+   @returns the line with the level taken off it
    */
   function withoutTheLevel(line: string): string {
     if (!levelTake) return line;
@@ -185,18 +240,21 @@ export async function planAllowList({
    path, and every other link keeps its own with the source root's level taken off when this move takes it.
    */
   const linkPaths: ReadonlySet<string> = new Set([
-    ...(await linkPathsNow({ crateRoot, },)).map(function afterTheMove(path): string {
+    ...(await linkPathsNow({ crateRoot, },)).map(function afterTheMove(linkPath): string {
       /**
        The link's own new path, when this move renames it.
        */
-      const renamed = links.find(function fromThatPath(link): boolean {
-        return link.from === path;
+      /**
+       The link this one stands for after the move, and nothing when the move leaves it where it stands.
+       */
+      const movesTheLink = links.find(function fromThatPath(link): boolean {
+        return link.from === linkPath;
       },);
-      if (renamed !== undefined) return renamed.to;
+      if (movesTheLink !== undefined) return movesTheLink.to;
       return levelTake ? withoutLevel({
-        path,
+        path: linkPath,
         sourceRoot,
-      },) : path;
+      },) : linkPath;
     },),
     ...links.map(function newPath(link): string {
       return link.to;
@@ -205,8 +263,8 @@ export async function planAllowList({
   /**
    The path under `src/` each target folder has after the move, which a line's end names.
    */
-  const targetPaths: ReadonlySet<string> = new Set([...new Set(folderPaths.values(),),].map(function underSrc(path): string {
-    return `src/${path}`;
+  const targetPaths: ReadonlySet<string> = new Set([...new Set(folderPaths.values(),),].map(function underSrc(folderPath): string {
+    return `src/${folderPath}`;
   },),);
   /**
    The list's `uses` and `missing-link` lines, read against the folder graph the move leaves.
@@ -227,6 +285,9 @@ export async function planAllowList({
     targetPaths,
     linkPaths,
   },);
+  /**
+   The lines the list keeps after the reconciliation.
+   */
   const usedLines: readonly string[] = reconciled.lines;
   added.push(...reconciled.added,);
   emptied.push(...reconciled.deleted,);
@@ -268,6 +329,9 @@ export async function planAllowList({
    an allow list accepts, and two old lines may empty into one new line, or into a line the list already holds.
    */
   const held: ReadonlySet<string> = new Set(usedLines.map(withoutTheLevel,),);
+  /**
+   The list's lines after the move, in code unit order.
+   */
   const sorted: readonly string[] = [...held,].toSorted();
   /**
    The lines the list held before the move, which no second copy may name.
@@ -296,6 +360,9 @@ export async function planAllowList({
         },),
       };
     },);
+  /**
+   Each line the list loses: one the move emptied, and one whose own replacements the list already holds.
+   */
   const deleted: readonly string[] = [
     ...emptied,
     ...renamedOnce.filter(function lost(entry): boolean {
@@ -307,6 +374,9 @@ export async function planAllowList({
         return entry.from;
       },),
   ];
+  /**
+   The text the list is written with.
+   */
   const nextText: string = `${[
     ...header,
     ...sorted,

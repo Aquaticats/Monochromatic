@@ -24,12 +24,62 @@ import type {
   AllowLineContext,
 } from './native-source-folder-move-types.ts';
 
+//region The words and the prefix of an allow-list line
+
+/**
+ The front every path under the crate's sources carries, which a line of the list writes and a module path does not.
+ */
+const SOURCE_PREFIX = 'src/';
+
+/**
+ The position of the first word after a `names-group` or `summary-missing` line's action and its group path.
+ */
+const KEPT_FROM_POSITION = 2;
+
+/**
+ The position of the first word after a `names-group` line's action, its other end and its group path.
+ */
+const AFTER_THE_GROUP_PATH = 3;
+
+//endregion The words and the prefix of an allow-list line
+
+/**
+ One path under the crate's sources without the front the list writes it with.
+
+ @param path - the path a line of the list names
+
+ @returns the path as a module path spells it, which carries no `src/`
+
+ @example
+ ```ts
+ withoutTheSrcPrefix('src/invocation'); // 'invocation'
+ ```
+ */
+function withoutTheSrcPrefix(path: string,): string {
+  return path.startsWith(SOURCE_PREFIX,) ? path.slice(SOURCE_PREFIX.length,) : path;
+}
+
 /**
  One branch of the folder rule's allow list, rewritten for the move.
 
- @param line - the line, the words it is read as, and the move's own records
+ @param placements - the files the move places
+
+ @param oldSourceText - every source file's text before the move
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param crateRoot - the crate's root
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param words - the line's own words
 
  @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aNamesGroupLineOfTheMovedFolder(context); // the line the move keeps, or nothing
+ ```
  */
 export function aNamesGroupLineOfTheMovedFolder({
   placements,
@@ -42,18 +92,17 @@ export function aNamesGroupLineOfTheMovedFolder({
     /**
      The group the line's folder names, as its path under `src/`.
      */
-  const groupPath: string = wordOf({
+  const groupPath: string = withoutTheSrcPrefix(wordOf({
     words,
     position: 2,
-  },)
-    .replace(
-    /^src\//u,
-    '',
-    );
+  },),);
     /**
      The one target the folder takes, whose own path the line is renamed to.
      */
   const each: readonly string[] = targetsOf({ placements, },);
+  /**
+   The one target folder this move writes, and nothing when it writes several.
+   */
   const only = each.length === 1 ? each[0] : undefined;
   if (only !== undefined) {
     return {
@@ -72,8 +121,14 @@ export function aNamesGroupLineOfTheMovedFolder({
      finding under its own name, and a target folder whose files do not name it carries none.
      */
   const kept: string[] = [];
+  /**
+   Each line the fan-out adds, with the file pair that proves it.
+   */
   const proofs: AddedAllowLine[] = [];
   for (const target of each) {
+    /**
+     The files of this target folder that name the group, and the moved files they stood in.
+     */
     const proof: {
       readonly usedBy: readonly string[];
       readonly stoodBefore: readonly string[]
@@ -88,10 +143,13 @@ export function aNamesGroupLineOfTheMovedFolder({
     if (proof.usedBy
       .length
       === 0) continue;
+    /**
+     The line this target folder's own finding takes.
+     */
     const next: string = [
       `names-group`,
       `src/${folderPaths.get(target,) ?? target}`,
-      ...words.slice(2,),
+      ...words.slice(KEPT_FROM_POSITION,),
     ].join(' ',);
     kept.push(next,);
     proofs.push({
@@ -109,9 +167,22 @@ export function aNamesGroupLineOfTheMovedFolder({
 /**
  One branch of the folder rule's allow list, rewritten for the move.
 
- @param line - the line, the words it is read as, and the move's own records
+ @param placements - the files the move places
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param levelTake - whether the move takes the source root's level
+
+ @param words - the line's own words
 
  @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aNamesGroupLineThatNamesTheMovedFolder(context); // one line per shelf the group folder becomes
+ ```
  */
 export function aNamesGroupLineThatNamesTheMovedFolder({
   placements,
@@ -146,7 +217,7 @@ export function aNamesGroupLineThatNamesTheMovedFolder({
           'names-group',
           otherAfter,
           `src/${shelf}`,
-          ...words.slice(3,),
+          ...words.slice(AFTER_THE_GROUP_PATH,),
         ].join(' ',);
       },),
       added: [],
@@ -158,9 +229,18 @@ export function aNamesGroupLineThatNamesTheMovedFolder({
 /**
  One branch of the folder rule's allow list, rewritten for the move.
 
- @param line - the line, the words it is read as, and the move's own records
+ @param placements - the files the move places
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param words - the line's own words
 
  @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aSummaryMissingLineThatNamesTheMovedFolder(context); // one line per shelf the group folder becomes
+ ```
  */
 export function aSummaryMissingLineThatNamesTheMovedFolder({
   placements,
@@ -181,7 +261,7 @@ export function aSummaryMissingLineThatNamesTheMovedFolder({
         return [
           'summary-missing',
           `src/${shelf}`,
-          ...words.slice(2,),
+          ...words.slice(KEPT_FROM_POSITION,),
         ].join(' ',);
       },),
       added: [],
@@ -193,9 +273,20 @@ export function aSummaryMissingLineThatNamesTheMovedFolder({
 /**
  One branch of the folder rule's allow list, rewritten for the move.
 
- @param line - the line, the words it is read as, and the move's own records
+ @param line - the line as the list holds it
+
+ @param sourceFolder - the folder the move was handed, as its path under `src/`
+
+ @param placements - the files the move places
+
+ @param words - the line's own words
 
  @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aGroupFileLineOfTheMovedFolder(context); // the line the move keeps, or none
+ ```
  */
 export function aGroupFileLineOfTheMovedFolder({
   line,

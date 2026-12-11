@@ -19,8 +19,8 @@ import {
 import {
   lastSegment,
 } from './native-source-folder-move-the-path-of-each-move.ts';
-import {
-  type PathRewrite,
+import type {
+  PathRewrite,
 } from './native-source-folder-move-types.ts';
 
 
@@ -32,7 +32,15 @@ import {
  sibling's path relative to the folder the attribute's file lands in, which is the one spelling Rust resolves for an
  attribute of a file outside the module tree's own folders.
 
- @param options - the file's path under the crate's root before the move, and the placements
+ @param source - the file's path under the crate's root before the move
+
+ @param placements - every file the move places
+
+ @param text - the file's own text, which only a text the move holds is read for the values it spells
+
+ @param crateRoot - the crate's root, which only a caller that reads the tree names
+
+ @param sourceRoot - the source root the crate's files stand below
 
  @returns each `#[path]` value with the value it becomes, longest first
 
@@ -137,6 +145,7 @@ export async function pathAttributeRewritesOf({
       crateRoot,
       'src',
     ), },);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the attribute's grammar is a bracketed directive holding one quoted value, and an index scan would restate the same three tokens; input: one file's text; backtracking: each step consumes a quote or runs to the next quote, so no repetition can nest
     for (const found of text.matchAll(/#\[path = "(?<path>[^"]*\/[^"]*)"\]/gu,)) {
       /**
        The value the line writes, which names a file by a path rather than by a name beside it.
@@ -156,6 +165,10 @@ export async function pathAttributeRewritesOf({
       const candidates: readonly string[] = sourceFiles.filter(function namedThat(path): boolean {
         return lastSegment({ path, },) === file;
       },);
+      /**
+       The one file of the crate's source tree that answers the value's own name, which two answer while a sidecar's
+       subject still stands.
+       */
       const [only,] = candidates;
       if ((candidates.length !== 1) || (only === undefined)) continue;
       /**

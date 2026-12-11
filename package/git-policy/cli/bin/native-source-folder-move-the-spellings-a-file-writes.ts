@@ -13,6 +13,24 @@ import {
 } from './native-source-folder-move-types.ts';
 
 /**
+ The pattern that reads one folder's own spelling as a path segment, and only where it stands whole.
+
+ @param spelled - the spelling, already escaped for a pattern
+
+ @returns the pattern's own source
+
+ @example
+ ```ts
+ theFolderSpellingPattern({ spelled: 'src\\/lock' });
+ ```
+ */
+function theFolderSpellingPattern({ spelled, }: {
+  readonly spelled: string;
+}): string {
+  return `(?<![A-Za-z0-9_/.-])${spelled}/(?![A-Za-z0-9_*-])`;
+}
+
+/**
  The shapes a text writes one folder's own name in, besides the paths a move rewrites: a path segment, a module segment
  and an element of a run of quoted path segments.
 
@@ -88,7 +106,7 @@ export function spellingsOfAFolderIn({
       spelling: `${name}/`,
       // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own name is read from the move, so the pattern is built at run time and only a lookbehind spells the boundary; input: one text of one file a move reads; backtracking: one literal, one character class and two fixed-width lookarounds, so no repetition can nest
       pattern: new RegExp(
-        `(?<![A-Za-z0-9_/.-])${spelled}/(?![A-Za-z0-9_*-])`,
+        theFolderSpellingPattern({ spelled, },),
         'gu',
       ),
     },
@@ -110,6 +128,9 @@ export function spellingsOfAFolderIn({
     spelling,
     pattern,
   } of patterns) {
+    /**
+     How many times the file writes this spelling of the folder.
+     */
     const count: number = text.match(pattern,)
       ?.length
       ?? 0;
@@ -175,10 +196,7 @@ function quotedPathRunsIn({
    */
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a run is a quoted string, a comma and another quoted string, which no index scan reads without writing the same matcher by hand; input: one text of one file a move reads; backtracking: each step consumes a quote, a run of non-quotes and a comma, so a step matches no character another step can
   const quotedRuns: IterableIterator<RegExpMatchArray> = text.matchAll(
-    new RegExp(
-      `(['"])[^'"]*\\1(?:\\s*,\\s*(['"])[^'"]*\\2)*`,
-      'gu',
-    ),
+    /(?<quote>['"])[^'"]*\k<quote>(?:\s*,\s*(?<again>['"])[^'"]*\k<again>)*/gu,
   );
   for (const run of quotedRuns) {
     /**
@@ -186,10 +204,7 @@ function quotedPathRunsIn({
      */
     // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the segments of the run are the quoted strings it holds, which this reads with the one matcher the run itself was found by; input: one run of one file's text; backtracking: a quote, non-quotes and the same quote, so every attempt stops at the first quote of the other kind
     const segments: readonly string[] = [...run[0]
-      .matchAll(new RegExp(
-        `(['"])[^'"]*\\1`,
-        'gu',
-      ))]
+      .matchAll(/(?<quote>['"])[^'"]*\k<quote>/gu,)]
       .map(function withoutItsQuotes(segment): string {
         return segment[0]
           .slice(
@@ -278,7 +293,7 @@ function isAPlainPathName(segment: string,): boolean {
   /**
    The segment's first character, which no flag and no hidden name begins at.
    */
-  const first = segment[0];
+  const [first,] = segment;
   if ((first === undefined) || (first === '-')
     || (first === '.')) return false;
   for (const character of segment) {

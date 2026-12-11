@@ -20,7 +20,9 @@ import type {
  not hold: a fan-out whose pair stands only in a test file or under `#[cfg(test)]` proves nothing, and that line is dropped
  rather than written without a pair.
 
- @param options - the lines the fan-out wrote, and the proof of each in the same order
+ @param lines - the lines the fan-out wrote
+
+ @param proofs - the proof of each line, in the order the fan-out wrote them
 
  @returns the lines the list keeps, and each line beyond the first with its proof
 
@@ -45,7 +47,7 @@ export function provedAllowLines({
   /**
    The line that takes the old line's place, and nothing when the fan-out wrote none.
    */
-  const first = lines[0];
+  const [first,] = lines;
   /**
    Each line beyond the first whose pair proves it, with that pair.
    */
@@ -66,6 +68,9 @@ export function provedAllowLines({
         readonly stoodBefore: readonly string[]
       }
     }[] {
+      /**
+       The proof of this line, which the fan-out wrote beside it.
+       */
       const proof = proofs[position + 1];
       if ((proof === undefined) || (proof.usedBy
         .length
@@ -101,7 +106,11 @@ export function provedAllowLines({
  a move of the folder that holds the line's ends carries no file of them, and the line as it is says what it said. A line
  whose text changes is written only where a file pair of the tree proves the use the new line records.
 
- @param options - the line as it stood, the line the move would write, and the pair's proof
+ @param stood - the line as it stood
+
+ @param next - the line the move would write
+
+ @param proof - the file pair that proves the use the new line records
 
  @returns whether the move writes the line
 
@@ -132,7 +141,9 @@ export function lineMayStand({
  folder its words name, and with the two ways a person writes it: by hand, for the folder the use lands in, or by moving
  the folder the line names as a folder of its own.
 
- @param options - the line as the list held it, and the folder its words name in a shape the move does not rewrite
+ @param line - the line as the list held it
+
+ @param word - the folder the line's words name in a shape the move does not rewrite
 
  @returns the sentence the move stops with
 

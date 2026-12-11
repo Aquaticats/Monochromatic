@@ -32,8 +32,33 @@ import type {
 /**
  The rewritten text of one file, with every module path and source path the moved folder's names stand for.
 
- @param options - the file's text, the old folder's name, the placements, the path rewrites, the re-export rewrites,
- whether the bare name is rewritten, and whether the file is a page that names every target folder
+ @param text - the file's own text
+
+ @param folder - the old folder's name
+
+ @param sourceFolder - the source root's own folder the crate's sources stand under
+
+ @param placements - the files the move places
+
+ @param paths - the path rewrites the move writes
+
+ @param reexports - the rewrites a re-exported name takes
+
+ @param superRewrites - the rewrites a `super::` path takes
+
+ @param pathAttributes - the rewrites a `#[path]` value takes
+
+ @param includes - the include paths the file writes, with the path each becomes
+
+ @param bracedUses - the rewrites a braced `use` item's prefix takes
+
+ @param declaredPairs - the folder-and-module pairs of the names a `#[path]` line declares
+
+ @param bareFolder - whether the folder's own bare name is rewritten
+
+ @param theFolderGoes - whether the move carries the folder away
+
+ @param namesEveryTargetFolder - whether the file is a page that names every target folder
 
  @returns the text with every path rewritten
 
@@ -60,21 +85,21 @@ export function rewriteText({
 }: {
   readonly text: string;
   readonly folder: string;
-  readonly sourceFolder?: string | undefined;
+  readonly sourceFolder?: string;
   readonly placements: readonly FilePlacement[];
   readonly paths: readonly PathRewrite[];
-  readonly reexports?: readonly PathRewrite[] | undefined;
-  readonly superRewrites?: readonly PathRewrite[] | undefined;
-  readonly pathAttributes?: readonly PathRewrite[] | undefined;
-  readonly includes?: ReadonlyMap<string, string> | undefined;
-  readonly bracedUses?: readonly PathRewrite[] | undefined;
+  readonly reexports?: readonly PathRewrite[];
+  readonly superRewrites?: readonly PathRewrite[];
+  readonly pathAttributes?: readonly PathRewrite[];
+  readonly includes?: ReadonlyMap<string, string>;
+  readonly bracedUses?: readonly PathRewrite[];
   /**
    The folder-and-module pairs of the names a `#[path]` line declares, which no placement is keyed by.
    */
-  readonly declaredPairs?: readonly PathRewrite[] | undefined;
+  readonly declaredPairs?: readonly PathRewrite[];
   readonly bareFolder: boolean;
-  readonly theFolderGoes?: boolean | undefined;
-  readonly namesEveryTargetFolder?: boolean | undefined;
+  readonly theFolderGoes?: boolean;
+  readonly namesEveryTargetFolder?: boolean;
 },): string {
   /**
    The text as each `super::` path, each `#[path]` value, each re-exported name and each source path rewrites it, longest
@@ -96,6 +121,7 @@ export function rewriteText({
       'include_bytes!',
       'include!',
     ]) {
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the macro's name and the path are read from the move, so the pattern is built at run time, and a quoted literal follows the macro's bracket; input: one file's text; backtracking: one literal, one whitespace run and one quote-bounded path, so no repetition can nest
       next = next.replaceAll(
         new RegExp(
           `(${macro}\\(\\s*)"${escapeForRegExp({ text: named, },)}"`,
@@ -109,21 +135,28 @@ export function rewriteText({
    One path as the file writes it, replaced only where it stands whole, and a folder's list of every target folder written
    only in a page that names every one of them: a folder named as the beginning of a longer path is a different folder, and
    a quoted filesystem path a folder's name stands in is left as it is.
+
+   @param text - the file's text at this step of the rewrite
+
+   @param path - the one rewrite this step writes
+
+   @returns the text with the path rewritten where it stands whole
    */
   function onePath({
-    text,
+    text: rewrittenText,
     path
   }: {
     readonly text: string;
     readonly path: PathRewrite;
   },): string {
-    if ((path.aListOfEveryTargetFolder === true) && (!namesEveryTargetFolder)) return text;
+    if ((path.aListOfEveryTargetFolder === true) && (!namesEveryTargetFolder)) return rewrittenText;
     if (path.aWholePath !== true) return replaceWholePath({
-      text,
+      text: rewrittenText,
       from: path.from,
       to: path.to,
     },);
-    return text.replaceAll(
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the path is read from the move's own pairs, so the pattern is built at run time, and only two lookarounds spell where it stands whole; input: one file's text; backtracking: one escaped literal between two fixed-width lookarounds, so no repetition can nest
+    return rewrittenText.replaceAll(
       new RegExp(
         `(?<![A-Za-z0-9_-])${escapeForRegExp({ text: path.from, },)}(?![A-Za-z0-9_*-])`,
         'gu',
@@ -145,9 +178,16 @@ export function rewriteText({
    The folder-and-module pairs a path writes, which a move of some files rewrites before the paths that introduce new
    `crate::` paths: a `super::` rewrite writes a sibling's own crate path, and a pair read again would rewrite the segment
    it just wrote into the doubled path `crate::<shelf>::<shelf>::<folder>::<module>`.
+
+   @param stepped - the file's text at this step of the rewrite
+
+   @returns the text with every folder-and-module pair rewritten
    */
-  function pairsOf(text: string,): string {
-    let pairs = text;
+  function pairsOf(stepped: string,): string {
+    /**
+     The text with every folder-and-module pair rewritten.
+     */
+    let pairs = stepped;
     /**
      A move of some files rewrites the pairs of the files it carries: a file that stays stands where its own crate path
      already names it, and rewriting that path against itself writes the shelf's segment twice.
@@ -163,10 +203,14 @@ export function rewriteText({
         sourceFolder,
         dirname(placement.source,),
       );
+      /**
+       The folder-and-module pair the file's crate path writes.
+       */
       const named: string = [
         ...nested === '' ? [] : nested.split('/',),
         placement.module,
       ].join('::',);
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder and the module are read from the move, so the pattern is built at run time, and only two lookarounds spell where the pair stands whole; input: one file's text; backtracking: one escaped literal between two fixed-width lookarounds, so no repetition can nest
       pairs = pairs.replaceAll(
         new RegExp(
           `(?<![A-Za-z0-9_])${escapeForRegExp({ text: `${folder}::${named}`, },)}(?![A-Za-z0-9_])`,
@@ -223,7 +267,13 @@ export function rewriteText({
       to: path.to,
     },);
   }
-  const first = placements[0];
+  /**
+   The file's first placement, whose target folder names the folder after the move.
+   */
+  /**
+   The file's first placement, whose target folder names the folder after the move.
+   */
+  const [first,] = placements;
   if (theFolderGoes && (first !== undefined)
     && placements.every(function oneFolder(placement): boolean {
       return (placement.targetFolder === first.targetFolder) && (placement.shelf === first.shelf);
@@ -245,6 +295,7 @@ export function rewriteText({
       `crate::${folder}::`,
       `crate::${targetPath}::`,
     );
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own name is read from the move, so the pattern is built at run time, and only a lookbehind keeps a longer module path's own segments; input: one file's text; backtracking: one escaped literal and one fixed-width lookbehind, so no repetition can nest
     next = next.replaceAll(
       new RegExp(
         `(?<![A-Za-z0-9_:])${escapeForRegExp({ text: folder, },)}::`,
@@ -267,7 +318,7 @@ export function rewriteText({
  because a user of an item can stand in any folder. The reading is kept per crate's root, so a sweep of every folder reads
  the tree once.
 
- @param options - the crate's root
+ @param crateRoot - the crate's root
 
  @returns each source file's text, keyed by its path under the crate's root
 
@@ -278,6 +329,18 @@ export function rewriteText({
  */
 const SOURCE_TEXTS = new Map<string, ReadonlyMap<string, string>>();
 
+/**
+ Every source file's text one crate's root holds, read once for the run.
+
+ @param crateRoot - the crate's root
+
+ @returns each source file's text, keyed by its path under the crate's root
+
+ @example
+ ```ts
+ const sources = await sourceTextsOf({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
 export async function sourceTextsOf({ crateRoot, }: {
   readonly crateRoot: string;
 },): Promise<ReadonlyMap<string, string>> {
@@ -290,11 +353,25 @@ export async function sourceTextsOf({ crateRoot, }: {
    Every source file's text, keyed by its path under the crate's root.
    */
   const texts = new Map<string, string>();
-  for (const path of await sourceTreeFiles({ root: join(
+  /**
+   Every source file's own path under the crate's root.
+   */
+  const paths: readonly string[] = (await sourceTreeFiles({ root: join(
     crateRoot,
     'src',
-  ), },)) {
-    if (!path.endsWith('.rs',)) continue;
+  ), },)).filter(function isASource(path): boolean {
+    return path.endsWith('.rs',);
+  },);
+  /**
+   Every source file's text, in the order the walk found the files.
+   */
+  const read: readonly string[] = await Promise.all(paths.map(function textOf(path) {
+    return readFile(
+      path,
+      'utf8',
+    );
+  },),);
+  for (const [at, path,] of paths.entries()) {
     texts.set(
       `src/${relative(
         join(
@@ -303,10 +380,7 @@ export async function sourceTextsOf({ crateRoot, }: {
         ),
         path,
       )}`,
-      await readFile(
-        path,
-        'utf8',
-      ),
+      read[at] ?? '',
     );
   }
   SOURCE_TEXTS.set(

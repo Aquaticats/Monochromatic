@@ -21,14 +21,31 @@ import {
 import {
   modulePathOf,
 } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
-import type {
-  MoveOptions,
-} from './native-source-folder-move-types.ts';
+
+/**
+ The answer of a planning data file whose rows no move of this run renames.
+ */
+export const NO_ROW_NAMED_A_RENAMED_MODULE: unique symbol = Symbol(
+  'item row named no renamed module',
+);
 
 /**
  The published-name list's new text, with each key whose folder the move renamed rewritten in place.
 
- @param options - the crate's root, the old folder's name and the placement
+ @param crateRoot - the crate's root
+
+ @param oldFolder - the old folder's name
+
+ @param placements - the files the move places
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param newPathOf - the old path of each moved file, so its rewritten text is written at its new path
+
+ @param levelTake - whether the move takes the source root's level
+
+ @param oldModulePath - the crate path a move of some files publishes its items under, and nothing when the whole folder
+ moves
 
  @returns the file's path, its new text, its line count and the number of keys the move renamed
 
@@ -52,7 +69,7 @@ export async function planItemList({
   readonly sourceRoot: string;
   readonly newPathOf: ReadonlyMap<string, string>;
   readonly levelTake: boolean;
-  readonly oldModulePath?: string | undefined;
+  readonly oldModulePath?: string;
 },): Promise<{
   readonly path: string;
   readonly text: string;
@@ -70,6 +87,9 @@ export async function planItemList({
     'source_guard',
     'items_nameable_from_outside_release.txt',
   );
+  /**
+   The list's path after the move, which the level take renames with every other entry of the source root.
+   */
   const path: string = join(
     crateRoot,
     newPathOf.get(relative(
@@ -88,6 +108,9 @@ export async function planItemList({
         before,
       )),
   );
+  /**
+   The list's own text before the move.
+   */
   const text: string = await readFile(
     before,
     'utf8',
@@ -96,13 +119,21 @@ export async function planItemList({
    The lines, each rewritten where its key names a moved module.
    */
   const lines: readonly string[] = text.split('\n',);
-  let renamed = 0;
-  const next: readonly string[] = lines.map(function rewritten(line): string {
+  /**
+   Each line, with whether the move renamed the key it publishes.
+   */
+  const rewritten: readonly {
+    readonly line: string;
+    readonly renamed: boolean
+  }[] = lines.map(function rewritten(line) {
     /**
      A move of some files rewrites a name the folder's whole crate path publishes, which is what this crate's list writes:
      the folder stands under a shelf, so its own name is no first segment of the path.
      */
     if (oldModulePath !== undefined) {
+      /**
+       The line as this move's placements rewrite it.
+       */
       let after: string = line;
       for (const placement of placements) {
         if (placement.source === placement.target) continue;
@@ -111,8 +142,10 @@ export async function planItemList({
           (modulePathOf({ placement, },)),
         );
       }
-      if (after !== line) renamed += 1;
-      return after;
+      return {
+        line: after,
+        renamed: after !== line,
+      };
     }
     /**
      The line's first word, which is the module path that publishes the name.
@@ -122,7 +155,12 @@ export async function planItemList({
      The module path's segments, the first of which is the folder the move renames.
      */
     const segments: readonly string[] = first.split('::',);
-    if (segments[0] !== oldFolder) return line;
+    if (segments[0] !== oldFolder) {
+      return {
+        line,
+        renamed: false,
+      };
+    }
     for (let at = 1; at < segments.length; at += 1) {
       /**
        The file module this segment names, and nothing when the segment names a folder.
@@ -131,12 +169,11 @@ export async function planItemList({
         return entry.module === segments[at];
       },);
       if (placement === undefined) continue;
-      renamed += 1;
       /**
        The name's module path after the move: the target folder's own segments, the file's new module name, and the
        segments below the file's module the name carries, such as a type a constant belongs to.
        */
-      const path: string = [
+      const moved: string = [
         placement.modulePath,
         placement.targetModule,
         ...segments.slice(at + 1,),
@@ -144,10 +181,29 @@ export async function planItemList({
         return segment !== '';
       },)
         .join('::',);
-      return `${path}${line.slice(first.length,)}`;
+      return {
+        line: `${moved}${line.slice(first.length,)}`,
+        renamed: true,
+      };
     }
-    return line;
+    return {
+      line,
+      renamed: false,
+    };
   },);
+  /**
+   The lines as the move writes them.
+   */
+  const next: readonly string[] = rewritten.map(function lineOf(one): string {
+    return one.line;
+  });
+  /**
+   The count of keys the move renamed, which the run reports.
+   */
+  const renamed: number = rewritten.filter(function changed(one): boolean {
+    return one.renamed;
+  },)
+    .length;
   /**
    The list's own text, whose comment lines name source paths the level take rewrites with every other line.
    */
@@ -175,39 +231,50 @@ export async function planItemList({
  that key naming a module the tree no longer holds: the next folder's reading refuses such a row by name. A row is a
  decision about where one item goes, so it is renamed rather than deleted.
 
- @param options - the move's options, which name the data file, and the files the move places
+ @param dataPath - the planning data file's own path
 
- @returns the data's text with every row of a renamed module renamed, and nothing when it holds none
+ @param placements - the files the move places
+
+ @returns the data's text with every row of a renamed module renamed, or {@link NO_ROW_NAMED_A_RENAMED_MODULE} when it holds
+ none
 
  @example
  ```ts
- const rows = await rewrittenItemRows({ options, placements });
+ const rows = await rewrittenItemRows({ dataPath: options.dataPath, placements });
  ```
  */
 export async function rewrittenItemRows({
-  options,
+  dataPath,
   placements,
 }: {
-  readonly options: MoveOptions;
+  readonly dataPath: string;
   readonly placements: readonly FilePlacement[];
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_ROW_NAMED_A_RENAMED_MODULE> {
   /**
    The data file's text before the move.
    */
   const before: string = await readFile(
-    options.dataPath,
+    dataPath,
     'utf8',
   );
-  let next: string = before;
-  for (const placement of placements) {
-    if (placement.module === placement.targetModule) continue;
-    /**
-     Each key of the module's own items, whose `"` in front of it is what keeps a target folder's own name untouched.
-     */
-    next = next.replaceAll(
-      `"${placement.module}::`,
-      `"${placement.targetModule}::`,
+  /**
+   Each key of a module this move renames, written with the module's own name after the move: the `"` in front of it is
+   what keeps a target folder's own name untouched.
+   */
+  const next: string = placements.filter(function renamed(placement): boolean {
+    return placement.module !== placement.targetModule;
+  },)
+    .reduce(
+    function withRow(
+      text: string,
+      placement: FilePlacement
+    ): string {
+      return text.replaceAll(
+        `"${placement.module}::`,
+        `"${placement.targetModule}::`,
+      );
+    },
+    before,
     );
-  }
-  return next === before ? undefined : next;
+  return next === before ? NO_ROW_NAMED_A_RENAMED_MODULE : next;
 }

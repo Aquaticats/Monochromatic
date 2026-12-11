@@ -9,6 +9,25 @@ import type {
   TargetBlock,
 } from './native-source-folder-move-types.ts';
 
+//region The doc's own tokens
+
+/**
+ The marker every line of an index's top doc opens with.
+ */
+const DOC_MARKER = '//!';
+
+/**
+ The fewest spaces that stand between a list entry and an indented line under it.
+ */
+const INDENTED_DOC_SPACES = 3;
+
+/**
+ The characters a sentence's trailing punctuation and spaces are taken from.
+ */
+const PUNCTUATION_AND_SPACES = ' \t\n\r\f\v.,;:';
+
+//endregion The doc's own tokens
+
 /**
  The file names one index's top doc lists, in the order it lists them.
 
@@ -32,7 +51,14 @@ export function indexListOf({ text, }: {
   const names: string[] = [];
   for (const line of text.split('\n',)) {
     if (!line.startsWith('//!',)) break;
-    const name = /^\/\/! - `([^`]+)`/u.exec(line.trim(),)?.[1];
+    /**
+     The file name the line's entry writes, and nothing for a line of the doc that lists no file.
+     */
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a list entry is the doc's marker, a dash and one backticked name, which a scan would restate as three index checks; input: one line of a file's top doc; backtracking: one backtick-bounded class between fixed tokens, so no repetition can nest
+    const name = /^\/\/! - `(?<name>[^`]+)`/u
+      .exec(line.trim(),)
+      ?.groups
+      ?.name;
     if (name !== undefined) names.push(name,);
   }
   return names;
@@ -68,19 +94,23 @@ export function dependencyOrder({ files, }: {
      The modules a module of this folder names in its text, through `crate::<folder>::` or `super::`.
      */
     const named = new Set<string>();
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a use is a `super::` name or a `crate::` chain, which a scan would restate as four index checks; input: one file's text; backtracking: one name class repeated over colon-joined segments, where every step consumes a character, so no repetition can nest
     for (const found of file.text
-      .matchAll(/(?<![A-Za-z0-9_])(?:super::([a-z_][a-z0-9_]*)|crate((?:::[a-z0-9_]+)+))/gu,)) {
+      .matchAll(/(?<![A-Za-z0-9_])(?:super::(?<sibling>[a-z_][a-z0-9_]*)|crate(?<chain>(?:::[a-z0-9_]+)+))/gu,)) {
       /**
        The sibling a `super::` path names, which is always a module of the file's own folder.
        */
-      const sibling = found[1];
+      const sibling = found.groups
+        ?.sibling;
       if (sibling !== undefined) named.add(sibling,);
       /**
        Every segment of a `crate::` path: the folder's own module is the segment that names a file of the folder, and a
        path under a shelf spells it `crate::<shelf>::<folder>::<sibling>::<item>`, so the name of the sibling is not the
        path's last segment. A segment that names no module of the folder decides nothing.
        */
-      for (const segment of (found[2] ?? '').split('::',)) if (segment !== '') named.add(segment,);
+      for (const segment of (found.groups
+        ?.chain
+        ?? '').split('::',)) if (segment !== '') named.add(segment,);
     }
     named.delete(file.module,);
     return [
@@ -102,8 +132,14 @@ export function dependencyOrder({ files, }: {
   while (left.some(function remains(module): boolean {
     return !written.includes(module,);
   },)) {
+    /**
+     The first module whose own uses are all written, and nothing when every remaining module uses another's.
+     */
     const ready = left.find(function usesOnlyWritten(module): boolean {
       if (written.includes(module,)) return false;
+      /**
+       The modules this one uses of the folder.
+       */
       const used: ReadonlySet<string> = uses.get(module,) ?? new Set();
       return [...used,].every(function already(usedModule): boolean {
         return written.includes(usedModule,)
@@ -145,18 +181,61 @@ export function dependencyOrder({ files, }: {
 function sentenceOf({ text, }: {
   readonly text: string;
 },): string {
-  const trimmed: string = text.trim()
-    .replace(
-    /[.\s,;:]+$/u,
-    '',
-    );
+  /**
+   The sentence's own characters, which its trailing punctuation is taken off.
+   */
+  const characters: readonly string[] = text.trim()
+    .split('',);
+  /**
+   The sentence without the punctuation and spaces it ends with.
+   */
+  /**
+   The position after the sentence's last word.
+   */
+  const end: number = afterTheLastWord({ characters, },);
+  /**
+   The sentence without the punctuation and spaces it ends with.
+   */
+  const trimmed: string = characters
+    .slice(
+    0,
+    end,
+    )
+    .join('',);
   return trimmed === '' ? '' : `${trimmed}.`;
+}
+
+/**
+ The position after one sentence's last character that is neither punctuation nor a space.
+
+ @param characters - the sentence's own characters
+
+ @returns the position after its last word, and zero when every character is punctuation or a space
+
+ @example
+ ```ts
+ afterTheLastWord({ characters: ['a', '.'] }); // 1
+ ```
+ */
+function afterTheLastWord({ characters, }: {
+  readonly characters: readonly string[];
+},): number {
+  /**
+   The position after the sentence's last word, which every trailing punctuation and space moves back.
+   */
+  let end: number = characters.length;
+  while ((end > 0) && PUNCTUATION_AND_SPACES.includes(characters[end - 1] ?? '',)) end -= 1;
+  return end;
 }
 
 /**
  One index's text with its file list replaced by the order the move wrote.
 
- @param options - the index's text, the order it wrote and the block that carries each file's sentence
+ @param text - the index's own text
+
+ @param order - the order the move wrote
+
+ @param block - the block that carries each file's sentence
 
  @returns the text with the list rewritten
 
@@ -193,7 +272,9 @@ export function indexWithList({
 /**
  One list entry's line, with the sentence the target tree's block gives its file and none where the block gives none.
 
- @param options - the file's name and the block's sentence
+ @param name - the file's own name
+
+ @param sentence - the sentence the target tree's block gives its file
 
  @returns the entry's line
 
@@ -218,7 +299,7 @@ export function entryLine({
  An entry is one `//! - \`name\`` line and every indented `//!` line under it, which is what a standing index's own list
  holds and what a split's new index carries.
 
- @param options - the index's whole text
+ @param text - the index's own text
 
  @returns each entry's lines, keyed by the file name between its backticks
 
@@ -326,51 +407,43 @@ function entryNameIn({ line, }: {
 function isAnIndentedDocLine({ line, }: {
   readonly line: string;
 },): boolean {
+  if (!line.startsWith(DOC_MARKER,)) return false;
   /**
-   The position of the first character that is neither a space nor the doc's `//!`.
+   The line's own text after the doc's marker.
    */
-  let at: number = 4;
-  while ((at < line.length) && (line[at] === ' ')) at += 1;
-  return (at < line.length) && (at >= 6);
+  const rest: string = line.slice(DOC_MARKER.length,);
+  /**
+   The count of spaces the marker is followed by.
+   */
+  const spaces: number = rest.length
+    - rest.trimStart()
+      .length;
+  return (spaces >= INDENTED_DOC_SPACES) && (spaces < rest.length);
 }
 
 /**
- One index's text with its file list replaced by the entries the move wrote.
+ The last line of the block that opens one index's list, which the list's own entries follow.
 
- @param options - the index's text and each entry's own lines, in the order the list is read
+ @param lines - the index's own lines
 
- @returns the text with the list rewritten
+ @param marker - the position of the line that opens the list
+
+ @returns the position of the block's own last line
 
  @example
  ```ts
- const text = indexWithEntries({ text, entries: [['//! - `alpha.rs`: the alpha module.']] });
+ endOfTheMarkersBlock({ lines, marker: 3 }); // 5
  ```
  */
-export function indexWithEntries({
-  text,
-  entries,
+function endOfTheMarkersBlock({
+  lines,
+  marker,
 }: {
-  readonly text: string;
-  readonly entries: readonly (readonly string[])[];
-},): string {
-  const lines: readonly string[] = text.split('\n',);
-  const marker: number = lines.findIndex(function isMarker(line): boolean {
-    return line.includes('Files in this folder,',);
-  },);
-  if (marker === (-1)) {
-    return [
-      '//! Files in this folder,',
-      '//! each using only files listed before it:',
-      '//!',
-      ...entries.flatMap(function linesOfEntry(entry): readonly string[] {
-        return entry;
-      },),
-      '',
-      ...lines,
-    ].join('\n',);
-  }
+  readonly lines: readonly string[];
+  readonly marker: number;
+},): number {
   /**
-   The marker's own last line, which the list follows.
+   The position being read, which every line of the block moves forward.
    */
   let end: number = marker;
   while (((end + 1) < lines.length)
@@ -384,9 +457,33 @@ export function indexWithEntries({
       position: end + 1,
     },)
       .trim()
-      .startsWith('//!',)) end += 1;
+      .startsWith(DOC_MARKER,)) end += 1;
+  return end;
+}
+
+/**
+ The first line after one index's own list of files.
+
+ @param lines - the index's own lines
+
+ @param end - the position of the block's last line, which the list follows
+
+ @returns the position of the first line the list does not hold
+
+ @example
+ ```ts
+ afterTheListsEntries({ lines, end: 5 }); // 9
+ ```
+ */
+function afterTheListsEntries({
+  lines,
+  end,
+}: {
+  readonly lines: readonly string[];
+  readonly end: number;
+},): number {
   /**
-   The first list entry after the marker, and the first line after the list.
+   The position being read, which every line of the list moves forward.
    */
   let after: number = end + 1;
   while ((after < lines.length) && ((lineOf({
@@ -408,11 +505,73 @@ export function indexWithEntries({
       .trim()
       .startsWith('//! - `')) {
     after += 1;
-    while ((after < lines.length) && /^\/\/! {3,}\S/u.test(lineOf({
-      lines,
-      position: after,
-    },),)) after += 1;
+    while ((after < lines.length) && isAnIndentedDocLine({
+      line: lineOf({
+        lines,
+        position: after,
+      },),
+    },)) after += 1;
   }
+  return after;
+}
+
+/**
+ One index's text with its file list replaced by the entries the move wrote.
+
+ @param text - the index's own text
+
+ @param entries - each entry's own lines, in the order the list is read
+
+ @returns the text with the list rewritten
+
+ @example
+ ```ts
+ const text = indexWithEntries({ text, entries: [['//! - `alpha.rs`: the alpha module.']] });
+ ```
+ */
+export function indexWithEntries({
+  text,
+  entries,
+}: {
+  readonly text: string;
+  readonly entries: readonly (readonly string[])[];
+},): string {
+  /**
+   The index's own lines.
+   */
+  const lines: readonly string[] = text.split('\n',);
+  /**
+   The position of the line that opens the list, and -1 when the index holds none.
+   */
+  const marker: number = lines.findIndex(function isMarker(line): boolean {
+    return line.includes('Files in this folder,',);
+  },);
+  if (marker === (-1)) {
+    return [
+      '//! Files in this folder,',
+      '//! each using only files listed before it:',
+      '//!',
+      ...entries.flatMap(function linesOfEntry(entry): readonly string[] {
+        return entry;
+      },),
+      '',
+      ...lines,
+    ].join('\n',);
+  }
+  /**
+   The marker's own last line, which the list follows.
+   */
+  const end: number = endOfTheMarkersBlock({
+    lines,
+    marker,
+  },);
+  /**
+   The first line after the index's own list, which the move's entries stand in front of.
+   */
+  const after: number = afterTheListsEntries({
+    lines,
+    end,
+  },);
   return [
     ...lines.slice(
       0,

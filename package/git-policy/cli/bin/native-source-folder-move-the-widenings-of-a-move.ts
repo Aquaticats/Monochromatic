@@ -19,7 +19,11 @@ import type {
 /**
  Every item and field a move widens, and the counts the dry run prints for them.
 
- @param options - the crate's root and the files the move places
+ @param crateRoot - the crate's root
+
+ @param placements - the files the move places
+
+ @param movedSources - the sources a move of some files carries away, and nothing when the move carries its whole folder
 
  @returns the items widened, the fields widened and the three counts
 
@@ -35,7 +39,7 @@ export async function wideningOfTheMove({
 }: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
-  readonly movedSources?: ReadonlySet<string> | undefined;
+  readonly movedSources?: ReadonlySet<string>;
 },): Promise<{
   readonly widened: readonly Widened[];
   readonly widenedFields: readonly WidenedField[];
@@ -45,6 +49,9 @@ export async function wideningOfTheMove({
     readonly fields: number
   };
 }> {
+  /**
+   Every item and field the move widens, read from the tree.
+   */
   const answer: {
     readonly widened: readonly Widened[];
     readonly fields: readonly WidenedField[]
@@ -69,7 +76,9 @@ export async function wideningOfTheMove({
  A file only tests compile is read by the crate's own names for one: a file whose name ends in `_tests.rs` or `_test.rs`,
  or one standing in a folder named `tests`.
 
- @param options - the items and fields widened
+ @param widened - the items the move widened
+
+ @param widenedFields - the fields the move widened
 
  @returns the three counts the run prints
 
@@ -92,8 +101,14 @@ export function wideningSummaryOf({
   return {
     lines: widened.length,
     outsideTests: widened.filter(function outsideTests(one): boolean {
+      /**
+       The file's own segments, which a file in a `tests` folder is read from.
+       */
       const at: readonly string[] = one.file
         .split('/',);
+      /**
+       The file's own name, which the crate's test-only naming reads.
+       */
       const name: string = at.at(-1,) ?? '';
       return !(name.endsWith('_tests.rs',) || name.endsWith('_test.rs',)
         || at.includes('tests',));
@@ -106,7 +121,11 @@ export function wideningSummaryOf({
 /**
  Every item one move widens, read from the tree without writing anything.
 
- @param options - the crate's root, the files the move places and the source root's path under `src/`
+ @param crateRoot - the crate's root
+
+ @param placements - the files the move places
+
+ @param movedSources - the sources a move of some files carries away, and nothing when the move carries its whole folder
 
  @returns every item the move widens, each with the proof that a user reaches it from another target folder
 
@@ -122,7 +141,7 @@ export async function wideningsOf({
 }: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
-  readonly movedSources?: ReadonlySet<string> | undefined;
+  readonly movedSources?: ReadonlySet<string>;
 }): Promise<{
   readonly widened: readonly Widened[];
   readonly fields: readonly WidenedField[]
@@ -143,7 +162,13 @@ export async function wideningsOf({
       placement.targetFolder,
     ];
   },),);
+  /**
+   Every item the move widens, each with the file it stands in.
+   */
   const widened: Widened[] = [];
+  /**
+   Every field the move widens, each with the type whose visibility it takes.
+   */
   const fields: WidenedField[] = [];
   for (const placement of placements) {
     if (!placement.source
@@ -153,6 +178,9 @@ export async function wideningsOf({
      */
     const text = sources.get(`src/${placement.source}`,);
     if (text === undefined) continue;
+    /**
+     What the file's own text widens, read beside the folder of every placed file.
+     */
     const one = widenedTextOf({
       text,
       source: `src/${placement.source}`,

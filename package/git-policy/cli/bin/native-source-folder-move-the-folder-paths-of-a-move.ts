@@ -44,7 +44,9 @@ export type TheFolderMaps = {
 /**
  The path each target folder has after the move, and the folder and module path of each placed file.
 
- @param move - the placements the move writes and the paths it renames
+ @param placements - the placements the move writes
+
+ @param placementMoved - the paths the move renames
 
  @returns the four maps a rewrite and a widening read
 
@@ -118,8 +120,13 @@ export function theFolderMapsOf({
  files land in. A folder whose files land in several target folders is named by a page's sentence, and a program's own path
  for it stands as it is.
 
- @param move - the placements the move writes, the folder the move was handed, the source root, and the path pairs the move
- has already written
+ @param placements - the placements the move writes
+
+ @param sourceFolder - the folder the move was handed
+
+ @param sourceRoot - the source root the folder stands below
+
+ @param standing - the path pairs the move has already written
 
  @returns the pairs of each nested folder no earlier pair names, in the order the placements name them
 
@@ -166,6 +173,9 @@ export function nestedFolderRewritesOf({
     },)
       .split('/',)
       .join('::',);
+    /**
+     The module path the nested folder's target is named by after the move.
+     */
     const goes: string = modulePathOfFolder({
       path: dirname(placement.target,),
       sourceRoot,
@@ -182,6 +192,9 @@ export function nestedFolderRewritesOf({
     },) || written.some(function namesTheFolder(one): boolean {
       return one.from === `src/${dirname(placement.source,)}/`;
     },)) continue;
+    /**
+     Every target folder the nested folder's files land in, once each.
+     */
     const targetsOfTheNestedFolder: readonly string[] = [...new Set(placements.filter(function standsInside(one): boolean {
       return dirname(one.source,) === dirname(placement.source,);
     },)
