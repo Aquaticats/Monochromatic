@@ -1,14 +1,13 @@
 //! What:
-//!  The two sentences a removal prints when a fresh scan still finds the clone
-//!  held:
-//!  one for the scan a smaller force count makes,
-//!  and one for the scan after a forced act has run.
+//!  The three sentences a removal prints about holders it never ended:
+//!  the two a fresh scan still finds the clone held by,
+//!  and the one the handler's own read answered when it found a holder before
+//!  an ordinary removal's first mount call.
 //! Why:
-//!  Both name what stands,
+//!  Each names what stands,
 //!  that nothing was destroyed,
-//!  and the command that puts the clone back at its slot while the plan records
-//!  nothing destroyed,
-//!  and each says which of the two states it left.
+//!  and the way forward,
+//!  and the last says which of the two ways the person's own force count opens.
 //!  They live in a file of their own because the stop's own sentences had
 //!  reached the crate's line limit,
 //!  and the stop asks them from one arm.
@@ -40,15 +39,39 @@ pub(super) fn the_holders_sentence(stop: &RemovalStop) -> String {
 }
 
 /// What:
-///  The sentence this stop prints.
+///  The sentence a removal prints when the handler stopped before its first
+///  mount call over a holder its scan named,
+///  the removal carrying fewer than two forces.
 /// Why:
-///  It is one of the two stops a removal makes about the holders a fresh scan
-///  found,
-///  and both say what stands,
+///  The handler files the scan beside its receipt and this sentence is all a
+///  person sees of it,
+///  so the sentence says what the file holds and the two ways forward:
+///  end the holder,
+///  or run the removal with the two forces that hand the holders to the forced
+///  arm.
+///  An ordinary removal ends no holder,
+///  so the stop is the clone's own protection and not a fault of the machine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theHolderTheHandlerNamed();
+/// ```
+pub(super) fn the_holder_the_handler_named() -> String {
+    return String::from(
+        "the handler read every mount namespace before its first mount call and found a holder of the clone, and this removal ends no holder, because fewer than two forces were given. Nothing was destroyed, every snapshot and bookmark stands, and the clone stays at its slot. The scan file the handler filed beside its receipt names every namespace that keeps a copy, the mount point, and the task each was read through, and `doctor` prints the holders it finds. Ways forward: end the process or unit that file names and run the removal again, or run the removal with two forces, which hands the holders a fresh all-namespace scan names to the forced arm, apart from the processes no force count ends: the removal's own command, this account's user manager and the control groups above the command's own unit, and the machine's first process.",
+    );
+}
+
+/// What:
+///  The sentence the scan a smaller force count makes prints.
+/// Why:
+///  It is the one a removal prints when a fresh scan still sees the clone held
+///  and no forced act ran,
+///  and it says what stands,
 ///  that nothing was destroyed,
 ///  and the command that puts the clone back while the plan records nothing
 ///  destroyed.
-///  They live here rather than beside the other sentences because the stop's
+///  It lives here rather than beside the other sentences because the stop's
 ///  own file had reached the crate's line limit.
 ///
 /// In TS you'd write (pseudocode):

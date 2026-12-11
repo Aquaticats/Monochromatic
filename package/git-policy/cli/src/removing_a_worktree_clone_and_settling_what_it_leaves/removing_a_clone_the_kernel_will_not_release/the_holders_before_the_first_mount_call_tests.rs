@@ -1,11 +1,14 @@
 //! What:
-//!  The controls of the read a forced removal makes before an unmount turn's
+//!  The controls of the read every removal makes before an unmount turn's
 //!  first mount call:
 //!  the scan file the wrapper's own reader accepts,
 //!  a scan that fell short and refuses nothing,
 //!  a turn that refuses and still files the scan,
 //!  a namespace whose tasks could not be weighed,
-//!  and a locked namespace the design refuses with its fourth sentence.
+//!  a locked namespace the design refuses with its fourth sentence,
+//!  and the two answers an ordinary removal gets:
+//!  the same file and no refusal where the scan named no holder,
+//!  and a refusal that names every holder where it named one.
 //! Why:
 //!  Every read of this file is the kernel's or a fixture's,
 //!  and a control states the two seams rather than entering a real mount
@@ -17,12 +20,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const preflight = new ThePreflightTheForcedArmMakes({ procRoot, scanFile, inside, namespaces });
+//! const preflight = new ThePreflightTheUnmountTurnMakes({ procRoot, scanFile, inside, namespaces });
 //! expect(preflight.beforeTheFirstMountCall(slot)).toBeUndefined();
 //! expect(scanFile.readTheScanFile(dataset, nonce).incompleteReads).toBe(1);
 //! ```
 
-use super::ThePreflightTheForcedArmMakes;
+use super::ThePreflightTheUnmountTurnMakes;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
@@ -238,21 +241,36 @@ fn this_account() -> u32 {
     return ours;
 }
 
-/// The slot this read is about,
-/// with the dataset and the force word every fixture uses.
+/// What:
+///  The slot this read is about,
+///  with the dataset and the nonce every fixture uses,
+///  under the count its removal carries.
 struct AQuestion {
     /// The dataset's canonical GUID.
     dataset: DatasetGuid,
-    /// The force word the request carries.
-    force: RequestNonce,
+    /// The request's nonce.
+    nonce: RequestNonce,
+    /// Whether the clone's own force property names that nonce.
+    forced: bool,
 }
 
 impl AQuestion {
-    /// The one question every arm of these controls asks.
+    /// The question a forced removal asks.
     fn one() -> AQuestion {
         return AQuestion {
             dataset: DatasetGuid::parse("42").expect("the fixture GUID is canonical"),
-            force: RequestNonce::parse(NONCE).expect("the fixture nonce is one"),
+            nonce: RequestNonce::parse(NONCE).expect("the fixture nonce is one"),
+            forced: true,
+        };
+    }
+
+    /// The question an ordinary removal asks:
+    /// the same dataset and nonce,
+    /// and no force word behind it.
+    fn ordinary() -> AQuestion {
+        return AQuestion {
+            forced: false,
+            ..AQuestion::one()
         };
     }
 
@@ -262,7 +280,8 @@ impl AQuestion {
             slot_path: Path::new(SLOT),
             dataset: self.dataset,
             dataset_name: SOURCE,
-            force: &self.force,
+            nonce: &self.nonce,
+            forced: self.forced,
             mount_id: MOUNT_ID,
         };
     }
@@ -290,7 +309,7 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
     std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
-    let preflight = ThePreflightTheForcedArmMakes {
+    let preflight = ThePreflightTheUnmountTurnMakes {
         proc_root: proc.clone(),
         scan_file,
         inside: Some(&TheChildThatEntersAHolderNamespace),
@@ -308,7 +327,7 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
     );
     let reader: ScanFile = a_scan_folder(root.as_path());
     let scan = reader
-        .read_the_scan_file(question.dataset, &question.force)
+        .read_the_scan_file(question.dataset, &question.nonce)
         .expect("the wrapper's own reader accepts what root wrote");
     assert!(scan.is_clear(), "the fixture holds no mount of the clone");
     let path: PathBuf = reader.folder().join(reader.entry_name(question.dataset));
@@ -360,7 +379,7 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         task: proc.join("4242").join("task").join("4242"),
         mounts: Vec::new(),
     };
-    let preflight = ThePreflightTheForcedArmMakes {
+    let preflight = ThePreflightTheUnmountTurnMakes {
         proc_root: proc.clone(),
         scan_file,
         inside: Some(&AStatedNamespaceTable {
@@ -384,7 +403,7 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
     );
     let reader: ScanFile = a_scan_folder(root.as_path());
     let scan = reader
-        .read_the_scan_file(question.dataset, &question.force)
+        .read_the_scan_file(question.dataset, &question.nonce)
         .expect("the scan file stands after a scan that fell short");
     assert!(
         scan.incomplete_reads() > 0,
@@ -407,7 +426,7 @@ fn a_turn_the_preflight_refused_still_files_the_scan() {
     let proc: PathBuf = proc_with_one_holder(root.as_path());
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
-    let preflight = ThePreflightTheForcedArmMakes {
+    let preflight = ThePreflightTheUnmountTurnMakes {
         proc_root: proc.clone(),
         scan_file,
         inside: Some(&AStatedNamespaceTable {
@@ -447,7 +466,7 @@ fn a_turn_the_preflight_refused_still_files_the_scan() {
     }
     let reader: ScanFile = a_scan_folder(root.as_path());
     reader
-        .read_the_scan_file(question.dataset, &question.force)
+        .read_the_scan_file(question.dataset, &question.nonce)
         .expect("the scan file stands after a refusal");
 }
 
@@ -463,7 +482,7 @@ fn a_namespace_whose_tasks_could_not_be_weighed_refuses() {
     let root: PathBuf = fixture("preflight-weighing-refuses");
     let proc: PathBuf = proc_with_one_holder(root.as_path());
     let question: AQuestion = AQuestion::one();
-    let preflight = ThePreflightTheForcedArmMakes {
+    let preflight = ThePreflightTheUnmountTurnMakes {
         proc_root: proc.clone(),
         scan_file: a_scan_folder(root.as_path()),
         inside: Some(&AStatedNamespaceTable {
@@ -510,7 +529,7 @@ fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
     let root: PathBuf = fixture("preflight-locked-namespace");
     let proc: PathBuf = proc_with_one_holder(root.as_path());
     let question: AQuestion = AQuestion::one();
-    let preflight = ThePreflightTheForcedArmMakes {
+    let preflight = ThePreflightTheUnmountTurnMakes {
         proc_root: proc.clone(),
         scan_file: a_scan_folder(root.as_path()),
         inside: Some(&AStatedNamespaceTable {
@@ -544,4 +563,116 @@ fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
     ] {
         assert!(said.contains(part), "the sentence says {part}: {said}");
     }
+}
+
+/// What:
+///  An ordinary removal files the same scan file the wrapper's own reader
+///  accepts and goes on when the scan named no holder.
+/// Why:
+///  The owner answered on 2026-12-07 that root reads every holder namespace at
+///  every removal,
+///  so the file the removal's report reads,
+///  `doctor` reads,
+///  and the destroy that refuses a missing file asks for
+///  is filed for a removal carrying no force word too,
+///  under the nonce that removal asked with.
+#[test]
+fn an_ordinary_removal_files_the_scan_and_goes_on() {
+    let root: PathBuf = fixture("preflight-ordinary-files-the-scan");
+    let proc: PathBuf = root.join("proc");
+    std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
+    let question: AQuestion = AQuestion::ordinary();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: Vec::new(),
+            holds: TaskHolds::DoesNotHold,
+            locked: false,
+        }),
+    };
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a machine with no holder namespace refuses an ordinary removal nothing"
+    );
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    let scan = reader
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("the wrapper's own reader accepts what the turn wrote");
+    assert!(
+        scan.holders.is_empty(),
+        "the fixture holds no mount of the clone in another namespace"
+    );
+    let path: PathBuf = reader.folder().join(reader.entry_name(question.dataset));
+    let facts: std::fs::Metadata = std::fs::metadata(path.as_path()).expect("the file is there");
+    use std::os::unix::fs::MetadataExt;
+    assert_eq!(
+        facts.uid(),
+        this_account(),
+        "the file belongs to the writer"
+    );
+    assert_eq!(facts.mode() & 0o7777, 0o644, "the file carries 0644");
+}
+
+/// What:
+///  An ordinary removal stops before its first mount call at a holder the scan
+///  named,
+///  with the word for a holder a removal that ends none meets and a sentence
+///  that names every holder and both ways forward.
+/// Why:
+///  Ending a holder or taking its namespace's copy out happens only under two
+///  forces,
+///  so an ordinary removal that met a holder would otherwise destroy a clone a
+///  namespace still keeps,
+///  which is the state the owner's answer of 2026-12-07 stops before the first
+///  mount call.
+#[test]
+fn an_ordinary_removal_refuses_a_holder_the_scan_named() {
+    let root: PathBuf = fixture("preflight-ordinary-refuses");
+    let proc: PathBuf = proc_with_one_holder(root.as_path());
+    let question: AQuestion = AQuestion::ordinary();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&TheChildThatEntersAHolderNamespace),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join("4242")],
+            holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
+            locked: false,
+        }),
+    };
+    let refused: UnmountOutcome = preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("a holder the scan named refuses an ordinary removal");
+    let UnmountOutcome::Refused {
+        step,
+        said,
+        ..
+    } = refused
+    else {
+        panic!("a refused turn answers with its refusal: {refused:?}");
+    };
+    assert_eq!(
+        step, "holder-held",
+        "the word for a holder a removal that ends none meets"
+    );
+    for part in [
+        "stopped before it changed anything",
+        A_NAMESPACE,
+        SLOT,
+        "mount 77",
+        "4242",
+        "fewer than two forces were given",
+        "Nothing was changed and nothing was ended",
+        "git worktree remove --force --force",
+    ] {
+        assert!(said.contains(part), "the sentence says {part}: {said}");
+    }
+    let reader: ScanFile = a_scan_folder(root.as_path());
+    reader
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("the scan file stands after an ordinary removal's refusal");
 }

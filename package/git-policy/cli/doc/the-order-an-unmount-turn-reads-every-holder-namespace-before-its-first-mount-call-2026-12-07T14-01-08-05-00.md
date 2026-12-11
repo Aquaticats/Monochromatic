@@ -1,14 +1,20 @@
-# The order a forced removal's unmount turn reads every holder namespace before its first mount call
+# The order an unmount turn reads every holder namespace before its first mount call
 
 Status:
 unapproved and non-final.
 The owner declares completion.
-This page holds what one round built,
-what it rests on,
-and what it left open.
+This page holds what two rounds built,
+what they rest on,
+and what they left open.
 
-The round's own commit timestamp names it:
-`git log --format=%cI -1` on the commit that wrote this page.
+The first round's own commit timestamp named this page;
+the second round renamed it,
+because the read it describes is no longer a forced removal's alone.
+The file name's timestamp is that first commit's:
+`git log --format=%cI -1 2d53522769` names it,
+and the round that moved the trigger to every removal is
+`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+"The owner's answer of 2026-12-07: root scans at every removal".
 The design it serves is `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`
 ("The preflight",
 its step list's third step,
@@ -33,6 +39,11 @@ a plan where one was written,
 and a snapshot history whose destroyed part no cancellation restores
 (`doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first.md`).
 
+An ordinary removal met a quieter half of the same gap:
+its clone could be held in a namespace only root can read,
+and the wrapper's own in-process scan named nothing,
+so the destroy went on to meet the holder as a kernel busy answer.
+
 ## The order that stands now
 
 `unmount_the_clone` asks the read before it verifies the slot,
@@ -40,7 +51,7 @@ writes the staging record,
 or makes any mount call:
 
 ```text
-the read a forced removal asks (unmount_turn_preflight.rs)
+the read every removal asks (unmount_turn_preflight.rs)
 the slot's checks
 the staging folder and its record
 the bind, and the propagation change
@@ -58,38 +69,38 @@ The read itself is `the_holders_before_the_first_mount_call.rs`'s:
 ```text
 one scan_holders of the clone's dataset, under the request's nonce
 the scan's own text published as the dataset's scan file beside the receipt
-the handler's own mount table, read where this process stands
-one holder namespace at a time: its table, read from inside it by one single-threaded child
-that namespace's tasks, weighed by the act's own weighing, without the never-end set
-the readings handed to plan_the_forced_removal
+at two forces, the handler's own mount table and every holder namespace the scan named:
+  each namespace's table, read from inside it by one single-threaded child,
+  that namespace's tasks, weighed by the act's own weighing, without the never-end set,
+  and the readings handed to plan_the_forced_removal
+at one force and none, one refusal when the scan named a holder, and nothing when it named none
 ```
 
-## The trigger, and nothing else
+## The count, and what it decides
 
-The turn asks the read only where the clone's own force property names this request:
+The turn asks the read at every removal,
+because the owner answered on 2026-12-07 that root reads every holder namespace at every removal:
 
-- the handler reads the property under the slot's claim it already takes,
+- the handler reads the clone's force property under the slot's claim it already takes,
   with `caller_property::the_force_word_a_clone_carries`,
   which asks the mount protocol's own `read_local_property` for
   `forced_removal_words::FORCE_PROPERTY` and then `caller_property::parse_force_property`;
-- the turn asks nothing where no force word reached it,
-  or where the word's nonce is not the request's;
+- the turn asks the read with whether that word's nonce is the request's,
+  and the read files the scan under the request's own nonce at both counts;
+- at two forces the read is the design's read-only preflight and its refusals;
+- at one force and none the read ends no holder and alters no holder namespace,
+  so a holder the scan named stops the removal before its first mount call.
 
-so an ordinary removal,
-a stale property left on a clone,
-and a property inherited from another dataset all behave exactly as they did before this read existed:
-no scan,
-no preflight and no scan file.
 The property's name,
 its version word and its value come from the functions that build them,
 never from a spelling written again here.
-
 The wrapper writes the property before the intent,
 all with one nonce,
 so a matching nonce proves the three belong to one request
 (the design,
 step 1,
 and V3).
+A stale property left on a clone is an ordinary removal and is scanned and refused as one.
 
 ## The scan, and the file it publishes
 
@@ -110,6 +121,7 @@ The owner answered on 2026-12-01 that no unfinished read of the holder scan stop
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "One answer of 2026-12-01:
 no unfinished read of the holder scan stops a two-force removal"),
+and this round keeps that rule at the smaller counts too,
 so the read reports how many reads the scan could not complete and goes on,
 and the missing facts travel where the wrapper can read them:
 the scan's own text already names every one of them.
@@ -124,9 +136,9 @@ That text is published as the design's second root-owned file beside the receipt
 - written under a staging name of its own and renamed over the record's name,
   with the staging sibling removed on every way out,
   which is the write the design's A5 fixes;
-- published where the scan ran and before the preflight,
+- published where the scan ran and before the read,
   so a receipt that says a scan happened is never read beside an older scan,
-  and a turn the preflight refused still leaves the file standing for the wrapper;
+  and a removal the read refused still leaves the file standing for the wrapper;
 - proved back through the route's own parser before a byte is written,
   so the file root writes is one the wrapper's reader accepts,
   bound to the dataset and the nonce it was made for.
@@ -136,7 +148,35 @@ That reader,
 is beside the writer in `worktree_clone_forced_removal/holder_scan_file.rs`,
 and a control publishes a scan and reads it back through it.
 
-## The preflight over every holder namespace
+## The refusal an ordinary removal answers
+
+An ordinary removal that met a holder answers the turn's own `UnmountOutcome::Refused`:
+
+- the step is `holder-held`,
+  the word for a holder the scan named to a removal that ends no holder;
+- the sentence says the removal stopped before it changed anything,
+  that fewer than two forces were given,
+  and one line per mount the scan named:
+  the namespace,
+  the mount point,
+  the mount's number,
+  and the task the scan read it through;
+- it names how many reads the scan could not complete,
+  and it says what the removal had changed,
+  which is nothing;
+- it names the two ways forward:
+  end the process or unit it names and run the removal again,
+  or run the removal with two forces,
+  which hands the holders a fresh all-namespace scan names to the forced arm,
+  apart from the processes no force count ends.
+
+The wrapper prints its own sentence for a failed unmount,
+and the one for this step says the same two ways forward,
+that the clone stays at its slot,
+and that the scan file beside the receipt holds the namespaces,
+the mount points and the tasks.
+
+## The preflight over every holder namespace, at two forces
 
 For each holder namespace the scan named:
 
@@ -181,7 +221,7 @@ which stands after the plan;
 this read hands the decision none of them,
 and the act's own stage still refuses them.
 
-## The refusals
+## The refusals of a forced removal's read
 
 Each refusal is the turn's own `UnmountOutcome::Refused`,
 whose step is the design's word and whose sentence is the one the refusal file already prints:
@@ -211,23 +251,25 @@ what a stated namespace table answered,
 what a stated task list weighed.
 They cannot show that a real `setns` into a real holder namespace answers the table this read expects,
 nor that a real holder of another account is named by a root scan of a running machine,
-nor that a real `EBUSY` or a locked namespace behaves as the fixtures state.
-A guest arm of `e2e/` would add exactly those three,
+nor that a real ordinary removal meets a holder and stops before its first mount call.
+A guest arm of `e2e/` would add exactly those,
 and it is a round of its own.
 
-## The files this round touched
+## The files these rounds touched
 
 - `src/native/worktree_clone_unmount/unmount_turn.rs`:
-  the read stands before the slot's checks,
+  the read stands before the slot's checks at every removal,
   and the module doc names it.
 - `src/native/worktree_clone_unmount/unmount_turn_request.rs`:
-  the request carries the force word and the preflight seam.
+  the request carries the request's nonce,
+  the force word,
+  and the preflight seam.
 - `src/native/worktree_clone_unmount/unmount_turn_preflight.rs` (new):
   the question,
   the seam,
-  and the one line that decides the trigger.
+  and the count the read is asked with.
 - `src/native/worktree_clone_unmount/unmount_turn_tests.rs`:
-  the order and the trigger,
+  the order and the count,
   red and green.
 - `src/native/worktree_clone_unmount/mod.rs`:
   the new file's line.
@@ -237,11 +279,17 @@ and it is a round of its own.
   the carrier,
   the scan that fell short,
   the refusing turn that still files the scan,
-  the weighing's refusal and the locked namespace's.
+  the weighing's refusal,
+  the locked namespace's,
+  and the two answers an ordinary removal gets.
 - `src/native/worktree_clone_forced_removal/holder_scan_file.rs`:
   the publisher beside the reader.
 - `src/native/worktree_clone_forced_removal/caller_property.rs`:
   the force word a clone carries.
+- `src/native/worktree_clone_forced_removal/forced_removal_words.rs`:
+  the word `holder-held`.
+- `src/native/worktree_clone_forced_removal/the_sentence_of_a_refusal_of_the_read.rs`:
+  the sentence an ordinary removal prints.
 - `src/native/worktree_clone_forced_removal/mod.rs`:
   the new file's line and the folder's own list.
 - `src/native/worktree_clone_forced_removal/the_refusal_sentences.rs`:
@@ -251,7 +299,11 @@ and it is a round of its own.
   and the arm handed to the turn.
 - `src/native/worktree_clone_mount_handler/sweep_one_clone.rs`:
   the clone's properties reach the unmount arm.
+- `src/native/worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs`
+  and `removal_stop_sentences_for_the_holders.rs`:
+  the sentence a failed unmount prints for a holder the handler named.
 - the two `uses/` links the new code needs.
 - `SPEC.md`:
   the passage that said no command reaches the preflight,
-  and the locked holder's two refusals.
+  the locked holder's two refusals,
+  and the count the read is asked at.

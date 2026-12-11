@@ -10,13 +10,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 /// and a word this grammar does not carry parses to nothing.
 #[test]
 fn every_refusal_reads_back_as_itself() {
-    let words: [RefusalWord; 7] = [
+    let words: [RefusalWord; 8] = [
         RefusalWord::CallerProtectedHolds,
         RefusalWord::HolderUnendable,
         RefusalWord::HolderUnseen,
         RefusalWord::HolderBlind,
         RefusalWord::HolderLocked,
         RefusalWord::HolderStructural,
+        RefusalWord::HolderHeld,
         RefusalWord::CallerGone,
     ];
     for word in words {
@@ -34,13 +35,14 @@ fn every_refusal_reads_back_as_itself() {
 /// which is what lets it travel in that field.
 #[test]
 fn every_refusal_fits_the_receipts_failed_step_bound() {
-    let words: [RefusalWord; 7] = [
+    let words: [RefusalWord; 8] = [
         RefusalWord::CallerProtectedHolds,
         RefusalWord::HolderUnendable,
         RefusalWord::HolderUnseen,
         RefusalWord::HolderBlind,
         RefusalWord::HolderLocked,
         RefusalWord::HolderStructural,
+        RefusalWord::HolderHeld,
         RefusalWord::CallerGone,
     ];
     for word in words {

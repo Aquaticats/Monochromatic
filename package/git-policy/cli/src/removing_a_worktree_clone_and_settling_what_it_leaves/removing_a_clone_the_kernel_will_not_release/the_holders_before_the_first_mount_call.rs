@@ -1,8 +1,10 @@
 //! What:
-//!  The read the forced arm makes before an unmount turn's first mount call:
+//!  The read every removal makes before an unmount turn's first mount call:
 //!  root's holder scan of the clone's dataset,
 //!  the scan file published beside the receipt,
-//!  and the read-only preflight over every holder namespace the scan named.
+//!  and the answer the count this removal carried makes of what the scan named:
+//!  the read-only preflight over every holder namespace for a forced removal,
+//!  and one refusal for an ordinary removal that ends no holder.
 //! Why:
 //!  "No forced removal may end a process or change a mount before it knows it can
 //!  finish with every holder namespace it will meet.
@@ -24,6 +26,14 @@
 //!  A holder only root can read is what it adds:
 //!  another account's task or a system unit's,
 //!  which no read of the account's own processes names.
+//!  The owner answered on 2026-12-07 that root scans at every removal
+//!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+//!  "The owner's answer of 2026-12-07:
+//!  root scans at every removal"),
+//!  so an ordinary removal makes the same scan and files the same file,
+//!  and the force word keeps only its other part:
+//!  an ordinary removal ends no holder and alters no holder namespace,
+//!  so a holder the scan named stops it before its first mount call.
 //!  A scan's own unfinished reads refuse nothing
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "One answer of 2026-12-01:
@@ -40,7 +50,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const preflight = ThePreflightTheForcedArmMakes.live();
+//! const preflight = ThePreflightTheUnmountTurnMakes.live();
 //! const refused = preflight.beforeTheFirstMountCall(slot);   // the turn's refusal, or nothing
 //! ```
 
@@ -73,6 +83,7 @@ use super::the_sentence_of_a_refusal_of_the_read::{
     refused_by_a_locked_holder,
     the_blind_spots,
     the_copy_the_slot_states,
+    the_holders_an_ordinary_removal_leaves,
     the_sentence_of_a_refused_namespace,
 };
 use super::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
@@ -117,7 +128,7 @@ use std::path::{
 pub(crate) const PROC_ROOT: &str = "/proc";
 
 /// What:
-///  The forced arm's own preflight:
+///  The unmount turn's own preflight:
 ///  where the kernel's records are read,
 ///  where the scan's text is published,
 ///  and the two reads it makes.
@@ -129,13 +140,16 @@ pub(crate) const PROC_ROOT: &str = "/proc";
 ///  so the order,
 ///  the carrier and each refusal are shown without root and
 ///  without a mount.
+///  Every removal asks it,
+///  and the count a removal carried decides only which answer the holders the
+///  scan named get.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const preflight = ThePreflightTheForcedArmMakes.live();
+/// const preflight = ThePreflightTheUnmountTurnMakes.live();
 /// const refusal = preflight.beforeTheFirstMountCall(slot);
 /// ```
-pub(crate) struct ThePreflightTheForcedArmMakes<'a> {
+pub(crate) struct ThePreflightTheUnmountTurnMakes<'a> {
     /// The tree the kernel's process records are read under,
     /// which the release answers with `/proc`.
     pub(crate) proc_root: PathBuf,
@@ -150,7 +164,7 @@ pub(crate) struct ThePreflightTheForcedArmMakes<'a> {
     pub(crate) namespaces: Option<&'a dyn AHolderNamespacesTasks>,
 }
 
-impl ThePreflightTheForcedArmMakes<'static> {
+impl ThePreflightTheUnmountTurnMakes<'static> {
     /// What:
     ///  The release's own preflight:
     ///  `/proc`,
@@ -163,10 +177,10 @@ impl ThePreflightTheForcedArmMakes<'static> {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const preflight = ThePreflightTheForcedArmMakes.live();
+    /// const preflight = ThePreflightTheUnmountTurnMakes.live();
     /// ```
-    pub(crate) fn live() -> ThePreflightTheForcedArmMakes<'static> {
-        return ThePreflightTheForcedArmMakes {
+    pub(crate) fn live() -> ThePreflightTheUnmountTurnMakes<'static> {
+        return ThePreflightTheUnmountTurnMakes {
             proc_root: PathBuf::from(PROC_ROOT),
             scan_file: ScanFile::live(),
             inside: None,
@@ -175,7 +189,7 @@ impl ThePreflightTheForcedArmMakes<'static> {
     }
 }
 
-impl ThePreflightBeforeTheBind for ThePreflightTheForcedArmMakes<'_> {
+impl ThePreflightBeforeTheBind for ThePreflightTheUnmountTurnMakes<'_> {
     fn before_the_first_mount_call(
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
@@ -184,20 +198,22 @@ impl ThePreflightBeforeTheBind for ThePreflightTheForcedArmMakes<'_> {
     }
 }
 
-impl ThePreflightTheForcedArmMakes<'_> {
+impl ThePreflightTheUnmountTurnMakes<'_> {
     /// What:
     ///  Scan the clone's dataset,
     ///  publish the scan's own text beside the receipt,
-    ///  then preflight every holder namespace the scan named.
+    ///  then answer what the count this removal carried makes of the holders
+    ///  the scan named.
     /// Why:
-    ///  The scan file is published where the scan ran and before the preflight,
+    ///  The scan file is published where the scan ran and before the read,
     ///  so a refusal leaves the file standing and the wrapper names what root
     ///  found,
     ///  and a scan that fell short is reported and refuses nothing.
     ///
     /// Answers the turn's refusal where the scan file could not be published,
     /// a holder namespace could not be read or weighed,
-    /// or the decision refused the state the reads showed,
+    /// the decision refused the state the reads showed,
+    /// or a holder the scan named meets a removal that ends none,
     /// and nothing where the removal may go on.
     fn the_holders_before_the_first_mount_call(
         &self,
@@ -218,7 +234,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
             own_namespace: own_namespace.as_deref(),
             readers_root: the_machines_own_root(),
             dataset: at.dataset,
-            nonce: at.force,
+            nonce: at.nonce,
             time: now_iso(),
         });
         if let Err(error) = self.scan_file.publish_the_scan_file(&scan) {
@@ -234,13 +250,16 @@ impl ThePreflightTheForcedArmMakes<'_> {
         let unfinished: usize = scan.incomplete_reads();
         if unfinished > 0 {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-                "thePreflightTheForcedArmMakes",
+                "thePreflightTheUnmountTurnMakes",
                 format!(
-                    "the holder scan of `{}` could not finish {unfinished} reads, and no unfinished read of the scan stops a two-force removal",
+                    "the holder scan of `{}` could not finish {unfinished} reads, and no unfinished read of the scan stops a removal",
                     at.dataset_name
                 )
                 .as_str(),
             );
+        }
+        if !at.forced {
+            return the_holders_an_ordinary_removal_leaves(&scan, at);
         }
         return self.the_preflight_of(&scan, at);
     }

@@ -1,8 +1,10 @@
 //! What:
-//!  The sentence each refusal of a forced removal's read-only preflight prints,
+//!  The sentence each refusal of a removal's read-only preflight prints,
 //!  and the word it carries:
 //!  the design's own texts,
-//!  built by the functions that already print them.
+//!  built by the functions that already print them,
+//!  and the one an ordinary removal prints,
+//!  which names every holder the scan saw.
 //! Why:
 //!  A person reads the sentence rather than a word,
 //!  so the design fixes each text whole and this file adds no wording of its
@@ -15,6 +17,14 @@
 //!  and the line that keeps them out of the refusal stands here beside the
 //!  sentences,
 //!  because the same question decides both.
+//!  The fifth is the ordinary removal's own,
+//!  because no design text covers it:
+//!  the owner answered on 2026-12-07 that root scans at every removal
+//!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+//!  "The owner's answer of 2026-12-07:
+//!  root scans at every removal"),
+//!  so a holder the scan names stops a removal that ends no holder,
+//!  and the sentence names each holder and the two ways forward.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,6 +35,7 @@
 use super::forced_removal_words::RefusalWord;
 use super::holder_preflight::ForcedRefusal;
 use super::receiver_closure::MountRow;
+use super::the_acts_journal_lines::quoted;
 use super::the_reads_inside_a_holder_namespace::ARefusedNamespaceRead;
 use super::the_refusal_sentences::{
     TheHolder,
@@ -32,6 +43,7 @@ use super::the_refusal_sentences::{
     WhyNotStopped,
     a_holder_that_would_not_end,
     a_locked_holder,
+    the_line_to_run_again,
     what_the_removal_has_changed,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
@@ -232,6 +244,101 @@ pub(super) fn refused_by_a_locked_holder(
         ),
         mount: None,
     };
+}
+
+/// What:
+///  The turn's refusal where the scan named a holder and this removal ends none,
+///  or nothing where it named none.
+/// Why:
+///  The owner answered on 2026-12-07 that root scans at every removal,
+///  so an ordinary removal files the same scan a forced one does and stops at
+///  a holder in another mount namespace before its first mount call,
+///  because ending a holder or moving a copy out of a namespace happens only
+///  under two forces.
+///  The holder's mounts are the scan's own,
+///  and the sentence names each of them,
+///  so a person can end the process or unit that keeps it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = theHoldersAnOrdinaryRemovalLeaves(scan, slot);   // undefined when the scan named none
+/// ```
+pub(super) fn the_holders_an_ordinary_removal_leaves(
+    scan: &HolderScan,
+    at: &TheSlotTheBindIsAbout<'_>,
+) -> Option<UnmountOutcome> {
+    if scan.holders.is_empty() {
+        return None;
+    }
+    let named: String = at.slot_path.display().to_string();
+    return Some(UnmountOutcome::Refused {
+        step: String::from(RefusalWord::HolderHeld.word()),
+        errno: 0,
+        said: the_sentence_of_the_holders_an_ordinary_removal_leaves(named.as_str(), scan),
+        mount: None,
+    });
+}
+
+/// What:
+///  The sentence an ordinary removal prints for the holders a scan named:
+///  every mount of the clone in another namespace,
+///  the task each was read through,
+///  what the removal changed,
+///  and the ways forward.
+/// Why:
+///  A removal ends no holder without two forces,
+///  so a person's next act is either to free the holder or to ask for those
+///  words,
+///  and a sentence that named neither would leave them where the timeout left
+///  them before this read existed
+///  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+///  "How the person is told when the scan finds a holder").
+///  The line a person runs again is the one function this crate already spells,
+///  so both sentences that name it spell it one way.
+fn the_sentence_of_the_holders_an_ordinary_removal_leaves(
+    slot: &str,
+    scan: &HolderScan,
+) -> String {
+    let mut held: String = String::new();
+    for holder in &scan.holders {
+        for mount in &holder.mounts {
+            held.push_str(
+                format!(
+                    "mount namespace {namespace} keeps a copy at `{point}` (mount {mount_id}), and the task `{task}` is the live task the scan read it through.\n",
+                    namespace = holder.namespace,
+                    point = mount.mount_point.display(),
+                    mount_id = mount.mount_id,
+                    task = holder.task.display(),
+                )
+                .as_str(),
+            );
+        }
+    }
+    // What: how many reads the scan could not finish, which refuses nothing and is the scan's own report.
+    // Why:  a person reads the scan file beside the receipt for the details, and a sentence that hid the count would say
+    //       the scan proved a whole set it did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unfinished = scan.incompleteReads() > 0 ? ` ${scan.incompleteReads()} read(s) of the scan could not be completed, and the scan's own file beside the receipt names them.\n` : '';
+    // ```
+    let unfinished: usize = scan.incomplete_reads();
+    let incomplete: String = if unfinished == 0 {
+        String::new()
+    } else {
+        format!(
+            " {unfinished} read(s) of the scan could not be completed, and the scan's own file beside the receipt names them.\n"
+        )
+    };
+    return format!(
+        "the removal of {} stopped before it changed anything: a mount namespace of this machine besides this command's own keeps a copy of the clone, and this removal ends no holder, because fewer than two forces were given.\n\
+         {held}{incomplete}\
+         {changed}\n\
+         Ways forward: end the process or unit named above, or leave it, and run the removal again; or run `{}` so a forced removal ends the holders a fresh all-namespace scan names in another mount namespace, apart from the processes no force count ends: this removal's own command, this account's user manager and the control groups above the command's own unit, and the machine's first process.\n",
+        quoted(slot),
+        the_line_to_run_again(slot),
+        changed = what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+    );
 }
 
 /// What:
