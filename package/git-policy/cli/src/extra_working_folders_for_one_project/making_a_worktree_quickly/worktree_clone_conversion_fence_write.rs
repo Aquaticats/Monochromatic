@@ -36,10 +36,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     run_reason,
     words,
 };
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::{
-    checkout_environment,
-    checkout_environment_with_index,
-};
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment_with_index;
 use std::collections::HashSet;
 use std::path::{
     Path,
@@ -87,6 +84,10 @@ fn paths_the_index_holds(
 /// so the entry no longer vouches for whatever the rung put in the work tree,
 /// and answer the paths the index at `index` actually holds.
 /// Why:
+///   The zeroing and the checkout both name the index they act on,
+///  so a rung whose index waits under a name of its own,
+///  like the ZFS add's `index.pending`,
+///  never writes the worktree's own index.
 ///   `git checkout-index` in place writes a path only when its entry's stat data no longer matches the file
 /// (`entry.c`,
 ///  `checkout_entry_ca`,
@@ -150,7 +151,7 @@ fn zero_the_entries(
         destination,
         words(&["update-index", "-z", "--index-info"]).as_slice(),
         Some(input),
-        checkout_environment(admin, destination),
+        checkout_environment_with_index((admin, destination), Some(index)),
     )?;
     return if output.code == Some(0) {
         Ok(zeroed)
@@ -204,8 +205,8 @@ pub fn write_through_git(
 ///  and the ZFS add's `index.pending`.
 /// Why:
 ///   Git is pointed at `index` with `GIT_INDEX_FILE`,
-///  so the zeroing and the `-u` stat data land in the file that will become
-///  the worktree's own index,
+///  so the zeroing and the `-u` stat data land in one file,
+///  the index that will take the worktree's own name,
 ///  and the worktree holds no index at all until then.
 ///
 /// In TS you'd write (pseudocode):

@@ -11,14 +11,16 @@
 //!  The stage a control restores is the fixture tree itself and not a copy,
 //!  for the reason the frozen proof's control states:
 //!  a copy cannot carry the source's change time,
-//!  so it answers for the wrong reason
-//!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
-//!  T1).
+//!  so it answers for the wrong reason,
+//!  which T1 of the design's own controls records:
+//!  `doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`.
 //!  A Git run is needed and no ZFS is,
 //!  so this control needs a repository on any filesystem.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
@@ -32,6 +34,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -61,6 +64,42 @@ const UNCONVERTED_BLOB: &[u8] = b"line one\n";
 const CONVERTED_CHECKOUT: &[u8] = b"line one\r\nline two\r\n";
 /// `AWKWARD_BLOB` as the carriage-return rule writes it out.
 const AWKWARD_CHECKOUT: &[u8] = b"one\r\ntwo\r\n";
+
+/// What:
+///  Real Git's status of the work tree read against the private index,
+///  which is the file the fill publishes under the worktree's own name.
+/// Why:
+///  The worktree holds no index while the fill writes,
+///  so the first status that matters compares against this file's records.
+///  The wait is the crate's bounded one,
+///  so a Git that never answers fails this control.
+fn status_with_the_private_index(
+    repo: &Path,
+    admin: &Path,
+) -> String {
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
+        .arg("--git-dir")
+        .arg(admin)
+        .arg("--work-tree")
+        .arg(repo)
+        .args(["status", "--porcelain"])
+        .env("GIT_INDEX_FILE", admin.join(PENDING_INDEX_NAME))
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", repo)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("real Git starts");
+    assert!(
+        output.status.success(),
+        "git status failed: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_string();
+}
 
 /// The size one path's entry records in the index at `index`.
 fn recorded_size(
@@ -128,8 +167,12 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
     let unconverted_before: u64 = std::fs::metadata(repo.join(UNCONVERTED))
         .expect("the plain path")
         .ino();
-    let admin: PathBuf = root.join("registration");
-    std::fs::create_dir_all(admin.as_path()).expect("the registration");
+    let converted_before: u64 = std::fs::metadata(repo.join(CONVERTED))
+        .expect("the converted path")
+        .ino();
+    // The private index waits inside the destination's own Git directory, which is the file Git is pointed at while the
+    // worktree holds none of that name.
+    let admin: PathBuf = repo.join(".git");
     std::fs::write(
         admin.join(PENDING_INDEX_NAME),
         source.clean.index_bytes.as_slice(),
@@ -142,12 +185,27 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
         source.clean.hash_length,
     )
     .expect("Git writes what the rule makes of each fenced path");
+    // The private index holds Git's own record of what it wrote: `-u` recorded the converted file's length.
+    let private: Vec<u8> =
+        std::fs::read(admin.join(PENDING_INDEX_NAME)).expect("the private index");
     assert_eq!(
         written,
         fence.git_writes.len(),
         "every path the fence left to Git is written"
     );
+    assert_eq!(
+        recorded_size(private.as_slice(), CONVERTED, source.clean.hash_length) as usize,
+        CONVERTED_CHECKOUT.len(),
+        "the entry records the bytes Git wrote, not the snapshot's"
+    );
     // After the write: Git's own checkout bytes, and still clean, which is what the write made true.
+    let converted_after: u64 = std::fs::metadata(repo.join(CONVERTED))
+        .expect("the converted path")
+        .ino();
+    assert_ne!(
+        converted_after, converted_before,
+        "Git wrote the file: a checkout passes over a file its entry still matches"
+    );
     assert_eq!(
         std::fs::read(repo.join(CONVERTED)).expect("Git's bytes"),
         CONVERTED_CHECKOUT
@@ -157,9 +215,9 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
         AWKWARD_CHECKOUT
     );
     assert_eq!(
-        git_text(repo.as_path(), &["status", "--porcelain"]).as_str(),
+        status_with_the_private_index(repo.as_path(), admin.as_path()).as_str(),
         "",
-        "the written work tree is the one Git's own checkout leaves, so Git reports nothing"
+        "the written work tree is the one Git's own checkout leaves, so the private index reports nothing"
     );
     assert_eq!(
         std::fs::metadata(repo.join(UNCONVERTED))
@@ -171,14 +229,6 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
     assert_eq!(
         std::fs::read(repo.join(UNCONVERTED)).expect("the plain bytes"),
         UNCONVERTED_BLOB
-    );
-    // The private index holds Git's own record of what it wrote: `-u` recorded the converted file's length.
-    let private: Vec<u8> =
-        std::fs::read(admin.join(PENDING_INDEX_NAME)).expect("the private index");
-    assert_eq!(
-        recorded_size(private.as_slice(), CONVERTED, source.clean.hash_length) as usize,
-        CONVERTED_CHECKOUT.len(),
-        "the entry records the bytes Git wrote, not the snapshot's"
     );
     assert_eq!(
         recorded_size(private.as_slice(), UNCONVERTED, source.clean.hash_length) as usize,
@@ -196,8 +246,9 @@ fn a_source_no_conversion_rule_reaches_writes_nothing() {
     tracked(repo.as_path(), UNCONVERTED, UNCONVERTED_BLOB);
     commit_all(repo.as_path(), "fixture");
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");
-    let admin: PathBuf = root.join("registration");
-    std::fs::create_dir_all(admin.as_path()).expect("the registration");
+    // The private index waits inside the destination's own Git directory, which is the file Git is pointed at while the
+    // worktree holds none of that name.
+    let admin: PathBuf = repo.join(".git");
     std::fs::write(
         admin.join(PENDING_INDEX_NAME),
         source.clean.index_bytes.as_slice(),
