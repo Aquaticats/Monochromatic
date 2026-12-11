@@ -586,22 +586,63 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   `~/temp/agent/cargo-shadow-cli-issue-6376-lean-deadline-fifo-and-trash-safety-scratch/keep/report.md`
   (that folder expires;
   the findings below are this file's durable part).
-  **Proposed and not built:**
-  the tree pass's age-first ordering
-  (`e50b70ceaf`,
+  The two gaps this file left open are ported onto `main` in `2940113226`
+  (round of 2026-12-11,
+  `package/cargo-shadow/cli`,
+  `Refs #6376`),
+  built from the branch's
+  `e50b70ceaf`,
   `02ea358690`,
-  `faeb63daca`),
-  which `main` lacks entirely:
-  `collect_idle_trees` judges the trees in the file system's listing order from a recorded index,
-  and on the branch's machine a 20-minute pass judged 10,805 of 55,881 trees without freeing anything,
-  while the ordered pass reached the two trees that would have gone within 610 s.
-  Also missing and proposed:
-  a deadline for the base listing
-  (`list_trees_with_the_folders_not_listed`,
-  55,881 trees before the first is judged),
-  for `profile_dirs_of` and for `scan_processes`.
-  The deletion walk still has none,
+  `faeb63daca` and `13d65214f5`
+  and adapted to the modules `main` has since split those files into:
+  - The tree pass surveys one age per tree,
+    the newest time among the tree's root,
+    its profile directories and their working directories,
+    before it judges one,
+    and judges the whole window oldest write first
+    (`src/lean_idle_trees/survey_and_order.rs`).
+    That time is a lower bound of the tree's newest write,
+    so a tree whose hint is younger than its idle period is kept without the walk over every unit it holds
+    (`src/lean_build_trees/recent_write.rs`,
+    `tree_qualification.rs`),
+    and a tree with an older hint is walked as before.
+    A pass that is cut leaves the last tree it reached along the path order as its position,
+    because the count of judged trees indexes no place in an age order.
+  - The base listing,
+    the profile-directory walk and the `/proc` scan carry the deadline and answer a cut of their own:
+    `list_trees_with_the_folders_not_listed` and `profile_dirs_of` answer `None` and
+    `WalkUnknown::DeadlinePassed`,
+    and `scan_processes` answers nothing at all rather than the report of the processes it read.
+    Each caller turns that into "judged nothing" or "removed nothing":
+    the trees pass and the units pass name the listing they cut,
+    the tree removal and the guard skip with the walk or the scan named,
+    the run-record retention removes nothing and its summary names the directories it left,
+    and the toolchain retirement keeps every toolchain.
+  - A cut of the records read or of the age survey judges nothing at all,
+    and the report says which of the two ended the pass
+    (`the deadline passed while this pass read the records|the ages of the trees of its window, so it judged nothing`).
+  Red-first controls, each shown to fail with its guard removed:
+  `lean_build_trees_tests::a_base_listing_the_deadline_stopped_answers_no_listing_at_all`,
+  `a_profile_walk_the_deadline_stopped_answers_that_and_finds_no_directory`,
+  `lean_proc_scan_tests::a_scan_the_deadline_stopped_answers_nothing_at_all`,
+  `lean_guard_tests::a_guard_whose_scan_the_deadline_stopped_skips_the_directory_and_never_is_ready`,
+  `lean_run_records_tests::a_record_whose_scan_the_deadline_stopped_is_not_removed`
+  (whose red state removed the record),
+  `lean_idle_trees_tests::a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing`,
+  `the_pass_judges_the_oldest_idle_trees_before_the_younger_ones`,
+  and `a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an_older_one_from_the_walk`.
+  The red answers are in
+  `~/temp/agent/cargo-shadow-cli-issue-6376-base-scan-deadlines-and-age-first-order-scratch/keep/report.md`
+  (that folder expires;
+  the controls are the durable part).
+  The deletion walk of a claimed tree still has no bound,
   which the crate README records as the decision it is.
+  Not measured on `main`:
+  what the age survey costs on the real base,
+  and what a bounded pass frees now that it judges oldest first.
+  The branch measured both on its machine
+  (12,555 of 56,521 trees judged in 1,190 s with nothing freed in path order,
+  and the two trees that would have gone reached within 610 s ordered by age).
 
 ## Timer off until the moved checkouts are checked, recorded 2026-11-08T12:43:37-05:00
 
