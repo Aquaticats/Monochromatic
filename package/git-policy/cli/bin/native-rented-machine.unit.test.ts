@@ -598,6 +598,12 @@ const FIXTURE_PINS = {
     tarballUrl: 'https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz',
     tarballSha256: '518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778',
   },
+  lint: {
+    release: '0.5.2-alpha.31',
+    tarballUrl:
+      'https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.31/monochromatic-lint-0.5.2-alpha.31-x86_64-unknown-linux-gnu.tar.gz',
+    tarballSha256: '5aeb06f82056800ac23cd2d30c5172d23d33640923a1b8664b62bb2c1f845784',
+  },
 } as const;
 
 await describe({
@@ -963,6 +969,16 @@ await describe({
             expect(script,).toContain(`rustup toolchain install ${FIXTURE_PINS.rust} --profile minimal --component clippy`,);
             expect(script,).toContain(`rustup default ${FIXTURE_PINS.rust}`,);
             expect(script,).toContain(`${NEXTEST_DOWNLOAD_URL}/${FIXTURE_PINS.nextest}/linux`,);
+          },
+        },),
+        it({
+          name: 'installs the formatter the source-move suites format the files a move wrote with',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain('--component rustfmt',);
           },
         },),
         it({

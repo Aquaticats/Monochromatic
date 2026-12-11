@@ -220,6 +220,16 @@ export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
  measured from the release GitHub publishes for it.
  */
 export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
+/**
+ Where the repository linter a gate's checks start by name is unpacked, which `/usr/local/bin/monochromatic-lint` links.
+
+ `bin/the-crate-split-rounds-left-linter-reading.ts` starts the linter by the name `monochromatic-lint`, which this
+ workstation resolves through the gitignored `.cache/toolchain-bin` its mise environment puts first on the search path.
+ A rented machine carries neither that folder nor a distribution package of the program, so the gate's own preparation
+ installs the release this repository publishes there, and both of the gate's scripts hand the checks a search path that
+ holds `/usr/local/bin`.
+ */
+export const RENTED_LINTER_PREFIX: string = `${RENTED_MACHINE_ROOT}/monochromatic-lint`;
 
 /**
  The `mise` release a rented machine installs.
@@ -535,9 +545,12 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `  /root/rustup-init --yes --profile minimal --default-toolchain ${pins.rust}`,
     '  rm --force /root/rustup-init',
     'fi',
-    // A dated nightly never moves, so this asks for the release already here and adds the one component the linting
-    // action needs where a machine was prepared before the component was part of the pin.
-    `rustup toolchain install ${pins.rust} --profile minimal --component clippy --no-self-update`,
+    // A dated nightly never moves, so this asks for the release already here and adds the components this crate's
+    // actions use where a machine was prepared before a component was part of the pin: `clippy` for the linting
+    // action, and `rustfmt` for the source-move suites, which format the files a move wrote and refuse the move when
+    // the formatter fails. Measured on `gr-check-1` on 2026-12-10: without `rustfmt`, seventy-two cases of
+    // `moveSourceFolder` refused with `'rustfmt' is not installed for the toolchain`.
+    `rustup toolchain install ${pins.rust} --profile minimal --component clippy --component rustfmt --no-self-update`,
     `rustup default ${pins.rust}`,
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then`,
     `  echo "RENTED-MACHINE: installing cargo-nextest ${pins.nextest}"`,

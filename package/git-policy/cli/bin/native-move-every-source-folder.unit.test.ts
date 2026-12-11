@@ -9,6 +9,7 @@
  given and answers `rev-parse` with a made-up hash. A stand-in holds no claim about Git; what the real run proves is the
  shape of the sweep, not a repository's own answers.
  */
+import { spawnSync, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
 import {
   chmod,
@@ -20,6 +21,7 @@ import {
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import {
+  dirname,
   join,
   relative,
 } from 'node:path';
@@ -37,6 +39,23 @@ import {
 } from './native-move-every-source-folder.ts';
 import { readPlacement, } from './native-source-folder-move.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
+
+/**
+ The folder holding the Node this test runs under, which the fixture's stand-in `git` starts through its `env node` line.
+
+ A search path of `/usr/bin:/bin` alone found this image's own Node and none at all on a rented machine, where the pinned
+ release stands under `/home/ubuntu/git-policy-cli-rented/node` and every other program the toolchain carries stands under
+ `/home/ubuntu/.cargo/bin`: measured on 2026-12-10, a run there read `git rev-parse HEAD exited 127: env: 'node': No such
+ file or directory`, and the mover's own formatter was not found either. The fixture's search path is therefore the
+ stand-in's folder, this folder, and the path this test runs with, so the toolchain a move formats through is the one the
+ test itself runs under.
+ */
+const NODE_DIRECTORY: string = dirname(process.execPath,);
+
+/**
+ The hash the fixture's stand-in `git` answers to `rev-parse HEAD`, which no repository holds.
+ */
+const STAND_IN_HASH = '0123456789abcdef0123456789abcdef01234567';
 
 /**
  The data one fixture writes: one folder whose files a row places, and one whose file no rule places.
@@ -124,6 +143,7 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
   readonly root: string;
   readonly liftsPath: string;
   readonly gitLog: string;
+  readonly gitEnvironment: NodeJS.ProcessEnv;
   readonly words: readonly string[];
 }> {
   const root: string = givenRoot ?? (await mkdtempDisposable(join(
@@ -349,6 +369,14 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
     root,
     liftsPath,
     gitLog,
+    gitEnvironment: {
+      PATH: `${join(
+        root,
+        'stand-in',
+      )}:${NODE_DIRECTORY}:${process.env.PATH ?? ''}`,
+      FIXTURE_GIT_LOG: gitLog,
+      FIXTURE_REPOSITORY_ROOT: root,
+    },
     words: [
       join(
         root,
@@ -386,6 +414,7 @@ async function makeFixtureOutsideARepository(): Promise<{
   readonly root: string;
   readonly liftsPath: string;
   readonly gitLog: string;
+  readonly gitEnvironment: NodeJS.ProcessEnv;
   readonly words: readonly string[];
 }> {
   const outer = await mkdtempDisposable(join(
@@ -1102,6 +1131,32 @@ await describe({
     },),
 
     //endregion The data this checkout carries
+
+    it({
+      name: 'hands the stand-in git a search path that holds the Node this test runs under, so its env node line starts',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         What the first `node` of the fixture's own search path is: the stand-in's `#!/usr/bin/env node` line starts it.
+         */
+        const found = spawnSync('node', ['--print', 'process.execPath',], {
+          env: fixture.gitEnvironment,
+          encoding: 'utf8',
+        },);
+        expect(found.error?.message ?? '',).toBe('',);
+        expect((found.stdout ?? '').trim(),).toBe(process.execPath,);
+        /**
+         The stand-in itself, started the way a run starts it.
+         */
+        const standIn = spawnSync('git', ['rev-parse', 'HEAD',], {
+          env: fixture.gitEnvironment,
+          encoding: 'utf8',
+        },);
+        expect(standIn.error?.message ?? '',).toBe('',);
+        expect(standIn.status,).toBe(0,);
+        expect((standIn.stdout ?? '').trim(),).toBe(STAND_IN_HASH,);
+      },
+    }),
   ],
 },);
 
@@ -1146,12 +1201,7 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
   ], {
     cwd: startedIn ?? undefined,
     env: {
-      PATH: `${join(
-        fixture.root,
-        'stand-in',
-      )}:/usr/bin:/bin`,
-      FIXTURE_GIT_LOG: fixture.gitLog,
-      FIXTURE_REPOSITORY_ROOT: fixture.root,
+      ...fixture.gitEnvironment,
       ...environment,
     },
   },);

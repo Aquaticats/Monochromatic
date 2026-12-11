@@ -17,6 +17,10 @@
  - **a pnpm for the workspace, not only for a control.** The tree a gate unpacks holds no `node_modules`, and the checks
    need one: the script runs `pnpm install --frozen-lockfile` from the tree's own lockfile. The same release's tarball is
    what both uses take, and the lock names it.
+ - **the repository linter.** Three of the package's TypeScript unit test files read the tree through `monochromatic-lint`,
+   which they start by name, and this workstation resolves that name through the gitignored `.cache/toolchain-bin` a
+   rented machine does not carry. The release the lock names is installed here, and both of the gate's scripts hand the
+   checks a search path that holds it.
 
  What the four everyday actions never open is left out here too: `/dev/zfs` is opened by no step of a container gate, so
  the OpenZFS build and its development packages stay out of this script exactly as they are out of the shared one.
@@ -32,6 +36,7 @@
 import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
 import {
   RENTED_MACHINE_ROOT,
+  RENTED_LINTER_PREFIX,
   RENTED_MISE_PREFIX,
   RENTED_MISE_RELEASE,
   RENTED_MISE_TARBALL_SHA256,
@@ -301,6 +306,57 @@ function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },)
 }
 
 /**
+ The lines that install the repository linter the checks start by name, and put it where that name resolves.
+
+ Three of this package's TypeScript unit test files read the tree through the linter (`bin/the-crate-split-rounds-left-linter-reading.ts`), which they start by the name `monochromatic-lint`. This workstation resolves that name through the
+ gitignored `.cache/toolchain-bin` its mise environment puts first on the search path, which a rented machine does not
+ carry either, and the post-split checks run of 2026-12-10 answered each of those files with `spawn monochromatic-lint
+ ENOENT`.
+
+ The release, its archive and that archive's digest are the lock's own rows, so a machine never compiles a tool this
+ repository publishes (`AGENTS.md` rule `CM7`). The archive holds one folder named for the release and the machine's
+ triple, with the program and its README: measured on 2026-12-10, `tar --list --gzip` over the `linux-x64` archive answered
+ `monochromatic-lint-<release>-x86_64-unknown-linux-gnu/`, its `README.md` and its `monochromatic-lint`, so `--strip-components=1`
+ puts the program at the prefix's own root.
+
+ `/usr/local/bin` is where this link stands because both of a gate's scripts hand their checks a search path that holds it,
+ and because the preparation's other programs (`node`, `npm`, `npx`, `mise`, `pnpm`) stand there too.
+
+ @param pins - the releases this repository pins, of which the linter is named in the report
+
+ @returns the lines, one step each
+
+ @example
+ ```ts
+ linterLinesOf({ pins });
+ ```
+ */
+function linterLinesOf({ pins, }: { readonly pins: RentedMachinePins; },): readonly string[] {
+  /**
+   The linter release this repository pins.
+   */
+  const lintPins = pins.lint;
+  return [
+    `if test ! -x ${RENTED_LINTER_PREFIX}/monochromatic-lint; then`,
+    `  echo "RENTED-MACHINE: installing the repository linter ${lintPins.release}"`,
+    `  mkdir --parents ${RENTED_LINTER_PREFIX}`,
+    ...indentedDownloadLinesOf({
+      release: {
+        url: lintPins.tarballUrl,
+        sha256: lintPins.tarballSha256,
+        path: '/root/monochromatic-lint.tar.gz',
+      },
+    },),
+    `  tar --extract --gzip --file /root/monochromatic-lint.tar.gz --directory ${RENTED_LINTER_PREFIX} --strip-components=1`,
+    '  rm --force /root/monochromatic-lint.tar.gz',
+    'fi',
+    `chmod 0755 ${RENTED_LINTER_PREFIX}/monochromatic-lint`,
+    `ln --force --symbolic ${RENTED_LINTER_PREFIX}/monochromatic-lint /usr/local/bin/monochromatic-lint`,
+    'monochromatic-lint --version',
+  ];
+}
+
+/**
  The script a rented gate's machine runs once for what a gate needs beyond the four everyday actions.
 
  @param pins - the releases this repository pins, read from `toolchain.lock.json`
@@ -321,6 +377,7 @@ export function gatePreparationScriptOf({ pins, }: { readonly pins: RentedMachin
     ...nodeLinesOf({ pins, },),
     ...workspacePnpmLinesOf({ pins, },),
     ...miseLinesOf(),
+    ...linterLinesOf({ pins, },),
     `echo ${JSON.stringify(GATE_PREPARATION_ALREADY_LINE,)}`,
     '',
   ].join('\n',);
