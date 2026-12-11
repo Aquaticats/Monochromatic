@@ -291,16 +291,6 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_fence_write.rs",
-        2,
-        "git-directory",
-    ),
-    (
-        "extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore.rs",
-        1,
-        "git-directory",
-    ),
-    (
         "extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_ladder_target_conversion_agreement.rs",
         1,
         "person-path",

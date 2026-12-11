@@ -2174,6 +2174,27 @@ as step 10 is:
 the guest check of `main` found the dirty restore on btrfs keeping converted paths' source bytes too,
 because an entry whose stat data matches exactly never reaches the content judge.
 
+Amended 2026-12-11 by an agent,
+in a round of its own;
+this note is unapproved and non-final.
+That round built the ZFS route's steps 7 and 8 of the restore:
+the `.gitattributes` fence's paths are written through Git,
+against the private index,
+and the paths the reset or that write rewrote are compared,
+with the entry Git recorded,
+refusing a path another session wrote.
+The code is these two files:
+`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_conversion_write.rs`,
+`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_post_restore_check.rs`.
+The behavior is stated under the ZFS add's fill in `SPEC.md`.
+Two limits stay open and are stated there:
+a same-length rewrite inside a file's own tick moves no compared field,
+and no content is read for a converted path.
+The fence is decided at the write step rather than before the snapshot,
+so the private index keeps the captured stat data until the write zeroes it,
+and the fence's decline rule is answered by the route rather than the rung.
+The btrfs side of issue 6323 is unchanged by that round.
+
 #### Depends on
 
 Step 10.

@@ -430,6 +430,62 @@ pub fn fence_the_attributes(
     source: &SnapshotSource,
     context: &GitContext,
 ) -> Result<AttributeFence, String> {
+    return read_the_attributes(source, context, ADecliningFence::TheRungDeclines);
+}
+
+/// What:
+///  What a fence does when a rule reaches too many tracked paths,
+///  which is more than a quarter of them,
+///  and is the count the decline rule prices.
+/// Why:
+///  The decline sends the work to Git's own checkout,
+///  which is a route a rung that has not claimed anything yet can take;
+///  a caller that already holds its clone has no other route,
+///  so it takes the paths however many they are,
+///  and the cost is one `git checkout-index` of them.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ADecliningFence {
+    /// The rung declines the add and Git's own checkout makes the worktree.
+    TheRungDeclines,
+    /// The caller has no other route and takes the paths whatever their count.
+    TheCallerHasNoOtherRoute,
+}
+
+/// What:
+///  `fence_the_attributes` for a route that already holds its clone,
+///  where the count of converting paths is a cost,
+///  and never a reason to leave.
+/// Why:
+///  The ZFS add's fill writes the fence's paths inside a clone it has made,
+///  so there is no Git checkout left to take;
+///  a source above the quarter would otherwise end that add with its claim,
+///  slot and clone standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fenceTheAttributesHoweverManyConvert(source, context): AttributeFence; // throws the reason the fence cannot be proven
+/// ```
+pub(crate) fn fence_the_attributes_however_many_convert(
+    source: &SnapshotSource,
+    context: &GitContext,
+) -> Result<AttributeFence, String> {
+    return read_the_attributes(source, context, ADecliningFence::TheCallerHasNoOtherRoute);
+}
+
+/// What:
+///  Read the attributes of every tracked path,
+///  and decide the decline the caller's route can answer.
+/// Why:
+///   The cheap refusal comes first (no Git run),
+///  then one `git check-attr`,
+///  and the count of the paths a rule of their own would convert;
+///  a source above the quarter ends a rung that can still leave,
+///  which is what makes a declined add one Git checkout plus this query.
+fn read_the_attributes(
+    source: &SnapshotSource,
+    context: &GitContext,
+    decline: ADecliningFence,
+) -> Result<AttributeFence, String> {
     // The index is read once here and both the untracked-attributes refusal and the attributes walk judge those entries;
     // a second read of this repository's 24,648 entries costs about 2 ms on every add.
     let Some(entries) = stored_stats(
@@ -459,7 +515,10 @@ pub fn fence_the_attributes(
     #[cfg(not(feature = "measurement-routes"))]
     let measure_decline: bool = true;
     let converting: usize = converting_paths(entries.as_slice(), &attributes, &rules);
-    if measure_decline && declines(converting, entries.len()) {
+    if measure_decline
+        && decline == ADecliningFence::TheRungDeclines
+        && declines(converting, entries.len())
+    {
         return Err(format!(
             "a line-ending rule, a filter, an ident or an encoding can change {converting} of {} paths, more than a quarter of them, so this rung declines and Git's checkout writes the worktree",
             entries.len()

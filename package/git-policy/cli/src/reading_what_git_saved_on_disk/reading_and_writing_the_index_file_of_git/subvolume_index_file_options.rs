@@ -1,7 +1,8 @@
 //! What:
 //!  What a rewrite of one index file is told beyond its paths,
 //!  how the rewrite ended,
-//!  and the repository's hash length that goes into those options.
+//!  the repository's hash length that goes into those options,
+//!  and the bounded index read shared with the worktree fill.
 //! Why:
 //!  The lock decides how the index is protected from a Git command that writes it,
 //!  the reference trees decide which entries Git recorded for the files the copy was made from,
@@ -21,6 +22,26 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// Keep the index reader's existing bound.
+/// The largest index measured on 2026-11-09 held 3,097,973 bytes in a linked worktree.
+/// This leaves room for repositories several hundred times larger.
+/// The merge pass uses the same bound in `merge_second_pass_worktree_watch_index.rs`.
+const INDEX_FILE_LIMIT: u64 = 1 << 30;
+
+/// What:
+///  Read a worktree index from a plain file within the refresh limit.
+/// Why:
+///  A replaced index must never redirect a fill or block it waiting for a pipe writer.
+///  The reader checks the open handle and also bounds a file that grows during the read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readWorktreeIndex = (path) => readPlainFile(path, INDEX_FILE_LIMIT);
+/// ```
+pub(crate) fn read_worktree_index(path: &Path) -> std::io::Result<Vec<u8>> {
+    return read_plain_file(path, INDEX_FILE_LIMIT);
+}
 
 /// What:
 ///  How the rewrite of one index file is protected from a Git command that writes the same index.

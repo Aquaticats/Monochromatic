@@ -11,9 +11,16 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `add_fill_conversion_write.rs`:
+//!   the paths a `.gitattributes` rule reaches,
+//!   written through Git's own conversion.
+//! - `add_fill_post_restore_check.rs`:
+//!   every path the restore wrote,
+//!   compared with the entry Git recorded for it.
 //! - `add_fill_restore.rs`:
 //!   whether the restore still runs,
-//!   and the reset of the clone.
+//!   the reset of the clone,
+//!   and the two steps after it.
 //! - `add_fill_leave_outs.rs`:
 //!   the leave-out's trash and the record of what it holds.
 //! - `add_fill.rs`:
@@ -42,8 +49,15 @@ pub mod add_fill;
 /// The leave-out's trash and its record.
 pub mod add_fill_leave_outs;
 
+/// The fill's conversion write.
+pub mod add_fill_conversion_write;
+
+/// The fill's check of the paths the restore wrote.
+pub mod add_fill_post_restore_check;
+
 /// Whether the restore still runs,
-/// and the reset itself.
+/// the reset itself,
+/// and the two steps after it.
 pub mod add_fill_restore;
 
 /// The route's entry point and runner.
