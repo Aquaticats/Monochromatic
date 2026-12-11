@@ -165,10 +165,14 @@ Each scope is `systemd-run --user --scope --slice=agent-work.slice`,
 with `TasksMax=2048` and an `IOWeight=1`.
 Each log is named as the file it was kept as under this round's scratch folder.
 
-- `test:unit` over the whole `bin/` folder,
-  before any edit:
+- `test:unit` over the whole `bin/` folder before any edit:
   six test files failed (`bin-unit-before.log`),
   three of them on this round's subject.
+- `test:unit` over the whole `bin/` folder after the edits:
+  exit 1,
+  on the four files below and on no other,
+  in `bin-unit-after.log`.
+  The two files this round fixed no longer appear there.
 - `test:unit` over the planted-controls family and the repair library's control:
   red on this round's file and on the repair library's,
   as `red-family-before.log` and `red-repair-library-before.log` record.
@@ -217,7 +221,9 @@ Two more open items stand from this round's own subject:
   so the three guards above are scored by no campaign;
 - `package/git-policy/cli.fuzz/bin/planted-table.ts` still names `module: 'process_start'` under the wrapper crate,
   and that file left with the program watch library.
-  `mise run //package/git-policy/cli.fuzz:test:planted` reads a plant by its module's file,
-  so that entry refuses before anything is planted.
+  That package reads a plant by the module's file name (`bin/source-file-of-module.ts`),
+  and this crate holds no source file of that name.
+  `mise run //package/git-policy/cli.fuzz:test:planted` was not run here,
+  because it compiles the crate.
   It is another package's campaign,
   and this round did not edit it.
