@@ -96,6 +96,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_
 use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     HoldCloneSlotRequest,
+    PARENT_RECORD_NAME,
     SlotIdentityStore,
     attach_the_clone,
     observe_the_clone_slot_under_root_control,
@@ -739,20 +740,23 @@ pub(super) fn prepare_the_store(checkout: &Path) {
 }
 
 /// What:
-///  Publish one checkout's parent identity as the store's parent record,
-///  clearing no slot record.
+///  Replace the store's parent record with one checkout's parent identity,
+///  keeping every slot record.
 /// Why:
-///  The sweep compares one record with the configured checkout's parent folder,
-///  so an arm that runs against a checkout of its own publishes that identity,
-///  for its own runs,
-///  and the design checkout's again after them,
-///  which loses no slot record of the other arms.
+///  The sweep compares the configured checkout's parent folder with the record,
+///  and that record is published only where it is absent.
+///  So an arm that runs against a checkout of its own takes the record away,
+///  publishes that checkout's identity for its own runs,
+///  and does the same again for the design checkout afterwards,
+///  which leaves the slot records of the other arms in place.
 fn publish_the_parent_identity(checkout: &Path) {
     let parent: PathBuf = checkout.join(".claude").join("worktrees");
     let identity: CloneFolderIdentity = CloneFolderIdentity::capture(
         &std::fs::File::open(parent.as_path()).expect("the parent folder opens"),
     )
     .expect("the parent identity reads");
+    let _replaced: std::io::Result<()> =
+        std::fs::remove_file(Path::new(STORE).join(PARENT_RECORD_NAME));
     publish_parent_identity_under_root_control(Path::new(STORE), &identity, &identity)
         .expect("the parent record is published");
 }
