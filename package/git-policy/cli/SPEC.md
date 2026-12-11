@@ -668,6 +668,13 @@ so the record states entries no command can pay,
 and the key is the person's own statement that they still want it named.
 The key is read from the configuration of the repository whose Git directory holds the record,
 at the worktree's top level.
+For a linked worktree,
+the service follows the path in the registration's `gitdir` file.
+A relative path starts at the registration.
+The linked checkout's `.git` file must point back to that same registration.
+If either link is stale or unreadable,
+the service keeps the record.
+The main checkout's setting cannot override a linked checkout's choice.
 A repository whose configuration cannot be loaded settles nothing,
 and neither does a Git directory that no file on disk names a worktree of,
 such as one made with `git init --separate-git-dir`:
@@ -21639,6 +21646,15 @@ and it settles one further state while it sweeps the batches an earlier service 
 a record whose named `index` file is gone,
 whose branch it can read holds the commit its landing made,
 and whose repository does not keep it.
+The file name must match the batch number inside the record.
+A mismatch counts as unreadable and never authorizes a rename of another record.
+Only a confirmed absence at the absolute index path qualifies.
+The service checks the directory entry before asking Git and again before renaming the record.
+It keeps an unreadable entry and a dangling link.
+It asks Git for the exact local branch under `refs/heads/` and pins the tip for the ancestry check.
+The landing must be a full object name in the repository's hash format.
+Replacement objects are disabled for this check so a local graft cannot make a missing commit appear delivered.
+Only a successful rename from `.owed` to `.settled` counts as a settlement in the log.
 Nothing is left to pay in that state,
 since the branch already holds the landing and no index file stands to install the update into,
 and until the record goes,

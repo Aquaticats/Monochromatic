@@ -7531,14 +7531,21 @@ See "Discarding commands" for the pass.
   With `true`,
    the record stays where it is and `git monochromatic-git-policy-cli doctor` goes on naming it.
 
-A record is never settled while the index file it names still stands,
+The sweep keeps a record while the index file it names still stands,
 while the branch does not hold its landing,
 while the branch cannot be read,
 or while the place the index file names may still come back (a drive that is not mounted).
 The service reads the key from the configuration at the top level of the worktree whose Git directory holds
 the record,
 and a configuration it cannot load settles nothing.
-The owner decided the behavior on 2026-12-11 (issue 6657);
+For a linked worktree,
+set the key in the linked checkout itself.
+The service verifies the link in each direction before reading the setting.
+It keeps records with mismatched batch names,
+unreadable index paths or dangling links.
+Only the named local branch and its actual history count.
+A tag or a local replacement object cannot supply a missing landing.
+The owner decided the behavior on 2026-12-11 (issue 6657).
 `SPEC.md`,
 "Delivered owed index records",
 states the record's four standings and the delete guard the key is the opt-out for.
