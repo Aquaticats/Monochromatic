@@ -71,8 +71,9 @@ import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import {
   addNextest,
   addTestSteps,
-  buildAddTests,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
+import { buildWrapperTests, } from './fixture.build-the-wrapper-tests-in-the-guest.ts';
+import { batchTestSteps, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 
 //region Constants
 
@@ -1678,7 +1679,10 @@ async function step10Arms(options: Options): Promise<void> {
     log: 'step10-module.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
-  await buildAddTests(options,);
+  await buildWrapperTests({
+    chosen: options,
+    suite: 'add',
+  },);
   runAddTests({
     options,
     role: 'checkout',
@@ -2214,20 +2218,6 @@ const STEP16_WRAPPER_ROOT = '/opt/zfs-step-16-batch-repo';
 /** The wrapper crate itself, below that root. */
 const STEP16_WRAPPER_DIR = `${STEP16_WRAPPER_ROOT}/package/git-policy/cli`;
 /**
- The wrapper crate's own packages and the ones its manifests name by path.
- This arm keeps its own copy of the list, so its tree can move without another arm's.
- */
-const STEP16_WRAPPER_PACKAGES: readonly string[] = [
-  'package/git-policy/cli',
-  'package/catalog-specifier/core-rust',
-  'package/forbidden-strings/cli',
-  'package/forbidden-strings/core',
-  'package/jsonc-edit/core-rust',
-  'package/linter/monochromatic-lint',
-  'package/zfs/request-to-openzfs-kernel-device',
-];
-
-/**
  Make the step 16 pool:
  a 1 GiB encrypted image,
  an unmounted checkout dataset with the base snapshot the arms clone,
@@ -2261,49 +2251,22 @@ function step16Environment(options: Options): string {
 }
 
 /** Push the wrapper's packages, build the crate's tests inside the guest, and run the step 16 arms. */
-function step16Arms(options: Options): void {
-  const repository = join(import.meta.dirname, '../../../..');
-  const tarball = join(options.logDir, 'step16-wrapper.tar.gz');
-  host({
-    options,
-    command: 'tar',
-    args: ['--create', '--gzip', '--file', tarball, '--exclude=target', '--exclude=node_modules', '--directory', repository, ...STEP16_WRAPPER_PACKAGES],
-    log: 'step16-host-package.log',
-  });
-  host({
-    options,
-    command: 'mvm',
-    args: [...options.backend.mvmArgumentWords, 'push', options.name, tarball, options.backend.pushDestinationOf('step16-wrapper.tar.gz')],
-    log: 'step16-guest-push.log',
-  });
-  const build = [
-    'set -eu',
-    `if test -f ${options.backend.pushedFolder}/step16-wrapper.tar.gz; then cp ${options.backend.pushedFolder}/step16-wrapper.tar.gz /root/step16-wrapper.tar.gz; fi`,
-    `mkdir --parents ${STEP16_WRAPPER_ROOT}`,
-    `tar --extract --gzip --file /root/step16-wrapper.tar.gz --directory ${STEP16_WRAPPER_ROOT}`,
-    `cd ${STEP16_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    // Two compiling jobs: the guest has four cores, and a linking test binary of this crate needs more than a
-    //  gigabyte, so an out-of-memory kill here would look like a compile failure.
-    'cargo build --release --tests --locked --jobs 2 > /root/step16-wrapper-build.log 2>&1',
-    'tail --lines=3 /root/step16-wrapper-build.log',
-  ].join('\n');
-  guest({ options, script: build, log: 'step16-wrapper-build.log', timeout: CRATE_BUILD_TIMEOUT_MS });
-
+async function step16Arms(options: Options): Promise<void> {
+  await buildWrapperTests({
+    chosen: options,
+    suite: 'batch',
+  },);
+  /**
+   The shell checks the captured nextest rows even if a guest guard returned successfully.
+   */
   const suite = [
     'set -eu',
     `cd ${STEP16_WRAPPER_DIR}`,
     'export HOME=/root',
     `export ${STEP4_OPENZFS}`,
     `export ${step16Environment(options)}`,
-    'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
-      '--run-ignored all --lib --filterset "test(snapshot_batch_arm_)" ' +
-      '> /root/step16-suite.log 2>&1; then status=0; else status=$?; fi',
-    'tail --lines=80 /root/step16-suite.log',
-    'test "$status" = 0',
-    'if grep --quiet "^SKIP worktree_clone_snapshot_batch::" /root/step16-suite.log; then echo "a step 16 arm returned without running"; exit 1; fi',
-    'grep --quiet "^MEASUREMENT snapshot-batch requests=" /root/step16-suite.log',
-  ].join('\n');
+    ...batchTestSteps(),
+  ].join('\n',);
   guest({ options, script: suite, log: 'step16-suite.log', timeout: SUITE_TIMEOUT_MS });
 }
 
@@ -2346,10 +2309,10 @@ function step16Record(options: Options): void {
   guest({ options, script: share, log: 'step16-guest-share-logs.log', timeout: RECORD_TIMEOUT_MS });
   for (
     const name of [
-      'step16-suite',
+      'step16-wrapper-build',
       'step16-teardown',
       'step16-versions',
-      'step16-wrapper-build',
+      'step16-suite',
     ] as const
   ) {
     host({
@@ -2365,23 +2328,25 @@ function step16Record(options: Options): void {
  Run the whole step 16 arm in the prepared guest and always leave the pool and the fixture root destroyed,
  with the teardown evidence and the logs pulled out even when an arm failed.
  */
-function step16(options: Options): void {
+async function step16(options: Options): Promise<void> {
   let failure: unknown = null;
   try {
     step16Pool(options);
-    step16Arms(options);
+    await step16Arms(options,);
   } catch (thrown) {
     failure = thrown;
   }
   try {
     step16Teardown(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: destroying the pool also failed: ${thrown}`);
+    console.error(`zfs step 16 arm: destroying the pool failed: ${thrown}`);
+    failure ??= thrown;
   }
   try {
     step16Record(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: recording also failed: ${thrown}`);
+    console.error(`zfs step 16 arm: recording failed: ${thrown}`);
+    failure ??= thrown;
   }
   if (failure !== null)
     throw failure;
@@ -2440,7 +2405,6 @@ const gateSteps: Record<string, (checked: Options) => void> = {
  */
 const step16Steps: Record<string, (checked: Options) => void> = {
   'zfs-batch-pool': step16Pool,
-  'zfs-batch-arm': step16,
   'zfs-batch-teardown': step16Teardown,
   'zfs-batch-record': step16Record,
 };
@@ -2448,6 +2412,10 @@ const step16Steps: Record<string, (checked: Options) => void> = {
  The steps that wait for the wrapper build must finish before the driver reports success.
  */
 const buildingSteps: ReadonlyMap<string, (checked: Options) => Promise<void>> = new Map([
+  [
+    'zfs-batch-arm',
+    step16,
+  ],
   [
     'zfs-add-arm',
     step10Arms,

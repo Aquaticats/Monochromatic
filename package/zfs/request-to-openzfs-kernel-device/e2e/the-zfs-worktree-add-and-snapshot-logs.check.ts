@@ -236,6 +236,6 @@ await Promise.all([
     },);
   },),
 ],);
-console.log('ZFS add logs accepted the checkout and delegated runs and refused missing, skipped and misleading results.',);
+console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
 
 //endregion Run the same checks the guest does, with a disposable log
