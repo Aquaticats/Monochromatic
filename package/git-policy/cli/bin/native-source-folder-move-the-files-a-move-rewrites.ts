@@ -4,10 +4,8 @@
  */
 
 import {
-  existsSync,
-} from 'node:fs';
-import {
   readdir,
+  stat,
 } from 'node:fs/promises';
 import {
   join,
@@ -25,12 +23,117 @@ import {
 } from './native-source-folder-move-types.ts';
 
 /**
+ Whether a folder stands at one path, read without following a link.
+
+ @param path - the path a walk would start from
+
+ @returns whether a folder stands there, which a path holding nothing or a file answers no to
+
+ @example
+ ```ts
+ await aFolderStandsAt({ path: '/repo/package/git-policy/cli/bin' });
+ ```
+ */
+async function aFolderStandsAt({ path, }: {
+  readonly path: string;
+},): Promise<boolean> {
+  try {
+    /**
+     What the path itself is, without following a link.
+     */
+    const found = await stat(path,);
+    return found.isDirectory();
+  }
+  catch (error) {
+    if (Error.isError(error) && ('code' in error)
+      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) return false;
+    throw error;
+  }
+}
+
+/**
+ The folders of this package whose TypeScript and `mise.toml` files name the crate's sources.
+ */
+const HARNESS_FOLDERS: readonly string[] = [
+  'bin',
+  'e2e',
+];
+
+/**
+ The files one harness folder holds that a move reads.
+
+ @param crateRoot - the crate's root
+
+ @param folder - the folder's own name under the crate's root
+
+ @returns each file's path a move reads, and none when the folder stands nowhere
+
+ @example
+ ```ts
+ await harnessFilesOf({ crateRoot: '/repo/package/git-policy/cli', folder: 'bin' });
+ ```
+ */
+async function harnessFilesOf({
+  crateRoot,
+  folder,
+}: {
+  readonly crateRoot: string;
+  readonly folder: string;
+},): Promise<readonly string[]> {
+  /**
+   The folder's own path under the crate's root.
+   */
+  const root: string = join(
+    crateRoot,
+    folder,
+  );
+  if (!await aFolderStandsAt({ path: root, },)) return [];
+  /**
+   Every file the folder holds, which the crate's sources name.
+   */
+  const files: readonly string[] = await sourceTreeFiles({ root, },);
+  return files.filter(function isRead(path): boolean {
+    return path.endsWith('.ts',) || path.endsWith('.toml',)
+      || ((folder === 'e2e') && path.endsWith('.md',));
+  },);
+}
+
+/**
+ The TypeScript and `mise.toml` files of one folder that names the crate's sources.
+
+ @param root - the folder's own path
+
+ @returns each file's path a move reads, and none when the folder stands nowhere
+
+ @example
+ ```ts
+ await sourceFilesOf({ root: '/repo/package/git-policy-cli-fuzz' });
+ ```
+ */
+async function sourceFilesOf({ root, }: {
+  readonly root: string;
+},): Promise<readonly string[]> {
+  if (!await aFolderStandsAt({ path: root, },)) return [];
+  /**
+   Every file the folder holds, which the crate's sources name.
+   */
+  const files: readonly string[] = await sourceTreeFiles({ root, },);
+  return files.filter(function isRead(path): boolean {
+    return path.endsWith('.ts',) || path.endsWith('.toml',);
+  },);
+}
+
+/**
  Every entry under the source root's folder that this move does not place, with the path it moves to.
 
  The level take renames every file, link and other entry of the source root's folder one level up, because the crate
  root's modules stand directly under `src/` once the level goes.
 
- @param options - the crate's root, the source root's path under `src/` and the placements the move writes
+ @param crateRoot - the crate's root
+
+ @param sourceRoot - the source root's path under `src/`
+
+ @param taken - the paths a placement or a link already carries, which the level's list leaves out
 
  @returns each entry's old path and its new one
 
@@ -72,7 +175,9 @@ export async function levelMoves({
 /**
  Every entry below one folder, files, links and the rest alike, each once.
 
- @param options - the folder to walk and, for a nested call, the path of that folder under the one the walk started at
+ @param folder - the folder to walk
+
+ @param below - the path of that folder under the one the walk started at, which a nested call names
 
  @returns each entry's path under the folder the walk started at, in code unit order
 
@@ -86,31 +191,34 @@ export async function everyEntryUnder({
   below = '',
 }: {
   readonly folder: string;
-  readonly below?: string | undefined;
+  readonly below?: string;
 },): Promise<readonly string[]> {
+  /**
+   Every entry the folder holds, each read without following a link.
+   */
   const entries = await readdir(
     folder,
     { withFileTypes: true, },
   );
   /**
-   Every entry's own path, and what each folder below holds.
+   Every entry's own path, with what each folder below holds, read once for the folder.
    */
-  const paths: string[] = [];
-  for (const entry of entries) {
+  const perEntry: readonly (readonly string[])[] = await Promise.all(entries.map(function pathsOf(entry): Promise<readonly string[]> {
+    /**
+     The entry's own path under the folder the walk started at.
+     */
     const path: string = below === '' ? entry.name : `${below}/${entry.name}`;
-    if (entry.isDirectory()) {
-      paths.push(...await everyEntryUnder({
-        folder: join(
-          folder,
-          entry.name,
-        ),
-        below: path,
-      },),);
-      continue;
-    }
-    paths.push(path,);
-  }
-  return paths.toSorted();
+    if (!entry.isDirectory()) return Promise.resolve([path,],);
+    return everyEntryUnder({
+      folder: join(
+        folder,
+        entry.name,
+      ),
+      below: path,
+    },);
+  },),);
+  return perEntry.flat()
+    .toSorted();
 }
 
 /**
@@ -129,6 +237,9 @@ export async function everyEntryUnder({
 export async function filesToRewrite({ options, }: {
   readonly options: MoveOptions;
 },): Promise<readonly string[]> {
+  /**
+   The crate's own root, which every folder this reading walks stands under.
+   */
   const { crateRoot, } = options;
   /**
    The crate's own sources and the two lists beside them, walked once.
@@ -144,33 +255,26 @@ export async function filesToRewrite({ options, }: {
     return path.endsWith('.rs',) || path.endsWith('.txt',);
   },);
   /**
-   The TypeScript and `mise.toml` files of this package's harness folders.
+   The TypeScript and `mise.toml` files of this package's harness folders, and of every folder beside the crate that
+   names this crate's sources, such as the fuzz drivers.
    */
-  const harness: string[] = [join(
-    crateRoot,
-    'mise.toml',
-  ),];
-  for (const folder of [
-    'bin',
-    'e2e',
-  ]) {
-    const root: string = join(
+  const harness: readonly string[] = [
+    join(
       crateRoot,
-      folder,
-    );
-    if (!existsSync(root,)) continue;
-    for (const path of await sourceTreeFiles({ root, },))
-      if (path.endsWith('.ts',) || path.endsWith('.toml',)
-        || ((folder === 'e2e') && path.endsWith('.md',))) harness.push(path,);
-  }
-  /**
-   The same for every folder beside the crate that names this crate's sources, such as the fuzz drivers.
-   */
-  for (const beside of options.besideTheCrate ?? []) {
-    if (!existsSync(beside,)) continue;
-    for (const path of await sourceTreeFiles({ root: beside, },))
-      if (path.endsWith('.ts',) || path.endsWith('.toml',)) harness.push(path,);
-  }
+      'mise.toml',
+    ),
+    ...(await Promise.all([
+      ...HARNESS_FOLDERS.map(function filesOf(folder) {
+        return harnessFilesOf({
+          crateRoot,
+          folder,
+        },);
+      },),
+      ...(options.besideTheCrate ?? []).map(function filesOf(beside) {
+        return sourceFilesOf({ root: beside, },);
+      },),
+    ],)).flat(),
+  ];
   /**
    The crate's own prose and data outside `src/`, which name source paths too: its two release documents, its design
    page, its Clippy configuration and its test image's recipe. A `.json` file under `src/` is one of these when it is not
@@ -190,7 +294,10 @@ export async function filesToRewrite({ options, }: {
       'native-test-base.Containerfile',
     ),
   ];
-  return [
+  /**
+   Every path the rewrite reads, each as the walk and the crate's own documents name it.
+   */
+  const everyPath: readonly string[] = [
     ...own,
     ...harness,
     ...prose,
@@ -219,13 +326,12 @@ export async function filesToRewrite({ options, }: {
       'layout-allow-list',
       'file-rule.txt',
     ),
-  ].filter(function first(
-    path,
-    position,
-    all
-  ): boolean {
-    return all.indexOf(path,) === position;
-  },).filter(function notThisTool(path): boolean {
+  ];
+  /**
+   Each path of the list once, in the order the walk found it.
+   */
+  const eachOnce: readonly string[] = [...new Set(everyPath,),];
+  return eachOnce.filter(function notThisTool(path): boolean {
     /**
      The files of this tool itself, which the stem of its own family names: its whole source, whose TSDoc examples and
      ledger of the paths a move met are its own sentences rather than a program's references to the crate, and its own unit
@@ -249,7 +355,7 @@ export async function filesToRewrite({ options, }: {
  are the four shapes the module tree leaves out (`package/linter/monochromatic-lint/src/layout_module_tree.rs`, its top
  doc).
 
- @param options - the file's path under the crate's root
+ @param path - the file's path under the crate's root
 
  @returns whether only tests compile the file
 
@@ -287,7 +393,9 @@ export function isATestFile({ path }: {
  everything inside it. A line an allow-list entry is written for must rest on a use that reading can see, so every proof
  and every folder-use reading a move makes goes through this text.
 
- @param options - the file's text and its path under the crate's root
+ @param text - the file's own text
+
+ @param path - the file's path under the crate's root
 
  @returns the text the rules read, and empty for a file only tests compile
 
@@ -312,6 +420,9 @@ export function productionTextOf({
    The file's lines, and the position the walk stands at.
    */
   const lines: readonly string[] = text.split('\n',);
+  /**
+   The position the walk stands at, which every dropped item moves past.
+   */
   let at = 0;
   while (at < lines.length) {
     /**
@@ -360,6 +471,9 @@ export function productionTextOf({
      How many braces stand open inside the item's body, which a `use` or a `mod` line never opens.
      */
     let open: number = 0;
+    /**
+     The line the walk reads, which the item's closing brace ends.
+     */
     let scanned: number = at - 1;
     while (scanned < lines.length) {
       for (const character of lineOf({
@@ -377,5 +491,9 @@ export function productionTextOf({
       scanned + 1,
     );
   }
-  return kept.join('\n',);
+  /**
+   The text the rules read, with every test-only item dropped.
+   */
+  const read: string = kept.join('\n',);
+  return read;
 }
