@@ -4,10 +4,10 @@
 import { strictEqual, } from 'node:assert/strict';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { existsSync, } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
+  readdir,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -36,8 +36,8 @@ const standIn = [
   '    "list -HPv -o name $pool")',
   '      test "$scenario" != unknown || return 1',
   '      echo "$pool"',
-  '      if test "$scenario" = foreign; then printf "\\tother.img\\n"; else printf "\\tfixture/pool.img\\n"; fi',
-  '      if test "$scenario" = multiple; then printf "\\tother.img\\n"; fi ;;',
+  String.raw`      if test "$scenario" = foreign; then printf "\tother.img\n"; else printf "\tfixture/pool.img\n"; fi`,
+  String.raw`      if test "$scenario" = multiple; then printf "\tother.img\n"; fi ;;`,
   '    "destroy $pool" | "destroy -f $pool")',
   '      : > attempted',
   '      test "$scenario" != busy || return 1',
@@ -93,59 +93,162 @@ async function check({
   readonly fixture: typeof addPool | typeof batchPool;
   readonly scenario: typeof cases[number];
 },): Promise<void> {
+  /**
+   Each concurrent case gets a separate directory with its own marker files.
+   */
   const cwd = await mkdtemp(join(
     folder,
     scenario,
   ),);
-  const root = join(cwd, 'fixture',);
-  const image = join(root, 'pool.img',);
-  const key = join(root, 'raw-key',);
-  await writeFile(join(cwd, 'other.img',), scenario,);
+  /**
+   Paths resolve relative to the test's own directory, including the stand-in device.
+   */
+  const root = join(
+    cwd,
+    'fixture',
+  );
+  /**
+   The listing identifies this file even when a link stands in for it.
+   */
+  const image = join(
+    root,
+    'pool.img',
+  );
+  await writeFile(
+    join(
+      cwd,
+      'other.img',
+    ),
+    scenario,
+  );
   if (scenario !== 'empty') {
     await mkdir(root,);
-    await writeFile(key, scenario,);
-    if (scenario === 'linked')
-      await symlink('../other.img', image,);
-    else
-      await writeFile(image, scenario,);
+    await writeFile(
+      join(
+        root,
+        'raw-key',
+      ),
+      scenario,
+    );
+    await (scenario === 'linked'
+      ? symlink(
+        '../other.img',
+        image,
+      )
+      : writeFile(
+        image,
+        scenario,
+      ));
   }
   /**
    Substitute the local directory in the entire command, including the expected device name.
    */
-  const steps = removeGuestPool(fixture,).join('\n',);
+  const steps = removeGuestPool(fixture,)
+    .join('\n',);
+  /**
+   The test parent provides the harness. Only the fixture's actual commands are under test.
+   */
   const script = [
     ...standIn,
-    steps.replaceAll(fixture.root, 'fixture',),
+    steps.replaceAll(
+      fixture.root,
+      'fixture',
+    ),
   ].join('\n',);
-  const child = spawn('sh', ['-eu', '-c', script,], {
-    cwd,
-    env: {
-      ...process.env,
-      pool: fixture.pool,
-      scenario,
+  /**
+   Start the same shell as the guest driver with a disposable working directory.
+   */
+  const child = spawn(
+    'sh',
+    [
+      '-eu',
+      '-c',
+      script,
+    ],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        pool: fixture.pool,
+        scenario,
+      },
+      stdio: 'ignore',
     },
-    stdio: 'ignore',
-  },);
-  await once(child, 'exit',);
-  const expectedSuccess = scenario === 'empty' || scenario === 'own';
-  const expectedDestroy = scenario === 'own' || scenario === 'busy' || scenario === 'retained';
+  );
+  await once(
+    child,
+    'exit',
+  );
+  /**
+   An empty fixture can be reused. Every uncertain state must keep its files.
+   */
+  const expectedSuccess = (scenario === 'empty') || (scenario === 'own');
+  /**
+   A correct device can still refuse removal or remain listed after returning success.
+   */
+  const expectedDestroy = (scenario === 'own') || (scenario === 'busy') || (scenario === 'retained');
+  /**
+   Check file names without following a symbolic link to the other device.
+   */
+  const files = await readdir(
+    cwd,
+    { recursive: true, },
+  );
+  /**
+   Report which of the two recipes and which response produced the unexpected result.
+   */
   const label = `${fixture.pool} ${scenario}`;
-  strictEqual(child.signalCode, null, label,);
-  strictEqual(existsSync(join(cwd, 'attempted',),), expectedDestroy, label,);
-  strictEqual(existsSync(image,), !expectedSuccess, label,);
-  strictEqual(existsSync(key,), !expectedSuccess, label,);
-  strictEqual(existsSync(join(cwd, 'other.img',),), true, label,);
-  strictEqual(child.exitCode === 0, expectedSuccess, label,);
-  console.log(`verified guest pool cleanup for ${label}`,);
+  strictEqual(
+    child.signalCode,
+    null,
+    label,
+  );
+  strictEqual(
+    files.includes('attempted',),
+    expectedDestroy,
+    label,
+  );
+  strictEqual(
+    files.includes('fixture/pool.img',),
+    !expectedSuccess,
+    label,
+  );
+  strictEqual(
+    files.includes('fixture/raw-key',),
+    !expectedSuccess,
+    label,
+  );
+  strictEqual(
+    files.includes('other.img',),
+    true,
+    label,
+  );
+  strictEqual(
+    child.exitCode === 0,
+    expectedSuccess,
+    label,
+  );
 }
 
-for (const fixture of [addPool, batchPool,]) {
-  await Promise.all(cases.map(function withReply(scenario,) {
+/**
+ Both recipes see every case independently.
+ */
+const fixtures = [
+  addPool,
+  batchPool,
+] as const;
+
+await Promise.all(fixtures.flatMap(function exercise(fixture,) {
+  return cases.map(function withReply(scenario,) {
     return check({
       fixture,
       scenario,
     },);
-  },),);
-}
+  },);
+},),);
+
+console.log(`Verified cleanup for ${fixtures.map(function name(fixture,) {
+  return fixture.pool;
+},).join(', ',)} with each of ${cases.join(', ',)}.`,);
 
 //endregion Observe side effects on disposable files only

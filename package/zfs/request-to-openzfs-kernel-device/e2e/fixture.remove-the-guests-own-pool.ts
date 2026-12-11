@@ -42,6 +42,9 @@ export const batchPool = {
  ```
  */
 export function removeGuestPool(fixture: typeof addPool | typeof batchPool,): readonly string[] {
+  /**
+   Use the device and the pool from the same recipe.
+   */
   const {
     pool,
     root,
