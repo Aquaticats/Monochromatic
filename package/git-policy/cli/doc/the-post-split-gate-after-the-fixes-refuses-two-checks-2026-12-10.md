@@ -123,6 +123,14 @@ so this page prints both rather than picking one.
 The summary's `gate wall time` is the stamped log's last line minus its first,
 which leaves out the 302 s the four controls took before the gate program wrote anything.
 
+The checks' log ends each of the three with its own mark:
+
+```text
+CHECKS-END: lint:types 0
+CHECKS-END: lint:oxlint 0
+CHECKS-END: test:unit 1
+```
+
 The machine's own clock places the run,
 from its timeline file:
 
@@ -132,10 +140,10 @@ from its timeline file:
   it ended;
 - `03:29:53Z`,
   the three checks started;
-- `03:30:04Z`,
-  the gate started;
 - `03:30:02Z`,
   `lint:types` ended;
+- `03:30:04Z`,
+  the gate started;
 - `03:31:47Z`,
   `lint:oxlint` ended;
 - `03:32:08Z`,
