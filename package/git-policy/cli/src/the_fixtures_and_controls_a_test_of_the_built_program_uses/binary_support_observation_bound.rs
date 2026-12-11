@@ -524,16 +524,20 @@ pub fn line_bound_of(command: &Command) -> LineBound {
 ///  A control that must own its child (to act while the command runs) still wants the two pipes afterwards,
 ///  and `Child::wait_with_output` waits with no bound of its own;
 ///  this face gives that control the same answer under the bound it names.
+///  `group` is the process group `spawn_owned` made the child lead,
+///  which is its own process number,
+///  so a child that reaches the bound ends with everything it started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const output = outputOfTheWait(child, ADD_WAIT); // { status, stdout, stderr }
+/// const output = outputOfTheWait(child, child.id, ADD_WAIT); // { status, stdout, stderr }
 /// ```
 pub fn output_of_the_wait(
     child: Child,
+    group: libc::pid_t,
     bound: std::time::Duration,
 ) -> Output {
-    let answer: Answer = wait_under_bound(child, None, LineBound::kept_for(bound), &[]);
+    let answer: Answer = wait_under_bound(child, Some(group), LineBound::kept_for(bound), &[]);
     return Output {
         status: answer.status,
         stdout: answer.stdout,
