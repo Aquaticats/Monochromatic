@@ -4,8 +4,10 @@
 /// Imports the functions and constants under test.
 use crate::verb::{
     INSTALL_CLASS_VERBS,
+    MANIFEST_EDITING_VERBS,
     VALUE_OPTIONS,
     find_verb,
+    is_checked_verb,
     warning_makes_sense,
 };
 
@@ -24,6 +26,55 @@ fn arguments(words: &[&str]) -> Vec<OsString> {
 fn every_install_class_verb_alone_makes_the_warning_make_sense() {
     for verb in INSTALL_CLASS_VERBS {
         assert!(warning_makes_sense(&arguments(&[verb])), "verb {verb}");
+    }
+}
+
+#[test]
+fn the_manifest_editing_verbs_are_the_three_the_owner_named_and_set_scripts_alias() {
+    // The three commands are the ones the owner named in the decision record,
+    // and `ss` is pnpm's own alias for `set-script`,
+    // which every list in `verb.rs` carries for the commands it holds.
+    assert_eq!(
+        MANIFEST_EDITING_VERBS,
+        ["pkg", "set-script", "ss", "patch-commit"]
+    );
+}
+
+#[test]
+fn every_manifest_editing_verb_alone_makes_the_warning_make_sense() {
+    for verb in MANIFEST_EDITING_VERBS {
+        assert!(warning_makes_sense(&arguments(&[verb])), "verb {verb}");
+    }
+}
+
+#[test]
+fn a_manifest_editing_verb_is_the_verb_after_a_recursive_word_or_a_value_option() {
+    let command_lines: [&[&str]; 6] = [
+        &["recursive", "pkg", "set", "dependencies.zod", "catalog:"],
+        &["m", "set-script", "build", "tsdown"],
+        &["-r", "patch-commit", "patches/left-pad.patch"],
+        &["--filter", "app", "pkg", "delete", "dependencies.zod"],
+        &["-C", "../app", "set-script", "test", "vitest"],
+        &["-F", "app", "patch-commit", "patches/left-pad.patch"],
+    ];
+    for command_line in command_lines {
+        assert!(
+            warning_makes_sense(&arguments(command_line)),
+            "{command_line:?}"
+        );
+    }
+}
+
+#[test]
+fn a_read_only_verb_is_not_checked_while_every_listed_verb_is() {
+    for verb in ["list", "ls", "why", "root", "outdated", "view"] {
+        assert!(!is_checked_verb(verb), "verb {verb}");
+    }
+    for verb in INSTALL_CLASS_VERBS
+        .iter()
+        .chain(MANIFEST_EDITING_VERBS.iter())
+    {
+        assert!(is_checked_verb(verb), "verb {verb}");
     }
 }
 
