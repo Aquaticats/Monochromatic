@@ -131,6 +131,36 @@ function passed(name: string,): string {
 }
 
 /**
+ Require proof for the requested tests even when nextest exits successfully.
+ A test that prints SKIP or UNRUN and returns can still receive a pass row.
+
+ @param role - fixture owner for this invocation
+
+ @returns shell lines checking the guest's captured nextest log under `set -eu`
+
+ @example
+ ```ts
+ checkAddLog('checkout');
+ ```
+ */
+export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
+  return [
+    'if grep --quiet "^SKIP binary_zfs_add_guest:" "$log"; then echo "an add test returned without running"; exit 1; fi',
+    ...((role === 'account')
+      ? [
+        'if grep --quiet "^UNRUN " "$log"; then echo "the delegated add did not run"; exit 1; fi',
+        passed(asAccount,),
+      ]
+      : [
+        ...asRoot.map(passed,),
+        'grep --quiet "^UNRUN the boot arm" "$log"',
+        'grep --quiet "^UNRUN the power-loss arm" "$log"',
+        'grep --quiet "^UNRUN the delegated account arm" "$log"',
+      ]),
+  ];
+}
+
+/**
  Run the checkout tests together or the delegated add by itself.
  The split tests return successfully when no phase was requested, so check their explicit accounts of that too.
 
@@ -159,18 +189,7 @@ export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
     `if ${addNextest} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
     'test "$status" = 0',
-    'if grep --quiet "^SKIP binary_zfs_add_guest:" "$log"; then echo "an add test returned without running"; exit 1; fi',
-    ...(account
-      ? [
-        'if grep --quiet "^UNRUN " "$log"; then echo "the delegated add did not run"; exit 1; fi',
-        passed(asAccount,),
-      ]
-      : [
-        ...asRoot.map(passed,),
-        'grep --quiet "^UNRUN the boot arm" "$log"',
-        'grep --quiet "^UNRUN the power-loss arm" "$log"',
-        'grep --quiet "^UNRUN the delegated account arm" "$log"',
-      ]),
+    ...checkAddLog(role,),
   ];
 }
 
