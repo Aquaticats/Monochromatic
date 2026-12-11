@@ -48,6 +48,9 @@ mod verb_grammar;
 /// observer and resolver receives.
 pub mod context;
 
+/// The nouns beside the counts in command summaries.
+mod counted_nouns;
+
 /// The error type and its exit codes.
 pub mod error;
 

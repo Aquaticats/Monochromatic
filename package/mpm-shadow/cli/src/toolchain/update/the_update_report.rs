@@ -15,6 +15,11 @@
 //! export function formatUpdateReport(report: UpdateReport, check: boolean): string;
 //! ```
 
+/// Counts moves, holds and failed lookups independently.
+use super::super::counted_nouns::{
+    counted,
+    counted_tools,
+};
 /// Imports what happened to one tool,
 /// and the report the text is built from.
 use super::what_an_update_did::{
@@ -79,19 +84,22 @@ pub fn format_update_report(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const counts = held > 0 ? `${moved} tools moved, ${held} tools held` : `${moved} tools moved`;
+    // const moves = `${countedTools(moved)} moved`;
+    // const counts = held > 0 ? `${moves}, ${countedTools(held)} held` : moves;
     // ```
+    let moves: String = counted_tools(moved);
     let counts: String = match held > 0 {
-        true => format!("{moved} tools moved, {held} tools held"),
-        false => format!("{moved} tools moved"),
+        true => format!("{moves} moved, {} held", counted_tools(held)),
+        false => format!("{moves} moved"),
     };
     if failed > 0 {
         text.push_str(&format!(
-            "toolchain update: {failed} lookups failed; toolchain.lock.json was not written\n"
+            "toolchain update: {} failed; toolchain.lock.json was not written\n",
+            counted(failed, "lookup", "lookups")
         ));
     } else if check {
         text.push_str(&format!(
-            "toolchain outdated: {moved} tools would move; nothing was written or installed\n"
+            "toolchain outdated: {moves} would move; nothing was written or installed\n"
         ));
     } else if report.rewrote_plan && report.wrote {
         text.push_str(&format!(

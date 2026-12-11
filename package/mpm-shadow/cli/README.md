@@ -1665,8 +1665,8 @@ which is what an unreachable registry met before this rule existed.
 - The report names each held tool on a line of its own:
   `held      <tool id>  <why the lookup failed>`,
   and its last line counts what moved and how many tools were held,
-  as `wrote toolchain.lock.json (12 tools moved, 1 tools held)`,
-  or `is already current (0 tools moved, 1 tools held)` on a night where the held tool was the only news.
+  as `wrote toolchain.lock.json (12 tools moved, 1 tool held)`,
+  or `is already current (0 tools moved, 1 tool held)` on a night where the held tool was the only news.
 - The command then ends `3`,
   which tells this run from one that held nothing (`0`),
   and from one that wrote nothing (`1`),

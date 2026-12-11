@@ -27,6 +27,8 @@ use super::agree::{
     project,
     refusal,
 };
+/// Counts the tools in the verified or rewritten lock.
+use super::counted_nouns::counted_tools;
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports what this module uses from `super::load`.
@@ -103,8 +105,8 @@ pub fn run_lock(
             return Err(refusal(scope.kind, &verdict));
         }
         return Ok(format!(
-            "toolchain lock is current: {} tools, digest verified ({})",
-            parsed.lock.tools.len(),
+            "toolchain lock is current: {}, digest verified ({})",
+            counted_tools(parsed.lock.tools.len()),
             shown_in_a_sentence(&scope.lock_file)
         ));
     }
@@ -143,8 +145,8 @@ pub fn run_lock(
         &the_command(scope.kind, "install", ""),
     )?;
     return Ok(format!(
-        "toolchain lock rewritten from the plan, {} tools, resolution kept ({})",
-        projected.tools.len(),
+        "toolchain lock rewritten from the plan, {}, resolution kept ({})",
+        counted_tools(projected.tools.len()),
         shown_in_a_sentence(&scope.lock_file)
     ));
 }
