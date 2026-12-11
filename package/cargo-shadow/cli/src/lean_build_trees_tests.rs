@@ -2547,7 +2547,7 @@ fn a_profile_walk_the_deadline_stopped_answers_that_and_finds_no_directory() {
         "a walk the deadline stopped says so, and names no directory"
     );
     // The control: the same tree with a deadline that has not passed answers its profile directory.
-    let whole: Vec<PathBuf> =
-        profile_dirs_of(&tree, &deadline()).expect("a fixture tree's profile directories are found");
+    let whole: Vec<PathBuf> = profile_dirs_of(&tree, &deadline())
+        .expect("a fixture tree's profile directories are found");
     assert_eq!(whole, vec![tree.join("debug")]);
 }

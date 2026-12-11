@@ -65,8 +65,8 @@ impl SurveyCut {
     /// ```
     pub fn words(self) -> &'static str {
         return match self {
-            SurveyCut::Records => "the records of the base's trees",
-            SurveyCut::Ages => "the age of the trees",
+            SurveyCut::Records => "the records",
+            SurveyCut::Ages => "the ages",
         };
     }
 }
@@ -181,7 +181,12 @@ pub fn judging_order(
 ) -> Vec<usize> {
     let mut order: Vec<usize> = (0..trees.len()).collect();
     order.sort_by(|left, right| {
-        let left_hint: i64 = survey.hints.get(*left).copied().flatten().unwrap_or(i64::MAX);
+        let left_hint: i64 = survey
+            .hints
+            .get(*left)
+            .copied()
+            .flatten()
+            .unwrap_or(i64::MAX);
         let right_hint: i64 = survey
             .hints
             .get(*right)

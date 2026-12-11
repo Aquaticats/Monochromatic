@@ -190,8 +190,9 @@ fn report(
     // ```ts
     // const listing = treesInOrderWithTheFoldersNotListed(base);
     // ```
-    let listing = trees_in_order_with_the_folders_not_listed(base, &a_deadline_that_does_not_pass())
-        .expect("a fixture base is listed whole");
+    let listing =
+        trees_in_order_with_the_folders_not_listed(base, &a_deadline_that_does_not_pass())
+            .expect("a fixture base is listed whole");
     let scopes: SourceScopes = SourceScopes::new(
         base,
         &base.parent().expect("the fixture root").join(".cargo"),

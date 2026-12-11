@@ -39,6 +39,17 @@ use std::path::{
 };
 
 /// What:
+/// `use crate::lean_identity::Deadline;` imports the run's deadline.
+/// Why:
+/// A listing of a loaded base is a directory per shard and one per shard's children,
+/// and the deadline has to reach between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Deadline } from '../lean_identity.ts'
+/// ```
+use crate::lean_identity::Deadline;
+/// What:
 /// `use crate::lean_keyed_folder::KEYED_DIRECTORY;` imports the name of the folder a toolchain's keyed trees are under.
 /// Why:
 /// The two-character shard folders beside it are Cargo's own layout,
@@ -63,17 +74,6 @@ use crate::lean_text::{
     all_hex,
     name_of,
 };
-/// What:
-/// `use crate::lean_identity::Deadline;` imports the run's deadline.
-/// Why:
-/// A listing of a loaded base is a directory per shard and one per shard's children,
-/// and the deadline has to reach between them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Deadline } from '../lean_identity.ts'
-/// ```
-use crate::lean_identity::Deadline;
 
 /// What:
 /// `use super::{NotRead, Tree, TreeKind, directories_read};` imports the tree and its kind,

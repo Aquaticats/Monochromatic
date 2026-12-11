@@ -91,6 +91,8 @@ pub use self::idle_policy_and_verdicts::{
 };
 /// Imports the removal of one qualified tree.
 use self::qualified_tree_removal::collect_one;
+/// Re-exports which read of every tree a deadline can end before a pass judges one.
+pub use self::survey_and_order::SurveyCut as SurveyStopped;
 /// Imports the survey of the whole window,
 /// the order it gives,
 /// and which read of the window a deadline can end.
@@ -100,8 +102,6 @@ use self::survey_and_order::{
     judging_order,
     survey_ages,
 };
-/// Re-exports which read of every tree a deadline can end before a pass judges one.
-pub use self::survey_and_order::SurveyCut as SurveyStopped;
 /// Imports the decision that a tree qualifies,
 /// whether it was read at all,
 /// and the reason a read the deadline stopped keeps it for.
@@ -186,10 +186,9 @@ pub fn collect_idle_trees(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const survey = surveyAges(trees, deadline); collection.surveyed = survey.read; if (survey.cut !== undefined) { collection.stoppedBeforeJudging = survey.cut; collection.resumeAfter = earlier.at(-1)?.path; return collection; }
+    // const survey = surveyAges(trees, deadline); if (survey.cut !== undefined) { collection.stoppedBeforeJudging = survey.cut; collection.resumeAfter = earlier.at(-1)?.path; return collection; }
     // ```
     let survey: Survey = survey_ages(trees, deadline);
-    collection.surveyed = survey.read;
     if let Some(cut) = survey.cut {
         collection.stopped_before_judging = Some(cut);
         collection.resume_after = earlier.last().map(|tree| return tree.path.clone());
@@ -533,7 +532,8 @@ pub fn collect_idle_trees(
             // ```ts
             // const lockless = profileWithoutALockFile(tree.path, deadline); if (lockless.kind === 'deadline-passed') { judged -= 1; break; } if (lockless.kind === 'folder-not-read') { outcomes.push({ tree, verdict: { skip: `${lockless.notRead.folder}: ${lockless.notRead.why}` } }); continue; } if (lockless.profile !== undefined) { outcomes.push({ tree, verdict: { skip: `${lockless.profile}: ${NO_LOCK_FILE}` } }); continue; }
             // ```
-            let lockless: Option<PathBuf> = match profile_without_a_lock_file(&tree.path, deadline) {
+            let lockless: Option<PathBuf> = match profile_without_a_lock_file(&tree.path, deadline)
+            {
                 Ok(missing_lock) => missing_lock,
                 // What: a walk the deadline stopped takes the tree out of this pass's count, because nothing was decided about it.
                 // Why: the count is the position the next run continues from, and a tree the pass only walked halfway is one the

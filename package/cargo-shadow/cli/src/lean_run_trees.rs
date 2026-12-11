@@ -538,9 +538,8 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
     // ```
     if let Some(cut) = collection.stopped_before_judging {
         lines.push(format!(
-            "  the deadline passed while this pass read {} of {} trees, so it judged nothing: a removal needs the whole base's records as its guard and the whole window's ages as its order",
-            cut.words(),
-            chosen.len()
+            "  the deadline passed while this pass read {} of the trees of its window, so it judged nothing: a removal needs the whole base's records as its guard and the whole window's ages as its order",
+            cut.words()
         ));
     } else if unfinished && let Some(last) = &collection.resume_after {
         lines.push(format!(

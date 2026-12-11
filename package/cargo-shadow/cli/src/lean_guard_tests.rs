@@ -15,8 +15,8 @@ use std::{
 };
 
 use crate::lean_guard::{
-    GuardEnvironment,
     Guard,
+    GuardEnvironment,
     guard_profile,
 };
 use crate::lean_identity::Deadline;

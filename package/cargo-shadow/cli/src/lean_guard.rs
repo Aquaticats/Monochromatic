@@ -17,6 +17,8 @@ use std::path::{
     PathBuf,
 };
 
+/// The run's deadline.
+use crate::lean_identity::Deadline;
 /// The locks of the profile directory.
 use crate::lean_lock_probe::{
     HeldLocks,
@@ -30,8 +32,6 @@ use crate::lean_proc_scan::{
     identities_of_existing,
     scan_processes,
 };
-/// The run's deadline.
-use crate::lean_identity::Deadline;
 
 /// The tests of the proof a profile directory yields,
 /// declared here so this module answers for its own controls.

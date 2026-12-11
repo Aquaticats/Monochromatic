@@ -24,14 +24,14 @@
 //! export function recentWriteHint(tree: string, deadline: Deadline): number | ActivityUnknown
 //! ```
 
-/// The run's deadline and why a tree's idleness was not read.
-use crate::lean_identity::Deadline;
 /// What a walk of a tree's profile directories answers.
 use super::{
     ActivityUnknown,
     WalkUnknown,
     profile_dirs_of,
 };
+/// The run's deadline and why a tree's idleness was not read.
+use crate::lean_identity::Deadline;
 /// The modification time of an entry.
 use std::os::unix::fs::MetadataExt;
 /// The borrowed and owned path types a tree and its directories are named by.

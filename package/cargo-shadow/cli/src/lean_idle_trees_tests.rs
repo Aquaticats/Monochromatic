@@ -114,8 +114,8 @@ fn fixture_scopes(base: &Path) -> SourceScopes {
 /// const treesOf = (base: string): Tree[] => listTrees(base, aDeadlineThatDoesNotPass()) ?? panic('a fixture base is listed whole');
 /// ```
 fn trees_of(base: &Path) -> Vec<Tree> {
-    let listing: Vec<Tree> = list_trees(base, &a_deadline_that_does_not_pass())
-        .expect("a fixture base is listed whole");
+    let listing: Vec<Tree> =
+        list_trees(base, &a_deadline_that_does_not_pass()).expect("a fixture base is listed whole");
     return listing;
 }
 
@@ -575,7 +575,11 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
         path: keyed,
         kind: TreeKind::Keyed(String::from("nightly-x"))
     }));
-    assert_eq!(profile_dirs_of(&legacy, &a_deadline_that_does_not_pass()).expect("the fixture's profile directories are all found"), vec![legacy.join("debug")]);
+    assert_eq!(
+        profile_dirs_of(&legacy, &a_deadline_that_does_not_pass())
+            .expect("the fixture's profile directories are all found"),
+        vec![legacy.join("debug")]
+    );
 }
 
 #[test]
@@ -672,7 +676,11 @@ fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_rea
     // rmSync(join(tree, 'debug', '.cargo-build-lock')); assert.deepEqual(profileDirsOf(tree), [join(tree, 'debug')]);
     // ```
     fs::remove_file(tree.join("debug").join(BUILD_LOCK)).expect("no lock file");
-    assert_eq!(profile_dirs_of(&tree, &a_deadline_that_does_not_pass()).expect("the fixture's profile directories are all found"), vec![tree.join("debug")]);
+    assert_eq!(
+        profile_dirs_of(&tree, &a_deadline_that_does_not_pass())
+            .expect("the fixture's profile directories are all found"),
+        vec![tree.join("debug")]
+    );
     // What: a file written into that profile directory's `deps` folder now is the tree's last activity.
     // Why: the idle figure read the profile directories it found, and this one was not found.
     //
@@ -2238,7 +2246,9 @@ fn the_pass_judges_the_oldest_idle_trees_before_the_younger_ones() {
     let kept: TreeVerdict = verdict_of(&collection.outcomes, &youngest);
     match &kept {
         TreeVerdict::Keep(reason) => assert!(
-            reason.why.contains("the newest write among its own directories"),
+            reason
+                .why
+                .contains("the newest write among its own directories"),
             "the young tree is kept from its own directories: {}",
             reason.why
         ),
@@ -2257,7 +2267,8 @@ fn the_pass_judges_the_oldest_idle_trees_before_the_younger_ones() {
 /// and the older one falls through to the walk, which keeps it for the folder.
 /// A hint read as proof, or a walk skipped for every tree, would answer the same sentence for both.
 #[test]
-fn a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an_older_one_from_the_walk() {
+fn a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an_older_one_from_the_walk()
+ {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
@@ -2337,7 +2348,12 @@ fn a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing() {
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
-    let tree: PathBuf = aged_tree(&base, "ab/00000000000076", &root.path().join("gone"), 5 * DAY);
+    let tree: PathBuf = aged_tree(
+        &base,
+        "ab/00000000000076",
+        &root.path().join("gone"),
+        5 * DAY,
+    );
     let trash: PathBuf = base.join(crate::lean_removal::TRASH_DIRECTORY_NAME);
     let mut log: Vec<String> = Vec::new();
     let verdict: TreeVerdict = super::qualified_tree_removal::collect_one(

@@ -14,10 +14,10 @@
 //! type TreeOutcome = { tree: string; verdict: TreeVerdict };
 //! type TreeCollection = { outcomes: TreeOutcome[]; judged: number };
 //! ```
-/// Imports the owned path type the outcomes carry.
-use std::path::PathBuf;
 /// Imports which read of every tree the deadline stopped before the pass judged one.
 use super::survey_and_order::SurveyCut;
+/// Imports the owned path type the outcomes carry.
+use std::path::PathBuf;
 /// The idle periods of mechanism C.
 #[derive(Clone, Copy, Debug)]
 pub struct IdlePolicy {
@@ -238,8 +238,6 @@ pub struct TreeCollection {
     /// and the owner decides from a number whether the bar should weigh them
     /// (Medium 3 of the alpha.22 read).
     pub gone_lead_with_relative: usize,
-    /// How many trees this pass read the age of before it judged one.
-    pub surveyed: usize,
     /// Which read of every tree the deadline stopped before this pass judged one,
     /// and nothing when it judged from the whole base.
     /// Why it is kept:

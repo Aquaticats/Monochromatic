@@ -205,21 +205,21 @@ pub(crate) fn run_mechanism(
             // ```ts
             // const profiles = unitProfiles(context.base, context.checkouts, context.deadline); if (profiles === undefined) return { lines: ['older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged'], resumeAfter: context.progress.after(LongPass.Units) };
             // ```
-            let profiles: Vec<ListedProfile> =
-                match unit_profiles(context.base, context.checkouts, &context.deadline) {
-                    Some(found) => found,
-                    None => {
-                        return MechanismReport {
-                            lines: vec![String::from(
-                                "older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged",
-                            )],
-                            resume_after: context
-                                .progress
-                                .after(LongPass::Units)
-                                .map(PathBuf::from),
-                        };
-                    }
-                };
+            let profiles: Vec<ListedProfile> = match unit_profiles(
+                context.base,
+                context.checkouts,
+                &context.deadline,
+            ) {
+                Some(found) => found,
+                None => {
+                    return MechanismReport {
+                        lines: vec![String::from(
+                            "older-compiler sweep: the deadline passed while listing the profile directories, so no profile directory was judged",
+                        )],
+                        resume_after: context.progress.after(LongPass::Units).map(PathBuf::from),
+                    };
+                }
+            };
             let listing_seconds: u64 = listing_began.elapsed().as_secs();
             let mut keys: Vec<PathBuf> = Vec::with_capacity(profiles.len());
             for (profile, _cap, _place) in &profiles {
