@@ -398,9 +398,11 @@ which expires a day after its last change:
   the folder probe,
   the destroy call and the listing after it;
 - `lint-positive-control.log`,
-  the run of the repository linter on a file that carries warnings,
-  which exited 1 at 21 merged warning lines or more,
-  so a clean exit on this page is a measurement and not a silent pass.
+  the run of the repository linter on `package/git-policy/cli/SPEC.md`,
+  which exited 1 on 1,547 findings of one rule,
+  so a clean exit on this page is a measurement and not a silent pass
+   (measured:
+  `wc --lines` and a count of the `severity` each line names).
 
 The rented machine is destroyed,
 and no failing check was mended by the run that measured this page.
