@@ -212,22 +212,45 @@ impl Guest {
         return clone;
     }
 
-    /// Release every hold the clone's snapshots carry and destroy the clone.
+    /// An interrupted hold can only be found by asking about a snapshot.
+    /// Confirm the fixture origin, release only this arm's tag and let another
+    /// hold or a child dataset stop cleanup at the precise failing operation.
     fn clear(
         &self,
         clone: &str,
     ) {
-        if self.program_succeeds("zfs", &["holds", "-H", "-r", clone]) {
-            let listed: String = self.program("zfs", &["holds", "-H", "-r", clone]);
-            for line in listed.lines() {
-                let mut columns = line.split('\t');
-                let (Some(name), Some(tag)) = (columns.next(), columns.next()) else {
-                    continue;
-                };
-                self.program_succeeds("zfs", &["release", tag, name]);
+        let parent = format!("{}/clones", self.pool);
+        let listed = self.program(
+            "zfs",
+            &["list", "-H", "-r", "-o", "name,origin", &parent],
+        );
+        let Some(origin) = listed.lines().find_map(|line| {
+            let (name, source) = line.split_once('\t')?;
+            return (name == clone).then_some(source);
+        }) else {
+            return;
+        };
+        assert_eq!(
+            origin,
+            format!("{}/checkout@batch-base", self.pool),
+            "the old clone {clone} must belong to the batch fixture"
+        );
+        for snapshot in self.live_snapshots(clone) {
+            assert!(
+                snapshot.starts_with(&format!("{clone}@")),
+                "unexpected child snapshot {snapshot}"
+            );
+            let holds = self.program("zfs", &["holds", "-H", &snapshot]);
+            for row in holds.lines() {
+                let (name, rest) = row.split_once('\t').expect("a hold has a name and tag");
+                let (tag, _) = rest.split_once('\t').expect("the tag precedes the time");
+                assert_eq!(name, snapshot);
+                assert_eq!(tag, ARM_HOLD_TAG, "the hold on {name} belongs to another test");
+                self.program("zfs", &["release", tag, name]);
             }
+            self.program("zfs", &["destroy", &snapshot]);
         }
-        self.program_succeeds("zfs", &["destroy", "-r", "-f", clone]);
+        self.program("zfs", &["destroy", clone]);
     }
 
     /// Make the named snapshots of `dataset` and return their full names.
