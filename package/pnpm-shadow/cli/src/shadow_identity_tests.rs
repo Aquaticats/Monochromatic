@@ -711,13 +711,13 @@ fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
         .stdin(Stdio::null())
         .spawn()
         .expect("start the program");
-    // What: the name is read until the start has replaced the process image, which is when
-    // `/proc/<pid>/cmdline` answers again.
+    // What: the name is read until `execve` has replaced the process image with `sleep`, which is when
+    // `/proc/<pid>/cmdline` begins with `sleep\0` instead of the forked test runner's command line.
     let mut name: String = String::new();
     for _attempt in 0..THE_LOOKS_A_START_IS_GIVEN {
         let read_back: Option<String> = fs::read_to_string(format!("/proc/{}/cmdline", child.id()))
             .ok()
-            .filter(|found| return !found.is_empty());
+            .filter(|found| return found.split('\0').next() == Some("sleep"));
         if read_back.is_some() {
             name = fs::read_to_string(format!("/proc/{}/comm", child.id()))
                 .map(|found| return found.trim_end_matches('\n').to_string())
@@ -774,7 +774,7 @@ fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors
     for _attempt in 0..THE_LOOKS_A_START_IS_GIVEN {
         let read_back: Option<String> = fs::read_to_string(format!("/proc/{}/cmdline", child.id()))
             .ok()
-            .filter(|found| return !found.is_empty());
+            .filter(|found| return found.split('\0').next() == Some("sleep"));
         if read_back.is_some() {
             name = fs::read_to_string(format!("/proc/{}/comm", child.id()))
                 .map(|found| return found.trim_end_matches('\n').to_string())
