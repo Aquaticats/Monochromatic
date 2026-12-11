@@ -24,7 +24,6 @@ import {
   theLastDeclarerOfEachName,
 } from './native-source-folder-placement.ts';
 import type {
-  PlacementData,
   PlacementRow,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import {
@@ -43,7 +42,6 @@ import {
   isOldIndexFile,
   isPlacedByItsOwnRow,
   isSidecar,
-  moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
   filesOfEachFolderOf,
