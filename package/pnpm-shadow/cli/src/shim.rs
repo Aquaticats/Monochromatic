@@ -32,7 +32,10 @@ use std::env;
 
 /// Imports the owned operating-system text type:
 /// arguments may be invalid UTF-8 and pass byte for byte.
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 
 /// Imports the file-system module (resolves the shadow's own path).
 use std::fs;
@@ -53,20 +56,6 @@ use std::io::Write;
 /// ```
 use std::os::unix::process::ExitStatusExt;
 
-/// What:
-/// `use std::os::unix::process::CommandExt;` imports a trait that adds `.exec()` to a command:
-/// replace this process with the
-/// program instead of starting it as a child.
-/// Why:
-/// A run that needs no notice hands over completely,
-/// so the shadow's cost ends before pnpm starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No equivalent: Node cannot replace its own process image.
-/// ```
-use std::os::unix::process::CommandExt;
-
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,
@@ -78,6 +67,24 @@ use std::process::{
     Command,
     ExitStatus,
 };
+
+/// What:
+/// `mod starting_without_a_shell;` declares the start that replaces this shadow with the program,
+/// whose code is in `src/shim/starting_without_a_shell.rs`.
+/// Why:
+/// The call that keeps the kernel's own `ENOEXEC` answer (issue 6759),
+/// and the three lists it reads,
+/// are a question of their own beside when a start happens,
+/// so they stand in one file that this one imports from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { execThroughTheKernel } from './shim/starting_without_a_shell';
+/// ```
+mod starting_without_a_shell;
+
+/// Imports the start that replaces this process with the program that was checked.
+use self::starting_without_a_shell::exec_through_the_kernel;
 
 /// Imports the fixed values.
 use crate::constants::{
@@ -207,7 +214,7 @@ pub fn run_program(
     // What:     The check answers one of two things (the system could not open the program, or the program is or leads to a
     //           shadow), and both leave this function as the refusal shape a caller prints by.
     // Why:      The caller prints three parts for the check's own state, and a shadow's sentence is no system answer.
-    let vetted: Vetted = match vet(program, std::ffi::OsStr::new(SHADOWED_NAME)) {
+    let vetted: Vetted = match vet(program, OsStr::new(SHADOWED_NAME)) {
         // What:     `Ok(checked)` takes the program the check handed back.
         // Why:      Nothing was refused, so the start goes ahead.
         Ok(checked) => checked,
@@ -534,17 +541,19 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         skipped,
     });
 
-    // What:     `Command::new(&program).args(&arguments).exec()` replaces this process with pnpm: same process id, same
-    //           standard streams, and the exit status and signals are pnpm's own because nothing of the shadow is left to
-    //           report them. `exec()` returns only when it failed, so the value it returns is always an error.
-    // Why:      The shadow adds nothing after a run that needs no notice, so it must not stay resident to wait for pnpm.
+    // What:     The program is started through the kernel's own `execve`, which replaces this process with pnpm: same
+    //           process id, same standard streams, and the exit status and signals are pnpm's own because nothing of the
+    //           shadow is left to report them. The call returns only when it failed, so the value it returns is always an
+    //           error.
+    // Why:      The shadow adds nothing after a run that needs no notice, so it must not stay resident to wait for pnpm,
+    //           and a file the kernel will not start has to be refused here rather than run by a shell (issue 6759).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // execvp(program, args);  // never returns on success; Node has no exec, this is the POSIX call
+    // execve(program, argv, envp);  // never returns on success; Node has no exec, this is the POSIX call
     // ```
     if request == TopLevelRequest::Other {
-        let vetted: Vetted = match vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
+        let vetted: Vetted = match vet(&program, OsStr::new(SHADOWED_NAME)) {
             Ok(checked) => checked,
             // What:     `Err(refusal)` is the start check's refusal, printed as the three parts this crate prints for
             //           it, chosen by the refusal's own shape and kind.
@@ -555,10 +564,14 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
                 return EXEC_FAILED_EXIT_CODE;
             }
         };
+        // What:     The command is built for the one thing it still carries at this start site: the environment the
+        //           program is given, which is this process's own plus the guard value and the arrival marker.
+        // Why:      `execve` takes the words and the environment as bare lists, so the words are handed over on their own
+        //           and the environment is read from the command that assembles it (`guard.rs`, `shadow_identity.rs`).
         let mut command: Command = vetted.command();
-        command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
+        command.env(GUARD_VARIABLE, &guard_value);
         mark_start(&mut command, StartMode::Exec, SHADOWED_NAME);
-        let error: std::io::Error = command.exec();
+        let error: std::io::Error = exec_through_the_kernel(&vetted, &arguments, &command);
         // What: `describe_start_refusal` builds the three parts from the shape the failure carries, which here is the
         //       system's own answer.
         // Why: this failure is the kernel's own answer, and a `NotFound` here covers a missing interpreter as well as

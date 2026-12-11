@@ -4,6 +4,12 @@ Recorded 2026-12-06T10:25:00-05:00.
 Unapproved and non-final:
 the owner declares completion.
 
+Current value (issue 6759 of 2026-12-11):
+`pnpm-shadow` no longer reaches the kernel through `execvp` at either start site,
+so the symptom below no longer happens for it;
+the paragraph is what the release of 2026-12-06 did and what `execvp` still does for any caller that uses it.
+The section "The refusal issue 6759 built" at the end of this record holds the measurements of the change.
+
 ## Symptom
 
 A file named `pnpm` on `PATH` that is an executable text file carrying no `#!` line
@@ -137,6 +143,76 @@ and to refuse the start with its own sentence.
 It was not built here,
 and its tradeoff is the same one those arms pay:
 one bounded read of the file before every start that reaches it.
+
+Issue 6759 met the state at both start sites and chose neither of those:
+see "The refusal issue 6759 built" below.
+
+## The refusal issue 6759 built
+
+The owner's answer of 2026-12-11T11:27:44-05:00 (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`):
+refuse a `pnpm` file that lacks an executable format on both start sites,
+with exit `126`,
+and document it in `package/pnpm-shadow/cli/README.md`.
+The start site that replaces the shadow with pnpm now calls `libc::execve` itself
+(`package/pnpm-shadow/cli/src/shim.rs`),
+so the kernel's own `ENOEXEC` returns to the shadow and a person reads the three parts every refused start prints.
+No read of the file is added:
+the kernel's own answer is the evidence,
+and a file that a `binfmt_misc` handler on this machine can start (a format whose first bytes name no interpreter
+line) is not refused by a guess about its bytes.
+`SIGPIPE` is put back to its default before the call,
+which is what `Command::exec` does for the same start.
+
+Which call disagreed,
+measured 2026-12-11T11:54:20-05:00 on this machine
+with one C program (compiled with `cc`) that gives one empty file named `an-empty-pnpm` of mode `0755` to both of the
+C library's routes,
+`posix_spawnp` and,
+in a child of its own,
+`execvp`:
+
+```text
+posix_spawnp: errno 8 (Exec format error)
+execvp route: child status 0
+```
+
+So the two start sites differed because of the call each one used,
+not because of the kernel:
+`Command::status` reaches `posix_spawnp`,
+which returns `ENOEXEC`,
+while `Command::exec` reaches `execvp`,
+which runs the file with `/bin/sh` and ends `0`.
+`strace --follow-forks --trace=clone,clone3,execve` on the release binary of this change shows the same split:
+the child site makes the process with `clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, ...})`,
+the shape `posix_spawn` uses,
+and the exec site replaces its own process with no clone at all.
+
+The same run,
+before and after,
+in a folder with its own `HOME`,
+`XDG_RUNTIME_DIR` and `PATH`,
+the shadow linked as `pnpm` in the first entry and an empty file named `pnpm` of mode `0755` in the second:
+
+```text
+$ pnpm list            # before: 2026-12-11T11:43:33-05:00
+$ echo $?
+0
+$ pnpm list            # after: 2026-12-11T11:53:45-05:00
+pnpm-shadow: could not start <the empty file>: Exec format error (os error 8)
+pnpm-shadow: what to do: read the system's answer above: ...
+pnpm-shadow: exit status: pnpm-shadow exits with 126, ...
+$ echo $?
+126
+```
+
+`list`,
+`install`,
+`--version` and `--help` print the same three parts and end `126`
+after the change,
+where `--version` and `--help` already ended `126` before it.
+The controls are `tests/shim.rs`
+(`a_pnpm_the_kernel_will_not_start_is_refused_on_every_word`)
+and the two per-site controls in `tests/what_a_refused_start_says.rs`.
 
 ## What does not work
 
