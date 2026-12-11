@@ -558,12 +558,14 @@ so each can be checked alone.
   the branch that answers `EBUSY` sits under the comment "Can't delete a head dataset if there are snapshots of it".
   So a head that is proven gone had no snapshot of its own left.
   Read at `zfs-2.4.4`.
-  Codex correction at `2026-12-11T17:17:01-05:00`, pending owner review.
+  Codex correction at `2026-12-11T17:17:01-05:00`,
+  pending owner review.
   The kernel in `zfs-2.4.5` processes a separate sync task per snapshot and stops at the first error
   (`module/zfs/dsl_destroy.c:610` to `630`).
   The current-kernel test lost the first name and got `EBUSY` for the next.
   The guarantee in the userspace comment does not hold for that module.
-  The distinction concerns the batch, independently of the head check.
+  The distinction concerns the batch,
+  independently of the head check.
 - F5.
   A `ZFS_IOC_DESTROY_SNAPS` request runs as a sync task,
   and the sync task waits for its transaction group before it returns
