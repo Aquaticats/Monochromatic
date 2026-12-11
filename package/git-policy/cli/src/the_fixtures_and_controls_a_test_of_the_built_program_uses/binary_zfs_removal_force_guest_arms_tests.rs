@@ -457,7 +457,7 @@ fn zfs_removal_force_guest_a_clone_the_wrapper_cannot_prove_arm() {
             "the refusal names the record's GUID and the pool's: {said}"
         );
         assert!(
-            said.contains(&format!("`git worktree remove --force --force {SLOT}`")),
+            said.contains(&format!("`git worktree remove --force --force -- {SLOT}`")),
             "the refusal names the two forces that pass it: {said}"
         );
         assert!(
