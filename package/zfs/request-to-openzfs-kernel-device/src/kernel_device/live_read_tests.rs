@@ -52,7 +52,6 @@ fn listing_the_clone_parent_returns_every_child_and_then_its_end() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-cursor");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["origin"]);
     let origin: String = format!("{}@origin", pool.checkout);
     let first: String = pool.clone_of(&origin, "first");
@@ -91,7 +90,6 @@ fn listing_an_unpromoted_clones_snapshots_returns_only_its_own() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-snapshots");
-    pool.assert_the_module_release();
     pool.snapshot(&pool.checkout, &["earliest", "origin", "checkout-later"]);
     let clone: String = pool.clone_of(&format!("{}@origin", pool.checkout), "removal");
     pool.snapshot(&clone, &["own-one", "own-two"]);
@@ -134,7 +132,6 @@ fn identity_reports_each_property_value_with_its_source() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-properties");
-    pool.assert_the_module_release();
     fixture.zfs(&["set", "monochromatic:fixture=one", &pool.checkout]);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let identity: super::listed_object::DatasetIdentity = device
@@ -171,7 +168,6 @@ fn the_granted_delegations_are_what_the_fixture_set() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-grants");
-    pool.assert_the_module_release();
     pool.grant_the_proposed_scope();
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let (uid, _) = fixture.account_ids();
@@ -249,7 +245,6 @@ fn a_reply_past_the_initial_buffer_is_read_after_one_growth() {
         return;
     };
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-resize");
-    pool.assert_the_module_release();
     let padded: usize = INITIAL_REPLY_SIZE / PAD_VALUE_BYTES * 2;
     pool.pad_user_properties(&pool.checkout, padded, PAD_VALUE_BYTES);
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");

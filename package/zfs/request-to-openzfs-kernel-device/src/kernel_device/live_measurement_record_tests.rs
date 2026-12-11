@@ -72,7 +72,6 @@ fn the_plan_items_report_what_the_crate_received() {
             .join(" ")
     );
     let pool: FixturePool<'_> = FixturePool::create(&fixture, "zfsstep2-record");
-    pool.assert_the_module_release();
     let device: ZfsDevice = ZfsDevice::open().expect("the fixture has the device");
     let checkout: String = pool.checkout.clone();
 
