@@ -1584,3 +1584,70 @@ so nothing of them is lost and no re-homed control carries a change of them.
 and a fresh listing of the prefix names none,
 kept in a private file.
 The worktree is clean at `5ad9ea32ef`.
+
+## The lift that took the library out of the crate, 2026-12-10
+
+Unapproved and non-final:
+this section is the report of the round that repaired this control after the lift,
+on the branch `fix/git-policy-cli-post-split-planted-controls-and-repair-tests`.
+
+### The red the lift left
+
+The control's first case read none of the library's test files:
+
+```text
+[FAIL] AssertionError: expected [] to deeply equal [ …(6) ]
+@the-repair-librarys-test-files-name-no-program-file.unit.test.ts:646
+```
+
+The lift stands the library as `package/fix-packages-after-copying-a-folder/core-rust`.
+It took every file the placement data had placed in the library out of `package/git-policy/cli/src`.
+The planning data dropped those rows with them,
+so a reading of the program crate's sources places nothing in the library any more.
+
+### The reading the control does now
+
+`programPathsOfTheLibrarysTestFiles` reads both places round 5 reads,
+as `bin/the-version-bump-library-names-no-program-file.unit.test.ts` already does for its own library.
+The program crate's sources are counted by `countedPathsOfACrateFile`.
+The library's own package is read by `readLiftedLibrarySources`,
+by `liftedCratesOf`,
+and by `countedPathsOfALiftedFile`.
+Inside the lifted crate `crate::` names one of the library's own modules,
+so a file there names the program only by `monochromatic_git_policy_cli::`.
+A file is a test file by the same `isASidecar` rule in both places.
+
+### The seven names
+
+Five of the six names the case asserted before the lift stand as they were.
+`shell_quote_tests` became `quoting_bytes_for_a_shell_command_tests`,
+after the rename its subject took when it entered the library.
+`package_repair_tree_clone_placing_tests` is the copy control the lift wrote into the library.
+The list stands in `THE_LIBRARYS_TEST_FILES` and nowhere else.
+
+### The new fixture case
+
+A fixture tree whose library the lift has taken into its own package is read by a new case.
+That tree holds a manifest,
+one library module,
+and one test file,
+and the test file names the program by the crate's name.
+The case requires the reading to report exactly that path,
+so a reader that reported nothing fails here instead of passing as a tree with no use.
+The two existing fixtures keep exercising the program-crate leg,
+and their lifted-library list already names this library,
+so their files are unchanged.
+
+### The runs
+
+- `test:unit` over this file before the edit:
+  red,
+  on the first case alone (`red-repair-library-before.log`).
+- `test:unit` over this file after the edit:
+  exit 0,
+  with every case named in its `[PASS]` line (`green-family-after.log`).
+- `lint:types` over the package:
+  exit 0 (`lint-types-after.log`).
+- `lint:oxlint:paths` over this file:
+  exit 0,
+  `Found 0 warnings and 0 errors.` (`lint-oxlint-after.log`).

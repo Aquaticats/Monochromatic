@@ -24,6 +24,36 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Waits for the owner's review: whether a mutation campaign covers the five lifted packages (recorded 2026-12-10T19:30:00-05:00)
+
+The round `fix/git-policy-cli-post-split-planted-controls-and-repair-tests` removed three planted controls
+whose guards left `package/git-policy/cli` with the program watch library.
+The campaign edits a file of the tested image,
+then runs `cargo nextest run` in `/work/package/git-policy/cli`,
+which selects that package alone,
+so a guard standing in a lifted package could be edited and its named test could never run.
+The guards and their tests stand in `package/starting-and-watching-programs/core-rust`:
+the safe-integer bound on a process start tick,
+and the signal relay's sender check and handler store.
+The record is `package/git-policy/cli/doc/what-the-plants-lost-to-the-five-lifted-libraries-2026-12-10.md`.
+
+What this costs:
+no mutation campaign runs over any lifted package,
+so those three guards are scored by no campaign,
+and neither does cargo-mutants score the rest of the lifted crates' code.
+
+Two answers seem open,
+and the round measured neither:
+
+- a mutation campaign per lifted package,
+  which needs a planted-control harness that runs nextest in that package and an image that builds it;
+- accepting the gap,
+  which leaves the lifted crates' guards proved by their own tests and by no mutation run.
+
+Nothing of the round's work waits on this answer.
+The question waits here for the owner's review of the split's choices.
+
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,

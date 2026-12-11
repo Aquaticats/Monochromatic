@@ -1,7 +1,7 @@
 /**
  A control on the split's round 5 for the repair library: no test file the placement data places in
- `fix-packages-after-copying-a-folder` names a module the plan places in the program, and the nine test files the
- round's measurement names are read by name.
+ `fix-packages-after-copying-a-folder` names a module the plan places in the program, and the library's test files are read
+ by name.
 
  The counting is the split command's own, not a second one: `placementDataOf`, `placementsIn` and `placementTreeOf` place
  each file, and `countedPathsOfACrateFile` counts the paths one file of the program crate writes and the use each makes,
@@ -12,6 +12,13 @@
  What this control adds to round 5's own line is the pair of facts the round is about and no line of the command prints:
  that the reading reached the library's test files at all, and that none of them names the program. A tree whose placement
  stopped placing those files would otherwise read as a tree with no use.
+
+ The lift took the library's files out of the program crate and into `package/<job>/core-rust/src`
+ (`the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`), so this file reads that place too, as round 5 does:
+ `readLiftedLibrarySources`, `liftedLibraryFilesOf` and `liftedCratesOf` gather it, and `countedPathsOfALiftedFile` counts
+ each of its files. Inside a lifted crate `crate::` names one of the library's own modules, so a file there names the
+ program by the program crate's name, `monochromatic_git_policy_cli::`, which is what round 5 counts as a use of the
+ program for a lifted library.
 
  The placement data keys a row's path with the level the crate's sources stood under (`native/`), and a file standing one
  level up is placed by the same row (`the-crate-split-rounds-left-level-a-data-path-carries.ts`). So the fixture below
@@ -35,8 +42,16 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { countedPathsOfACrateFile, } from './the-crate-split-rounds-left-library-file-uses.ts';
-import { orderOf, } from './the-crate-split-rounds-left-library-uses.ts';
+import {
+  countedPathsOfACrateFile,
+  countedPathsOfALiftedFile,
+  type LiftedCrate,
+} from './the-crate-split-rounds-left-library-file-uses.ts';
+import {
+  isTheProgram,
+  orderOf,
+  writtenNameOf,
+} from './the-crate-split-rounds-left-library-uses.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
@@ -45,15 +60,21 @@ import {
   placementTreeOf,
   placementsIn,
 } from './the-crate-split-rounds-left-placements.ts';
+import { PROGRAM_CRATE, } from './the-crate-split-rounds-left-reading.ts';
 import {
   isPlacedByItsOwnRow,
   moduleChainOf,
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
+  liftedLibraryFilesOf,
+  readLiftedLibrarySources,
+} from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
+import {
   readCrateSources,
   sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
+import { liftedCratesOf, } from './the-crate-split-rounds-left-the-crates-the-lifted-packages-hold.ts';
 
 /**
  The library this control is about: the crate name the plan gives the repair's own files.
@@ -67,11 +88,13 @@ const THE_LIBRARY = 'fix-packages-after-copying-a-folder';
 const THE_PROGRAM = 'cli';
 
 /**
- The test files the placement data places in the library once the controls that need the program have gone: the four
- this round left, and two the round that moved the repair's own work into the library brought with it.
+ The test files the library holds once its lift has taken them into its own package, read by name so that a reading which
+ reached none fails here instead of passing as a tree with no use.
 
- A case asserts the reading reached exactly these, so a tree whose placement stopped placing them, or a move that took one
- of them out by accident, fails here instead of passing as a tree with no use.
+ Five of the six the placement data placed in the library before the lift kept their names. The lift renamed the sixth,
+ whose subject `shell_quote.rs` became `quoting_bytes_for_a_shell_command.rs`, because a library may name no worktree of
+ the program it repairs (`the-paths-the-copied-folder-repair-library-took-out-of-the-program-crate.md`). The copy control
+ `package_repair_tree_clone_placing_tests` was written into the library after its lift, beside the placing it controls.
  */
 const THE_LIBRARYS_TEST_FILES: readonly string[] = [
   'package_repair_cargo_concurrent_tests',
@@ -79,8 +102,14 @@ const THE_LIBRARYS_TEST_FILES: readonly string[] = [
   'package_repair_relink_words_tests',
   'package_repair_report_tests',
   'package_repair_toolchain_copy_removal_tests',
-  'shell_quote_tests',
+  'package_repair_tree_clone_placing_tests',
+  'quoting_bytes_for_a_shell_command_tests',
 ];
+
+/**
+ The program crate's name as a Rust file writes it, which is how a file of a lifted library names the program.
+ */
+const PROGRAM_CRATE_NAME = writtenNameOf({ crate: PROGRAM_CRATE, },);
 
 /**
  The one test file this round moves whole, whose controls all need a directory of the program's own read: it must read as
@@ -128,7 +157,10 @@ type ProgramPath = {
  What one reading of a tree answered.
  */
 type LibraryReading = {
-  /** How many test files the placement data places in the library, which is what keeps the reading from passing unrun. */
+  /**
+   How many test files the reading found the library holding, wherever its lift has put them, which is what keeps the
+   reading from passing unrun.
+   */
   readonly testFiles: number;
   /** The module names of those files, so a case can ask for one by name. */
   readonly names: readonly string[];
@@ -282,11 +314,92 @@ async function programPathsOfTheLibrarysTestFiles({
       }
     }
   }
+  /**
+   The names a path names a module of the program's crate by at that crate's root, which is what a lifted file's `crate::`
+   path names when the library it stands in holds no module of that name.
+   */
+  const programRoots = new Set<string>();
+  for (const [chain, crate] of moduleChains) {
+    if (!isTheProgram({
+      crate,
+      folded: data.folded,
+    },))
+      continue;
+    /**
+     The first module of that chain, which is the name a path from the crate root begins with.
+     */
+    const [first] = chain.split(CHAIN_SEPARATOR,);
+    if (first !== undefined)
+      programRoots.add(first,);
+  }
+  /**
+   Every lifted library's own sources, read in the packages the plan's decision names and in no folder of the crate.
+   */
+  const libraries = await readLiftedLibrarySources({ root, },);
+  /**
+   Each lifted library's own crate, as its files declare it, and the modules each of its files stands inside.
+   */
+  const held = liftedCratesOf({
+    libraries,
+    programRoots,
+  },);
+  /**
+   This library's own test files, wherever its lift has put them: a test file's own name makes it a sidecar, so the same
+   rule reads both places.
+   */
+  const filesOfThePackage = liftedLibraryFilesOf({ libraries, },)
+    .filter(function ofThisLibrary(file) {
+      return file.library === library;
+    },)
+    .filter(function isATestFile(file) {
+      return isASidecar({ pathUnderSource: nameInTree({
+        root,
+        path: file.file,
+      },), },);
+    },);
+  /**
+   This library's own crate, as the files of its package declare it.
+   */
+  const liftedCrate: LiftedCrate = held.crates.get(library,)
+    ?? {
+      chains: new Set<string>(),
+      items: new Set<string>(),
+      programRoots,
+    };
+  for (const file of filesOfThePackage) {
+    for (const path of countedPathsOfALiftedFile({
+      text: file.text,
+      ownChain: held.chainsOfFiles.get(file.file,)
+        ?? [],
+      crate: liftedCrate,
+      own: library,
+      order,
+      folded: data.folded,
+    },)) {
+      if (path.use === 'program') {
+        programPaths.push({
+          file: nameInTree({
+            root,
+            path: file.file,
+          },),
+          path: path.written,
+        },);
+      }
+    }
+  }
   return {
-    testFiles: testFiles.length,
-    names: testFiles.map(function moduleOfFile(one) {
-      return moduleOf({ pathUnderSource: one.under, },);
-    },),
+    testFiles: testFiles.length + filesOfThePackage.length,
+    names: [
+      ...testFiles.map(function moduleOfFile(one) {
+        return moduleOf({ pathUnderSource: one.under, },);
+      },),
+      ...filesOfThePackage.map(function moduleOfLiftedFile(file) {
+        return moduleOf({ pathUnderSource: nameInTree({
+          root,
+          path: file.file,
+        },), },);
+      },),
+    ],
     programPaths,
   };
 }
@@ -519,6 +632,35 @@ pub struct AThing;
 `;
 
 /**
+ The manifest a lifted library's package publishes itself with, which is what makes its folder a package: the command
+ reads a package only where a manifest declares one, and no file of a folder no manifest declares is compiled by anything.
+ */
+const FIXTURE_LIFTED_PACKAGE_MANIFEST = `[package]
+name = "monochromatic-${THE_LIBRARY}"
+`;
+
+/**
+ The test file of a lifted library that names a module of the program, which a file of a lifted crate writes by the
+ program crate's name, and one module of its own crate, which `crate::` names there.
+ */
+const FIXTURE_LIFTED_NAMES_THE_PROGRAM = `//! A library test file, standing in the library's own package, that names a program module and one of its own crate.
+
+use crate::a_library_module::AnotherThing;
+use ${PROGRAM_CRATE_NAME}::foundation::a_program_module::AThing;
+`;
+
+/**
+ The path that lifted test file writes to the program's module, as this control reads it out of the file.
+ */
+const THE_PROGRAM_PATH_IN_A_LIFTED_FILE =
+  `${PROGRAM_CRATE_NAME}::foundation::a_program_module::AThing`;
+
+/**
+ The name the lifted fixture's own test file carries, which is what a case asks for by name.
+ */
+const THE_LIFTED_TEST_FILE = 'a_lifted_library_test_file_tests';
+
+/**
  The folder one shape of the fixture tree keeps its source files under: the level, or nothing when the tree stands one
  level up.
  */
@@ -594,6 +736,40 @@ function fixtureFiles({
     {
       path: `package/git-policy/cli/src/${shape.level}repair/a_library_module.rs`,
       text: FIXTURE_ANOTHER_LIBRARY_MODULE,
+    },
+  ];
+}
+
+/**
+ The files a fixture tree holds whose library the lift has taken into its own package: the crate's own sources, the
+ decision that lifts the library, and the library's package with its manifest, its module and its test file. The crate
+ holds no library file of its own, which is the state the lift leaves.
+
+ @param shape - the level the tree's source files stand under
+
+ @returns every file of the fixture tree
+
+ @example
+ ```ts
+ const files = liftedFixtureFiles({ shape: ONE_LEVEL_UP });
+ ```
+ */
+function liftedFixtureFiles({ shape, }: {
+  readonly shape: ShapeOfTheTree;
+},): readonly FixtureFile[] {
+  return [
+    ...fixtureFiles({ shape, },),
+    {
+      path: `package/${THE_LIBRARY}/core-rust/Cargo.toml`,
+      text: FIXTURE_LIFTED_PACKAGE_MANIFEST,
+    },
+    {
+      path: `package/${THE_LIBRARY}/core-rust/src/a_library_module.rs`,
+      text: FIXTURE_ANOTHER_LIBRARY_MODULE,
+    },
+    {
+      path: `package/${THE_LIBRARY}/core-rust/src/${THE_LIFTED_TEST_FILE}.rs`,
+      text: FIXTURE_LIFTED_NAMES_THE_PROGRAM,
     },
   ];
 }
@@ -778,5 +954,29 @@ await describe({
     },),
 
     //endregion A fixture tree, in the two shapes the level leaves
+
+    //region A tree whose library the lift has taken into its own package
+
+    it({
+      name: 'reads the library\'s test file in its own package, and reports the program crate\'s name it writes',
+      fn: async () => {
+        const files = liftedFixtureFiles({ shape: ONE_LEVEL_UP, },);
+        await using fixture = await fixtureTree({ files, },);
+        const reading = await programPathsOfTheLibrarysTestFiles({
+          root: fixture.path,
+          library: THE_LIBRARY,
+        },);
+        expect(reading.testFiles,).toBe(1,);
+        expect(reading.names,).toEqual([THE_LIFTED_TEST_FILE,],);
+        expect(reading.programPaths,).toEqual([
+          {
+            file: `package/${THE_LIBRARY}/core-rust/src/${THE_LIFTED_TEST_FILE}.rs`,
+            path: THE_PROGRAM_PATH_IN_A_LIFTED_FILE,
+          },
+        ],);
+      },
+    },),
+
+    //endregion A tree whose library the lift has taken into its own package
   ],
 },);

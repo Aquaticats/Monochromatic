@@ -92,7 +92,10 @@ export const plantedLandingControls: readonly PlantedControl[] = [
   },
   {
     name: 'manual-push probe Git children drop the invocation environment',
-    file: 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push.rs',
+    // The Git child's environment moved to `wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs`
+    // when the wrapped command's notices were split by role, and the test that notices it is the executable target's,
+    // which `--all-targets` runs.
+    file: 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/wrapped_command_notices_snapshots_and_manual_push_the_snapshot_and_the_manual_push.rs',
     from: 'environment: environment_with_overlay(environment, context.overlay.as_slice()),',
     to: 'environment: environment_with_overlay(&environment[..0], context.overlay.as_slice()),',
     failing: 'push_environment::a_manual_push_probes_and_pushes_with_the_invocation_environment',

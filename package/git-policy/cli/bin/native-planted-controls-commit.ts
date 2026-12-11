@@ -1,14 +1,17 @@
 /**
- Planted guard removals in replay, capture, commit preparation, the shadow repository, signals, maintenance and pushes.
+ Planted guard removals in replay, capture, commit preparation, the shadow repository, maintenance and pushes.
 
  Each entry removes one guard and names the test that must fail without it; `from` must occur exactly once in the
  current source, so a control cannot silently stop applying. See `native-planted-controls.ts` for how they run.
+
+ The guards of the signal relay left this crate with the program watch library, so no entry here plants one; the note
+ beside where they stood names their files, their tests and why the campaign cannot reach them.
  */
 
 import type { PlantedControl } from './native-planted-controls.ts';
 
 /**
- Controls for guards in replay, capture, commit preparation, the shadow repository, signals, maintenance and pushes.
+ Controls for guards in replay, capture, commit preparation, the shadow repository, maintenance and pushes.
  */
 export const plantedCommitControls: readonly PlantedControl[] = [
   {
@@ -107,22 +110,15 @@ export const plantedCommitControls: readonly PlantedControl[] = [
     to: "        Err(error) if false => {}",
     failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::linked_worktree_without_a_shared_info_directory_still_links",
   },
-  {
-    name: 'signal relay sender check',
-    // The sender check moved into `read_report` when the relay stopped reading the report itself (`699897702a`), and
-    // the handler now asks that reader whether a process sent the signal.
-    file: 'src/process/signal_report.rs',
-    from: 'if !is_process_sender(code) {',
-    to: 'if false {',
-    failing: 'process::signal_relay::tests::handler_marks_a_signal_only_for_a_process_sender',
-  },
-  {
-    name: 'signal relay in the handler',
-    file: 'src/process/signal_relay.rs',
-    from: 'PENDING[slot].store(signal, std::sync::atomic::Ordering::SeqCst);',
-    to: 'let _ = signal;',
-    failing: 'process::signal_relay::tests::process_signal_is_relayed_and_the_child_outcome_is_reported',
-  },
+  // The two signal relay guards left this crate with the program watch library, which stands as
+  // `package/starting-and-watching-programs/core-rust`: `if !is_process_sender(code) {` reads in
+  // `src/starting_programs_catching_signals_and_keeping_their_output/signal_report.rs`, and the handler's `PENDING` store
+  // in `src/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`. Both tests that
+  // notice them are in that package's own suite, `passing_signals_to_the_child::tests`, as
+  // `handler_marks_a_signal_only_for_a_process_sender` and `process_signal_is_relayed_and_the_child_outcome_is_reported`.
+  // No control plants either here: a control edits a file of the crate the campaign runs nextest over
+  // (`native-planted-controls.ts`, `containerSource`), so a guard standing in another package could never be noticed.
+  // `doc/what-the-plants-lost-to-the-five-lifted-libraries-2026-12-10.md` records the loss.
   {
     name: 'automatic maintenance detach retry',
     file: 'src/the_background_commit_helper/landing_commits/maintenance_run.rs',

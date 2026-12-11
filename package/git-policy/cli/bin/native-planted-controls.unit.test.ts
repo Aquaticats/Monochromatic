@@ -5,6 +5,7 @@ import {
   join,
 } from 'node:path';
 
+import { isMissing, } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/fs-guards.ts';
 import {
   describe,
   expect,
@@ -20,6 +21,37 @@ import { sourceTreeFiles, } from './source-tree-files.ts';
  Package directory, one level above this script; every control's `file` is relative to it.
  */
 const packageDirectory = join(import.meta.dirname, '..');
+
+/**
+ Read a file, treating absence as an answer of its own.
+
+ A control whose file left this crate is a stale entry this case reports beside the others, so one missing file never
+ stops the case before it names what the rest of the table says.
+
+ @param path - absolute path of the file
+
+ @returns the file's text as the only element, or no element when nothing stands at that path
+
+ @throws Error when the file exists and cannot be read, so an unreadable source is never taken for an absent one
+
+ @example
+ ```ts
+ const [text] = await textOfFile('/repo/package/git-policy/cli/src/lib.rs');
+ ```
+ */
+async function textOfFile(path: string): Promise<readonly string[]> {
+  try {
+    return [await readFile(
+      path,
+      'utf8',
+    )];
+  }
+  catch (error) {
+    if (isMissing(error))
+      return [];
+    throw error;
+  }
+}
 
 await describe({
   name: 'plantedControls',
@@ -51,10 +83,16 @@ await describe({
          */
         const stale = (await Promise.all([...plantedEntryControls, ...plantedCommitControls, ...plantedLandingControls]
           .map(async function staleReasons(control) {
+            // A control edits a file of the crate the campaign's suite runs in, so one that names a file anywhere else
+            // plants a change nothing compiles and can never be noticed (`native-planted-controls.ts`, `PlantedControl`).
+            if (!control.file.startsWith('src/'))
+              return [`${control.name}: its file ${control.file} is not under src/, where this crate's compiled sources stand`];
             /**
-             Text of the file the control plants its change in.
+             Text of the file the control plants its change in, or none when no such file stands in this crate.
              */
-            const text = await readFile(join(packageDirectory, control.file), 'utf8');
+            const [text] = await textOfFile(join(packageDirectory, control.file));
+            if (text === undefined)
+              return [`${control.name}: its file ${control.file} does not stand in this crate`];
             /**
              How often the replaced text occurs; the harness refuses anything but once.
              */
