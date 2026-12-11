@@ -386,6 +386,34 @@ fn a_start_whose_mark_cannot_be_read_runs_once_and_says_so() {
 #[test]
 fn the_command_does_not_hold_the_mark_channel() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `inherited_pipes` is every pipe target (`pipe:[inode]`) already open on descriptors above standard error
+    //           in this test process before `output_within` creates the mark channel.
+    // Why:      A parent harness (such as an IDE or Electron runner) may leave non-CLOEXEC pipes open across its children;
+    //           the mark channel is a fresh pipe created inside `output_within` with a distinct kernel inode, so excluding
+    //           pre-existing caller pipes keeps a leaked mark channel a failure without false failures on the caller's own pipes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inheritedPipes = new Set(readdirSync('/proc/self/fd').filter((n) => Number(n) > 2).map(readlink).filter((t) => t.startsWith('pipe:[')))
+    // ```
+    let inherited_pipes: std::collections::BTreeSet<String> = std::fs::read_dir("/proc/self/fd")
+        .expect("procfs lists this test process's own descriptors")
+        .filter_map(|raw_entry| {
+            let entry: std::fs::DirEntry = raw_entry.ok()?;
+            let number: i32 = entry.file_name().to_str()?.parse().ok()?;
+            if number <= 2 {
+                return None;
+            }
+            let target: String = std::fs::read_link(entry.path())
+                .ok()?
+                .to_string_lossy()
+                .into_owned();
+            if target.starts_with("pipe:[") {
+                return Some(target);
+            }
+            return None;
+        })
+        .collect();
     // What:     `script` lists the descriptors of the program that runs it, on the run's own standard output.
     // Why:      The listing is read back from the run's output, so the command's standard output stays the pipe a run gives it and
     //           the count below is about the run's descriptors and not about a file the script opened.
@@ -409,25 +437,28 @@ fn the_command_does_not_hold_the_mark_channel() {
     // const text = ran.stdout.toString()
     // ```
     let text: String = String::from_utf8_lossy(&ran.stdout).into_owned();
-    // What:     `pipes` holds the command's descriptors that are pipes: its standard output and its standard error, since its
-    //           standard input is the null device.
-    // Why:      The mark's channel is a pipe too, so one more pipe is one more channel the command could read the mark off.
+    // What:     `pipes` holds the command's descriptors that are newly introduced pipes: its standard output and its standard
+    //           error, since its standard input is the null device and caller-inherited pipes are excluded by inode.
+    // Why:      The mark's channel is a fresh pipe too, so one more pipe is one more channel the command could read the mark off.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pipes = text.split('\n').filter((line) => line.includes('pipe:'))
+    // const pipes = text.split('\n').filter((line) => { const target = line.split(' -> ')[1]; return target?.startsWith('pipe:[') && !inheritedPipes.has(target); })
     // ```
     let pipes: Vec<&str> = text
         .lines()
         .filter(|line| {
-            return line.contains("pipe:");
+            let Some(target) = line.split(" -> ").nth(1) else {
+                return false;
+            };
+            return target.starts_with("pipe:[") && !inherited_pipes.contains(target);
         })
         .collect();
     assert_eq!(
         pipes.len(),
         // The two stream pipes the run gives every command.
         2,
-        "the command holds a pipe that is not one of its streams: {text}"
+        "the command holds a pipe that is not one of its streams or an inherited caller pipe: {text}"
     );
 }
 
