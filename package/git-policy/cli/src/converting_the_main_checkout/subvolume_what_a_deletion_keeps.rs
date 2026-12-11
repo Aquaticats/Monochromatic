@@ -11,6 +11,9 @@
 //!  `rm --recursive --force`;
 //! deleting it silently is the loss this program exists to prevent.
 //! So the entry is moved where nothing deletes it,
+//! or,
+//! where the kernel refuses a rename between two subvolumes,
+//! a file or a link is copied there and taken out of the tree that is deleted,
 //! the person is told which path of the tree it came from,
 //! and the command finishes.
 //! The folder is beside the checkout and never in it,
@@ -169,12 +172,20 @@ pub(crate) fn keep_what_the_deletion_does_not_prove(
 ///  A name the folder already holds is never replaced:
 ///  when it holds the same bytes the entry's bytes are already kept,
 ///  and anything else keeps the entry where it stands.
+///  A rename the kernel refuses because the two names sit in different subvolumes
+///  (`EXDEV`,
+///  as a migration's subvolume and its parent do)
+///  copies a file or a symbolic link into the folder and takes the entry out of the tree that is deleted,
+///  so a real btrfs rollback keeps the checkout's bytes instead of refusing and stopping.
+///  A copy has one window a rename does not:
+///  a writer that keeps writing during the copy lands neither in the folder nor in the tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const target = folder.join(relative);
 /// if (exists(target)) { sameBytes(...) ? entries.push(relative) : left.push(relative); return; }
-/// mkdirParents(dirname(target)); rename(deleted.join(relative), target);
+/// mkdirParents(dirname(target));
+/// if (rename(deleted.join(relative), target) === EXDEV) copyThenRemove(deleted.join(relative), target);
 /// ```
 fn move_into_the_folder(
     deleted: &Path,
@@ -182,13 +193,63 @@ fn move_into_the_folder(
     relative: &Path,
     found: &mut KeptFromTheDeletion,
 ) {
+    move_into_the_folder_with(deleted, folder, relative, found, &rename_one_entry);
+}
+
+/// What:
+///  The kernel's rename,
+///  written as the one signature this walk takes.
+/// Why:
+///   `std::fs::rename` is generic over the two path types it accepts,
+///  so a reference to it has no single function signature a caller can be handed as a value;
+///  this wrapper names that signature once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const renameOneEntry = (from: string, to: string) => fs.renameSync(from, to);
+/// ```
+fn rename_one_entry(
+    from: &Path,
+    to: &Path,
+) -> std::io::Result<()> {
+    return std::fs::rename(from, to);
+}
+
+/// What:
+///  The same move,
+///  with the rename the caller names.
+/// Why:
+///   The control that proves the `EXDEV` fallback hands in a rename that answers `EXDEV`,
+///  because no plain-directory fixture makes the kernel answer it,
+///  so the answer this walks is stated rather than hoped for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveIntoTheFolder(deleted, folder, relative, found, rename = fs.renameSync) { ... }
+/// ```
+fn move_into_the_folder_with(
+    deleted: &Path,
+    folder: &Path,
+    relative: &Path,
+    found: &mut KeptFromTheDeletion,
+    rename: &dyn Fn(&Path, &Path) -> std::io::Result<()>,
+) {
     let target: PathBuf = folder.join(relative);
+    let source: PathBuf = deleted.join(relative);
     let Ok(there) = std::fs::symlink_metadata(&target) else {
-        if create_the_parents(folder, relative)
-            && std::fs::rename(deleted.join(relative), &target).is_ok()
-        {
-            found.entries.push(relative.to_path_buf());
-            return;
+        if create_the_parents(folder, relative) {
+            let moved: std::io::Result<()> = rename(source.as_path(), &target);
+            if moved.is_ok() {
+                found.entries.push(relative.to_path_buf());
+                return;
+            }
+            // The kernel refuses a rename between two subvolumes with `EXDEV`, and the bytes still stand a copy away.
+            if moved.as_ref().err().and_then(std::io::Error::raw_os_error) == Some(libc::EXDEV)
+                && copy_the_entry_into(source.as_path(), target.as_path())
+            {
+                found.entries.push(relative.to_path_buf());
+                return;
+            }
         }
         found.left.push(relative.to_path_buf());
         return;
@@ -202,6 +263,48 @@ fn move_into_the_folder(
         return;
     }
     found.left.push(relative.to_path_buf());
+}
+
+/// What:
+///  Copy the file or symbolic link at `source` to `target` and take the source away.
+/// Why:
+///  A rename cannot carry an entry from one subvolume into another,
+///  so the bytes are copied where the kernel refuses the move,
+///  and the source goes so the tree that is deleted holds no second copy.
+///  A source that could not be taken away is no loss:
+///  its bytes already stand in the folder,
+///  and the deletion that follows takes it.
+///  A directory and a named pipe are not copied here;
+///  the caller names them as entries that could not be kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function copyTheEntryInto(source, target): boolean { /* copy bytes or link, unlink source */ }
+/// ```
+fn copy_the_entry_into(
+    source: &Path,
+    target: &Path,
+) -> bool {
+    let Ok(kind) = std::fs::symlink_metadata(source) else {
+        return false;
+    };
+    if kind.file_type().is_symlink() {
+        let Ok(points_to) = std::fs::read_link(source) else {
+            return false;
+        };
+        if std::os::unix::fs::symlink(&points_to, target).is_err() {
+            return false;
+        }
+    } else if kind.is_file() {
+        if std::fs::copy(source, target).is_err() {
+            return false;
+        }
+    } else {
+        return false;
+    }
+    // The bytes stand in the folder, so the keep holds whether or not the source could be taken away.
+    let _removed: std::io::Result<()> = std::fs::remove_file(source);
+    return true;
 }
 
 /// Whether the folder holds the directory the entry's path needs.
