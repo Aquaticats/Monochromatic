@@ -240,7 +240,7 @@ A prefixed search compares each candidate with the version from the first read,
 so a later upload cannot move the search past it.
 The tests also cover a qualifying backport listed before the selected tag.
 
-At `4777b81a4b`, all 1,612 tests that ran passed and 9 were skipped.
+At `4777b81a4b` the suite reported 1612 passes and 9 skips.
 The release binary's `outdated watchexec` warned about `v2.9.0`,
 selected `v2.8.0` and left both the temporary plan and lock unchanged by SHA-256.
 The repository's nightly update and the publisher's next upload are separate observations.
