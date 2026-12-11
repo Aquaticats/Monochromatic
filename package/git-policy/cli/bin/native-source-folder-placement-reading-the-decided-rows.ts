@@ -19,6 +19,8 @@ import { PlacementDataError, } from './native-source-folder-placement-placement-
 import { isAJsonObject, } from './native-source-folder-placement-reading-a-json-object.ts';
 import type { PlacementRow, } from './native-source-folder-placement.ts';
 
+//region The two reads that answer a sentinel rather than an exception
+
 /**
  The sentinel of a file of decided rows that no round has written yet.
  */
@@ -84,7 +86,7 @@ async function decidedRowFileNamesOf({ path, }: {
   }
 }
 
-//endregion Sentinels and the two reads they mark
+//endregion The two reads that answer a sentinel rather than an exception
 
 /**
  Whether a value the file writes is one decided row, which holds the four strings a row owes.
