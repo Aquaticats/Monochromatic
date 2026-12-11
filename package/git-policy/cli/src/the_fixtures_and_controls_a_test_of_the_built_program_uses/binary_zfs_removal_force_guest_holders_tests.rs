@@ -648,9 +648,8 @@ fn a_child_holding_a_file_in(slot: &Path) -> Child {
 ///  which is exactly the state the act has to end a task to free.
 ///  The arm owns it (`spawn_owned`),
 ///  so it leads a process group of its own and the test thread's fixtures end it however the arm ends.
-///  `unshare` takes the mount namespace of the child it becomes and leaves the group and the parent-death signal
-///  `spawn_owned` set alone,
-///  which is what the arm's reading of its own namespace rests on.
+///  `unshare` takes the mount namespace of the child it becomes,
+///  leaving the group and the parent-death signal its start set alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
