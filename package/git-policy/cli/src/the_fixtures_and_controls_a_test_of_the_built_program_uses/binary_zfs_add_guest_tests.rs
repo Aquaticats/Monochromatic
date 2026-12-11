@@ -1141,11 +1141,14 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
             .contains(slot.display().to_string().as_str()),
         "Git lists the worktree"
     );
+    // What: the trash place of the clone, which the add hands to the service that empties it.
+    // Why:  a guest where no service answers for the new worktree empties the trash in the foreground
+    //       before the add returns and withdraws the record it wrote for that service, which the snapshot
+    //       control says of this same route (`binary_worktree_snapshot_tests.rs`, "the trash is gone when
+    //       the command returns"); the guest run of 2026-12-11 found no trash at this slot, neither while
+    //       the clone dataset stood mounted there nor in the folder the mount covers.
     let trash: PathBuf = slot.join(".claude").join("cli-git-trash");
-    assert!(
-        trash.is_dir(),
-        "the copied administration was left in the wrapper's trash"
-    );
+    assert!(!trash.exists(), "the trash is gone when the add returns");
     // T22: the origin inventory is the checkout's snapshots as `zfs list` reads them.
     let home: PathBuf = fixture.home();
     let origin: git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InventoryRecord =
