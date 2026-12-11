@@ -4362,8 +4362,14 @@ A worktree whose branch a merge landed is removed by those same routes,
  A hidden process whose kernel-shown program name is on the wrapper's short list of programs is gone past instead,
  and the notice names the program and says the removal went on past a listed program:
  the list holds `kscreenlocker_g`,
+ the KDE screen locker,
+ which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+ and `sshd`,
+ the daemon that serves this account's own ssh connections,
+ which starts when a connection arrives and is therefore younger than every worktree made before that connection,
  adding a program is a change to the wrapper and never a setting,
- and it gives up that a listed program which really works in the worktree loses that folder
+ and it gives up that a listed program which really works in the worktree loses that folder,
+ and that an entry fifteen characters long also matches every program whose name begins with those characters
  (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`,
  issue 6321).
  A worktree the service keeps is named in a record under the common Git directory,

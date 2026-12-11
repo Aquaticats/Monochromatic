@@ -80,7 +80,7 @@
 //!  and the reason names every such process when the answer is that one of them may be inside.
 //!  A hidden process whose kernel-shown name is on this program's own short list is gone past instead of keeping the
 //!  worktree,
-//!  which is the one narrowing of that rule and what a locked screen needs
+//!  which is the one narrowing of that rule and what a locked screen and a session over ssh need
 //!  (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE`,
 //!  issue 6321).
 //!  A worktree whose made time no record names is kept as well,
@@ -322,30 +322,37 @@ fn as_the_kernel_shows(name: &str) -> &str {
 ///  The programs whose hidden processes this program's sweep goes past instead of keeping a landed worktree,
 ///  each written as the kernel shows it.
 /// Why:
-///  The rule that a process this account cannot see into keeps the worktree is what makes a locked screen stop every
-///  merge that lands a branch:
+///  The rule that a process this account cannot see into keeps the worktree is what makes a program that hides its
+///  working folder and starts after every worktree stop every merge that lands a branch:
 ///  the KDE screen locker hides its working folder,
 ///  starts when the screen locks,
 ///  and is therefore younger than every worktree made before that,
 ///  so it kept each of them (issue 6321,
-///  twice on 2026-11-20).
-///  The owner's answer of 2026-12-04 is this list:
+///  twice on 2026-11-20);
+///  an `sshd` of this account hides its working folder the same way,
+///  starts when a connection arrives,
+///  and is therefore younger than every worktree made before that connection,
+///  which is the same state (the owner's answer of 2026-12-11).
+///  The owner's answers of 2026-12-04 and 2026-12-11 are this list:
 ///  a hidden process whose kernel-shown name is on it is gone past,
 ///  and the notice says the removal went on past a listed program rather than that the program is outside the worktree.
 ///  What it gives up:
 ///  a listed program that really works in the worktree loses that folder,
-///  nothing measures that the screen locker never does,
-///  and any program whose first fifteen characters match also matches.
+///  nothing measures that either listed program never does,
+///  and an entry fifteen characters long also matches every program whose name begins with those characters.
 ///  Adding a program is a change to this list and never to a setting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PROGRAMS = ['kscreenlocker_g']; // as /proc/<pid>/comm shows each one
+/// const PROGRAMS = ['kscreenlocker_g', 'sshd']; // as /proc/<pid>/comm shows each one
 /// ```
 const PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE: &[&str] = &[
     // The KDE screen locker (issue 6321, and the owner's answer of 2026-12-04): it hides its working folder and starts
     // when the screen locks, so it is younger than every worktree made before the lock and kept every one of them.
     "kscreenlocker_g",
+    // The daemon that serves an ssh connection of this account (the owner's answer of 2026-12-11): it hides its working
+    // folder and starts when the connection arrives, so it is younger than every worktree made before that connection.
+    "sshd",
 ];
 
 /// What:
@@ -353,12 +360,13 @@ const PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE: &[&str] = &[
 /// Why:
 ///  The list is held against a name as the kernel shows it,
 ///  and a hidden process of a listed program is gone past rather than keeping the worktree,
-///  which is the one narrowing the owner's answer of 2026-12-04 makes to the rule about a process this account
-///  cannot see into (issue 6321).
+///  which is the one narrowing the owner's answers of 2026-12-04 and 2026-12-11 make to the rule about a process this
+///  account cannot see into (issue 6321).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// isAListedProgram('kscreenlocker_greet') // true
+/// isAListedProgram('sshd') // true
 /// ```
 fn is_a_listed_program(name: &str) -> bool {
     return PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE

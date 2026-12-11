@@ -1740,10 +1740,13 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    the list holds `kscreenlocker_g`,
    the KDE screen locker,
    which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+   and `sshd`,
+   the daemon that serves this account's own ssh connections,
+   which starts when a connection arrives and is therefore younger than every worktree made before that connection,
    adding a program is a change to the wrapper and never a setting,
    and the list gives up that a listed program which really works in the worktree loses that folder,
-   that nothing measures the screen locker never does,
-   and that any program whose first 15 characters match also matches;
+   that nothing measures that either listed program never does,
+   and that an entry fifteen characters long also matches every program whose name begins with those characters;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
