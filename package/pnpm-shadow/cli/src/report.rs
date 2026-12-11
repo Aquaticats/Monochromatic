@@ -32,9 +32,12 @@ pub const LINE_PREFIX: &str = "warning: ";
 /// `pub const RULE_SUMMARY: &str = "...";` is the closing paragraph:
 /// the rule in one sentence,
 /// then what the shadow
-/// does and does not do.
+/// does and does not do,
+/// then the two kinds of command that earn it.
 /// Why:
-/// A reader who sees only one finding still learns every valid remedy and that pnpm was not stopped.
+/// A reader who sees only one finding still learns every valid remedy,
+/// that pnpm was not stopped,
+/// and why the warning reached a command that edits a manifest instead of installing one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,8 +46,8 @@ pub const LINE_PREFIX: &str = "warning: ";
 pub const RULE_SUMMARY: &str = "the repository allows `catalog:`, `catalog:<name>` or exactly `workspace:*` in dependencies, \
 devDependencies and optionalDependencies, and `*`, `catalog:` or `catalog:<name>` in peerDependencies, and allows \
 only package.json manifests. This is advice only: pnpm runs next with its own arguments and its own exit status. \
-The warning appears on every run of a command that resolves or changes dependencies and has no switch to turn it \
-off; the way to silence it is to fix the manifests named above.";
+The warning appears on every run of a command that resolves or changes dependencies or writes a package.json, and \
+has no switch to turn it off; the way to silence it is to fix the manifests named above.";
 
 /// What:
 /// `pub fn render_report(root: &Path, report: &ScanReport) -> Option<String>` returns the text to print,
