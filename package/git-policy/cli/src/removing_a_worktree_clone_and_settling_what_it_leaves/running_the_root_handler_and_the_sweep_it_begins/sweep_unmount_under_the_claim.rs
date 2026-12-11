@@ -30,7 +30,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     SweepContext,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_property::the_force_word_a_clone_carries;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_before_the_first_mount_call::ThePreflightTheForcedArmMakes;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_before_the_first_mount_call::ThePreflightTheUnmountTurnMakes;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     LookAgainAtSlotRequest,
     SlotIdentityStore,
@@ -244,8 +244,8 @@ fn answer_unmount_under_the_claim(
     };
     let walk = LiveSlotWalk;
     // What: the force word the clone's own force property carries, read under the slot's claim this arm already holds.
-    // Why:  a two-force removal is the count its holder read and its refusals are reached at, and the read is made
-    //       under the claim so no other sweep can change the clone's property between it and the turn.
+    // Why:  the word is what turns the same request into a forced one, and the read of it is made under the claim so no
+    //       other sweep can change the clone's property between it and the turn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -253,19 +253,20 @@ fn answer_unmount_under_the_claim(
     // ```
     let force: Option<RequestNonce> =
         the_force_word_a_clone_carries(Some(properties), verified.dataset_name.as_str());
-    // What: the forced arm's read-only preflight, which the turn asks before its first mount call.
-    // Why:  the read is the arm's own and its fixtures stand in the test build, so the arm that answers none is the
-    //       only build that hands nothing here.
+    // What: the read every removal makes over every holder namespace before the turn's first mount call.
+    // Why:  the owner answered on 2026-12-07 that root scans at every removal, so the arm is handed whether or not the
+    //       clone carries this request's force word, and the read decides what the count makes of the holders it saw.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const preflight = ThePreflightTheForcedArmMakes.live();
+    // const preflight = ThePreflightTheUnmountTurnMakes.live();
     // ```
-    let preflight: ThePreflightTheForcedArmMakes<'static> = ThePreflightTheForcedArmMakes::live();
+    let preflight: ThePreflightTheUnmountTurnMakes<'static> =
+        ThePreflightTheUnmountTurnMakes::live();
     let turn = UnmountRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
-        nonce: request.nonce.as_str(),
+        nonce: &request.nonce,
         expected: &expected,
         slot_identity: &slot_identity,
         pin: &pin,

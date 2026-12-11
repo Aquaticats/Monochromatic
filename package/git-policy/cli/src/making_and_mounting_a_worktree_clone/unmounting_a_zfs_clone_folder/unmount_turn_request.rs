@@ -2,12 +2,13 @@
 //!  Everything one unmount turn reads and acts on:
 //!  the verified checkout,
 //!  the clone's slot,
+//!  the request's nonce,
 //!  the mount the removal expects,
 //!  the recorded slot identity,
 //!  the account's cache and the `user-cache` pin,
 //!  the calls and walks the turn makes,
 //!  the force word the clone carries,
-//!  and the preflight a forced removal asks before its first mount call.
+//!  and the preflight every removal asks before its first mount call.
 //! Why:
 //!  The facts and the seams travel together,
 //!  so the caller cannot pass the slot of one clone with the GUID of another,
@@ -46,7 +47,12 @@ pub struct UnmountRequest<'a> {
     /// The clone's slot name.
     pub slot: &'a str,
     /// The intent's nonce.
-    pub nonce: &'a str,
+    /// Why it is a nonce rather than its text:
+    ///  the scan file is bound to it and a person reads that file back under
+    ///  the same value,
+    ///  and every removal is scanned,
+    ///  so no caller may hand a string no parse has checked.
+    pub nonce: &'a RequestNonce,
     /// The mount the removal expects.
     pub expected: &'a ExpectedMount,
     /// The slot folder's identity the store recorded.
@@ -68,11 +74,13 @@ pub struct UnmountRequest<'a> {
     /// The force word the clone's own force property carried,
     /// or nothing when it carried none this removal may read.
     /// Why:
-    ///  A two-force removal is the count a holder scan and its refusals are reached at,
+    ///  The word decides only what the read does with the holders it saw:
+    ///  a forced removal is the count that ends holders and takes their
+    ///  namespaces' copies out,
     ///  and the word is the request's only once its nonce is the intent's,
-    ///  so an ordinary removal carries nothing and asks no read.
+    ///  so an ordinary removal carries nothing and ends no holder.
     pub(crate) force: Option<&'a RequestNonce>,
-    /// The read-only preflight a forced removal makes over every holder namespace
+    /// The read-only preflight every removal makes over every holder namespace
     /// before this turn's first mount call,
     /// or nothing where the build that wired the turn answers none.
     /// Why a field of this crate's alone:

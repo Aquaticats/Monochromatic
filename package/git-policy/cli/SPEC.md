@@ -7941,7 +7941,7 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   after the plan,
   and a holder that takes the clone afterwards is nobody's ending in this build.
 
-The receipt's seven refusal words name what stopped the act.
+The receipt's eight refusal words name what stopped the act.
 A locked holder is met by one refusal in this release,
 which the act's weighing makes and no command's preflight does:
 a task of a locked namespace refuses the whole act,
@@ -7988,10 +7988,12 @@ and `before_the_removal_acts` once,
 after the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 over the holders a second fresh scan saw.
-At one force or none the removal stops at those holders as it always did,
-after the plan,
+At one force or none the removal's entry stops at those holders after the plan,
 with the sentence that says the clone stays unmounted and names
-`cancel-worktree-removal`.
+`cancel-worktree-removal`,
+and the root handler's unmount turn has already refused a holder its own scan named
+before its first mount call,
+which the passage below this list describes.
 A holder the scan saw is ended through the request in `blocker_end.rs`,
 and a holder that is the command's own session leader,
 one of its ancestors,
@@ -8049,18 +8051,41 @@ and the status it ends with,
 which is `1`,
 the status every removal that did not finish answers with.
 
-A removal whose requester sits inside what the act would end stops twice in this release.
-The root handler's unmount turn makes a read-only preflight over every holder namespace before its first mount call,
-and that read carries no never-end set:
+The root handler's unmount turn reads every holder namespace at every removal,
+forced or ordinary,
+before its first mount call,
+and files the scan's own text beside the receipt under the request's nonce,
+which is the owner's answer of 2026-12-07
+(`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+"The owner's answer of 2026-12-07:
+root scans at every removal"),
+so a removal's report,
+`doctor`,
+and the refusal of a destroy whose scan file is missing work for every removal.
+At two forces that read is a read-only preflight,
+and it carries no never-end set:
 it refuses a holder namespace it cannot read from inside,
 a namespace whose tasks it cannot weigh,
 and a locked namespace with no task this act may end,
 with the design's word and the sentence the refusal file prints
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holders_before_the_first_mount_call.rs`,
 which the turn asks through `src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_turn_preflight.rs`;
-the order that read keeps,
+the order it keeps,
 the namespaces it reads and the file it publishes are
-`package/git-policy/cli/doc/the-order-a-forced-removals-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07.md`).
+`package/git-policy/cli/doc/the-order-an-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07T14-01-08-05-00.md`).
+At one force and none the same read refuses a holder the scan named,
+with `holder-held` and a sentence that names every namespace that keeps a copy,
+the mount point and the task each was read through,
+and the two ways forward:
+end the holder,
+or run the removal with the two forces that hand the holders to the forced arm.
+The force word keeps only its other part,
+which is the ending of a holder and the taking of a copy out of a namespace.
+A removal whose requester sits inside what the act would end stops twice in this release.
+The refusal a failed unmount prints names the two ways forward for that holder,
+with the words `holder-held` as its step,
+and it says the scan file beside the receipt holds the namespaces,
+the mount points and the tasks it read.
 The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
 with `caller-protected-holds`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`,

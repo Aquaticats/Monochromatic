@@ -1,6 +1,6 @@
 //! What:
 //!  Every word the forced arm writes or answers:
-//!  the seven refusals the receipt's failed step and the report name,
+//!  the eight refusals the receipt's failed step and the report name,
 //!  the two clone-local properties,
 //!  the scan file's and the progress file's suffixes,
 //!  the reserved prefix of the destination directory,
@@ -63,7 +63,7 @@ pub const DESTINATION_DIRECTORY_PREFIX: &str = ".git-worktree-clone-removal-";
 pub const FAILED_STEP_MAXIMUM_BYTES: usize = 64;
 
 /// What:
-///  One word a forced removal answers with,
+///  One word a removal answers with at its holder read,
 ///  which is the receipt's failed step and the report's first line.
 /// Why:
 ///  A person,
@@ -78,11 +78,13 @@ pub const FAILED_STEP_MAXIMUM_BYTES: usize = 64;
 ///  whether because no task of its namespace may be ended or because a way out of it refused,
 ///  `holder-structural` for a change the kernel refused in the middle of the
 ///  structural stage,
+///  `holder-held` for a holder the scan named to a removal that ends no holder,
+///  which is every removal carrying fewer than two forces,
 ///  and `caller-gone` for a wrapper that ended before the act did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RefusalWord = 'caller-protected-holds' | 'holder-unendable' | 'holder-unseen' | 'holder-blind' | 'holder-locked' | 'holder-structural' | 'caller-gone';
+/// type RefusalWord = 'caller-protected-holds' | 'holder-unendable' | 'holder-unseen' | 'holder-blind' | 'holder-locked' | 'holder-structural' | 'holder-held' | 'caller-gone';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RefusalWord {
@@ -104,6 +106,9 @@ pub enum RefusalWord {
     HolderLocked,
     /// A mount change the kernel refused in the middle of the structural stage.
     HolderStructural,
+    /// A holder the scan named to a removal that ends no holder,
+    /// because fewer than two forces were given.
+    HolderHeld,
     /// The wrapper that asked ended before the act did.
     CallerGone,
 }
@@ -118,6 +123,7 @@ impl RefusalWord {
             RefusalWord::HolderBlind => "holder-blind",
             RefusalWord::HolderLocked => "holder-locked",
             RefusalWord::HolderStructural => "holder-structural",
+            RefusalWord::HolderHeld => "holder-held",
             RefusalWord::CallerGone => "caller-gone",
         };
     }
@@ -132,6 +138,7 @@ impl RefusalWord {
             "holder-blind" => Some(RefusalWord::HolderBlind),
             "holder-locked" => Some(RefusalWord::HolderLocked),
             "holder-structural" => Some(RefusalWord::HolderStructural),
+            "holder-held" => Some(RefusalWord::HolderHeld),
             "caller-gone" => Some(RefusalWord::CallerGone),
             _ => None,
         };

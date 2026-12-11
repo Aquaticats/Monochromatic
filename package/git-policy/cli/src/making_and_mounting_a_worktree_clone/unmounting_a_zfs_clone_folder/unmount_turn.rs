@@ -1,6 +1,6 @@
 //! What:
 //!  One removal's unmount turn:
-//!  the read-only preflight a forced removal makes over every holder namespace,
+//!  the read-only preflight every removal makes over every holder namespace,
 //!  the checks,
 //!  the staging folder and its record,
 //!  the bind and its propagation change,
@@ -23,14 +23,21 @@
 //!  A refusal before the bind makes no mount call;
 //!  a refusal after it keeps the mount and names the step,
 //!  and the only move back is the checked reattach of the busy answer.
-//!  A forced removal's read comes first of all,
+//!  The read comes first of all,
 //!  because the design puts a read-only preflight over every holder namespace
 //!  before the first structural act,
 //!  the first signal and the first unmount,
 //!  and this turn's unmount was the first change a two-force removal made
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The preflight").
-//!  A removal whose clone carries no force word asks no read and behaves as it did before the read existed.
+//!  The owner answered on 2026-12-07 that root reads every holder namespace at
+//!  every removal
+//!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
+//!  "The owner's answer of 2026-12-07:
+//!  root scans at every removal"),
+//!  so an ordinary removal makes the same read and files the same scan,
+//!  and a holder root can see stops it before the first mount call
+//!  because an ordinary removal ends no holder.
 //!  The turn keeps the order of a removal in one place;
 //!  the answers it builds,
 //!  the facts it is given and the pair's calls sit in
@@ -81,9 +88,15 @@ use std::ffi::OsStr;
 ///  (`rust/file-order-in-folder`).
 /// Why:
 ///  The turn asks this once and answers the refusal as its own,
-///  so a forced removal with a holder in another mount namespace stops with the clone still at its slot,
+///  so a removal with a holder in another mount namespace stops with the clone still at its slot,
 ///  no plan and no process ended,
 ///  which is the state the owner's answer of 2026-11-30 asked for.
+///  Every removal asks it,
+///  because the owner answered on 2026-12-07 that root reads every holder
+///  namespace at every removal;
+///  the count a removal carried decides only what the read does with the
+///  holders it saw,
+///  which the arm answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,23 +107,22 @@ fn the_preflight_before_the_first_mount_call(
     request: &UnmountRequest<'_>
 ) -> Option<UnmountOutcome> {
     let preflight: &dyn ThePreflightBeforeTheBind = request.preflight?;
-    // What: the force word the clone carries, which is the trigger of the whole read: a removal whose property is
-    //       absent, or whose nonce is not this request's, asks nothing and behaves as it did before this read existed.
+    // What: whether the clone's own force property names this request, which is the one fact the read decides an
+    //       ending by: a property another request wrote, or none at all, leaves the removal ordinary.
     // Why:  the property and the intent are one request's only when their nonces agree, so a stale property left on a
-    //       clone must not put a read, a scan file or a refusal behind an ordinary removal.
+    //       clone cannot make an ordinary removal end a holder or alter a holder namespace.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (request.force?.nonce !== request.nonce) return undefined;
+    // const forced = request.force === request.nonce;
     // ```
-    if request.force.map(|force| return force.as_str()) != Some(request.nonce) {
-        return None;
-    }
+    let forced: bool = request.force == Some(request.nonce);
     let at: TheSlotTheBindIsAbout<'_> = TheSlotTheBindIsAbout {
         slot_path: request.expected.canonical_slot.as_path(),
         dataset: request.expected.guid,
         dataset_name: request.expected.source.as_str(),
-        force: request.force?,
+        nonce: request.nonce,
+        forced,
         mount_id: request.expected.mount_id,
     };
     return preflight.before_the_first_mount_call(&at);
@@ -142,12 +154,12 @@ fn component_name(guid: DatasetGuid) -> String {
 /// const outcome = unmountTheClone(request);
 /// ```
 pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
-    // What: the forced removal's read-only preflight over every holder namespace, asked before this turn changes
-    //       anything, and the turn's own refusal where one namespace cannot be finished with.
+    // What: the read-only preflight over every holder namespace, asked before this turn changes anything, and the
+    //       turn's own refusal where the count this removal carried cannot go past what the read saw.
     // Why:  the first change a two-force removal made was this turn's unmount, so a holder in another mount namespace
     //       was learned of after the clone had left its slot and a plan stood that no cancellation restores; the read
-    //       and its refusals therefore stand before the staging record and the bind, and an ordinary removal asks
-    //       nothing.
+    //       and its refusals therefore stand before the staging record and the bind, and an ordinary removal makes the
+    //       same read because root sees holders the wrapper cannot and an ordinary removal ends none of them.
     //
     // In TS you'd write (pseudocode):
     // ```ts

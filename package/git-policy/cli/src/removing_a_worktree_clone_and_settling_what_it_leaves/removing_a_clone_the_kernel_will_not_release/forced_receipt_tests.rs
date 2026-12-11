@@ -198,13 +198,14 @@ fn a_refusal_files_its_own_word_in_the_failed_step() {
 
 #[test]
 fn every_refusal_word_fits_the_receipt_s_own_field() {
-    let words: [RefusalWord; 7] = [
+    let words: [RefusalWord; 8] = [
         RefusalWord::CallerProtectedHolds,
         RefusalWord::HolderUnendable,
         RefusalWord::HolderUnseen,
         RefusalWord::HolderBlind,
         RefusalWord::HolderLocked,
         RefusalWord::HolderStructural,
+        RefusalWord::HolderHeld,
         RefusalWord::CallerGone,
     ];
     for word in words {

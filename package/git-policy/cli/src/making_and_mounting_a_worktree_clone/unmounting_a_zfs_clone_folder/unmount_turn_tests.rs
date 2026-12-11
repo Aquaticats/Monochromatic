@@ -201,7 +201,7 @@ fn run(
     let request = UnmountRequest {
         checkout: fixture.checkout.as_path(),
         slot: "one",
-        nonce: "0123456789abcdef0123456789abcdef",
+        nonce: &the_nonce(),
         expected: &expected,
         slot_identity: &fixture.slot_identity,
         pin: &fixture.pin,
@@ -347,7 +347,7 @@ fn a_changed_canonical_lookup_refuses() {
     let request = UnmountRequest {
         checkout: fixture.checkout.as_path(),
         slot: "one",
-        nonce: "0123456789abcdef0123456789abcdef",
+        nonce: &the_nonce(),
         expected: &expected,
         slot_identity: &fixture.slot_identity,
         pin: &fixture.pin,
@@ -460,7 +460,7 @@ fn through_the_turn(
     let outcome: UnmountOutcome = unmount_the_clone(&UnmountRequest {
         checkout: fixture.checkout.as_path(),
         slot: "one",
-        nonce: "0123456789abcdef0123456789abcdef",
+        nonce: &the_nonce(),
         expected: &fixture.expected,
         slot_identity: &fixture.slot_identity,
         pin: &live_pin(fixture),
@@ -642,7 +642,7 @@ fn a_row_of_another_filesystem_refuses() {
     let outcome = unmount_the_clone(&UnmountRequest {
         checkout: fixture.checkout.as_path(),
         slot: "one",
-        nonce: "0123456789abcdef0123456789abcdef",
+        nonce: &the_nonce(),
         expected: &fixture.expected,
         slot_identity: &fixture.slot_identity,
         pin: &live_pin(&fixture),
@@ -686,7 +686,7 @@ fn a_row_of_another_root_refuses() {
     let outcome = unmount_the_clone(&UnmountRequest {
         checkout: fixture.checkout.as_path(),
         slot: "one",
-        nonce: "0123456789abcdef0123456789abcdef",
+        nonce: &the_nonce(),
         expected: &fixture.expected,
         slot_identity: &fixture.slot_identity,
         pin: &live_pin(&fixture),
@@ -708,7 +708,7 @@ fn a_row_of_another_root_refuses() {
 
 //endregion
 
-//region The read a forced removal makes before the turn's first mount call
+//region The read every removal makes before the turn's first mount call
 
 /// What:
 ///  A preflight a control states:
@@ -774,7 +774,7 @@ fn run_with_a_preflight(
     let request = UnmountRequest {
         checkout: fixture.checkout.as_path(),
         slot: "one",
-        nonce: "0123456789abcdef0123456789abcdef",
+        nonce: &the_nonce(),
         expected: &expected,
         slot_identity: &fixture.slot_identity,
         pin: &fixture.pin,
@@ -791,13 +791,19 @@ fn run_with_a_preflight(
     return (outcome, calls);
 }
 
-/// The force word every forced arm of these controls carries,
-/// which is the nonce the request answers under.
-fn the_force_word() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce{
+/// The nonce every arm of these controls asks under,
+/// which is also the force word a forced arm's clone carries.
+fn the_nonce() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce{
     return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(
         "0123456789abcdef0123456789abcdef",
     )
     .expect("the fixture nonce parses");
+}
+
+/// The force word every forced arm of these controls carries,
+/// which is the nonce the request answers under.
+fn the_force_word() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce{
+    return the_nonce();
 }
 
 /// What:
@@ -842,39 +848,169 @@ fn a_preflight_that_refuses_stops_the_turn_before_the_bind() {
 }
 
 /// What:
-///  A removal whose clone carries no force word asks no preflight,
-///  and one whose force word is another request's asks none either.
+///  A preflight that refuses an ordinary removal stops the turn before the
+///  bind,
+///  with the step word and the sentence the read answered.
 /// Why:
-///  The trigger is the clone's own force property under the intent's nonce.
-///  A stale property leaves the turn exactly as it was.
+///  An ordinary removal ends no holder,
+///  so a holder root's scan names stops it exactly where a forced removal's
+///  unwinnable namespace does:
+///  before the staging record and before the bind,
+///  which is the order the owner's answer of 2026-12-07 asks for.
 #[test]
-fn a_removal_without_this_requests_force_word_asks_no_preflight() {
-    let fixture = fixture("turn-preflight-trigger");
+fn a_preflight_that_refuses_an_ordinary_removal_stops_the_turn_before_the_bind() {
+    let fixture = fixture("turn-preflight-refuses-ordinary");
+    let refused = UnmountOutcome::Refused {
+        step: String::from("holder-held"),
+        errno: 0,
+        said: String::from(
+            "the removal of the slot stopped before it changed anything: a mount namespace keeps a copy.",
+        ),
+        mount: None,
+    };
+    let preflight = AStatedPreflight {
+        asked: std::cell::Cell::new(0),
+        answer: Some(refused),
+    };
+    let (outcome, calls) = run_with_a_preflight(&fixture, None, &preflight);
+    assert_eq!(
+        preflight.asked.get(),
+        1,
+        "an ordinary removal asks the preflight once"
+    );
+    assert!(
+        matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "holder-held"),
+        "{outcome:?}"
+    );
+    assert!(
+        !calls.ran(StagingCall::Bind),
+        "a turn the preflight refused makes no bind call"
+    );
+    assert!(
+        !calls.ran(StagingCall::Move),
+        "a turn the preflight refused makes no move call"
+    );
+}
+
+/// What:
+///  Every removal asks the preflight,
+///  whether its clone carries this request's force word,
+///  no force word at all,
+///  or another request's.
+/// Why:
+///  The owner answered on 2026-12-07 that root reads every holder namespace at
+///  every removal,
+///  so the force word decides what the read does with the holders it saw and
+///  not whether the read happens;
+///  a stale property left on a clone is an ordinary removal and is scanned as
+///  one.
+#[test]
+fn every_removal_asks_the_preflight_before_the_bind() {
+    let fixture = fixture("turn-preflight-every-removal");
     let preflight = AStatedPreflight {
         asked: std::cell::Cell::new(0),
         answer: None,
     };
-    let (outcome, calls) = run_with_a_preflight(&fixture, None, &preflight);
-    assert_eq!(preflight.asked.get(), 0, "no force word asks nothing");
+    let (ordinary, calls) = run_with_a_preflight(&fixture, None, &preflight);
+    assert_eq!(
+        preflight.asked.get(),
+        1,
+        "a removal carrying no force word asks the preflight once"
+    );
     assert!(
-        matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
-        "the turn went on to its own checks, and answered {outcome:?}"
+        matches!(ordinary, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {ordinary:?}"
     );
     assert!(!calls.ran(StagingCall::Bind));
     let another = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(
         "ffeeddccbbaa99887766554433221100",
     )
     .expect("the other fixture nonce parses");
-    let (foreign, _calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
+    let (foreign, _foreign_calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
     assert_eq!(
         preflight.asked.get(),
-        0,
-        "a force word another request wrote asks nothing"
+        2,
+        "a force word another request wrote is scanned as an ordinary removal"
     );
     assert!(
         matches!(foreign, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
         "the turn went on to its own checks, and answered {foreign:?}"
     );
+    let force = the_force_word();
+    let (forced, _forced_calls) = run_with_a_preflight(&fixture, Some(&force), &preflight);
+    assert_eq!(
+        preflight.asked.get(),
+        3,
+        "a forced removal asks the preflight once"
+    );
+    assert!(
+        matches!(forced, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {forced:?}"
+    );
+}
+
+/// What:
+///  The preflight is asked under the request's own nonce,
+///  and with the count this removal carried.
+/// Why:
+///  The scan file is bound to the nonce and the wrapper reads it back under
+///  the nonce it asked with,
+///  so a turn that handed over another value would file a scan the wrapper
+///  refuses as stale;
+///  and the count is the one fact that decides whether a holder the scan names
+///  is ended or refused.
+#[test]
+fn the_preflight_is_asked_under_the_requests_own_nonce_and_count() {
+    let fixture = fixture("turn-preflight-question");
+    let stated = ARecordingPreflight::default();
+    let (ordinary, _ordinary_calls) = run_with_a_preflight(&fixture, None, &stated);
+    assert!(
+        matches!(ordinary, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {ordinary:?}"
+    );
+    let force = the_force_word();
+    let (forced, _forced_calls) = run_with_a_preflight(&fixture, Some(&force), &stated);
+    assert!(
+        matches!(forced, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {forced:?}"
+    );
+    let questions: std::cell::RefCell<Vec<(String, bool)>> = stated.questions;
+    let asked: Vec<(String, bool)> = questions.into_inner();
+    assert_eq!(
+        asked,
+        vec![
+            (the_nonce().as_str().to_string(), false),
+            (the_nonce().as_str().to_string(), true),
+        ],
+        "each arm asked under its own nonce, and the second named the count"
+    );
+}
+
+/// A preflight that records the two facts of every question it is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ARecordingPreflight { questions = []; beforeTheFirstMountCall(at) { this.questions.push([at.nonce.asStr(), at.forced]); return undefined; } }
+/// ```
+#[derive(Default)]
+struct ARecordingPreflight {
+    /// The nonce and the count of every question,
+    /// in the order the turn asked them.
+    questions: std::cell::RefCell<Vec<(String, bool)>>,
+}
+
+impl crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::ThePreflightBeforeTheBind
+    for ARecordingPreflight
+{
+    fn before_the_first_mount_call(
+        &self,
+        at: &crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_>,
+    ) -> Option<UnmountOutcome> {
+        self.questions
+            .borrow_mut()
+            .push((String::from(at.nonce.as_str()), at.forced));
+        return None;
+    }
 }
 
 //endregion

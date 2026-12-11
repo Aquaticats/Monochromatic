@@ -24,7 +24,10 @@
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force_refusal_sentences::forced_refusal_sentence;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop_sentences_for_the_holders::the_holders_sentence;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop_sentences_for_the_holders::{
+    the_holder_the_handler_named,
+    the_holders_sentence,
+};
 /// Import the two sentences a head destroy's own refusal prints,
 ///  which sit beside this file.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_head_destroy_stop_sentences::{
@@ -50,6 +53,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// Import the two sentences about who holds a slot's claim,
 ///  which sit beside this file.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_slot_claim_sentences::the_slot_claim_sentence;
+/// The word the handler's own read answers with when it meets a holder,
+/// which decides which sentence a failed unmount prints.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 
 impl RemovalStop {
     /// What:
@@ -279,6 +285,19 @@ impl RemovalStop {
                 "the clone is proved destroyed and the settle finished, and the removal's own records could not go: {} ({said}). Nothing is destroyed again by a later run. Ways forward: remove what the message names once you have read it; the plan is the last witness and is removed only after the binding's files are proved gone.",
                 path.display()
             ),
+            // What: the handler's own word for a holder it found before an ordinary removal's first mount call, which
+            //       is the one failed unmount a force count does pass.
+            // Why:  two forces are that holder's ending, so the sentence every other failed step prints would tell a
+            //       person the opposite of what their next run does.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (step === RefusalWord.HolderHeld.word()) return theHolderTheHandlerNamed();
+            // ```
+            RemovalStop::UnmountFailed {
+                step,
+                ..
+            } if step == RefusalWord::HolderHeld.word() => the_holder_the_handler_named(),
             RemovalStop::UnmountFailed {
                 step,
                 said,

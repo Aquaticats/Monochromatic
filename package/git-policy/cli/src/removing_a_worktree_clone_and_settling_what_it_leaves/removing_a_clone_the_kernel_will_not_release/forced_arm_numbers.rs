@@ -124,7 +124,7 @@ pub const HEARTBEAT_PERIOD: Option<Duration> = Some(Duration::from_millis(1_000)
 ///  same section),
 ///  and the two-forces design words the same cost as
 ///  "cancels the act and leaves the plan".
-///  None of the receipt's seven refusal words names it
+///  None of the receipt's eight refusal words names it
 ///  (`forced_removal_words.rs`),
 ///  because the act is the side that never learns the wrapper gave up.
 pub const GIVE_UP_HEARTBEATS: u32 = 4;
