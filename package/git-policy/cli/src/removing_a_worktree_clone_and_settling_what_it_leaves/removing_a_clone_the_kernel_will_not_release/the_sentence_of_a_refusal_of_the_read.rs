@@ -258,6 +258,10 @@ pub(super) fn refused_by_a_locked_holder(
 ///  The holder's mounts are the scan's own,
 ///  and the sentence names each of them,
 ///  so a person can end the process or unit that keeps it.
+///  It says a mount namespace keeps a copy and never that the namespace is
+///  another one,
+///  because a scan whose own namespace could not be read names every namespace
+///  as a holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -331,7 +335,7 @@ fn the_sentence_of_the_holders_an_ordinary_removal_leaves(
         )
     };
     return format!(
-        "the removal of {} stopped before it changed anything: a mount namespace of this machine besides this command's own keeps a copy of the clone, and this removal ends no holder, because fewer than two forces were given.\n\
+        "the removal of {} stopped before it changed anything: a mount namespace keeps a copy of the clone, and this removal ends no holder, because fewer than two forces were given.\n\
          {held}{incomplete}\
          {changed}\n\
          Ways forward: end the process or unit named above, or leave it, and run the removal again; or run `{}` so a forced removal ends the holders a fresh all-namespace scan names in another mount namespace, apart from the processes no force count ends: this removal's own command, this account's user manager and the control groups above the command's own unit, and the machine's first process.\n",
