@@ -42,13 +42,13 @@ type WrapperBuilder = {
  ```
  */
 function isWrapperBuilder(command: unknown,): command is WrapperBuilder {
-  if (typeof command !== 'object')
+  if ((typeof command) !== 'object')
     return false;
   if (command === null)
     return false;
   if (!('buildInGuest' in command))
     return false;
-  return typeof command.buildInGuest === 'function';
+  return (typeof command.buildInGuest) === 'function';
 }
 
 /**
