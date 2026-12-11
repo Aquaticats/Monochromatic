@@ -17,6 +17,7 @@
 use super::fixture::{
     Fixture,
     GUEST_VARIABLE,
+    assert_release_matches,
     resolve,
 };
 use super::fixture_reply::expected_source;
@@ -149,4 +150,41 @@ fn a_received_source_stays_the_word_the_kernel_keeps() {
 #[test]
 fn a_default_source_stays_the_word_the_kernel_keeps() {
     assert_eq!(expected_source("default", "pool/home"), "default");
+}
+
+/// The standard guest keeps its pinned module even when given newer headers.
+#[test]
+fn the_standard_guest_refuses_a_matching_pair_from_another_release() {
+    let meta: &str = "Version: 2.4.5\nRelease: 1\n";
+    let refused = std::panic::catch_unwind(|| {
+        assert_release_matches(meta, "2.4.5-1", None);
+    });
+    assert!(refused.is_err());
+}
+
+/// A guest made from the workstation kernel has its own exact module package.
+#[test]
+fn an_explicit_module_release_must_match_both_source_fields_and_the_loaded_module() {
+    let meta: &str = "Version:  2.4.5\nRelease:   1\n";
+    let expected: &str = "2.4.5-1";
+    assert_release_matches(meta, expected, Some(expected));
+    for (other, loaded, requested) in [
+        ("Version: 2.4.4\nRelease: 1", expected, expected),
+        ("Version: 2.4.5\nRelease: 2", expected, expected),
+        ("Version: 2.4.5", expected, expected),
+        ("Release: 1", expected, expected),
+        (meta, "2.4.4-1", expected),
+        (meta, expected, "2.4.4-1"),
+    ] {
+        let refused = std::panic::catch_unwind(|| {
+            assert_release_matches(other, loaded, Some(requested));
+        });
+        assert!(refused.is_err(), "{other:?} {loaded} {requested}");
+    }
+}
+
+/// The original guest checks both components of its module release too.
+#[test]
+fn the_standard_guest_accepts_its_reference_module_and_headers() {
+    assert_release_matches("Version: 2.4.4\nRelease: 1", "2.4.4-1", None);
 }
