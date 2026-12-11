@@ -68,16 +68,25 @@ import {
  ```
  */
 export async function moveSourceFolder(options: MoveOptions,): Promise<MoveReport> {
+  /**
+   The move's own words, which every step below reads.
+   */
   const {
     crateRoot,
     sourceFolder,
     dryRun,
   } = options;
+  /**
+   The crate's own source layout, read from its manifest and the libraries file.
+   */
   const layout: SourceLayout = await readLayout({
     crateRoot,
     dataPath: options.dataPath,
     liftsPath: options.liftsPath,
   },);
+  /**
+   The shelf each target folder stands under, read from the group record.
+   */
   const group: TheGroupOfEachTargetFolder = await readGroup({
     crateRoot,
     groupPath: options.groupPath,
@@ -87,6 +96,9 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
    parent's index that names one is dropped, and the paragraph of that index is kept on the page of replaced top docs.
    */
   const data: PlacementData = await readPlacementData({ path: options.dataPath, },);
+  /**
+   What the placement data says the folder's files become, read with the decided rows beside it.
+   */
   const answer: PlacementAnswer = await readPlacementWith({
     crateRoot,
     sourceFolder,
@@ -95,6 +107,9 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     layout,
     group,
   },);
+  /**
+   Every target folder's block, keyed by the folder's path under `src/`.
+   */
   const blocks: ReadonlyMap<string, TargetBlock> = await readTargetBlocks({
     path: options.targetTreeFilesPath,
   },);
@@ -216,6 +231,9 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     === '')) {
     throw new SourceFolderMoveRefusal('A real move owes the commit message the folder\'s commit is made with, and none was given',);
   }
+  /**
+   Everything this move writes, worked out before anything on disk changes.
+   */
   const plan: WritePlan = await planMove({
     options,
     answer,
@@ -225,13 +243,16 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     data,
     levelTake: levelTake !== undefined,
   },);
+  /**
+   What writing the plan and making its commit answered.
+   */
   const made: {
     readonly startCommit: string;
     readonly formatted: readonly string[];
-    readonly check: {
+    readonly check?: {
       readonly command: string;
       readonly exitCode: number
-    } | undefined;
+    };
     readonly paths: readonly string[];
     readonly hash: string;
   } = await makeTheMove({
@@ -249,7 +270,12 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     refused: answer.refused,
     moved: plan.moved,
     rewritten: plan.rewritten,
-    ...(plan.allowList === undefined ? {} : { allowList: plan.allowList.report, }),
+    ...(plan.allowList === undefined
+      ? {}
+      : {
+        allowList: plan.allowList
+          .report,
+      }),
     ...(plan.itemList === undefined
       ? {}
       : {

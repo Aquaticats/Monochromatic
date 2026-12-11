@@ -26,7 +26,9 @@ import {
  The paths read are the crate's own source root and its two allow lists: `layout-allow-list/folder-rule.txt` and
  `layout-allow-list/file-rule.txt`.
 
- @param options - the move's options and the source root's path under `src/`
+ @param options - the move's own words
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @throws SourceFolderMoveRefusal when Git reports a path of that tree, naming the paths and how to put them back
 
@@ -111,7 +113,7 @@ export async function refuseDirtyTree({
 
  A rename names both of its ends, and the path a reader needs is the one the file stands at now.
 
- @param options - what `git status --porcelain` answered
+ @param status - what `git status --porcelain` answered
 
  @returns each path, in the order Git listed them
 
@@ -156,7 +158,7 @@ function porcelainPaths({ status, }: {
 /**
  One path as Git quotes it, without the quotes Git puts around a path that holds a space or a quote.
 
- @param options - the path Git wrote
+ @param text - the path Git wrote
 
  @returns the path without its quotes
 

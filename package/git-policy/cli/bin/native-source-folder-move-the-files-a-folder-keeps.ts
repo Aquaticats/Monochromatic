@@ -74,7 +74,11 @@ export type FilesLeavingAnswer = {
  the subject names it (`bin/native-source-folder-placement.ts`, `theRowOfASidecar`). A test target's root ends in
  `_tests.rs` and follows no subject, because the crate's manifest names where it stands.
 
- @param options - every file of the folder, the subject, and the sidecars a chain has followed so far
+ @param files - the folder's files, each as the placement data reads them
+
+ @param subject - the file whose sidecars are looked for
+
+ @param followed - the sidecars a chain has already followed
 
  @returns each sidecar's path under `src/`, in the order the walk found it
 
@@ -119,7 +123,11 @@ export function theSidecarsThatFollow({
 /**
  One file of a folder placed at the path it already stands at, which a rewrite of a sibling's path reads.
 
- @param options - the file, the source root's path under `src/` and the program crate's name
+ @param file - the file's own placement
+
+ @param sourceRoot - the crate's source root under `src/`
+
+ @param programCrate - the program crate's name
 
  @returns the file's placement, with its own path as its target and its folder's own crate path
 
@@ -175,7 +183,9 @@ export function stayingPlacement({
  target path never carries that level, so a file of a folder under the source root is never read as staying where it
  stands, and a level take moves the whole folder with no mix at all.
 
- @param options - the placement answer of the folder and the folder's path under `src/`
+ @param answer - what placing the folder's files answered
+
+ @param sourceFolder - the source folder's path under `src/`
 
  @returns the files that leave, the folder that stands beside them, and the whole folder's placements, or nothing when
  every file leaves or every file stays

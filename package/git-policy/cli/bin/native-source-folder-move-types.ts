@@ -303,7 +303,7 @@ export class SourceFolderMoveRefusal extends Error {
   /**
    Names the file or the line the move refused, and what is wrong with it.
 
-   @param message - the refusal, naming the file and what is wrong
+ @param message - the refusal, naming the file and what is wrong
    */
   public constructor(message: string,) {
     super(message,);
@@ -704,6 +704,11 @@ export type UndoStep =
     };
 
 /**
+ The sentinel of a step Git answered nothing for, which no caller reads as an answer.
+ */
+export const NO_GIT_ANSWER: unique symbol = Symbol('git command that answered nothing at all');
+
+/**
  What a stop put back.
  */
 export type UndoAnswer = {
@@ -712,9 +717,9 @@ export type UndoAnswer = {
    */
   readonly paths: readonly string[];
   /**
-   What Git answered for the index, or nothing when nothing was staged.
+   What Git answered for the index, or the sentinel `NO_GIT_ANSWER` when nothing was staged.
    */
-  readonly index?: string;
+  readonly index: string | typeof NO_GIT_ANSWER;
 };
 
 /**

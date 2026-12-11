@@ -35,8 +35,17 @@ import {
 /**
  Every rewrite a line naming an item of an old index's re-exports needs, longest old path first.
 
- @param move - the crate's root, the placement answer, the placements the move writes, the files the folder keeps and the
- source root
+ @param crateRoot - the crate's root
+
+ @param answer - what placing the folder's files answered
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param leavingFiles - the files the folder keeps, and nothing when every file leaves
+
+ @param oldFolder - the old folder's own name
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @returns the path pairs, longest old path first
 

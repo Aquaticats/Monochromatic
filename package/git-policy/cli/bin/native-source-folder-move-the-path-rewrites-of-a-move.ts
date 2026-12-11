@@ -26,8 +26,17 @@ import type {
  path each when they do not, and only where the path ends, so no longer path beneath a folder the move does not carry is
  rewritten. The source root's own level is rewritten whole when this move takes it.
 
- @param options - the placements, the old folder's name, the folder's path under `src/`, the source root and whether
- this move takes the level
+ @param placements - every placed file, with the rule that placed it
+
+ @param oldFolder - the old folder's own name
+
+ @param sourceFolder - the source folder's path under `src/`
+
+ @param sourceRoot - the crate's source root under `src/`
+
+ @param levelTake - whether this move also takes the source root's own level
+
+ @param theFolderGoes - whether the folder leaves the crate root for a shelf
 
  @returns each old path with the new one, longest path first
 
@@ -183,7 +192,7 @@ export function escapeForRegExp({ text, }: {
 
  A file of a group's folder takes the shelf's segment, and a file of an entry or of the crate's root takes none.
 
- @param options - the file's placement
+ @param placement - the file's placement, with the target it takes
 
  @returns the segments that name it after the move, joined by `::`
 
@@ -201,7 +210,7 @@ export function modulePathOf({ placement, }: {
 /**
  The segments that name the folder one placed file stands in after the move.
 
- @param options - the file's placement
+ @param placement - the file's placement, with the target it takes
 
  @returns the folder's segments, joined by `::`
 
@@ -225,7 +234,7 @@ export function folderPathOfPlacement({ placement, }: {
  path under `src/` is the rewrite from the crate's root that names it, which is the whole path a note's rewrite writes
  only as the folder's own name.
 
- @param options - the path rewrites the move makes, longest old path first
+ @param paths - the paths the step reads or writes
 
  @returns each carried folder once, in the order the rewrites name them
 

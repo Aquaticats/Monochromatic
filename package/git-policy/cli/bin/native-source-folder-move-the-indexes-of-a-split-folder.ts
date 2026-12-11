@@ -53,6 +53,7 @@ import {
 } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 import {
   type IndexReport,
+  NO_FILE_TEXT,
   SourceFolderMoveRefusal,
   type TargetFolderFile,
   type TargetBlock,
@@ -68,8 +69,21 @@ import {
  dependency order of every file it holds. A target folder the tree did not hold gets its index as a folder's first move
  writes one, its top doc being the sentence the group file gives the folder.
 
- @param options - the crate's root, the placements of the folder, the target tree's blocks, the rewritten sources, the
- group file, the texts the move already rewrote and the files that leave
+ @param crateRoot - the crate's root
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param blocks - every target folder's block, keyed by the folder's path under `src/`
+
+ @param newSourceText - every source file's text after the move, keyed by the path it stood at
+
+ @param group - the shelf each target folder stands under
+
+ @param rewrittenTexts - the texts the move already rewrote, keyed by the path they stood at
+
+ @param leaving - the files the folder keeps, which a move of some of its files leaves standing
+
+ @param testOnly - the paths only tests compile, which a use inside one is proved against
 
  @returns one report for each index the move writes, and each index's new text
 
@@ -113,14 +127,20 @@ export async function theIndexesOfTheFilesLeaving({
    The old index's path and the text it holds after this move's rewrites, or nothing when the folder holds no index.
    */
   const oldIndexPath: string = `src/${leaving.folder}/mod.rs`;
-  const oldText: string | null = await textOrNothing({ path: join(
+  /**
+   The old index's own text as it stands now, or the sentinel `NO_FILE_TEXT` when the folder holds no index.
+   */
+  const oldText = await textOrNothing({ path: join(
     crateRoot,
     oldIndexPath,
   ), },);
-  if (oldText === null) return {
+  if (oldText === NO_FILE_TEXT) return {
     reports: [],
     texts: new Map(),
   };
+  /**
+   The old index's text after this move's rewrites, which every new index is split from.
+   */
   const oldNext: string = rewrittenTexts.get(oldIndexPath,)
     ?? oldText;
   /**
@@ -149,7 +169,13 @@ export async function theIndexesOfTheFilesLeaving({
     parsed,
     placements: leavingModules,
   },);
+  /**
+   One report for each target folder's index, in the order the folders are read.
+   */
   const reports: IndexReport[] = [];
+  /**
+   The index text the move writes for each target folder, keyed by its path.
+   */
   const texts = new Map<string, string>();
   for (const target of [...new Set(leavingPlacements.map(function folderOf(placement): string {
     return placement.targetFolder;
@@ -161,22 +187,38 @@ export async function theIndexesOfTheFilesLeaving({
       return placement.targetFolder === target;
     },);
     if (indexPlacement === undefined) continue;
+    /**
+     The target folder's own index, under the crate's root.
+     */
     const path: string = `src/${dirname(indexPlacement.target,)}/mod.rs`;
+    /**
+     The block the target tree's page gives this folder, and the sentence and `uses/` row a report prints.
+     */
     const block = blocks.get(target,);
+    /**
+     The files of the target folder after the move, each with the module it declares then.
+     */
     const files: readonly TargetFolderFile[] = filesOfTargetFolder({
       placements,
       newSourceText,
       target,
       testOnly,
     },);
+    /**
+     The names this move writes into the folder, in code unit order.
+     */
     const writing: ReadonlySet<string> = new Set(files.map(function nameOf(file): string {
       return file.name;
     },),);
-    const standing: string | null = await textOrNothing({ path: join(
+    /**
+     The target folder's standing index, or the sentinel `NO_FILE_TEXT` when the folder holds none.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each target folder's standing index is read before it is written
+    const standing = await textOrNothing({ path: join(
       crateRoot,
       path,
     ), },);
-    if (standing === null) {
+    if (standing === NO_FILE_TEXT) {
       /**
        The folder's own index, as a folder's first move writes one: the group file's sentence, the linter's marker, the
        entries of the files that land here, and the `mod` lines and `pub use` items they carry.
@@ -190,12 +232,18 @@ export async function theIndexesOfTheFilesLeaving({
           group,
         },),
       },);
+      /**
+       The refusal the splitting module reported for this target folder, when it reported one.
+       */
       const reported = split.reportedTargetFolders
         .find(function isHere(report): boolean {
           return report.targetFolder === target;
         },)
         ?.message;
       if (reported !== undefined) throw new SourceFolderMoveRefusal(reported,);
+      /**
+       The one index the splitting module answered for this target folder.
+       */
       const one = split.indexes
         .find(function isHere(index): boolean {
           return index.targetFolder === target;
@@ -222,19 +270,32 @@ export async function theIndexesOfTheFilesLeaving({
     /**
      The files the standing index lists that still stand beside it, whose order the top-doc rule reads.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the files beside a standing index are read before it is written
     const beside: readonly TargetFolderFile[] = await filesStandingBeside({
       crateRoot,
       folderPath: dirname(path,),
       listed: indexListOf({ text: standing, },),
       writing,
     },);
+    /**
+     The list the written index holds: the dependency order of every file the folder holds after the move.
+     */
     const writtenOrder: readonly string[] = dependencyOrder({ files: [
       ...files,
       ...beside,
     ], },);
+    /**
+     The entry lines the standing index already carries, keyed by the file each names.
+     */
     const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing, },);
+    /**
+     The entry each file's own list line, which an entry the standing index already carries keeps as it stands.
+     */
     const entries: readonly (readonly string[])[] = writtenOrder.map(function entry(name): readonly string[] {
-      const held: readonly string[] | undefined = own.get(name,);
+      /**
+       The entry the standing index already carries for this file.
+       */
+      const held = own.get(name,);
       if (held !== undefined) return held;
       return [entryLine({
         name,
@@ -283,8 +344,14 @@ export async function theIndexesOfTheFilesLeaving({
    */
   const lost = new Set<number>();
   for (const item of parsed.items) {
+    /**
+     The item's whole text, which a `pub use` item's own name is read from.
+     */
     const whole: string = item.kind === 'use' ? item.lines
       .join('\n',) : item.declaration;
+    /**
+     Whether the item names a module that leaves the folder.
+     */
     const named: boolean = item.kind === 'mod'
       ? leaving.modules
         .includes(item.name,)
@@ -293,14 +360,23 @@ export async function theIndexesOfTheFilesLeaving({
           return whole.includes(`${module}::`,);
         },);
     if (!named) continue;
+    /**
+     The first line the item occupies, with the comment lines above it.
+     */
     const first: number = item.line
       - item.block
         .length;
+    /**
+     The last line the item occupies, which a `pub use` item takes more than one of.
+     */
     const last: number = item.kind === 'use' ? (item.line
       + item.lines
         .length) - 1 : item.line;
     for (let at = first; at <= last; at += 1) lost.add(at,);
   }
+  /**
+   The old index's lines that stay, without the ones the modules that leave take with them.
+   */
   const kept: readonly string[] = oldNext.split('\n',)
     .filter(function stays(
       _line,
@@ -308,6 +384,9 @@ export async function theIndexesOfTheFilesLeaving({
     ): boolean {
       return !lost.has(position + 1,);
     },);
+  /**
+   The entry lines of every file that stays, in the order the old index lists them.
+   */
   const entries: readonly (readonly string[])[] = parsed.entries
     .filter(function notLeaving(entry): boolean {
       return (entry.file === undefined) || (!leaving.sources

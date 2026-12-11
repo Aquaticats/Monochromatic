@@ -10,7 +10,7 @@
  Only an item whose name a path can reach is read: a function, a constant, a static, a type, a struct, an enum, a trait, a
  union, a module or a `macro_rules!` body. A `use` item declares no item of its own and is left out.
 
- @param options - the file's text, as the tree holds it before the move
+ @param text - the text
 
  @returns each narrow item, in the order the text declares them
 
@@ -80,7 +80,7 @@ export function narrowItemsOf({ text, }: {
 /**
  The module path a file's own name gives it under the source root, as a `crate::` path writes it.
 
- @param options - the file's path under `src/`
+ @param path - the file's own path under `src/`
 
  @returns the segments, with `mod` dropped from a folder's index and the `.rs` extension taken off a file's own name
 
@@ -111,7 +111,7 @@ function modulePathOfFile({ path, }: {
 /**
  Every restricted field of one text, with the type it belongs to.
 
- @param options - the file's text
+ @param text - the text
 
  @returns each field a `pub(super)`, `pub(crate)` or `pub(in ...)` restricts, with its type
 

@@ -79,7 +79,9 @@ export type TheMoveTexts = {
 /**
  Rewrites every file a move reads, and answers the text each path is written with.
 
- @param move - the move's options, the placement answer and every path the move writes
+ @param options - the move's own words
+
+ @param movePaths - every path the move rewrites, both ends
 
  @returns every file's new text, the files it rewrote, the items and fields it widened, and every source file's old text
 

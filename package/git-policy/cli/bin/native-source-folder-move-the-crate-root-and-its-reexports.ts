@@ -49,7 +49,11 @@ import {
  folder the tree did not hold is a level nothing declares yet, and the crate root is where a folder of the source root and
  a module file beside it are declared: the shelf's own index declares a folder under a shelf, which this never touches.
 
- @param options - the crate root's rewritten text, the placements and the group file
+ @param text - the text
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param group - the shelf each target folder stands under
 
  @returns the text with each new level's declaration added, or the text it was given when nothing new lands there
 
@@ -107,7 +111,13 @@ export function crateRootDeclaring({
  A file of the folder names an item the folder's index re-exports as `crate::<folder>::<item>`, and the item's own module
  carries the `pub use` item into its target folder: the name the folder re-exported now stands in that folder.
 
- @param options - the crate's root, the old folder's name, the files that leave and the placements of the folder
+ @param crateRoot - the crate's root
+
+ @param oldFolder - the old folder's own name
+
+ @param leaving - the files the folder keeps, which a move of some of its files leaves standing
+
+ @param placements - every placed file, with the rule that placed it
 
  @returns each old name with the path that now carries it
 
@@ -178,7 +188,13 @@ export async function reexportsOfTheFilesLeaving({
  instead, with its own sentence, and the folder's line moves into the shelf's own index. A folder that lands directly in
  the source root keeps its own declaration, under the name its target folder has.
 
- @param options - the crate root's rewritten text, the old folder's name, the placements and the group file
+ @param text - the text
+
+ @param oldFolder - the old folder's own name
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param group - the shelf each target folder stands under
 
  @returns the text with the declaration replaced, or the text it was given when it declares no such folder
 
@@ -275,7 +291,9 @@ export function crateRootText({
  The crate's root files and its two test targets stand directly under `src/` once the level goes, and this move takes the
  level of every path under it: a `path` line's `src/<source root>/` becomes `src/`, because every folder with it moves.
 
- @param options - the manifest's text and the source root the move takes
+ @param text - the text
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @returns the text with each of its paths rewritten
 
@@ -304,7 +322,9 @@ export function manifestText({
  compared with the number of segments between `src/` and the file's own folder: a path with that many, or more, leaves the
  source root, and loses one.
 
- @param options - the file's text and its path under the crate's root before the move
+ @param text - the text
+
+ @param path - the file's own path under the crate's root
 
  @returns the text with each such path one `../` shorter
 

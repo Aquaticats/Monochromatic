@@ -51,9 +51,21 @@ import type {
 /**
  Writes every text the plan holds, renames every path it moved, and records what a stop must put back.
 
- @param plan - everything the move writes, which every step here takes from
+ @param options - the move's own words
 
- @param options - the move's own words, which name the crate's root and the source folder
+ @param plan - everything the move writes, worked out before anything on disk changes
+
+ @param undo - the record of what a stop must put back
+
+ @param options - the move's own words
+
+ @param plan - everything the move writes, worked out before anything on disk changes
+
+ @param undo - the record of what a stop must put back
+
+ @param options - the move's own words
+
+ @param plan - everything the move writes, worked out before anything on disk changes
 
  @param undo - the record of what a stop must put back
 

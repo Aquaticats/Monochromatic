@@ -17,7 +17,9 @@ import {
 import {
   formatRewrittenRust,
 } from './native-source-folder-move-formatting-the-rust-files-a-move-wrote.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
+  NO_GIT_ANSWER,
   SourceFolderMoveRefusal,
   type MoveOptions,
   type WritePlan,
@@ -31,7 +33,11 @@ import {
 /**
  Writes one plan's whole move and makes its one commit, and puts every path it wrote back when it stops.
 
- @param options - the move's options, the plan and the crate's edition, which the formatter is given
+ @param options - the move's own words
+
+ @param plan - everything the move writes, worked out before anything on disk changes
+
+ @param edition - the Rust edition the formatting step knows
 
  @returns the commit the move started from, the Rust files it formatted, what its check answered, every path its commit
  names and the hash the wrapper answered
@@ -55,24 +61,21 @@ export async function makeTheMove({
 },): Promise<{
   readonly startCommit: string;
   readonly formatted: readonly string[];
-  readonly check: {
+  readonly check?: {
     readonly command: string;
     readonly exitCode: number
-  } | undefined;
+  };
   readonly paths: readonly string[];
   readonly hash: string;
 }> {
+  /**
+   The crate's root, which every path the move writes stands under.
+   */
   const { crateRoot, } = options;
   /**
    Every path the move writes, under the crate's root, in the order the mover touches them.
    */
-  const written: readonly string[] = [...everyWrittenPath({ plan, },),].filter(function first(
-    path,
-    position,
-    all
-  ): boolean {
-    return all.indexOf(path,) === position;
-  },);
+  const written: readonly string[] = [...new Set(everyWrittenPath({ plan, },),),];
   /**
    The commit the move starts from, which every path it writes is put back to when it stops.
    */
@@ -98,6 +101,9 @@ export async function makeTheMove({
       plan,
       undo,
     },);
+    /**
+     The Rust files the move formatted after rewriting them, in code unit order.
+     */
     const formatted: readonly string[] = await formatRewrittenRust({
       options,
       edition,
@@ -107,10 +113,7 @@ export async function makeTheMove({
     /**
      What the check command answered, which stops the move before the commit when it fails.
      */
-    const check: {
-      readonly command: string;
-      readonly exitCode: number
-    } | undefined = options.checkCommand === undefined
+    const check = options.checkCommand === undefined
       ? undefined
       : await runCheck({
         crateRoot,
@@ -130,6 +133,9 @@ export async function makeTheMove({
         path,
       },);
     },);
+    /**
+     The hash Git answered for the commit the move made.
+     */
     const hash: string = await commitMove({
       options,
       paths,
@@ -137,7 +143,7 @@ export async function makeTheMove({
     return {
       startCommit,
       formatted,
-      check,
+      ...(check === undefined ? {} : { check, }),
       paths,
       hash,
     };
@@ -147,27 +153,75 @@ export async function makeTheMove({
      What the stop put back, or the sentence saying what it could not: a stop that could not put every path back still
      reports the refusal that stopped it, and names the paths it could not restore.
      */
-    let putBack: UndoAnswer;
-    try {
-      putBack = await undo.undoAll({
-        crateRoot,
-        options,
-        startCommit,
-        written,
-      },);
-    }
-    catch (undoFailure) {
-      throw new SourceFolderMoveRefusal(
-        `${(error as Error).message}\nthe move stopped before its commit, and putting its paths back failed: ${(undoFailure as Error).message}`,
-      );
-    }
+    const putBack: UndoAnswer = await pathsPutBack({
+      undo,
+      crateRoot,
+      options,
+      startCommit,
+      written,
+      stoppedBy: error,
+    },);
     /**
      Each path the stop put back, once, in the order it put them back: the formatter's record of a file the move wrote
      stands beside the move's own.
      */
     const putBackOnce: readonly string[] = [...new Set(putBack.paths,),];
     throw new SourceFolderMoveRefusal(
-      `${(error as Error).message}\nthe move stopped before its commit and put back ${String(putBackOnce.length,)} paths to ${startCommit}${putBackOnce.length === 0 ? ', and had written none' : `: ${putBackOnce.join(', ')}`}${putBack.index === undefined ? '' : `; Git answered for the index: ${putBack.index}`}`,
+      `${caughtValueText(error,)}\nthe move stopped before its commit and put back ${String(putBackOnce.length,)} paths to ${startCommit}${putBackOnce.length === 0 ? ', and had written none' : `: ${putBackOnce.join(', ')}`}${putBack.index === NO_GIT_ANSWER ? '' : `; Git answered for the index: ${putBack.index}`}`,
+    );
+  }
+}
+
+/**
+ Puts every path the plan wrote back, and names both failures when a path cannot be put back.
+
+ @param undo - the record of what the stop must put back
+
+ @param crateRoot - the crate's root, which every path the stop touches stands under
+
+ @param options - the move's own words, which every `git` command of the stop runs with
+
+ @param startCommit - the commit the move started from, which every path is put back to
+
+ @param written - the paths the move wrote, each under the crate's root
+
+ @param stoppedBy - the failure that stopped the move, which the refusal names beside the stop's own
+
+ @returns what the stop put back
+
+ @throws SourceFolderMoveRefusal when putting a path back failed, naming the failure that stopped the move too
+
+ @example
+ ```ts
+ await pathsPutBack({ undo, crateRoot, options, startCommit, written, stoppedBy: error });
+ ```
+ */
+async function pathsPutBack({
+  undo,
+  crateRoot,
+  options,
+  startCommit,
+  written,
+  stoppedBy,
+}: {
+  readonly undo: UndoLog;
+  readonly crateRoot: string;
+  readonly options: MoveOptions;
+  readonly startCommit: string;
+  readonly written: readonly string[];
+  readonly stoppedBy: unknown;
+},): Promise<UndoAnswer> {
+  try {
+    return await undo.undoAll({
+      crateRoot,
+      options,
+      startCommit,
+      written,
+    },);
+  }
+  catch (undoFailure) {
+    throw new SourceFolderMoveRefusal(
+      `${caughtValueText(stoppedBy,)}\nthe move stopped before its commit, and putting its paths back failed: ${caughtValueText(undoFailure,)}`,
     );
   }
 }

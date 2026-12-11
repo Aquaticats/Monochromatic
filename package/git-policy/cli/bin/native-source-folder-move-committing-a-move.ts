@@ -3,9 +3,10 @@
  the writes and the commit.
  */
 
-import {
-  execFile,
-} from 'node:child_process';
+import { execFile, } from 'node:child_process';
+import { promisify, } from 'node:util';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   dirname,
   join,
@@ -13,6 +14,7 @@ import {
   resolve,
 } from 'node:path';
 import {
+  NO_GIT_ANSWER,
   type MovedPath,
   SourceFolderMoveRefusal,
   type MoveOptions,
@@ -20,9 +22,35 @@ import {
 } from './native-source-folder-move-types.ts';
 
 /**
+ `execFile` with a promise result, typed through Node's own adapter contract, as `bin/native-gate-run.ts` runs its own
+ commands.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs one program without a shell and waits for it to end.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Largest stdout or stderr one command of the move may print before it is cut off: 64 MiB, the bound this step carried
+ before the Oxlint round, as `bin/native-verification-process.ts` bounds its own captured commands.
+ */
+const OUTPUT_LIMIT_BYTES = 67_108_864;
+
+/**
+ How many lines of a command's own output a refusal names.
+ */
+const OUTPUT_TAIL_LINES = 20;
+
+/**
  Refuses a move whose paths hold an uncommitted change, naming every path Git reports, before the first write.
 
- @param options - the move's options, every path the move writes and the commit it starts from
+ @param options - the move's own words
+
+ @param paths - the paths the step reads or writes
+
+ @param startCommit - the commit the move started from
 
  @throws SourceFolderMoveRefusal when Git reports a change in one of those paths, or when Git cannot report
 
@@ -50,6 +78,9 @@ export async function refuseUncommittedPaths({
       path,
     },);
   },);
+  /**
+   What `git status --porcelain` answered for those paths.
+   */
   const status: string = await git({
     options,
     args: [
@@ -73,9 +104,13 @@ export async function refuseUncommittedPaths({
  Only the paths the starting commit holds are named: a target folder's new file is not in the index, and a `reset` of a
  path neither the index nor the commit knows is an error rather than a no-op.
 
- @param options - the move's options, the commit the move started from and every path it wrote
+ @param options - the move's own words
 
- @returns what Git answered, or nothing when Git answered nothing or the paths were not held
+ @param startCommit - the commit the move started from
+
+ @param written - the paths the move wrote, each under the crate's root
+
+ @returns what Git answered, or the sentinel `NO_GIT_ANSWER` when Git answered nothing or the paths were not held
 
  @example
  ```ts
@@ -90,8 +125,8 @@ export async function unstagePaths({
   readonly options: MoveOptions;
   readonly startCommit: string;
   readonly written: readonly string[];
-},): Promise<string | undefined> {
-  if (written.length === 0) return undefined;
+},): Promise<string | typeof NO_GIT_ANSWER> {
+  if (written.length === 0) return NO_GIT_ANSWER;
   /**
    The repository's own path for each path the move wrote.
    */
@@ -103,6 +138,9 @@ export async function unstagePaths({
     },);
   },);
   try {
+    /**
+     The paths of the starting commit that the named paths hold, one per line.
+     */
     const held: string = await git({
       options,
       args: [
@@ -114,11 +152,17 @@ export async function unstagePaths({
         ...named,
       ],
     },);
+    /**
+     The held paths themselves, without the empty line a trailing newline writes.
+     */
+    /**
+     The held paths themselves, without the empty line a trailing newline writes.
+     */
     const paths: readonly string[] = held.split('\n',)
       .filter(function isPath(path): boolean {
         return path !== '';
       },);
-    if (paths.length === 0) return undefined;
+    if (paths.length === 0) return NO_GIT_ANSWER;
     await git({
       options,
       args: [
@@ -129,17 +173,19 @@ export async function unstagePaths({
         ...paths,
       ],
     },);
-    return undefined;
+    return NO_GIT_ANSWER;
   }
-  catch (error) {
-    return (error as Error).message;
+  catch (caught) {
+    return caughtValueText(caught,);
   }
 }
 
 /**
  The folders a move empties, deepest first, each named by its path under the crate's root.
 
- @param options - the source folder and the paths the move renamed
+ @param sourceFolder - the source folder's path under `src/`
+
+ @param moved - every path the move renamed, both ends
 
  @returns each emptied folder's path under the crate's root
 
@@ -180,7 +226,9 @@ export function emptiedFolders({
  because it sweeps up paths the caller did not intend to stage, and a `git add` of a path Git no longer holds records
  its removal.
 
- @param options - the move's options and the plan
+ @param options - the move's own words
+
+ @param plan - everything the move writes, worked out before anything on disk changes
 
  @example
  ```ts
@@ -197,7 +245,7 @@ export async function stageEveryPath({
   /**
    Every path the move touched, both ends of each rename.
    */
-  const paths: readonly string[] = [
+  const touched: readonly string[] = [
     ...plan.moved
       .map(function newEnd(moved): string {
         return moved.to;
@@ -218,13 +266,11 @@ export async function stageEveryPath({
       .path,],
     ...plan.itemList === undefined ? [] : [plan.itemList
       .path,],
-  ].filter(function first(
-    path,
-    position,
-    all
-  ): boolean {
-    return all.indexOf(path,) === position;
-  },)
+  ];
+  /**
+   Every touched path once, in the order the move touched it.
+   */
+  const paths: readonly string[] = [...new Set(touched,),]
     .map(function asRepositoryPath(path): string {
       return repositoryPath({
         crateRoot: options.crateRoot,
@@ -245,7 +291,11 @@ export async function stageEveryPath({
 /**
  One path under the crate's root as the repository's own path.
 
- @param options - the crate's root, the repository's root and the path
+ @param crateRoot - the crate's root
+
+ @param repositoryRoot - the repository's root
+
+ @param path - the path under the crate's root
 
  @returns the path as `git` names it from the repository's root
 
@@ -275,7 +325,9 @@ export function repositoryPath({
 /**
  Runs one `git` command in the repository, with the environment the move was given.
 
- @param options - the move's options and the command's words
+ @param options - the move's own words
+
+ @param args - the words one git command is given
 
  @returns what the command wrote to its standard output, trimmed
 
@@ -293,38 +345,35 @@ export async function git({
   readonly options: MoveOptions;
   readonly args: readonly string[];
 },): Promise<string> {
-  return new Promise(function waited(
-    resolve,
-    reject
-  ): void {
-    execFile(
+  try {
+    /**
+     What the command wrote to its standard output.
+     */
+    const { stdout, } = await execFileAsync(
       'git',
       [...args,],
       {
         cwd: options.repositoryRoot,
         env: options.gitEnvironment,
-        maxBuffer: 64 * 1_024
-          * 1_024,
-      },
-      function answered(
-        error,
-        stdout,
-        stderr
-      ): void {
-        if (error !== null) {
-          reject(new Error(`git ${args.join(' ',)} exited ${String((error as { readonly code?: unknown; }).code,)}: ${stderr}`,),);
-          return;
-        }
-        resolve(stdout.trim(),);
+        maxBuffer: OUTPUT_LIMIT_BYTES,
       },
     );
-  },);
+    return stdout.trim();
+  }
+  catch (caught) {
+    throw new Error(
+      `git ${args.join(' ',)} exited ${String(exitCodeOf({ caught, },),)}: ${stderrOf({ caught, },)}`,
+      { cause: caught, },
+    );
+  }
 }
 
 /**
  Runs the check command the move was given, from the crate's root, and stops the move when it fails.
 
- @param options - the crate's root and the command's words
+ @param crateRoot - the crate's root
+
+ @param command - the check command's own words
 
  @returns the command and its exit status
 
@@ -345,11 +394,8 @@ export async function runCheck({
   readonly command: string;
   readonly exitCode: number
 }> {
-  return new Promise(function waited(
-    resolve,
-    reject
-  ): void {
-    execFile(
+  try {
+    await execFileAsync(
       '/bin/sh',
       [
         '-c',
@@ -357,39 +403,125 @@ export async function runCheck({
       ],
       {
         cwd: crateRoot,
-        maxBuffer: 64 * 1_024
-          * 1_024,
-      },
-      function answered(
-        error,
-        stdout,
-        stderr
-      ): void {
-        const exitCode: number = error === null ? 0 : (typeof (error as { readonly code?: unknown; }).code) === 'number'
-          ? (error as { readonly code: number; }).code
-          : 1;
-        if (exitCode !== 0) {
-          const tail: string = `${stdout}\n${stderr}`.split('\n',)
-            .slice(-20,)
-            .join('\n',);
-          reject(new SourceFolderMoveRefusal(
-            `the check command '${command}' exited ${String(exitCode,)} before the commit:\n${tail}`,
-          ),);
-          return;
-        }
-        resolve({
-          command,
-          exitCode,
-        },);
+        maxBuffer: OUTPUT_LIMIT_BYTES,
       },
     );
+    return {
+      command,
+      exitCode: 0,
+    };
+  }
+  catch (caught) {
+    throw new SourceFolderMoveRefusal(
+      `the check command '${command}' exited ${String(exitCodeOf({ caught, },),)} before the commit:\n${printedTailOf({ caught, },)}`,
+    );
+  }
+}
+
+/**
+ One field of a value the kernel or Node answered with.
+
+ @param value - the value to read
+
+ @param name - the field's own name
+
+ @returns the field, or nothing when the value carries none
+
+ @example
+ ```ts
+ fieldOf({ value: caught, name: 'code' });
+ ```
+ */
+function fieldOf({
+  value,
+  name,
+}: {
+  readonly value: unknown;
+  readonly name: string;
+},): unknown {
+  return ((typeof value) === 'object') && (value !== null) ? Reflect.get(
+    value,
+    name,
+  ) : undefined;
+}
+
+/**
+ The status one finished command exited with, and 1 for a start that never happened.
+
+ @param caught - the value `execFileAsync` rejected with
+
+ @returns the status the value carries, or 1 when it carries none
+
+ @example
+ ```ts
+ exitCodeOf({ caught });
+ ```
+ */
+function exitCodeOf({ caught, }: { readonly caught: unknown; },): number {
+  /**
+   The status the value carries, when it carries one.
+   */
+  const code: unknown = fieldOf({
+    value: caught,
+    name: 'code',
   },);
+  return (typeof code) === 'number' ? code : 1;
+}
+
+/**
+ What one finished command wrote to its standard error stream.
+
+ @param caught - the value `execFileAsync` rejected with
+
+ @returns the error stream's text, and the empty string when the value carries none
+
+ @example
+ ```ts
+ stderrOf({ caught });
+ ```
+ */
+function stderrOf({ caught, }: { readonly caught: unknown; },): string {
+  /**
+   The error stream the value carries, when it carries one.
+   */
+  const stderr: unknown = fieldOf({
+    value: caught,
+    name: 'stderr',
+  },);
+  return (typeof stderr) === 'string' ? stderr : '';
+}
+
+/**
+ The last lines one finished command printed, which a refusal names instead of its whole answer.
+
+ @param caught - the value `execFileAsync` rejected with
+
+ @returns the last lines of both streams, joined
+
+ @example
+ ```ts
+ printedTailOf({ caught });
+ ```
+ */
+function printedTailOf({ caught, }: { readonly caught: unknown; },): string {
+  /**
+   What the value printed on its standard output stream.
+   */
+  const stdout: unknown = fieldOf({
+    value: caught,
+    name: 'stdout',
+  },);
+  return `${(typeof stdout) === 'string' ? stdout : ''}\n${stderrOf({ caught, },)}`.split('\n',)
+    .slice(-OUTPUT_TAIL_LINES,)
+    .join('\n',);
 }
 
 /**
  Makes the move's one commit, with its message and every path the move wrote as its pathspecs.
 
- @param options - the move's options and the paths the commit names
+ @param options - the move's own words
+
+ @param paths - the paths the step reads or writes
 
  @returns the hash the wrapper's own `rev-parse HEAD` answered
 

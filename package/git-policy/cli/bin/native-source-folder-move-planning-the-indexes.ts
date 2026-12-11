@@ -45,6 +45,7 @@ import {
   theIndexesOfTheFilesLeaving,
 } from './native-source-folder-move-the-indexes-of-a-split-folder.ts';
 import {
+  NO_INDEX_FOR_THIS_FOLDER,
   type OneTargetsIndex,
   theIndexOfOneTargetFolder,
 } from './native-source-folder-move-the-index-of-one-target-folder.ts';
@@ -54,6 +55,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
   type IndexReport,
+  NO_FILE_TEXT,
   SourceFolderMoveRefusal,
   type TargetFolderFile,
   type TargetBlock,
@@ -71,8 +73,23 @@ import {
  `use` items, and gains the carried items after them and the carried list entries in the dependency order of every file the
  folder holds after the move.
 
- @param options - the crate's root, the placement, the blocks, the rewritten sources, the indexes a split answered, the
- group file and the planning data, whose folder table names a child folder that already stands at its own target
+ @param crateRoot - the crate's root
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param blocks - every target folder's block, keyed by the folder's path under `src/`
+
+ @param newSourceText - every source file's text after the move, keyed by the path it stood at
+
+ @param splitIndexes - each index the folder's own index was split into
+
+ @param group - the shelf each target folder stands under
+
+ @param data - the planning data, which places every file this move reads
+
+ @param rewrittenTexts - the texts the move already rewrote, keyed by the path they stood at
+
+ @param leaving - the files the folder keeps, which a move of some of its files leaves standing
 
  @returns each folder's report, the index text the move writes, each one-folder index merged into a standing index, and the
  paragraph of each index the move retires without carrying a line of it
@@ -101,7 +118,7 @@ export async function planIndexes({
   readonly group: TheGroupOfEachTargetFolder;
   readonly data: PlacementData;
   readonly rewrittenTexts: ReadonlyMap<string, string>;
-  readonly leaving?: TheFilesLeaving | undefined;
+  readonly leaving?: TheFilesLeaving;
 },): Promise<{
   readonly reports: readonly IndexReport[];
   readonly texts: ReadonlyMap<string, string>;
@@ -111,6 +128,9 @@ export async function planIndexes({
    The files a `#[cfg(test)]` declaration mounts, which the layout rules read as no module of the folder they stand in.
    */
   const testOnly: ReadonlySet<string> = testOnlyNamesOf({ texts: newSourceText, },);
+  /**
+   The index text the move writes for each target folder, keyed by the index's path under the crate's root.
+   */
   const texts = new Map<string, string>();
   /**
    Each target folder's report, and the text the move writes for its index.
@@ -122,6 +142,9 @@ export async function planIndexes({
    */
   const merged: SplitIndexPlacement[] = [];
   if ((leaving !== undefined) && (!leaving.theFolderGoes)) {
+    /**
+     The reports and the index texts of a folder that keeps standing, which its remaining files' index is written from.
+     */
     const indexes = await theIndexesOfTheFilesLeaving({
       crateRoot,
       placements,
@@ -139,6 +162,10 @@ export async function planIndexes({
     };
   }
   for (const target of targetsOf({ placements, },)) {
+    /**
+     The one target folder's own index, and nothing when the move lands no index there.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one folder's index is read before the next folder's
     const one = await theIndexOfOneTargetFolder({
       target,
       placements,
@@ -149,7 +176,7 @@ export async function planIndexes({
       data,
       testOnly,
     },);
-    if (one === undefined) continue;
+    if (one === NO_INDEX_FOR_THIS_FOLDER) continue;
     reports.push(one.report,);
     if (one.text !== undefined) texts.set(
       one.report
@@ -170,6 +197,7 @@ export async function planIndexes({
     /**
      The file the target folder already holds for its index, and nothing when the folder holds none.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each target folder's own index is read before it is merged
     const standing = await textOrNothing({ path: join(
       crateRoot,
       path,
@@ -192,8 +220,9 @@ export async function planIndexes({
     /**
      The files the standing index lists that still stand beside it, which the list of a merged index must name too.
      */
-    const beside: readonly TargetFolderFile[] = standing === null
+    const beside: readonly TargetFolderFile[] = standing === NO_FILE_TEXT
       ? []
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the files beside a standing index are read before it is written
       : await filesStandingBeside({
         crateRoot,
         folderPath: dirname(path,),
@@ -203,7 +232,7 @@ export async function planIndexes({
     /**
      The entry lines the standing index already carries, and the ones the split carries, each keyed by its file.
      */
-    const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing ?? '', },);
+    const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing === NO_FILE_TEXT ? '' : standing, },);
     /**
      The entry lines the new index's own text carries, keyed by the file each names.
      */
@@ -222,7 +251,7 @@ export async function planIndexes({
       /**
        The entry the standing index or the split already carries for this file.
        */
-      const held: readonly string[] | undefined = own.get(name,)
+      const held = own.get(name,)
         ?? carried.get(name,);
       if (held !== undefined) return held;
       return [entryLine({
@@ -237,7 +266,7 @@ export async function planIndexes({
      The index the move writes: the splitting module's own text where the folder holds no index, and the standing index
      with the carried items after its own and the list of every file where it holds one.
      */
-    const written: string = standing === null
+    const written: string = standing === NO_FILE_TEXT
       ? split.text
       : mergedIndex({
         standing: indexWithEntries({
@@ -254,7 +283,7 @@ export async function planIndexes({
       path,
       blockOrder: namesOfBlock({ block, },),
       writtenOrder,
-      wroteList: standing !== null,
+      wroteList: standing !== NO_FILE_TEXT,
       ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
       ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
     },);
@@ -271,10 +300,10 @@ export async function planIndexes({
      The target folder's own path under the crate's root, which a child folder's own index stands inside.
      */
     const folder: string = dirname(path,)
-      .replace(
-      /^src\//u,
-      '',
-      );
+      .startsWith('src/',)
+      ? dirname(path,)
+        .slice('src/'.length,)
+      : dirname(path,);
     for (const child of placements) {
       if ((!child.target
         .endsWith('/mod.rs',)) || (child.target === path)) continue;
@@ -287,6 +316,7 @@ export async function planIndexes({
        The name the folder is declared by, which its own last segment gives.
        */
       const name: string = lastSegment({ path: inside, },);
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the folder's own name is a pattern and a module line is read as a whole word, which no string API spells; input: one index file's text; backtracking: the name is an identifier and both boundaries are one character each, so no repetition can nest
       if (new RegExp(
         `\\bmod ${name};`,
         'u',

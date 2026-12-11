@@ -34,8 +34,15 @@ import {
  (`doc/planning/cli-git-source-layout-target-tree.md`, section "Round 7: what the index of a target folder opens with, and
  what becomes of an old index's top doc").
 
- @param options - the crate's root, the folder this move was handed, each index the split answered, the whole top doc of
- each index the move retires without carrying a line of it, and the message the move's one commit is made with
+ @param crateRoot - the crate's root
+
+ @param oldFolder - the old folder's own name
+
+ @param splitIndexes - each index the folder's own index was split into
+
+ @param retiredIndexTopDocs - each index the move retires without carrying a line of it
+
+ @param message - the commit message
 
  @returns the page's path and new text with the count of records appended, and nothing when no index was replaced
 

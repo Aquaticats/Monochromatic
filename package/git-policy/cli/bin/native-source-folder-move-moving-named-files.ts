@@ -72,16 +72,25 @@ import {
  ```
  */
 export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport> {
+  /**
+   The move's own words, which every step below reads.
+   */
   const {
     crateRoot,
     sourceFolder,
     dryRun,
   } = options;
+  /**
+   The crate's own source layout, read from its manifest and the libraries file.
+   */
   const layout: SourceLayout = await readLayout({
     crateRoot,
     dataPath: options.dataPath,
     liftsPath: options.liftsPath,
   },);
+  /**
+   The shelf each target folder stands under, read from the group record.
+   */
   const group: TheGroupOfEachTargetFolder = await readGroup({
     crateRoot,
     groupPath: options.groupPath,
@@ -91,6 +100,9 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
    stands at its own target.
    */
   const data: PlacementData = await readPlacementData({ path: options.dataPath, },);
+  /**
+   What placing the files that leave answered, and the files the folder keeps beside them.
+   */
   const read: FilesLeavingAnswer = await filesLeavingWith({
     crateRoot,
     folder: sourceFolder,
@@ -100,8 +112,17 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
     data,
     decided: await readEveryDecidedRow({ path: options.decidedPath, },),
   },);
+  /**
+   What the placement data says the files that leave become.
+   */
   const answer: PlacementAnswer = read.answer;
+  /**
+   The files the folder keeps, which a move of some of its files leaves standing.
+   */
   const leaving: TheFilesLeaving = read.leaving;
+  /**
+   Whether no file leaves the folder, which is a move that writes nothing.
+   */
   const nothingToMove: boolean = answer.placements
     .length
     === 0;
@@ -173,9 +194,15 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
     === '')) {
     throw new SourceFolderMoveRefusal('A real move owes the commit message the move is made with, and none was given',);
   }
+  /**
+   Every target folder's block, keyed by the folder's path under `src/`.
+   */
   const blocks: ReadonlyMap<string, TargetBlock> = await readTargetBlocks({
     path: options.targetTreeFilesPath,
   },);
+  /**
+   Everything this move writes, worked out before anything on disk changes.
+   */
   const plan: WritePlan = await planMove({
     options,
     answer,
@@ -186,13 +213,16 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
     levelTake: false,
     leaving,
   },);
+  /**
+   What writing the plan and making its commit answered.
+   */
   const made: {
     readonly startCommit: string;
     readonly formatted: readonly string[];
-    readonly check: {
+    readonly check?: {
       readonly command: string;
       readonly exitCode: number
-    } | undefined;
+    };
     readonly paths: readonly string[];
     readonly hash: string;
   } = await makeTheMove({
@@ -209,7 +239,12 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
     refused: answer.refused,
     moved: plan.moved,
     rewritten: plan.rewritten,
-    ...(plan.allowList === undefined ? {} : { allowList: plan.allowList.report, }),
+    ...(plan.allowList === undefined
+      ? {}
+      : {
+        allowList: plan.allowList
+          .report,
+      }),
     ...(plan.itemList === undefined
       ? {}
       : {

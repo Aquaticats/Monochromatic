@@ -184,7 +184,17 @@ export type TheMovePaths = {
 /**
  Works out every path a move writes, from the placement data and the tree as it stands.
 
- @param plan - what the move was handed
+ @param options - the move's own words
+
+ @param answer - what placing the folder's files answered
+
+ @param layout - the crate's own source layout, read from its manifest
+
+ @param group - the shelf each target folder stands under
+
+ @param levelTake - whether this move also takes the source root's own level
+
+ @param leaving - the files the folder keeps, which a move of some of its files leaves standing
 
  @returns every path the move renames, rewrites, carries away and removes
 

@@ -27,7 +27,13 @@ import {
 /**
  Every pair a moved file's `#[path]` line declares under a name other than its own file's stem.
 
- @param move - the crate's root, the placement answer, the placements the move writes and the source root
+ @param crateRoot - the crate's root
+
+ @param answer - what placing the folder's files answered
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @returns the folder-and-module pairs, one for each declared name
 
