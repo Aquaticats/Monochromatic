@@ -1420,11 +1420,18 @@ The arms:
   and keeps the same `done` receipt rather than replacing it with a refusal;
 - item 5 repeated through the handler,
   on an encrypted checkout dataset of its own:
-  the same fixture with the key unloaded,
-  where the sweep refuses with the key refusal,
-  files a `refused` receipt naming `key-unavailable` and attaches nothing,
-  then the key load after which the same sweep attaches,
+  the same fixture with the checkout's key unloaded,
+  and nothing mounted at its path,
+  where plan step 19's private-propagation step refuses the run,
+  before it reads any clone,
+  and says it changed nothing under the checkout,
+  then the key load and the mount after which the same sweep attaches,
   and the log carries both arms so a run that skipped the unloaded half fails;
+  a clone always takes its origin's encryption root,
+  and ZFS refuses `zfs change-key` on a clone,
+  so the key step itself stays the crate's own control's,
+  which the file's comment records;
+  the measurement is `doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`;
 - the handler's own refusals:
   a malformed intent,
   an inherited intent,
