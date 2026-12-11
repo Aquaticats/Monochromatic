@@ -186,7 +186,9 @@ async function check({
   /**
    A correct device can still refuse removal or remain listed after returning success.
    */
-  const expectedDestroy = (scenario === 'own') || (scenario === 'busy') || (scenario === 'retained');
+  const expectedDestroy = (scenario === 'own')
+    || (scenario === 'busy')
+    || (scenario === 'retained');
   /**
    Check file names without following a symbolic link to the other device.
    */
@@ -247,8 +249,13 @@ await Promise.all(fixtures.flatMap(function exercise(fixture,) {
   },);
 },),);
 
-console.log(`Verified cleanup for ${fixtures.map(function name(fixture,) {
+/**
+ Each pool runs the entire set of cases.
+ */
+const names = fixtures.map(function name(fixture,) {
   return fixture.pool;
-},).join(', ',)} with each of ${cases.join(', ',)}.`,);
+},);
+
+console.log(`Verified cleanup for ${names.join(', ',)} with each of ${cases.join(', ',)}.`,);
 
 //endregion Observe side effects on disposable files only
