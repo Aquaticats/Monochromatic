@@ -23,6 +23,102 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+## Waits for the owner's decision: how the ZFS sweep guest arm's item 5 tests key-unavailable after checkout propagation (recorded 2026-12-11T06:25:00-05:00)
+
+Unapproved and non-final:
+this item surfaced during Round `858` (`bad2baff2c`,
+recorded in `package/git-policy/cli/doc/the-zfs-holder-scan-sweep-and-unmount-guest-children-take-spawn-owned-2026-12-10.md`).
+Item 5 of `binary_zfs_sweep_guest_tests.rs` clones an encrypted checkout dataset,
+writes a configuration naming that encrypted dataset as the checkout,
+unloads its key,
+and expects the sweep to refuse with `step=key-unavailable`.
+Because plan step 19's private-propagation step (`package/git-policy/cli/SPEC.md`,
+section `The private-propagation step`) admits a sweep only when the configured checkout dataset is mounted at its configured path,
+and an unloaded-key dataset cannot be mounted,
+the sweep refuses before reading any clone:
+with `checkout propagation: source refused` if the plain checkout remains mounted,
+or `checkout propagation: point refused` if unmounted.
+Running the arm on the pre-round file reproduced the same refusal.
+
+### Option B (Recommended)
+
+Keep a mounted plain checkout for propagation and put the unloaded-key dataset in the clone lineage.
+The fixture keeps the configured plain checkout mounted at `/root/sweep-checkout` so private propagation passes,
+and tests an encrypted clone dataset with an unloaded key under the configured clone-datasets parent with an origin the clone lineage proof accepts.
+Pros:
+preserves both the shipped private-propagation invariant and real `step=key-unavailable` coverage in this guest arm.
+Cons:
+requires adjusting the fixture's lineage setup so the encrypted clone passes lineage checks without weakening production checks.
+
+### Option A
+
+Assert `checkout propagation: point refused` for a keyless configured checkout.
+The fixture unmounts the plain checkout before running item 5 and asserts the `point refused` line.
+Pros:
+zero production code change and keeps a live guest control on the keyless-checkout state.
+Cons:
+drops guest coverage of `step=key-unavailable` inside this arm.
+
+### Option C
+
+Allow private propagation to admit an unmounted configured checkout.
+Changes shipped propagation code in `package/git-policy/cli` so a sweep may continue past propagation when the configured checkout is not mounted.
+Pros:
+makes item 5's existing fixture pass without rewriting the fixture.
+Cons:
+weakens the documented private-propagation invariant in production code solely for an unmounted keyless checkout.
+
+Ranking:
+Option B > Option A > Option C,
+because Option B keeps both the shipped private-propagation guard and real `step=key-unavailable` test coverage whereas Option A gives up `key-unavailable` coverage,
+and Option A > Option C because Option A keeps the shipped propagation guard intact rather than relaxing a production invariant.
+
+Reply with Option B,
+Option A,
+Option C,
+or another direction.
+
+## Waits for the owner's authorization: crates.io release readiness across the wrapper, five lifted crates, and four shadow packages (recorded 2026-12-11T06:25:00-05:00)
+
+Unapproved and non-final:
+only the owner declares work complete or authorizes crates.io publishing.
+All five lifted crates (`disposable-test-folders`,
+`dependent-version-bump-check`,
+`fix-packages-after-copying-a-folder`,
+`parallel-work-within-a-budget`,
+`starting-and-watching-programs`) keep `publish = false` and pass `lint`,
+`lint:clippy` (including `--features test-only-switches` where defined),
+`format:rust -- --check`,
+`monochromatic-lint`,
+and `test`.
+All four shadow crates (`cargo-shadow` 1,528 passed including issue `#6376` ports `46f7bb661c` and `38f724c8ee`,
+`pnpm-shadow` 210 passed,
+`search-shadow` 345 passed,
+`mpm-shadow` 1,599 passed) pass `lint`,
+`lint:clippy`,
+`format:rust -- --check`,
+`monochromatic-lint`,
+and `test`.
+`package/git-policy/cli` landed `#6657` (`d193cf690c`),
+`#6420` (`ce58775a3e`),
+`#6936` (`70ffa2481c`),
+the `#6898` and `#6435` post-split green gate (`ced9ff389e`,
+13,695 passed,
+0 failed),
+`#6793` (`2f3074d577`),
+`#6380` (`0d990ac8b5`),
+and retirement of every temporary ledger entry in `#6474` (`26864fbc6e`,
+`bad2baff2c`,
+`b844617e1b`;
+`package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt` holds only the single permanent exception `transaction_git_tests.rs`).
+A fresh post-all-merges whole rented gate (Round `865`) is queued on `main`.
+
+Two authorizations wait for the owner whenever convenient:
+
+- Whether to publish the five lifted crate names to crates.io (lifting `publish = false`),
+  or keep them workspace-private.
+- When to dispatch crates.io releases for the publishable wrapper and shadow crates once Round `865` is green.
+
 ## Veto open: whether a delivered owed index record is settled without a person (recorded 2026-12-10T19:05:00-05:00)
 
 Issue `#6657` reports one record in the main checkout,
