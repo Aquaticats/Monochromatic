@@ -64,17 +64,27 @@ pub(super) fn assert_release_matches(
     requested: Option<&str>,
 ) {
     let expected: &str = requested.unwrap_or(OPENZFS_RELEASE);
-    assert_eq!(loaded, expected, "loaded ZFS module differs from the guest's release");
+    assert_eq!(
+        loaded, expected,
+        "loaded ZFS module differs from the guest's release"
+    );
     let field = |name: &str| {
         return meta
             .lines()
-            .find_map(|line| line.strip_prefix(name))
+            .find_map(|line| {
+                return line.strip_prefix(name);
+            })
             .map(str::trim)
-            .filter(|value| !value.is_empty())
+            .filter(|value| {
+                return !value.is_empty();
+            })
             .unwrap_or_else(|| panic!("OpenZFS META has no {name} value"));
     };
     let source: String = format!("{}-{}", field("Version:"), field("Release:"));
-    assert_eq!(source, expected, "OpenZFS source differs from the guest's release");
+    assert_eq!(
+        source, expected,
+        "OpenZFS source differs from the guest's release"
+    );
 }
 
 /// The guest fixture a live test runs in.
@@ -112,7 +122,7 @@ impl Fixture {
     ///
     /// # Panics
     ///
-    /// When the variable is unset inside the named guest,
+    /// When the guest lacks its source or the expected release differs from the module or headers,
     /// because the request-number
     /// assertions would then be silently absent.
     pub(crate) fn source_tree(
@@ -129,7 +139,9 @@ impl Fixture {
             std::fs::read_to_string("/sys/module/zfs/version").expect("the module is loaded");
         let requested: Option<OsString> = env::var_os(MODULE_VARIABLE);
         let release: Option<&str> = requested.as_ref().map(|value| {
-            return value.to_str().expect("the expected ZFS module release is UTF-8");
+            return value
+                .to_str()
+                .expect("the expected ZFS module release is UTF-8");
         });
         assert_release_matches(&meta, loaded.trim(), release);
         return source;
