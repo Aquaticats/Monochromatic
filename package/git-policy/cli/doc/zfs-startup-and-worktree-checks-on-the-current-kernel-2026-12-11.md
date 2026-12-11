@@ -223,3 +223,31 @@ The outer machine was deleted and a fresh provider listing for its prefix was em
 This evidence covers disposable fixtures.
 The workstation's checkout,
 keys and boot configuration stayed in place.
+
+## Rechecking the guest driver on 2026-12-11T18:04:36-05:00
+
+Codex ran the [prepared guest commands](../../../zfs/request-to-openzfs-kernel-device/e2e/README.md)
+on Ubuntu with kernel `6.8.0-136-generic` and OpenZFS `2.4.4-1`.
+The checkout and snapshot drivers now use the wrapper's manifest-based build in the guest.
+The release build and the run both used `test-only-switches`.
+
+- The checkout run printed ten pass rows and three `UNRUN` lines.
+  Seven exercised the device.
+  The account command ran the delegated case on its own and passed.
+  The reboot and power-cut cases remain untested in this run.
+- The standard `zfs-batch-arm` run started at `e5d36e1735`.
+  All three selected tests passed.
+  Six names went through three requests.
+  The hold on `s2` left `s1` through `s4` present on this kernel.
+  The report said `unreported=unknown`.
+  The driver accepted the real output and refused a copy without the held-snapshot measurement.
+  Removing that check in the test let the incomplete copy pass.
+  The checkout and account logs passed the same controls with a required pass row removed.
+
+The batch build had already started when the guest cleanup changed.
+Codex checked the merged setup and teardown separately at `4379086317`.
+They created and removed the expected snapshot fixture and kept the account pool.
+After checking the account pool's sole image and the absence of both wrapper fixtures,
+Codex removed that pool.
+The guest reported zero pools and zero datasets at 2026-12-11T23:03:36+00:00.
+A fresh provider listing for this guest's prefix was empty after deletion.
