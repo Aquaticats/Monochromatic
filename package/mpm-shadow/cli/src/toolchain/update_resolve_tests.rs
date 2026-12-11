@@ -347,105 +347,108 @@ fn shasums_files_are_read_line_by_line_and_malformed_lines_are_ignored() {
 }
 
 /// What:
-/// One Node.js release as two publishers serve it:
-/// the official file lists the two glibc archives and a musl `x64` build of its own,
-/// and the unofficial file lists both musl builds with digests of its own.
+/// The URL the official Node.js host serves one release's `SHASUMS256.txt` from.
+fn official_node_url(version: &str) -> String {
+    return format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt");
+}
+
+/// What:
+/// The URL the unofficial Node.js host serves one release's `SHASUMS256.txt` from.
+fn unofficial_node_url(version: &str) -> String {
+    return format!(
+        "https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"
+    );
+}
+
+/// What:
+/// The rows of the official host's `SHASUMS256.txt` for one release,
+/// in the shape `parse_shasums` reads them:
+/// both glibc archives and,
+/// unless `keep_musl_x64` is false,
+/// the official `x64` musl build.
 /// Why:
-/// The official file's musl `x64` row has carried other bytes than the unofficial one's
-/// since v26.13.0 (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`),
-/// so a row whose digest came from the other publisher's file would never verify.
-fn serve_node(
-    http: &FakeHttp,
+/// The official host publishes an `x64` musl build of its own,
+/// whose bytes are not the unofficial `x64` musl archive's
+/// (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`).
+fn official_node_rows(
     version: &str,
-) {
-    let mut official = String::new();
-    let mut unofficial = String::new();
+    keep_musl_x64: bool,
+) -> String {
+    let mut text = String::new();
     for arch in ["x64", "arm64"] {
-        official.push_str(&format!(
+        text.push_str(&format!(
             "{}  node-v{version}-linux-{arch}.tar.gz\n",
             sha256_hex(format!("official-{arch}").as_bytes())
         ));
-        unofficial.push_str(&format!(
+    }
+    if keep_musl_x64 {
+        text.push_str(&format!(
+            "{}  node-v{version}-linux-x64-musl.tar.gz\n",
+            sha256_hex(b"official-x64-musl")
+        ));
+    }
+    return text;
+}
+
+/// What:
+/// The rows of the unofficial host's `SHASUMS256.txt` for one release:
+/// its `x64` musl build and,
+/// unless `keep_musl_arm64` is false,
+/// its `arm64` musl build,
+/// each carrying a digest of its own.
+/// Why:
+/// The unofficial file lists the `x64` musl archive too,
+/// with other bytes than the official file lists under that name,
+/// so a row locked to the wrong publisher would never verify.
+fn unofficial_node_rows(
+    version: &str,
+    keep_musl_arm64: bool,
+) -> String {
+    let mut text = String::new();
+    for arch in ["x64", "arm64"] {
+        if arch == "arm64" && !keep_musl_arm64 {
+            continue;
+        }
+        text.push_str(&format!(
             "{}  node-v{version}-linux-{arch}-musl.tar.gz\n",
             sha256_hex(format!("musl-{arch}").as_bytes())
         ));
     }
-    official.push_str(&format!(
-        "{}  node-v{version}-linux-x64-musl.tar.gz\n",
-        sha256_hex(b"official-x64-musl")
-    ));
+    return text;
+}
+
+/// What:
+/// One Node.js release as the two publishers serve it:
+/// the official file lists the two glibc archives and its own musl `x64` build,
+/// and the unofficial file lists both musl builds with digests of its own.
+fn serve_node(
+    http: &FakeHttp,
+    version: &str,
+) {
     http.serve(
-        &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
-        official.as_bytes(),
+        &official_node_url(version),
+        official_node_rows(version, true).as_bytes(),
     );
     http.serve(
-        &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
-        unofficial.as_bytes(),
+        &unofficial_node_url(version),
+        unofficial_node_rows(version, true).as_bytes(),
     );
 }
 
 /// What:
-/// One Node.js release whose unofficial file lists no musl `arm64` archive,
+/// The same release with the unofficial file's musl `arm64` row left out,
 /// which is the state issue 6919's nights met.
-fn serve_node_without_musl_arm64(
+fn serve_node_without_unofficial_musl_arm64(
     http: &FakeHttp,
     version: &str,
 ) {
-    let mut official = String::new();
-    for arch in ["x64", "arm64"] {
-        official.push_str(&format!(
-            "{}  node-v{version}-linux-{arch}.tar.gz\n",
-            sha256_hex(format!("official-{arch}").as_bytes())
-        ));
-    }
     http.serve(
-        &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
-        official.as_bytes(),
+        &official_node_url(version),
+        official_node_rows(version, true).as_bytes(),
     );
     http.serve(
-        &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
-        format!(
-            "{}  node-v{version}-linux-x64-musl.tar.gz\n",
-            sha256_hex(b"musl-x64")
-        )
-        .as_bytes(),
-    );
-}
-
-/// What:
-/// One Node.js release whose two files share one file name and disagree on its bytes:
-/// the official file lists an `x64` musl build,
-/// and the unofficial file lists the musl `arm64` build alone.
-/// Why:
-/// This is the state a lagging musl publication leaves:
-/// the musl `x64` row can be read from the official file,
-/// whose digest is not the unofficially published archive's.
-fn serve_node_with_two_publishers_of_one_name(
-    http: &FakeHttp,
-    version: &str,
-) {
-    let mut official = String::new();
-    for arch in ["x64", "arm64"] {
-        official.push_str(&format!(
-            "{}  node-v{version}-linux-{arch}.tar.gz\n",
-            sha256_hex(format!("official-{arch}").as_bytes())
-        ));
-    }
-    official.push_str(&format!(
-        "{}  node-v{version}-linux-x64-musl.tar.gz\n",
-        sha256_hex(b"official-x64-musl")
-    ));
-    http.serve(
-        &format!("https://nodejs.org/dist/v{version}/SHASUMS256.txt"),
-        official.as_bytes(),
-    );
-    http.serve(
-        &format!("https://unofficial-builds.nodejs.org/download/release/v{version}/SHASUMS256.txt"),
-        format!(
-            "{}  node-v{version}-linux-arm64-musl.tar.gz\n",
-            sha256_hex(b"musl-arm64")
-        )
-        .as_bytes(),
+        &unofficial_node_url(version),
+        unofficial_node_rows(version, false).as_bytes(),
     );
 }
 
@@ -475,34 +478,120 @@ fn node_follows_the_latest_stable_release_and_builds_the_four_rows_from_the_vers
     );
     assert_eq!(
         row(&resolution.artifacts, "linux-x64-musl").url,
-        "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz"
+        "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz"
     );
     assert_eq!(
         row(&resolution.artifacts, "linux-x64-musl").sha256,
+        sha256_hex(b"official-x64-musl"),
+        "this platform's publisher is the official host, whose file lists other bytes than the unofficial one"
+    );
+}
+
+/// What:
+/// The `linux-x64-musl` row takes both its URL and its digest from `nodejs.org/dist`,
+/// even though `unofficial-builds.nodejs.org` lists other bytes under that file name.
+/// Why:
+/// The owner chose the official host as this platform's only publisher
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`),
+/// so the unofficial archive is never the one a `linux-x64-musl` machine installs.
+#[test]
+fn node_musl_x64_archive_takes_both_url_and_digest_from_the_official_host() {
+    let rig = Rig::new();
+    serve_node(&rig.http, "26.14.0");
+    let resolution = resolve_node(&rig.context(), Some("26.14.0")).expect("resolved");
+    let official = row(&resolution.artifacts, "linux-x64-musl");
+    assert_eq!(
+        official.url,
+        "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz"
+    );
+    assert_eq!(official.sha256, sha256_hex(b"official-x64-musl"));
+    assert_ne!(
+        official.sha256,
         sha256_hex(b"musl-x64"),
-        "the official file names this archive too, with other bytes"
+        "the unofficial file lists this name with other bytes, which this row must never carry"
     );
 }
 
+/// What:
+/// The `linux-arm64-musl` row takes both its URL and its digest from `unofficial-builds.nodejs.org`,
+/// even when the official file also lists that file name.
+/// Why:
+/// The unofficial host is this platform's only publisher
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`),
+/// so no official row may stand in for its archive.
 #[test]
-fn a_musl_archive_is_never_locked_with_the_other_publisher_s_digest() {
+fn node_musl_arm64_archive_takes_both_url_and_digest_from_the_unofficial_host() {
     let rig = Rig::new();
-    serve_node_with_two_publishers_of_one_name(&rig.http, "26.14.0");
-    let error = resolve_node(&rig.context(), Some("26.14.0"))
-        .expect_err("the unofficial file lists no x64 musl row");
+    let version = "26.14.0";
+    let official_only_row: String = format!(
+        "{}  node-v{version}-linux-arm64-musl.tar.gz\n",
+        sha256_hex(b"official-arm64-musl")
+    );
+    rig.http.serve(
+        &official_node_url(version),
+        format!("{}{official_only_row}", official_node_rows(version, true)).as_bytes(),
+    );
+    rig.http.serve(
+        &unofficial_node_url(version),
+        unofficial_node_rows(version, true).as_bytes(),
+    );
+    let resolution = resolve_node(&rig.context(), Some(version)).expect("resolved");
+    let unofficial = row(&resolution.artifacts, "linux-arm64-musl");
+    assert_eq!(
+        unofficial.url,
+        "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-arm64-musl.tar.gz"
+    );
+    assert_eq!(unofficial.sha256, sha256_hex(b"musl-arm64"));
+    assert_ne!(
+        unofficial.sha256,
+        sha256_hex(b"official-arm64-musl"),
+        "an official row for this name is never the digest this platform locks"
+    );
+}
+
+/// What:
+/// A release whose official file lists no `x64` musl build fails the lookup naming that file,
+/// even though the unofficial file lists the same archive.
+/// Why:
+/// The official host is the platform's only publisher,
+/// so the other host's row is never a substitute for the missing one.
+#[test]
+fn a_missing_node_musl_x64_row_in_the_official_file_names_it_and_takes_no_unofficial_row() {
+    let rig = Rig::new();
+    let version = "26.14.0";
+    rig.http.serve(
+        &official_node_url(version),
+        official_node_rows(version, false).as_bytes(),
+    );
+    rig.http.serve(
+        &unofficial_node_url(version),
+        unofficial_node_rows(version, true).as_bytes(),
+    );
+    let error = resolve_node(&rig.context(), Some(version))
+        .expect_err("the official file lists no x64 musl row");
+    let message: &str = error.message();
     assert!(
-        error.message().contains(
-            "https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt has no row for node-v26.14.0-linux-x64-musl.tar.gz"
+        message.contains(
+            "at https://nodejs.org/dist/v26.14.0/SHASUMS256.txt has no row for node-v26.14.0-linux-x64-musl.tar.gz"
         ),
-        "the file that was read and lacked the archive is named: {}",
-        error.message()
+        "the file this platform's publisher serves is named with the archive it lacks: {message}"
+    );
+    assert!(
+        !message.contains("unofficial-builds.nodejs.org"),
+        "the other publisher's file is never offered as this row's source: {message}"
     );
 }
 
+/// What:
+/// A release whose unofficial file lists no `arm64` musl build fails the lookup naming that file.
+/// Why:
+/// The unofficial host is the platform's only publisher,
+/// and a failure that named no host left a reader to find which of the two files lacked the archive
+/// (issue 6919's first comment).
 #[test]
-fn a_missing_node_checksum_row_names_the_file_that_was_read() {
+fn a_missing_node_musl_arm64_row_in_the_unofficial_file_names_it() {
     let rig = Rig::new();
-    serve_node_without_musl_arm64(&rig.http, "26.14.0");
+    serve_node_without_unofficial_musl_arm64(&rig.http, "26.14.0");
     let error =
         resolve_node(&rig.context(), Some("26.14.0")).expect_err("unofficial lists no arm64 row");
     let message: &str = error.message();
@@ -513,7 +602,7 @@ fn a_missing_node_checksum_row_names_the_file_that_was_read() {
         "the file that was read is named: {message}"
     );
     assert!(
-        message.contains("has no row for"),
+        message.contains("has no row for node-v26.14.0-linux-arm64-musl.tar.gz"),
         "a file that was read is reported as lacking the row: {message}"
     );
     assert!(
@@ -525,7 +614,7 @@ fn a_missing_node_checksum_row_names_the_file_that_was_read() {
 #[test]
 fn a_node_checksum_file_that_could_not_be_read_says_the_archive_is_not_known_to_be_listed() {
     let rig = Rig::new();
-    serve_node_without_musl_arm64(&rig.http, "26.14.0");
+    serve_node_without_unofficial_musl_arm64(&rig.http, "26.14.0");
     rig.http.fail(
         "https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt",
         "connection refused",
