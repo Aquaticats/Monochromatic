@@ -309,7 +309,7 @@ fn path_state(path: &Path) -> PathState {
 /// What the arm needs in place before it reads anything.
 fn install_layout() {
     let pool_name: String = pool();
-    clear_what_a_killed_arm_left();
+    clear_what_a_killed_arm_left(&pool_name);
     std::fs::create_dir_all(FIXTURE).expect("the fixture root");
     let image: String = format!("{FIXTURE}/pool.img");
     run("truncate", &["--size", POOL_IMAGE_SIZE, image.as_str()]);
@@ -317,7 +317,6 @@ fn install_layout() {
         "zpool",
         &[
             "create",
-            "-f",
             "-o",
             "cachefile=none",
             "-O",
@@ -416,16 +415,60 @@ fn doctor_cleanup_refuses_another_device_or_an_incomplete_listing() {
     }
 }
 
-/// Destroy every pool and mount a killed arm left in this throwaway guest,
-/// so a rerun starts from nothing.
+/// What:
+///  Match the pool heading and its only device from `zpool list -HPv -o name`.
+/// Why:
+///  The name the recipe uses can also name another machine's pool.
+///  Only the image under this fixture belongs to the test.
 ///
-/// A `zpool destroy` that refuses leaves the pool's image belonging to a live
-/// pool,
-/// and the next `zpool create` on that image then fails with "part of
-/// active pool":
-/// the refused destroy is what an earlier arm's killed run left,
-/// and this guest has no dataset worth keeping.
-fn clear_what_a_killed_arm_left() {
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const imported = fixturePoolIsImported(allPoolsAndDevices, requestedName);
+/// ```
+fn fixture_pool_is_imported(
+    listing: &str,
+    requested: &str,
+) -> bool {
+    assert!(
+        !requested.is_empty() && !requested.starts_with('-') && !requested.contains(char::is_whitespace),
+        "the guest needs a single pool name, received {requested:?}"
+    );
+    let mut rows = listing.lines();
+    if !rows.any(|name| {
+        return name == requested;
+    }) {
+        return false;
+    }
+    let image: String = format!("\t{FIXTURE}/pool.img");
+    assert_eq!(
+        rows.next(),
+        Some(image.as_str()),
+        "the imported pool {requested} does not belong to the doctor fixture"
+    );
+    assert!(
+        !rows.next().is_some_and(|row| {
+            return row.starts_with('\t');
+        }),
+        "the imported pool {requested} has another device"
+    );
+    return true;
+}
+
+/// Verify the image before unmounting anything. Every other pool stays mounted and imported.
+fn clear_what_a_killed_arm_left(requested: &str) {
+    let mut listing: Command = Command::new("zpool");
+    listing.args(["list", "-HPv", "-o", "name"]);
+    let listed: Output =
+        output_of_within_bound(&mut listing, AN_INSTALLING_COMMAND_CEILING).expect("zpool lists");
+    assert!(
+        listed.status.success(),
+        "could not check the fixture pool {requested}: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let imported: bool = fixture_pool_is_imported(
+        std::str::from_utf8(&listed.stdout).expect("the pool listing must be readable"),
+        requested,
+    );
     // A killed arm leaves its staging bind mounted, and `remove_dir_all` cannot remove a folder a mount holds, so every
     // mount under the fixture root is unmounted first, deepest first.
     let mut under: Vec<PathBuf> = Vec::new();
@@ -448,36 +491,14 @@ fn clear_what_a_killed_arm_left() {
     under.sort();
     under.reverse();
     for point in &under {
-        let mut command: Command = Command::new("umount");
-        command.arg(point);
-        // The mount is asked to go within `AN_INSTALLING_COMMAND_CEILING`; this cleanup ignores a refusal below, and
-        //  a command that never answers must still not hold the arm.
-        let _unmounted: std::io::Result<Output> =
-            output_of_within_bound(&mut command, AN_INSTALLING_COMMAND_CEILING);
+        run("umount", &[point.to_str().expect("the fixture uses UTF-8 paths")]);
     }
-    // `zpool` takes no long options: `-f` is the only spelling of force it has.
-    let mut listing: Command = Command::new("zpool");
-    listing.args(["list", "-H", "-o", "name"]);
-    let listed: Output =
-        output_of_within_bound(&mut listing, AN_INSTALLING_COMMAND_CEILING).expect("zpool lists");
-    for name in String::from_utf8_lossy(listed.stdout.as_slice()).split_whitespace() {
-        let mut unmounting: Command = Command::new("zfs");
-        unmounting.args(["unmount", "-a"]);
-        let _unmounted: std::io::Result<Output> =
-            output_of_within_bound(&mut unmounting, AN_INSTALLING_COMMAND_CEILING);
-        let mut destroying: Command = Command::new("zpool");
-        destroying.args(["destroy", "-f", name]);
-        let destroyed: Output =
-            output_of_within_bound(&mut destroying, AN_INSTALLING_COMMAND_CEILING)
-                .expect("zpool answers");
-        assert!(
-            destroyed.status.success(),
-            "the pool {name} could not be destroyed: {}{}",
-            String::from_utf8_lossy(destroyed.stdout.as_slice()),
-            String::from_utf8_lossy(destroyed.stderr.as_slice())
-        );
+    if imported {
+        run("zpool", &["destroy", "-f", requested]);
     }
-    let _ = std::fs::remove_dir_all(FIXTURE);
+    if Path::new(FIXTURE).try_exists().expect("the fixture can be checked") {
+        std::fs::remove_dir_all(FIXTURE).expect("the unmounted fixture can be cleared");
+    }
 }
 
 /// The parent's and the slot's records,
