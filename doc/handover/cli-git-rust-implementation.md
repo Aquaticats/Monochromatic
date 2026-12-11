@@ -11397,3 +11397,15 @@ and a copy that ended always leaves its record.
   `markdown/semantic-line-breaks-at-no-boundary` warns the merge of `2d53522769`
   named,
   with no linter error on any touched file.
+- **A `mise run //package/git-policy/cli:test:unit` left a stand-in `mvm` child running**
+  (2026-12-11T02:38-05:00):
+  pid 585875,
+  a `node .../bin-native-rented-machine-log-names-unit-test-ts/home/.../path/mvm --backend libvirt push zh-r1`
+  under `target/a-check-that-reaches-a-stand-in-mvm-writes-under-no-watched-home/`,
+  re-parented to `systemd --user` and alive about seventy minutes after the
+  task exited 0.
+  The round stopped it with `kill --signal TERM`.
+  The fixture is `bin/native-rented-machine-log-names.unit.test.ts`'s,
+  and no round has yet said why its child outlives it;
+  what a suite that leaves a process behind costs is one more machine named
+  `zh-r1` in a later listing.
