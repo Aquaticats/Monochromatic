@@ -207,8 +207,11 @@ fn a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity() {
         WhatBecameOfTheClone::Standing,
     )
     .expect("only the held name survived");
-    assert_eq!(destroyed, [unreported.clone()]);
-    assert_eq!(the_names_not_destroyed(&partial), [held.clone()]);
+    assert_eq!(destroyed, std::slice::from_ref(&unreported));
+    assert_eq!(
+        the_names_not_destroyed(&partial),
+        std::slice::from_ref(&held)
+    );
     let mut whole = saved;
     let live = [
         a_live(SANOID_SNAPSHOT, SANOID_GUID, SANOID_CREATETXG),
