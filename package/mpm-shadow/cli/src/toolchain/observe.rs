@@ -34,6 +34,8 @@ use super::across_roots::winning_version;
 use super::cargo_installs::is_repository_published;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Counts all tools observed, including any that drifted.
+use super::counted_nouns::counted_tools;
 /// Imports `ToolchainError` from `super::error`,
 /// which carries the failure of a question this command ended at its deadline.
 use super::error::ToolchainError;
@@ -415,13 +417,13 @@ pub fn format_status(observations: &[Observation]) -> String {
     }
     if drifted == 0 {
         text.push_str(&format!(
-            "toolchain list: {} tools in sync with toolchain.lock.json\n",
-            observations.len()
+            "toolchain list: {} in sync with toolchain.lock.json\n",
+            counted_tools(observations.len())
         ));
     } else {
         text.push_str(&format!(
-            "toolchain list: {drifted} of {} tools drifted from toolchain.lock.json\n",
-            observations.len()
+            "toolchain list: {drifted} of {} drifted from toolchain.lock.json\n",
+            counted_tools(observations.len())
         ));
     }
     return text;

@@ -37,6 +37,11 @@ use super::context::{
     Context,
     Host,
 };
+/// Counts the tools in the lock and the items reported separately.
+use super::counted_nouns::{
+    counted,
+    counted_tools,
+};
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports `NoNetwork` from `super::http`.
@@ -222,31 +227,6 @@ pub fn run_status(
 }
 
 /// What:
-/// `1 install`,
-/// `3 installs`,
-/// `1 program`,
-/// `3 programs`,
-/// for the counts the summary names.
-/// Why:
-/// A sentence that says "the 1 programs" reads as a fault in the tool,
-/// and the two kinds of leftover are counted apart because the tool removes one and cannot remove the other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function counted(count: number, one: string, many: string): string
-/// ```
-fn counted(
-    count: usize,
-    one: &str,
-    many: &str,
-) -> String {
-    if count == 1 {
-        return format!("1 {one}");
-    }
-    return format!("{count} {many}");
-}
-
-/// What:
 /// The report with one `leftover` line per manager install the next `install` would remove,
 /// one per program a manager placed that no record names,
 /// the lines for what that install leaves,
@@ -423,8 +403,9 @@ fn with_the_leftovers(
         ));
     } else {
         rebuilt.push_str(&format!(
-            "toolchain list: {total} tools in sync with toolchain.lock.json, but there {} {}; `install` removes what \
+            "toolchain list: {} in sync with toolchain.lock.json, but there {} {}; `install` removes what \
              it recorded for a row that has left and names the rest\n",
+            counted_tools(total),
             if first_count == 1 { "is" } else { "are" },
             clauses.join(", and ")
         ));

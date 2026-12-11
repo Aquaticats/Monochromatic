@@ -45,6 +45,21 @@ fn check_passes_on_a_current_lock() {
 }
 
 #[test]
+fn projecting_and_checking_one_tool_use_the_singular() {
+    let (_directory, scope, _env) = sample_scope_on_disk();
+    let mut plan = super::plan::jsonc_to_value(SAMPLE_PLAN, "sample plan").expect("read the plan");
+    plan["tools"]
+        .as_object_mut()
+        .expect("the tool map")
+        .retain(|id, _| return id == "node");
+    fs::write(&scope.plan_file, plan.to_string()).expect("keep node alone");
+    let rewritten = run_lock(&scope, LockMode::Write).expect("project the remaining tool");
+    assert!(rewritten.contains("1 tool, resolution kept"), "{rewritten}");
+    let checked = run_lock(&scope, LockMode::Check).expect("verify that lock offline");
+    assert!(checked.contains("1 tool, digest verified"), "{checked}");
+}
+
+#[test]
 fn check_fails_without_a_lock_and_names_update() {
     let (_directory, scope, _env) = sample_scope_on_disk();
     fs::remove_file(&scope.lock_file).expect("remove the lock");
