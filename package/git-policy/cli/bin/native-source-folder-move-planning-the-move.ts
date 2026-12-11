@@ -164,6 +164,16 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
     folderPaths,
   },);
   /**
+   Every path a placement or a link of this move already carries, which the level's own list leaves out so nothing is
+   renamed twice.
+   */
+  const carriedByTheMove: readonly string[] = [
+    ...placementMoved,
+    ...links,
+  ].map(function oldPath(path): string {
+    return path.from;
+  },);
+  /**
    Every path this move renames: the placed files, the links, and, when the level goes, every other entry of the source
    root's folder. The level's own list leaves out every path a placement or a link already carries, so nothing is renamed
    twice.
@@ -174,9 +184,7 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
       crateRoot,
       sourceRoot,
       taken: new Set([
-        ...[...placementMoved, ...links,].map(function oldPath(path): string {
-          return path.from;
-        },),
+        ...carriedByTheMove,
         ...removed,
       ],),
     },) : [],
