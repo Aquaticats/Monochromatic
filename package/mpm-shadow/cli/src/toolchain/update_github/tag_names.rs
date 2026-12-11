@@ -25,12 +25,16 @@ use super::super::context::Context;
 /// Imports the shared resolver helpers.
 use super::super::update_resolve::{
     ResolveError,
-    get_json,
     text_at,
 };
-/// Imports the headers and the tag lookup the requests are made with.
+/// Imports the release list the searches read,
+/// the release of one tag,
+/// and the rule that skips a draft or a prerelease.
 use super::releases::{
-    api_headers,
+    RELEASE_SEARCH_PAGES,
+    RELEASES_PER_PAGE,
+    a_draft_or_a_prerelease,
+    a_page_of_the_release_list,
     release_by_tag,
 };
 /// Imports the version comparison and the whole-version test.
@@ -38,12 +42,6 @@ use crate::version::{
     compare_versions,
     is_whole_version,
 };
-
-/// How many releases one page of the release list holds.
-pub(in crate::toolchain) const RELEASES_PER_PAGE: usize = 100;
-
-/// How many pages of releases the prefix search reads before it gives up.
-pub(in crate::toolchain) const PREFIX_SEARCH_PAGES: u32 = 10;
 
 /// What:
 /// The highest version among the releases that are neither a draft nor a prerelease and whose tag is `prefix`
@@ -67,34 +65,17 @@ pub(super) fn latest_release_with_prefix(
     repo: &str,
     prefix: &str,
 ) -> Result<Value, ResolveError> {
-    let headers: Vec<(String, String)> = api_headers(ctx);
     let mut best: Option<(String, Value)> = None;
     let mut stopped_at_cap: bool = false;
-    for page in 1..=PREFIX_SEARCH_PAGES {
-        let url: String = format!(
-            "https://api.github.com/repos/{repo}/releases?per_page={RELEASES_PER_PAGE}&page={page}"
-        );
-        let list: Value = get_json(ctx, &url, &headers)?;
-        let Some(releases) = list.as_array() else {
-            return Err(ResolveError::Failed(format!(
-                "{url}: the answer is not a list of releases"
-            )));
-        };
-        for release in releases {
-            let skipped: bool = release
-                .get("draft")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-                || release
-                    .get("prerelease")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
+    for page in 1..=RELEASE_SEARCH_PAGES {
+        let releases: Vec<Value> = a_page_of_the_release_list(ctx, repo, page)?;
+        for release in &releases {
+            if a_draft_or_a_prerelease(release) {
+                continue;
+            }
             let Some(tag) = text_at(release, &["tag_name"]) else {
                 continue;
             };
-            if skipped {
-                continue;
-            }
             let Some(version) = version_after_prefix(tag, prefix) else {
                 continue;
             };
@@ -109,7 +90,7 @@ pub(super) fn latest_release_with_prefix(
         if releases.len() < RELEASES_PER_PAGE {
             break;
         }
-        stopped_at_cap = page == PREFIX_SEARCH_PAGES;
+        stopped_at_cap = page == RELEASE_SEARCH_PAGES;
     }
     if let Some((_, release)) = best {
         return Ok(release);
@@ -119,8 +100,8 @@ pub(super) fn latest_release_with_prefix(
     );
     if stopped_at_cap {
         message.push_str(&format!(
-            "; the search stopped at its cap of {PREFIX_SEARCH_PAGES} pages ({} releases), so older releases were not looked at",
-            PREFIX_SEARCH_PAGES as usize * RELEASES_PER_PAGE
+            "; the search stopped at its cap of {RELEASE_SEARCH_PAGES} pages ({} releases), so older releases were not looked at",
+            RELEASE_SEARCH_PAGES as usize * RELEASES_PER_PAGE
         ));
     }
     return Err(ResolveError::Failed(message));

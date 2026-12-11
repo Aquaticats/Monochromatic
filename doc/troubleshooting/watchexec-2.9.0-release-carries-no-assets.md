@@ -162,6 +162,10 @@ release ends `3` and files the hold.
 
 ### Pin the plan entry to the release that carries files
 
+This is no longer needed for an empty release:
+the resolver falls back on its own (see below).
+It is still the way to put a version back after a fallback picked one a person does not want.
+
 Write the tag into the entry beside a comment saying why,
 as the `llama.cpp` entry does
 (`toolchain.plan.jsonc`,
@@ -186,19 +190,38 @@ so the lock keeps whatever platform rows it already has.
 
 ### Look for the newest release that carries files
 
-A resolver could walk back from `releases/latest` to the newest release whose assets match the platforms.
-This repository decided against that:
-`package/mpm-shadow/cli/README.md`,
+`mpm-shadow` does this itself since 2026-12-11,
+when the owner chose it
+(`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+"`mpm-shadow` asset-less latest GitHub releases (issue 6935)"):
+
+- A `github:` request that names no version (`@latest`) whose newest release carries no asset at all
+  is answered by the newest older release that is neither a draft nor a prerelease
+  and that carries an asset for a platform `mpm-shadow` records,
+  and one warning on standard error names every release the fallback walked past and the version it answered with.
+  `package/mpm-shadow/cli/README.md`,
+  "The `github:` resolver",
+  holds the rule and the sentence.
+- A request that names a version does not fall back:
+  a pin that carries no asset still fails,
+  so the tag a plan entry writes into its `request` is always the tag it installs.
+
+The record of the state before that day,
+kept because its tradeoff is the one the warning names:
+a resolver could walk back from `releases/latest` to the newest release whose assets match the platforms,
+and this repository decided against that,
+because `package/mpm-shadow/cli/README.md`,
 "A tool whose lookup fails is held",
-says "Nothing is retried,
+said "Nothing is retried,
 no older version that has every target is looked for,
 and the next run tries the same version again by itself".
-Changing that is an owner decision,
+Changing that was an owner decision,
 not a defect fix.
 
 Tradeoff:
-a tool whose publisher renames its assets would then lock an older version silently,
-and the nightly would stop saying that anything is wrong.
+a tool whose publisher renames its assets now locks an older version,
+so the warning names every release the fallback walked past together with the reason each gave:
+a silent fallback would let the nightly stop saying that anything is wrong.
 
 ## What does not work
 

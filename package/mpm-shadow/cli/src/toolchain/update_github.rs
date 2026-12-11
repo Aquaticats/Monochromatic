@@ -1,7 +1,10 @@
 //! What:
 //! The generic GitHub release resolver for `github:<owner>/<repo>` requests:
 //! the newest release (or the release of the wanted tag),
-//! and for every Linux platform the asset chosen by the usual OS and architecture naming convention.
+//! for every Linux platform the asset chosen by the usual OS and architecture naming convention,
+//! and,
+//! when the newest release carries no file at all,
+//! the newest older release that does.
 //! Why:
 //! The request names the repository,
 //! so nothing is learned from a previous lock row.
@@ -9,8 +12,9 @@
 //! and the resolver fails naming the candidates rather than guess.
 //! The release and tag lookups are one file each,
 //! named for what each holds:
-//! the release objects asked for at api.github.com (`releases`)
-//! and the tags a request names (`tag_names`).
+//! the release objects asked for at api.github.com (`releases`),
+//! the tags a request names (`tag_names`)
+//! and the fallback for a release published before its binaries (`the_newest_older_release_with_assets`).
 //! This file holds the resolver itself and the `asset` pattern it honours.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,6 +24,7 @@
 //! export function globMatches(pattern: string, name: string): boolean
 //! export * from './update_github/releases.ts';
 //! export * from './update_github/tag_names.ts';
+//! export * from './update_github/the_newest_older_release_with_assets.ts';
 //! ```
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
@@ -48,10 +53,20 @@ use super::update_resolve::{
 mod releases;
 /// The tags a request names.
 mod tag_names;
+/// The fallback for a newest release that carries no file.
+mod the_newest_older_release_with_assets;
 
 /// Imports the release lookups this file chooses between.
 use self::releases::latest_release;
+/// Re-exports the bounds of the release-list searches,
+/// which their tests state alone.
+#[cfg(test)]
+pub(in crate::toolchain) use self::releases::{
+    RELEASE_SEARCH_PAGES,
+    RELEASES_PER_PAGE,
+};
 /// Re-exports the requests for a repository's latest release,
+/// one page of its release list,
 /// the release of one tag,
 /// one asset of a release and that asset's SHA-256.
 pub use self::releases::{
@@ -60,19 +75,17 @@ pub use self::releases::{
     find_asset,
     release_by_tag,
 };
-/// Re-exports the bounds of the prefix search,
-/// which its tests state alone.
-#[cfg(test)]
-pub(in crate::toolchain) use self::tag_names::{
-    PREFIX_SEARCH_PAGES,
-    RELEASES_PER_PAGE,
-};
 /// Imports the tag rules this file chooses between.
 use self::tag_names::{
     latest_release_with_prefix,
     release_of_prefixed_range,
     release_of_range,
     version_after_prefix,
+};
+/// Imports the fallback a newest release with no file is answered by.
+use self::the_newest_older_release_with_assets::{
+    newest_older_release_with_assets,
+    warning_about_the_fallback,
 };
 
 /// What:
@@ -118,6 +131,10 @@ pub fn glob_matches(
 /// which says whether the release lists no asset at all
 /// or lists assets none of which names a platform:
 /// a release published before its binaries and one that renames them are different defects.
+/// A release that carries no asset at all and a request that names no version are answered by the newest older release
+/// that carries one,
+/// and the warning naming every release the fallback walked past goes to standard error
+/// (`the_newest_older_release_with_assets`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,23 +146,82 @@ pub fn resolve_github(
     repo: &str,
     wanted: Option<&str>,
 ) -> Result<Resolution, ResolveError> {
+    let (resolution, warnings): (Resolution, Vec<String>) =
+        resolve_github_with_its_warnings(ctx, declaration, repo, wanted)?;
+    // What: every warning the resolution owes a person, through the crate's notice writer.
+    // Why: a fallback answers with a version older than the newest release, and a run that does that silently would stop
+    //  moving for good once a publisher renames its assets; the writer drops a refused write rather than ending a run
+    //  that resolved every tool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const warning of warnings) say(warning);
+    // ```
+    for warning in &warnings {
+        crate::notices::say(warning);
+    }
+    return Ok(resolution);
+}
+
+/// What:
+/// The resolution and the warning lines it owes a person.
+/// Why:
+/// The resolver is the only place that knows which release it walked past,
+/// and the verb that prints the warning is not;
+/// answering with both keeps the text in a value a control reads,
+/// where `resolve_github` hands it to the notice writer and returns the resolution alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function resolveGithubWithItsWarnings(ctx, declaration, repo, wanted): { resolution: Resolution; warnings: string[] }
+/// ```
+pub(in crate::toolchain) fn resolve_github_with_its_warnings(
+    ctx: &Context,
+    declaration: &Declaration,
+    repo: &str,
+    wanted: Option<&str>,
+) -> Result<(Resolution, Vec<String>), ResolveError> {
     if repo.split('/').count() != 2 || repo.contains(char::is_whitespace) || repo.contains("..") {
         return Err(ResolveError::Failed(format!(
             "{repo:?} is not a GitHub repository (write github:<owner>/<repo>)"
         )));
     }
     let tag_prefix: Option<&str> = declaration.options.tag_prefix.as_deref();
-    let release: Value = match (tag_prefix, wanted) {
+    let mut release: Value = match (tag_prefix, wanted) {
         (Some(start), Some(range)) => release_of_prefixed_range(ctx, repo, start, range)?,
         (Some(start), None) => latest_release_with_prefix(ctx, repo, start)?,
         (None, Some(range)) => release_of_range(ctx, repo, range)?,
         (None, None) => latest_release(ctx, repo)?,
     };
-    let Some(tag) = text_at(&release, &["tag_name"]) else {
-        return Err(ResolveError::Failed(format!(
-            "github.com/{repo} reports no release tag"
-        )));
-    };
+    // What: the sentences about the releases the fallback walked past, empty when it did not run.
+    // Why: the warning is built once the version is known, because it names that version too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let skipped: string[] = [];
+    // ```
+    let mut skipped: Vec<String> = Vec::new();
+    // What: the fallback, for the one shape it answers: a request that names no version, meeting a release with no file.
+    // Why: a request that names a version is a pin, and a pin that fell back would answer with a version the caller did
+    //  not ask for; a release that carries files none of which names a platform is another defect, whose own error says
+    //  so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (wanted === undefined && carriesNoAssetAtAll(release)) {
+    //   const fallback = newestOlderReleaseWithAssets(ctx, declaration, repo, tagPrefix, tagOf(repo, release));
+    //   release = fallback.release; skipped = fallback.skipped;
+    // }
+    // ```
+    if wanted.is_none() && carries_no_asset_at_all(&release) {
+        // The tag is copied out of the release before the fallback replaces it, which the borrow checker sees.
+        let skipped_tag: String = tag_of(repo, &release)?.to_string();
+        let fallback =
+            newest_older_release_with_assets(ctx, declaration, repo, tag_prefix, &skipped_tag)?;
+        release = fallback.release;
+        skipped = fallback.skipped;
+    }
+    let tag: &str = tag_of(repo, &release)?;
     let assets: &[Value] = release
         .get("assets")
         .and_then(Value::as_array)
@@ -201,8 +277,57 @@ pub fn resolve_github(
         },
         None => normalize_version(tag),
     };
-    return Ok(Resolution {
-        version,
-        artifacts,
-    });
+    let warnings: Vec<String> = match skipped.is_empty() {
+        true => Vec::new(),
+        false => vec![warning_about_the_fallback(repo, &skipped, tag, &version)],
+    };
+    return Ok((
+        Resolution {
+            version,
+            artifacts,
+        },
+        warnings,
+    ));
+}
+
+/// What:
+/// The tag a release object carries,
+/// or the failure naming a repository that reports none.
+/// Why:
+/// The resolver reads the tag before and after the fallback replaces the release,
+/// and both reads owe the same sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tagOf(repo: string, release: Release): string  // throws on no tag
+/// ```
+fn tag_of<'a>(
+    repo: &str,
+    release: &'a Value,
+) -> Result<&'a str, ResolveError> {
+    return match text_at(release, &["tag_name"]) {
+        Some(tag) => Ok(tag),
+        None => Err(ResolveError::Failed(format!(
+            "github.com/{repo} reports no release tag"
+        ))),
+    };
+}
+
+/// What:
+/// Whether a release object carries no asset at all.
+/// Why:
+/// It is the one shape the fallback answers,
+/// and it is the shape a release published before its binaries has (`"assets": []`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function carriesNoAssetAtAll(release: Release): boolean { return (release.assets ?? []).length === 0; }
+/// ```
+fn carries_no_asset_at_all(release: &Value) -> bool {
+    let assets: &[Value] = release
+        .get("assets")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    return assets.is_empty();
 }

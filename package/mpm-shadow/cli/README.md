@@ -498,8 +498,33 @@ or a Java major line such as `21`).
   the first is a release published before its binaries
   (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`),
   and the second is a release whose names this resolver cannot read.
+  The second sentence is the failure when the newest release is the one whose names this resolver cannot read:
+  the fallback below answers an empty newest release only.
   The tool is held either way
   (see "A tool whose lookup fails is held").
+- A request that names no version (`@latest`) whose newest release carries no asset at all
+  (`"assets": []`,
+  which is what a publisher that creates its GitHub release before its binaries leaves)
+  is answered by the newest older release that carries an asset for a platform this resolver records.
+  The release list (`100` per page,
+  newest first) is read until a short page or the tenth page;
+  a draft and a prerelease are skipped;
+  a `tagPrefix` is honoured and the highest version below the skipped one wins;
+  a release whose assets name no platform this resolver records is walked past by the same rule.
+  One warning on standard error names every release it walked past,
+  with the reason it gave,
+  and the release and version the lookup answered with:
+
+  ```text
+  mpm-shadow: warning: github.com/watchexec/watchexec v2.9.0 lists no release asset at all; the newest older release that carries an asset for the platforms looked for is v2.8.0, so that is the release this lookup answers with (version 2.8.0)
+  ```
+
+  A request that names a version never takes this fallback:
+  a pin whose release carries no asset fails with the sentence above,
+  so the tag an entry writes into its `request` is always the tag that is installed.
+  When no release carries an asset at all,
+  the lookup fails naming every release it walked past,
+  and says so when the search stopped at its page cap.
 - A platform with no matching asset is left out of the lock
   and fails at `install` with a refusal naming the platform,
   the rule that left the row out,
@@ -1663,10 +1688,12 @@ which is what an unreachable registry met before this rule existed.
   as before.
   `outdated` writes nothing and keeps its own contract:
   it reports a failed lookup as a failure and ends `1`.
-- Nothing is retried,
-  no older version that has every target is looked for,
-  and the next run tries the same version again by itself,
+- A lookup that fails is not retried on this night,
+  and the next run tries the same request again by itself,
   because a held row says nothing about what the next night should resolve.
+  A newest `github:` release that carries no asset at all no longer holds the tool:
+  the lookup falls back to the newest older release that carries one and warns
+  (see "The `github:` resolver").
 
 ### Adding a tool with install
 
