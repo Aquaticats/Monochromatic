@@ -29,6 +29,7 @@ import {
 } from '../bin/mvm-guest-backend.ts';
 import { ensureTheGuestSharedFolder, } from '../bin/mvm-guest-shared-folder.ts';
 import { copyWrapperSnapshot, } from '../bin/native-wrapper-snapshot.ts';
+import { inDoctorMounts, } from './doctor-guest-private-mounts.ts';
 import {
   host,
   recipe,
@@ -372,11 +373,11 @@ async function arm(chosen: GuestDriverOptions,): Promise<void> {
     `export ${CLONE_FACTS_POOL_VARIABLE}=${CLONE_FACTS_POOL}`,
     `export ${CLONE_FACTS_PREFIX_VARIABLE}=${REMOVAL_PREFIX}`,
     `export ${CLONE_FACTS_ROOT_VARIABLE}=${CLONE_FACTS_ROOT}`,
-    'if /root/.cargo/bin/cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all --filterset "test(zfs_doctor_route_guest)" > /root/doctor-route-arm.log 2>&1; then status=0; else status=$?; fi',
+    `if ${inDoctorMounts} /root/.cargo/bin/cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level pass --filterset "test(zfs_doctor_route_guest)" > /root/doctor-route-arm.log 2>&1; then status=0; else status=$?; fi`,
     'cat /root/doctor-route-arm.log',
-    'if /root/.cargo/bin/cargo test --locked --lib --no-fail-fast -- --nocapture zfs_doctor_removal_lines_guest > /root/doctor-removal-arm.log 2>&1; then removal=0; else removal=$?; fi',
+    'if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset "test(zfs_doctor_removal_lines_guest)" > /root/doctor-removal-arm.log 2>&1; then removal=0; else removal=$?; fi',
     'cat /root/doctor-removal-arm.log',
-    'if /root/.cargo/bin/cargo test --locked --lib --no-fail-fast -- --nocapture zfs_doctor_clone_facts_guest > /root/doctor-clone-facts-arm.log 2>&1; then clonefacts=0; else clonefacts=$?; fi',
+    'if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset "test(zfs_doctor_clone_facts_guest)" > /root/doctor-clone-facts-arm.log 2>&1; then clonefacts=0; else clonefacts=$?; fi',
     'cat /root/doctor-clone-facts-arm.log',
     'if test $status -ne 0; then exit $status; fi',
     'if test $removal -ne 0; then exit $removal; fi',
