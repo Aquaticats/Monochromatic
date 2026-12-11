@@ -74,3 +74,31 @@ The owner chose (`2026-12-11T11:27:44-05:00`):
 use `nodejs.org/dist` exclusively for `linux-x64-musl`,
 and `unofficial-builds.nodejs.org` for `linux-arm64-musl`.
 Each platform resolves both its archive URL and its `SHASUMS256.txt` digest strictly from its designated publisher (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`).
+
+## `git-policy-cli` `sshd` hidden-process exemption during worktree removal
+
+The owner chose (`2026-12-11T11:30:48-05:00`):
+add `sshd` to `PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` beside `kscreenlocker_g`.
+Worktree removal goes past an unreadable-cwd `sshd` process owned by the same account and names `sshd` in its notice.
+
+## `cargo-shadow` catalog-root crate support (repository-wide commands and shim install step)
+
+The owner chose (`2026-12-11T11:30:48-05:00`) both independent extensions:
+
+- Include the catalog root (`.`) in `cargo-shadow install`,
+  `cargo-shadow update`,
+  and `cargo-shadow verify` when it holds `Cargo.toml` and `Cargo.lock`,
+  and update `package/cargo-shadow/cli/README.md`.
+- Enforce the catalog policy in the shim's install step for a crate at the catalog root (`.`),
+  covering all four workspace and root layouts and removing the skip warning.
+
+## `oxlint 1.97.0` `**/uses` symlink-walk upstream reproduction
+
+The owner noted (`2026-12-11T11:30:48-05:00`):
+do all non-public preparation automatically and ask separately for each individual public-facing action.
+Creating the public reproduction repository is approved;
+filing the upstream `oxlint` issue remains held pending explicit approval of that individual public-facing step.
+
+## `AGENTS.md` `ASK` rule tightening
+
+The owner approved (`2026-12-11T11:30:48-05:00`) tightening `ASK` in `AGENTS.md` so internal test or fixture choices with no end-user effect are decided and noted autonomously rather than queued as owner questions.

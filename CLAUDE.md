@@ -552,13 +552,13 @@ TVC:
  never a finding.
 
 ASK:
- Non-measurable facts:
- ask.
-Preferred approach,
- feature wanted,
- destructive-action authorization,
- values (depth vs governance,
- speed vs clarity).
+ Non-measurable user-facing choices:
+ ask (preferred behavior,
+ features,
+ destructive actions,
+ values).
+Internal test or fixture choices with no end-user effect:
+ decide and note.
 
 QGR:
  Settled decisions determining one answer:
