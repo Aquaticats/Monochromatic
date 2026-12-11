@@ -444,7 +444,7 @@ pub fn fence_the_attributes(
 ///  so it takes the paths however many they are,
 ///  and the cost is one `git checkout-index` of them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ADecliningFence {
+enum ADecliningFence {
     /// The rung declines the add and Git's own checkout makes the worktree.
     TheRungDeclines,
     /// The caller has no other route and takes the paths whatever their count.
@@ -465,7 +465,7 @@ pub enum ADecliningFence {
 /// ```ts
 /// function fenceTheAttributesHoweverManyConvert(source, context): AttributeFence; // throws the reason the fence cannot be proven
 /// ```
-pub fn fence_the_attributes_however_many_convert(
+pub(crate) fn fence_the_attributes_however_many_convert(
     source: &SnapshotSource,
     context: &GitContext,
 ) -> Result<AttributeFence, String> {

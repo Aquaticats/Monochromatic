@@ -213,7 +213,7 @@ pub fn write_through_git(
 /// ```ts
 /// function writeThroughGitAt({ admin, destination, context }, index, paths, hashLength); // throws the reason
 /// ```
-pub fn write_through_git_at(
+pub(crate) fn write_through_git_at(
     (admin, destination, context): (&Path, &Path, &GitContext),
     index: &Path,
     paths: &[Vec<u8>],
