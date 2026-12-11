@@ -213,9 +213,9 @@ export type FilePlacement = {
    The shelf the file's target folder stands under, or nothing when the file stands in a folder of the source root itself.
 
    A group's shelf adds one segment to the module path (`crate::<shelf>::<folder>::<module>`), an entry adds none, and a
-   file at the crate's root adds none either.
+   file at the crate's root adds none either. The property is absent for those two, which is how this type says so.
    */
-  readonly shelf: string | undefined;
+  readonly shelf?: string;
   /**
    The crate the file goes to, which this tool moves only while it is the program's own `cli`.
    */

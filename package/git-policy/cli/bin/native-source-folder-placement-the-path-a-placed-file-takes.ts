@@ -292,7 +292,7 @@ export function targetOf({
     targetModule: row.file,
     targetFolder: row.folder,
     modulePath: row.folder === '' ? '' : whole.shelf === undefined ? row.folder : `${whole.shelf}::${row.folder}`,
-    shelf: whole.shelf,
+    ...(whole.shelf === undefined ? {} : { shelf: whole.shelf, }),
     crate: row.crate,
     rule,
   };

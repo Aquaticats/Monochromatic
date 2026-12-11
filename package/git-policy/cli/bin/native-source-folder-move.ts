@@ -1675,7 +1675,6 @@ export function stayingPlacement({ file, sourceRoot, programCrate, }: {
     targetModule: file.module,
     targetFolder: lastSegment({ path: folderPath, },),
     modulePath: belowTheRoot.split('/',).join('::',),
-    shelf: undefined,
     crate: programCrate,
     rule: 'the file stays in its folder',
   };

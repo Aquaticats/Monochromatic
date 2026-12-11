@@ -1322,7 +1322,6 @@ await describe({
               targetModule: 'alpha',
               targetFolder: 'second_folder',
               modulePath: 'second_folder',
-              shelf: undefined,
               crate: 'cli',
               rule: 'the planning data\'s row for this module',
             },
