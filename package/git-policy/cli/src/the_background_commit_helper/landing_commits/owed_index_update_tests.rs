@@ -584,9 +584,11 @@ fn a_failed_rename_never_claims_a_settlement() {
 }
 
 /// What:
-///  Place a link at the index name, first dangling and then in a loop.
+///  Place a link at the index name,
+///  first dangling and then in a loop.
 /// Why:
-///  Reading through either link fails, but the name and the obligation still stand.
+///  Reading through either link fails,
+///  but the name and the obligation still stand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

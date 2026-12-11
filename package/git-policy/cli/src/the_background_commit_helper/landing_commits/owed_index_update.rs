@@ -1,7 +1,6 @@
 //! What:
 //!  The record of an index update a landed batch still owes,
-//! written in the worktree's own Git directory where both the service and
-//!  the person's next command read it,
+//! written where the service and the person's next command read it in the worktree's own Git directory,
 //! the settlement of a delivered record whose index file is gone,
 //! and the repair that repeats the update for the entries the landing itself left.
 //! Why:
@@ -10,21 +9,17 @@
 //!  the index and the commit.
 //! The intent is one file of many fields,
 //! and a build that cannot read it finishes nothing:
-//! a person's
-//!  next commit then records a file the landed commit added as a staged deletion,
-//! because the index still describes the branch before
-//!  the landing (`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
+//! a person's next commit then records a file the landed commit added as a staged deletion,
+//! because the index still describes the branch before the landing
+//! (`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
 //! finding 1 and finding 2).
-//! This record is the
-//!  obligation on its own:
+//! This record is the obligation on its own:
 //! small,
 //! fixed in shape,
 //! and beside the worktree the update belongs to,
-//! so it outlives the intent and is read by the command
-//!  that would record the deletion.
+//! so it outlives the intent and is read by the command that would record the deletion.
 //!   The repair resets only the entries that still hold what the batch started from,
-//! so staging that is the person's
-//!  own is kept,
+//! so staging that is the person's own is kept,
 //! and a path the person staged since the landing is named and left.
 //!   A record whose named index file is not there any more can never be paid,
 //! and when the branch already holds the commit its landing made there is nothing left for it to protect:
@@ -55,7 +50,7 @@ use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::SETTLED_EXTENSION;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::encode;
-/// Ask about the directory entry itself, including when it is a link.
+/// Check the directory entry itself even when it is a link.
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::index_entry_is_absent;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_and_unreadable_read_only;
@@ -70,7 +65,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 /// Restrict the proof to the branch namespace Git uses for a local landing.
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::HEADS_PREFIX;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
-/// The one reading of the real Git this module starts is the branch question a settlement asks.
+/// Ask Git for the exact branch tip and the ancestry of that commit.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The repository a start names,
 /// which a settlement asks about a branch of one worktree.
@@ -96,12 +91,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 /// Why:
 ///   A kill,
 /// a failing step or a restart that declines to replay leaves the obligation here,
-/// where the person's own next
-///  command reads it.
+/// where the person's own next command reads it.
 /// The write is not flushed:
 /// what a power loss loses is the intent's own record too,
-/// and a record that is
-///  lost costs the notice,
+/// and a record that is lost costs the notice,
 /// never the commit.
 ///
 /// In TS you'd write (pseudocode):
@@ -163,12 +156,10 @@ pub fn settled_path_of(
 /// Why:
 ///   The rename is atomic,
 /// so a command that finds the owed name still sees an obligation,
-/// and one that finds the
-///  settled name sees that there is none.
-/// The settled file is removed at once;
+/// and one that finds the settled name sees that there is none.
+/// The settled file is removed at once.
 /// one a kill leaves is removed by the next command,
-/// and it
-///  carries no obligation either way.
+/// and it carries no obligation either way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,7 +176,8 @@ pub fn settle(
 /// What:
 ///  Say whether this call changed the owed name to the settled name.
 /// Why:
-///  Only that rename ends an obligation. A leftover settled file is safe to remove on the next scan.
+///  Only that rename ends an obligation.
+///  A leftover settled file is safe to remove on the next scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,7 +256,8 @@ pub(crate) struct DeliveredRecord {
 ///  A Git directory Git made for a worktree of its own is named `.git` and stands in that worktree,
 ///  and a linked worktree's Git directory stands under the common directory's `worktrees`
 ///  with a file named `gitdir` holding a path to the worktree's own `.git` file.
-///  The checkout's file carries the `gitdir: ` prefix. Both files must agree.
+///  The checkout's file carries the `gitdir:` prefix followed by a space.
+///  Both files must agree.
 ///  Without that check a moved checkout could supply another worktree's settings.
 ///  In particular,
 ///  a Git directory made with `git init --separate-git-dir`,
@@ -428,7 +421,8 @@ fn the_branch_holds_the_landing(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const delivered = (record) => !existsSync(record.index) && branchHoldsLanding(record) && commitOf(record.reference) !== undefined;
+/// const tip = exactBranchTip(record.reference);
+/// return entryIsAbsent(record.index) && placeIsKnown(record.index) && holdsLanding(tip, record.new);
 /// ```
 fn delivered(
     context: &GitContext,

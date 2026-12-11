@@ -233,10 +233,8 @@ pub const SETTLED_EXTENSION: &str = "settled";
 /// and how many records are there that cannot be read.
 /// Why:
 ///   A record that exists and cannot be read is still an obligation:
-/// a caller that took its absence from the
-///  list for "nothing is owed" would leave the entries it names unprotected.
-/// The count is how the caller says it could
-///  not tell instead.
+/// a caller that took an empty list for "nothing is owed" would leave the entries it names unprotected.
+/// The count tells the caller how many it could not read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -354,7 +352,8 @@ fn listing_of(git_dir: &Path) -> Listing {
 ///  Whether the operating system specifically reported a missing entry at this absolute path.
 /// Why:
 ///  The service may run in a different directory.
-///  Following a dangling link hides an existing entry, and an access error leaves its existence unknown.
+///  Following a dangling link hides an existing entry,
+///  and an access error leaves its existence unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

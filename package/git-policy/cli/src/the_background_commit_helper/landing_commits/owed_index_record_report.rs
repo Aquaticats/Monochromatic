@@ -61,8 +61,7 @@ fn branch_of(owed: &Owed) -> &str {
 ///  or the sentence that says this worktree is the one it owes.
 /// Why:
 ///   A record is written under the Git directory it names,
-///  so a record whose own Git directory is not the one it stands in came from a checkout that
-///  stood elsewhere,
+///  so a record that names another Git directory came from a checkout that stood elsewhere,
 ///  and only a commit service running there settles it.
 ///  A record of this worktree's own Git directory is settled here or nowhere,
 ///  and which index it names decides whether a command of this worktree can still pay it.
