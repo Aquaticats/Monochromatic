@@ -154,14 +154,14 @@ async function disagreements({ shownTheTree, }: {
    The README's order, told the tree's facts where this case reads it that way.
    */
   const placements: Placements = shownTheTree
-    ? placementsIn(
+    ? placementsIn({
       data,
-      placementTreeOf({
+      tree: placementTreeOf({
         sources,
         sourceRoot,
       },),
-    )
-    : placementsIn(data,);
+    },)
+    : placementsIn({ data, },);
   /**
    Each file the two orders place differently, in the order the walk reads the tree.
    */
@@ -405,7 +405,6 @@ async function theMoversPlacingOfEveryFile(): Promise<{
         crateRoot,
         folder,
       },);
-      // oxlint-disable-next-line no-await-in-loop -- the mover's dry run asks one folder at a time
       answer = placeSourceFiles({
         data,
         decided,
@@ -529,14 +528,14 @@ async function theThreePlacingsOfEveryFile(): Promise<{
   const data: PlacementData = await placementDataOf({ root: REPOSITORY, },);
   const sources = await readCrateSources({ root: REPOSITORY, },);
   const sourceRoot = sourceRootOf({ root: REPOSITORY, },);
-  const noTree = placementsIn(data,);
-  const withTree = placementsIn(
+  const noTree = placementsIn({ data, },);
+  const withTree = placementsIn({
     data,
-    placementTreeOf({
+    tree: placementTreeOf({
       sources,
       sourceRoot,
     },),
-  );
+  },);
   const mover = await theMoversPlacingOfEveryFile();
   /**
    One reading's answer for one file.
@@ -555,7 +554,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     if (row === undefined) return { folder: NOWHERE, };
     if (data.stands === undefined) return { folder: `(no group file: ${String(data.standsProblem,)})`, };
     const folder = folderUnderSourceOf({ row, stands: data.stands, },);
-    return typeof folder === 'string' ? { folder, } : { folder: `(no shelf row for ${folder.missing})`, };
+    return (typeof folder) === 'string' ? { folder, } : { folder: `(no shelf row for ${folder.missing})`, };
   }
   const betweenTheReadings: string[] = [];
   const theTreeAndTheMover: string[] = [];
@@ -682,13 +681,13 @@ await describe({
          */
         const data: PlacementData = await placementDataOf({ root: REPOSITORY, },);
         const sources = await readCrateSources({ root: REPOSITORY, },);
-        const treeReader = placementsIn(
+        const treeReader = placementsIn({
           data,
-          placementTreeOf({
+          tree: placementTreeOf({
             sources,
             sourceRoot: sourceRootOf({ root: REPOSITORY, },),
           },),
-        );
+        },);
         const { row, } = treeReader.rowOf(emptiedOuterIndex,);
         expect(row,).toBeUndefined();
         /**

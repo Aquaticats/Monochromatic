@@ -561,14 +561,14 @@ async function placedIn({
    The placing of one file, told the tree when the reading can be told it, and read without one otherwise.
    */
   const placements: Placements = reading.placementTreeOf === undefined
-    ? placementsIn(data,)
-    : placementsIn(
+    ? placementsIn({ data, },)
+    : placementsIn({
       data,
-      reading.placementTreeOf({
+      tree: reading.placementTreeOf({
         sources,
         sourceRoot,
       },),
-    );
+    },);
   /**
    What this file's own place is.
    */

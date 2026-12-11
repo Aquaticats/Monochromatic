@@ -430,10 +430,10 @@ async function theCaseTree(): Promise<CaseTree> {
     sources,
     sourceRoot,
     tree,
-    placements: placementsIn(
+    placements: placementsIn({
       data,
       tree,
-    ),
+    },),
   };
 }
 

@@ -444,13 +444,13 @@ async function placedIn({ pathUnderSource, }: {
   /**
    The placing of one file, told the tree this fixture holds.
    */
-  const placements: Placements = placementsIn(
+  const placements: Placements = placementsIn({
     data,
-    placementTreeOf({
+    tree: placementTreeOf({
       sources,
       sourceRoot,
     },),
-  );
+  },);
   return placements.rowOf(pathUnderSource,);
 }
 

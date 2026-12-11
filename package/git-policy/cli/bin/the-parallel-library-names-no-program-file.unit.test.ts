@@ -154,7 +154,7 @@ await describe({
          */
         const amiss: readonly string[] = rows
           .filter(function heldNeither(one) {
-            return !held.has(`${one.file}.rs`,) || program.has(`${one.file}.rs`,);
+            return (!held.has(`${one.file}.rs`,)) || program.has(`${one.file}.rs`,);
           },)
           .map(function named(one) {
             return `${one.folder}/${one.file}`;
@@ -163,9 +163,11 @@ await describe({
         /**
          The one folder the plan gives the library, which every row names.
          */
-        expect(new Set(rows.map(function folderOf(one) {
-          return one.folder;
-        },),),).toEqual(new Set([THE_LIBRARY_FOLDER,],),);
+        expect(
+          new Set(rows.map(function folderOf(one) {
+            return one.folder;
+          },),),
+        ).toEqual(new Set([THE_LIBRARY_FOLDER,],),);
       },
     },),
 

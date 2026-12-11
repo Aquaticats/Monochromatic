@@ -167,10 +167,10 @@ export async function roundFive({
    sidecar follows: the plan's data keys a row by a module's own name, so the folder a module stands in is the tree's fact
    (`AGENTS.md` rule `PLK`; `layout-placement/README.md`, "Where a file's placement comes from").
    */
-  const placements: Placements = placementsIn(
+  const placements: Placements = placementsIn({
     data,
     tree,
-  );
+  },);
   /**
    The order the crates stand in for a use of one by another, which the plan's own lift order fixes.
    */

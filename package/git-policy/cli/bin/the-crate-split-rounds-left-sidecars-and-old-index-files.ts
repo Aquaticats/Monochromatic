@@ -15,6 +15,18 @@
  program's manifest names the file's root as a test target. The manifest decides only for a file no row places: it names
  where such a target stands, so a target root no row places stands where the manifest says, and a sidecar of it stands
  beside it. A target root a row places stands where that row sends it, and so do the sidecars that follow it.
+
+ ## The files of this module
+
+ This file is the module's public surface: the header above, the shape the reading answers with, and the re-exports of
+ the code below. The code stands in the files beneath it, in the order they are read, and no two of them import each
+ other:
+
+ 1. `the-crate-split-rounds-left-sidecars-and-old-index-files-the-folders-the-rows-name.ts`: the folders the plan's rows
+    and source folders name as targets, which tell an index the move wrote from one a source folder left behind.
+ 2. this file: where a sidecar's subject puts it, and the count of both kinds.
+
+ Unapproved and non-final: the owner declares completion.
  */
 import type {
   PlacementData,
@@ -42,6 +54,13 @@ import {
   subjectsOfSidecars,
   testTargetsOf,
 } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
+import {
+  targetFoldersOf,
+} from './the-crate-split-rounds-left-sidecars-and-old-index-files-the-folders-the-rows-name.ts';
+
+export {
+  targetFoldersOf,
+} from './the-crate-split-rounds-left-sidecars-and-old-index-files-the-folders-the-rows-name.ts';
 
 /**
  What the reading of the two kinds found.
@@ -399,10 +418,10 @@ export async function leftoversRead({
       ?? '';
     if (isOldIndexFile({ pathUnderSource: under, },)) {
       found.oldIndexFiles += 1;
-      if (!places.foldersInPlace
-        .has(folderOf({ pathUnderSource: under, },),)
-        && !places.targetFolders
-          .has(folderOf({ pathUnderSource: under, },),))
+      if ((!places.foldersInPlace
+        .has(folderOf({ pathUnderSource: under, },),))
+        && (!places.targetFolders
+          .has(folderOf({ pathUnderSource: under, },),)))
         found.oldIndexFilesLeftBehind
           .push(under,);
       continue;
@@ -475,129 +494,4 @@ export async function leftoversRead({
       .push(under,);
   }
   return found;
-}
-
-/**
- Every target folder the data's rows name, as the path each stands at under the crate's `src` folder.
-
- A `mod.rs` standing in one of these folders is an index the move wrote there, and no index a source folder left behind,
- because the folder is where a row sends files and not a source folder the move has emptied.
-
- @param options - the plan's data and where each target folder stands after the move
-
- @returns each target folder's path under `src`, and no path for a target the file that names each shelf holds no row for
-
- @example
- ```ts
- const folders = targetFoldersOf({ data, stands });
- ```
- */
-function targetFoldersOf({ data, stands, }: {
-  readonly data: PlacementData;
-  readonly stands: WhereEachTargetFolderStands;
-},): ReadonlySet<string> {
-  /**
-   The folders found, by their paths under the crate's `src` folder.
-   */
-  const found = new Set<string>();
-  for (const row of [...data.placements.values(), ...data.decided.values(),]) {
-    if (row.folder === '') continue;
-    /**
-     Where the row's target folder stands inside its crate.
-     */
-    const standing = stands.standingOf(row,);
-    if (standing.missing !== undefined) continue;
-    /**
-     The folder the crate name is spelled as, when the split lifts that crate, and nothing for the program.
-     */
-    const spelled: string | undefined = [...stands.crateOfSpelledFolder,].find(function namesTheCrate([, crate]): boolean {
-      return crate === row.crate;
-    },)?.[0];
-    holdTarget({
-      found,
-      path: spelled === undefined
-        ? standing.folder
-        : (standing.folder === '' ? spelled : `${spelled}/${standing.folder}`),
-    },);
-  }
-  for (const targets of data.folderTargets.values()) {
-    for (const target of targets) {
-      /**
-       Where the crate and the folder of one `crate/folder` target meet.
-       */
-      const slash = target.indexOf('/',);
-      if (slash <= 0) continue;
-      holdTarget({
-        found,
-        path: targetFolderUnderSourceOf({
-          crate: target.slice(
-            0,
-            slash,
-          ),
-          folder: target.slice(slash + 1,),
-          stands,
-        },),
-      },);
-    }
-  }
-  return found;
-}
-
-/**
- One target folder's path, and the shelf above it when it has one, added to the folders the reading calls targets.
-
- A shelf is exactly the parent of a group's folder, and a `mod.rs` standing in one is an index the move wrote, so the
- shelf is held beside the folder it holds.
-
- @param options - the folders found so far, and the path a target folder stands at
- */
-function holdTarget({ found, path, }: {
-  readonly found: Set<string>;
-  readonly path: string;
-},): void {
-  if (path === '') return;
-  found.add(path,);
-  /**
-   The shelf above the folder, when the folder stands under one.
-   */
-  const above: string = path.slice(
-    0,
-    Math.max(
-      0,
-      path.lastIndexOf('/',),
-    ),
-  );
-  if ((above !== '') && (above !== path)) found.add(above,);
-}
-
-/**
- The folder one `crate/folder` target stands in, as a path under the crate's `src` folder.
-
- @param options - the target's crate and folder, and where each target folder stands after the move
-
- @returns the folder's path under `src`, and the empty text when the file that names its shelf holds no row for it
- */
-function targetFolderUnderSourceOf({ crate, folder, stands, }: {
-  readonly crate: string;
-  readonly folder: string;
-  readonly stands: WhereEachTargetFolderStands;
-},): string {
-  /**
-   Where the target folder stands inside its crate.
-   */
-  const standing = stands.standingOf({
-    crate,
-    folder,
-    file: '',
-  },);
-  if (standing.missing !== undefined) return '';
-  /**
-   The folder the crate name is spelled as, when the split lifts that crate, and nothing for the program.
-   */
-  const spelled: string | undefined = [...stands.crateOfSpelledFolder,].find(function namesTheCrate([, name]): boolean {
-    return name === crate;
-  },)?.[0];
-  return spelled === undefined
-    ? standing.folder
-    : (standing.folder === '' ? spelled : `${spelled}/${standing.folder}`);
 }
