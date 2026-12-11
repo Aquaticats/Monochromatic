@@ -387,7 +387,8 @@ fn install_layout() {
     allow_the_decided_grants();
 }
 
-/// Cleanup can select only the guest's own single file, even with two other pools present.
+/// Cleanup can select only the guest's own single file,
+/// even with two other pools present.
 #[test]
 fn doctor_cleanup_selects_its_image_among_other_pools() {
     let listed: String =
@@ -472,7 +473,8 @@ fn fixture_pool_is_imported(
     return true;
 }
 
-/// Verify the image before unmounting anything. Every other pool stays mounted and imported.
+/// Verify the image before unmounting anything.
+/// Every other pool stays mounted and imported.
 fn clear_what_a_killed_arm_left(requested: &str) {
     let mut listing: Command = Command::new("zpool");
     listing.args(["list", "-HPv", "-o", "name"]);
