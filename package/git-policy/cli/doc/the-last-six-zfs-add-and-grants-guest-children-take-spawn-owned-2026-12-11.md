@@ -12,6 +12,12 @@ why the two started through `runuser` needed a measured answer rather than a rea
 one assertion of that arm this round had to mend before its own add could be proven,
 and the one rented OVH guest that proved every moved arm.
 
+Every log this page names stands in the run's own `keep/` folder:
+`keep/guest-logs-ad-zfs-1/` for the guest's,
+and `keep/` for the probes,
+the linter's findings,
+and the listing taken after the machine was destroyed.
+
 ## What moved
 
 The ledger `src/source_guard/test_children_not_yet_owned.txt` held 16 site lines when the round began,
