@@ -393,7 +393,10 @@ fn doctor_cleanup_selects_its_image_among_other_pools() {
     let listed: String =
         format!("first\n\t/first.img\nfixture\n\t{FIXTURE}/pool.img\nlast\n\t/last.img\n");
     assert!(fixture_pool_is_imported(&listed, "fixture"));
-    assert!(!fixture_pool_is_imported("first\n\t/first.img\n", "missing"));
+    assert!(!fixture_pool_is_imported(
+        "first\n\t/first.img\n",
+        "missing"
+    ));
     assert!(!fixture_pool_is_imported("fixture\n\t/other.img\n", "fix"));
     assert!(!fixture_pool_is_imported("", "fixture"));
 }
@@ -402,9 +405,12 @@ fn doctor_cleanup_selects_its_image_among_other_pools() {
 #[test]
 fn doctor_cleanup_refuses_another_device_or_an_incomplete_listing() {
     let renamed: String = format!("another\n\t{FIXTURE}/pool.img\n");
-    assert!(std::panic::catch_unwind(|| {
-        fixture_pool_is_imported(&renamed, "fixture");
-    }).is_err());
+    assert!(
+        std::panic::catch_unwind(|| {
+            fixture_pool_is_imported(&renamed, "fixture");
+        })
+        .is_err()
+    );
     for devices in [
         String::new(),
         String::from("\t/other.img\n"),
@@ -434,7 +440,9 @@ fn fixture_pool_is_imported(
     requested: &str,
 ) -> bool {
     assert!(
-        !requested.is_empty() && !requested.starts_with('-') && !requested.contains(char::is_whitespace),
+        !requested.is_empty()
+            && !requested.starts_with('-')
+            && !requested.contains(char::is_whitespace),
         "the guest needs a single pool name, received {requested:?}"
     );
     let image: String = format!("\t{FIXTURE}/pool.img");
@@ -506,7 +514,10 @@ fn clear_what_a_killed_arm_left(requested: &str) {
     under.sort();
     under.reverse();
     for point in &under {
-        run("umount", &[point.to_str().expect("the fixture uses UTF-8 paths")]);
+        run(
+            "umount",
+            &[point.to_str().expect("the fixture uses UTF-8 paths")],
+        );
     }
     if imported {
         run("zpool", &["destroy", "-f", requested]);
