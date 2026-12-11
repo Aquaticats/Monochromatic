@@ -648,7 +648,7 @@ impl crate::repairing_installed_packages::package_repair_the_programs_own_part::
 /// ```
 fn the_program_with_no_git_directory() -> std::sync::Arc<
     dyn crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
+>{
     return std::sync::Arc::new(AStandInForTheProgramsPart {
         notice: AnAnswerAboutTheNotice::NoGitDirectory,
     });
@@ -669,7 +669,7 @@ fn the_program_with_no_git_directory() -> std::sync::Arc<
 /// ```
 fn the_program_that_refuses_the_write() -> std::sync::Arc<
     dyn crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-> {
+>{
     return std::sync::Arc::new(AStandInForTheProgramsPart {
         notice: AnAnswerAboutTheNotice::Refused,
     });

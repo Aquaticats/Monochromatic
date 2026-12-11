@@ -97,7 +97,11 @@ fn mpm_command(
         OsString::from(ROOT_VARIABLE),
         destination.as_os_str().to_os_string(),
     )];
-    set.extend(crate::repairing_installed_packages::package_repair_request::with_the_persons_path(environment));
+    set.extend(
+        crate::repairing_installed_packages::package_repair_request::with_the_persons_path(
+            environment,
+        ),
+    );
     return ToolCommand {
         arguments: arguments.iter().map(OsString::from).collect(),
         directory: PathBuf::from(destination),

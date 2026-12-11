@@ -166,7 +166,13 @@ pub(super) fn place_slice(
 /// ```ts
 /// type ASliceToPlace = [Entry[], number[], string, string, CopyFileExclusively];
 /// ```
-pub(super) type ASliceToPlace = (Arc<[Entry]>, Vec<usize>, PathBuf, PathBuf, CopyFileExclusively);
+pub(super) type ASliceToPlace = (
+    Arc<[Entry]>,
+    Vec<usize>,
+    PathBuf,
+    PathBuf,
+    CopyFileExclusively,
+);
 
 /// What the job of one slice reads,
 /// placed as `place_slice` places it.

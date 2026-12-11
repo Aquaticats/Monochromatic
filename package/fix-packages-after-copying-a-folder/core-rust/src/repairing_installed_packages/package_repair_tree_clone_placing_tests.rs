@@ -132,8 +132,7 @@ fn the_placing_calls_the_copy_it_was_handed_and_no_other() {
         left_out.is_none(),
         "a file the copy could make is no file the placing leaves out"
     );
-    let written: Vec<u8> =
-        std::fs::read(destination.join("a-file")).expect("the destination file");
+    let written: Vec<u8> = std::fs::read(destination.join("a-file")).expect("the destination file");
     assert_eq!(
         written, WHAT_THIS_CONTROL_WRITES,
         "the placing called the copy this control handed it"

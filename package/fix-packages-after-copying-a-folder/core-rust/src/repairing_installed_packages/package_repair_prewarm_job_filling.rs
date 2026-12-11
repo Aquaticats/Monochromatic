@@ -76,10 +76,10 @@ use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
 /// when the add moved it.
 use crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::staged_names;
 use crate::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
-use crate::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively;
 /// Import the clone of a directory tree with its modes,
 /// times and links.
 use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;
+use crate::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively;
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.
@@ -149,10 +149,12 @@ fn end_reason(end: &ToolEnd) -> String {
         ToolEnd::TimedOut => {
             String::from("it showed no sign of work for its quiet window and was stopped")
         }
-        ToolEnd::CeilingReached(ceiling) => crate::repairing_installed_packages::package_repair_report::ceiling_reason(
-            crate::repairing_installed_packages::package_repair_report::Tool::Cargo,
-            *ceiling,
-        ),
+        ToolEnd::CeilingReached(ceiling) => {
+            crate::repairing_installed_packages::package_repair_report::ceiling_reason(
+                crate::repairing_installed_packages::package_repair_report::Tool::Cargo,
+                *ceiling,
+            )
+        }
     };
 }
 

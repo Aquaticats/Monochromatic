@@ -46,17 +46,6 @@ use crate::repairing_installed_packages::package_repair_pnpm::manual_command;
 /// ```
 use crate::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 /// What:
-///  The repository's own task that rebuilds a worktree's toolchain links.
-/// Why:
-///  The toolchain repair names it once,
-///  and the notice offers the same command the repair would.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MANUAL_COMMAND } from './the_commands_a_repair_prints';
-/// ```
-use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
-/// What:
 ///  A path quoted for a shell,
 ///  whose sibling is the bare path a person copies by hand.
 /// Why:
@@ -68,6 +57,17 @@ use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_CO
 /// import { shellQuote } from '../worktree/shell_quote';
 /// ```
 use crate::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+/// What:
+///  The repository's own task that rebuilds a worktree's toolchain links.
+/// Why:
+///  The toolchain repair names it once,
+///  and the notice offers the same command the repair would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MANUAL_COMMAND } from './the_commands_a_repair_prints';
+/// ```
+use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// What:
 ///  `Path` is a borrowed filesystem path,
 ///  whose owned sibling is `PathBuf`.

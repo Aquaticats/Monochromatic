@@ -297,7 +297,10 @@ pub(super) async fn hand_the_links_over(
         toolchain: Vec::new(),
     };
     let mut tools: Vec<RelinkTool> = Vec::new();
-    match crate::repairing_installed_packages::package_repair_pnpm::need_of(request.destination, request.environment) {
+    match crate::repairing_installed_packages::package_repair_pnpm::need_of(
+        request.destination,
+        request.environment,
+    ) {
         PnpmNeed::Nothing => {}
         PnpmNeed::NoProgram(finding) => findings.pnpm.push(finding),
         PnpmNeed::Needed => tools.push(RelinkTool::Pnpm),

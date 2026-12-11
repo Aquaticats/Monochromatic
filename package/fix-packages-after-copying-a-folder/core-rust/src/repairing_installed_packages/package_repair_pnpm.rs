@@ -169,7 +169,9 @@ fn prepare_relink(
     let command: ToolCommand = ToolCommand {
         arguments: ARGUMENTS.iter().map(OsString::from).collect(),
         directory: PathBuf::from(destination),
-        set: crate::repairing_installed_packages::package_repair_request::with_the_persons_path(environment),
+        set: crate::repairing_installed_packages::package_repair_request::with_the_persons_path(
+            environment,
+        ),
     };
     return PnpmRepair::Relink(Relink {
         program,
