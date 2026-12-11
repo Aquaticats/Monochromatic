@@ -2142,7 +2142,9 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     // What: the sweep under the change, started in a group of its own and ended with this test thread.
     // Why:  a sweep an arm's failed assertion never reached would walk the guest's pool past the run that made it.
     let mut running_command: Command = Command::new(binary.clone());
-    running_command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    running_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let running: Child = spawn_owned(&mut running_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     command_ok(
@@ -2266,7 +2268,9 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         "the swap arm starts from this clone's mount standing at the slot: {restored_line}"
     );
     let mut swapped_command: Command = Command::new(binary);
-    swapped_command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    swapped_command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let swapped_running: Child = spawn_owned(&mut swapped_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     let moved_dataset: String = format!("{stale_container}/{stale_slot}-moved-away");
