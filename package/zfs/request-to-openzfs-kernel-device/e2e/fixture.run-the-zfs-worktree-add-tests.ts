@@ -29,17 +29,9 @@ export async function buildAddTests(chosen: {
   readonly logDir: string;
 },): Promise<void> {
   /**
-   The wrapper owns the build. Like the gate image builder, load its command at runtime
-   because the binding's TypeScript project includes only the binding's own files.
+   The wrapper's own driver supplies the build and its types.
    */
-  const { buildInGuest, } = await import(
-    new URL('../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts', import.meta.url,).href,
-  ) as {
-    readonly buildInGuest: (input: {
-      readonly chosen: typeof chosen;
-      readonly suite: 'add';
-    },) => Promise<void>;
-  };
+  const { buildInGuest, } = await import('../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts',);
   await buildInGuest({
     chosen,
     suite: 'add',

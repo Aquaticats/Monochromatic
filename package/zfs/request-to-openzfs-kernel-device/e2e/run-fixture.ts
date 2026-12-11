@@ -72,7 +72,7 @@ import {
   addNextest,
   addTestSteps,
   buildAddTests,
-} from './run-the-zfs-worktree-add-tests.ts';
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
 
 //region Constants
 
@@ -1631,14 +1631,23 @@ function step10Pool(options: Options): void {
   guest({ options, script, log: 'step10-pool.log', timeout: RECORD_TIMEOUT_MS });
 }
 
-/** Run one group of adds on the guest's encrypted fixture. */
+/**
+ Run a group of adds on the guest's encrypted fixture.
+
+ @param options - guest and log directory chosen by the driver
+
+ @param role - whether to hand ownership to the delegated account
+ */
 function runAddTests({
   options,
   role,
 }: {
   readonly options: Options;
   readonly role: 'checkout' | 'account';
-}): void {
+},): void {
+  /**
+   Only these steps share the prepared checkout and its mounts.
+   */
   const script = [
     'set -eu',
     `cd ${STEP10_WRAPPER_DIR}`,
@@ -1655,7 +1664,13 @@ function runAddTests({
   },);
 }
 
-/** Build the wrapper and run the tests that keep the checkout in root's hands. */
+/**
+ Build the wrapper and run the tests that keep the checkout in root's hands.
+
+ @param options - guest and logs shared by build and run
+
+ @throws Error when the build or suite cannot finish
+ */
 async function step10Arms(options: Options): Promise<void> {
   guest({
     options,
@@ -1670,7 +1685,11 @@ async function step10Arms(options: Options): Promise<void> {
   },);
 }
 
-/** Use the same build on its own, after the root tests, because this test changes checkout ownership. */
+/**
+ Run the delegated add separately because this test changes checkout ownership.
+
+ @param options - guest with the wrapper build and prepared fixture
+ */
 function step10Account(options: Options): void {
   runAddTests({
     options,
@@ -2385,12 +2404,11 @@ const step4Steps: Record<string, (checked: Options) => void> = {
  `zfs-protocol-pool` makes the pool and starts ZED; `zfs-protocol-arm` pushes the wrapper and runs the arms against
  that guest; `zfs-protocol-record` and `zfs-protocol-teardown` keep the logs and remove what the run made.
  */
-const step7Steps: Record<string, (checked: Options) => void | Promise<void>> = {
+const step7Steps: Record<string, (checked: Options) => void> = {
   'zfs-protocol-pool': step7Pool,
   'zfs-protocol-arm': step7Arms,
   'zfs-protocol-record': step7Record,
   'zfs-add-pool': step10Pool,
-  'zfs-add-arm': step10Arms,
   'zfs-add-arm-account': step10Account,
   'zfs-add-boot-before': step10BootBefore,
   'zfs-add-boot-reboot': step10BootReboot,
@@ -2400,7 +2418,6 @@ const step7Steps: Record<string, (checked: Options) => void | Promise<void>> = {
   'zfs-add-power-after': step10PowerAfter,
   'zfs-add-teardown': step10Teardown,
   'zfs-add-record': step10Record,
-  'zfs-add': step10,
   'zfs-protocol-teardown': step7Teardown,
 };
 /**
@@ -2424,14 +2441,50 @@ const step16Steps: Record<string, (checked: Options) => void> = {
   'zfs-batch-teardown': step16Teardown,
   'zfs-batch-record': step16Record,
 };
-const step = steps[chosen.step] ?? step4Steps[chosen.step] ?? gateSteps[chosen.step] ?? step7Steps[chosen.step] ?? step16Steps[chosen.step];
-if (step === undefined)
-  throw new Error(
-    `unknown step '${chosen.step}'; use ${[...Object.keys(steps), ...Object.keys(step4Steps), ...Object.keys(gateSteps), ...Object.keys(step7Steps), ...Object.keys(step16Steps)].join(', ')}`,
-  );
-// Said before the step runs anything, so a step this backend cannot run never leaves a machine behind.
-refuseAStepThatNeedsAPowerCycle({ backend: chosen.backend, step: chosen.step, });
-await step(chosen,);
+/**
+ The steps that wait for the wrapper build must finish before the driver reports success.
+ */
+const buildingSteps: ReadonlyMap<string, (checked: Options) => Promise<void>> = new Map([
+  [
+    'zfs-add-arm',
+    step10Arms,
+  ],
+  [
+    'zfs-add',
+    step10,
+  ],
+]);
+/**
+ Refuse a restart on a backend that cannot perform it before running any part of a combined step.
+ */
+const buildAndRun = buildingSteps.get(chosen.step,);
+refuseAStepThatNeedsAPowerCycle({
+  backend: chosen.backend,
+  step: chosen.step,
+},);
+if (buildAndRun !== undefined)
+  await buildAndRun(chosen,);
+else {
+  /**
+   The remaining steps finish synchronously.
+   */
+  const step = steps[chosen.step] ?? step4Steps[chosen.step] ?? gateSteps[chosen.step] ?? step7Steps[chosen.step] ?? step16Steps[chosen.step];
+  if (step === undefined) {
+    /**
+     Include the build steps in the same help as the other steps.
+     */
+    const names = [
+      ...Object.keys(steps,),
+      ...Object.keys(step4Steps,),
+      ...Object.keys(gateSteps,),
+      ...Object.keys(step7Steps,),
+      ...Object.keys(step16Steps,),
+      ...buildingSteps.keys(),
+    ];
+    throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
+  }
+  step(chosen,);
+}
 console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
 
 //endregion Entry point
