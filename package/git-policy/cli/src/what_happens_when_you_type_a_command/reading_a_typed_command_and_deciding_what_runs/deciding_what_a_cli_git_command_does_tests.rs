@@ -1441,6 +1441,7 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
             checkout: None,
             layout: crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout::Main,
             home: Some(home.as_path()),
+            git_dir: root.as_path(),
         };
     assert_eq!(
         filesystem_section_with_link_line(&nowhere),
@@ -1563,6 +1564,7 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
             checkout: None,
             layout: crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout::Main,
             home: Some(home.as_path()),
+            git_dir: root.as_path(),
         };
     let without_a_report: String = host_section_with(&viewpoint, &String::new, true);
     assert!(
@@ -1614,6 +1616,7 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
             checkout: Some(root.as_path()),
             layout: crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::checkout_layout::CheckoutLayout::Main,
             home: None,
+            git_dir: root.as_path(),
         };
     let report: String = String::from(
         "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)\n",

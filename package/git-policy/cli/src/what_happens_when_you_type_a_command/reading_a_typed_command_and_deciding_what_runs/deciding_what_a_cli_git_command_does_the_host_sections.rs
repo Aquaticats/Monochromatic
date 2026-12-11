@@ -102,3 +102,22 @@ pub fn filesystem_section_with_link_line(viewpoint: &CheckoutViewpoint<'_>) -> S
 pub fn host_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }
+
+/// What:
+///  The doctor's owed index records section:
+///  one line for each record the selected Git directory holds,
+///  read from the record files themselves.
+/// Why:
+///  The report's own folder may not name the folder that holds the record's shape,
+///  because that would join a loop of three folders,
+///  so the section is read here and handed to the report like the other host sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostOwedIndexRecordsSection(viewpoint: CheckoutViewpoint): string {
+///   return owedIndexRecordLines(viewpoint.gitDir);
+/// }
+/// ```
+pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir);
+}

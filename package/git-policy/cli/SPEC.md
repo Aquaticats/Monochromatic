@@ -906,6 +906,30 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   The exit status never depends on it,
   and doctor never writes configuration.
   A listing that cannot be read or parsed is said plainly in place of the line.
+- It names every record of an owed index update the selected Git directory holds,
+  one line each on standard error,
+  with the batch,
+  the branch,
+  the two branch values the landing stood between,
+  which of the four standings the record's own paths give,
+  and the file itself.
+  A record whose own `gitDir` is another directory was written by a checkout that stood elsewhere,
+  so its line names that place and says whether that directory still stands,
+  because no command of this worktree installs or settles it.
+  A record of this worktree's own Git directory whose `index` is this worktree's own is settled by the
+  next commit's repair or by the service,
+  one whose index file is gone is settled by nothing,
+  and one naming another index file that still stands is settled only by a command working in that index.
+  Every line ends with the file and with what removing it would forget:
+  the record is the only statement of which index entries its landing left.
+  A record that cannot be read is named with the clause the read gave and kept.
+  Each record is read as a plain file,
+  so a name holding a pipe answers at once and a file past `SMALL_FILE_LIMIT` is refused with its path named
+  (`opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs`),
+  and the report changes nothing:
+  the remains of a settled obligation stay for the command that removes them,
+  and these lines never change the exit status
+  (`src/the_background_commit_helper/landing_commits/owed_index_record_report.rs`).
 - It loads `monochromatic-git-policy-cli.config.jsonc` only to name the retired `hooks`,
   `indexLock` and `landing` keys and the limits of the folder of saved copies;
   a file that cannot be loaded is not its to report,
@@ -21541,6 +21565,19 @@ so a kill between the
 installation and the landing's own settling leaves either an owed record or none.
 A record that matches
 nothing costs a comparison.
+
+A record whose own `gitDir` is not the Git directory it stands in was written by a checkout that stood elsewhere:
+the records move with the `.git` directory when a checkout moves,
+no commit of this worktree meets the index they name,
+and the commit service settles only the batches it lands.
+`doctor` names each such record with its batch,
+its branch,
+its two branch values and its file,
+and says whether the place the record came from still stands,
+so the person who asks what stands on disk learns it exists;
+nothing removes it,
+because it is the only statement of which index entries its landing left
+(`src/the_background_commit_helper/landing_commits/owed_index_record_report.rs`).
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,

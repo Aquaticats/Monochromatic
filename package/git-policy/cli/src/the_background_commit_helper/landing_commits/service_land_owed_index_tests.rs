@@ -2421,6 +2421,74 @@ fn a_record_of_another_index_names_no_path_of_this_one() {
     remove(world.root.as_path());
 }
 
+/// A record left by a checkout that is not there any more names no path of this index:
+/// a commit changes nothing about what it records,
+/// and the record stays exactly as the landing wrote it.
+#[test]
+fn a_record_of_a_checkout_that_is_not_there_names_no_path_of_this_index() {
+    let world: World = world("service-land-owed-gone-checkout-names");
+    let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
+    land_with_failed_index(&world, 1, &[landed]);
+    let path: PathBuf = owed_of(&world, 1);
+    let mut records: Vec<crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed> =
+        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
+            world.repo.join(".git").as_path(),
+        );
+    assert_eq!(records.len(), 1);
+    let gone: PathBuf = world.root.join("a-checkout-that-moved");
+    records[0].repository = gone.clone();
+    records[0].index = gone.join(".git").join("index");
+    crate::the_background_commit_helper::landing_commits::owed_index_update::write(&records[0])
+        .expect("the record names a checkout that is gone");
+    let before: Vec<u8> = std::fs::read(path.as_path()).expect("the record");
+    let index_before: Vec<u8> = std::fs::read(real_index_of(&world)).expect("the live index");
+    let commit_index: PathBuf = commit_index_of(&world);
+    let commit_index_before: Vec<u8> =
+        std::fs::read(commit_index.as_path()).expect("the commit's own index");
+    let mut note: Option<String> = None;
+    let left: Vec<String> =
+        crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_with_note(
+            &world.context.git,
+            world.repo.as_path(),
+            world.repo.join(".git").as_path(),
+            real_index_of(&world).as_path(),
+            Some(commit_index.as_path()),
+            Some(commit_index.as_path()),
+            &crate::the_background_commit_helper::landing_commits::service_land_start::witness_of(
+                real_index_of(&world).as_path(),
+            )
+            .unwrap_or(
+                crate::the_background_commit_helper::landing_commits::service_land_start::IndexWitness::Absent,
+            ),
+            &mut note,
+        )
+        .expect("the repair has nothing to say about a checkout that is gone");
+    assert!(
+        left.is_empty(),
+        "a record of a checkout that is not there names no path of this commit: {left:?}"
+    );
+    assert_eq!(
+        note, None,
+        "nothing is said about a record of another checkout"
+    );
+    assert_eq!(
+        std::fs::read(commit_index.as_path()).expect("the commit's own index"),
+        commit_index_before,
+        "the commit's own index is not changed"
+    );
+    assert_eq!(
+        std::fs::read(real_index_of(&world)).expect("the live index"),
+        index_before,
+        "the live index is not changed"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record"),
+        before,
+        "the record is kept exactly as the landing wrote it"
+    );
+    remove(world.root.as_path());
+}
+
 /// An obligation that cannot be read keeps a landed file from being recorded as deleted:
 /// the commit goes on,
 /// the deletion is left out,

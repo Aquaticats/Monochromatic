@@ -23,6 +23,46 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+## Veto open: whether a delivered owed index record is settled without a person (recorded 2026-12-10T19:05:00-05:00)
+
+Issue `#6657` reports one record in the main checkout,
+standing since `2026-11-12T16:52:30-05:00` for `refs/heads/main`,
+naming the checkout as it stood under `/var/mnt/encrypted/repository/Monochromatic` before the repository moved.
+The landing it guarded (`9529d4769f`) is an ancestor of `origin/main`,
+and the index it names belongs to no worktree,
+so nothing settles it and nothing ever will.
+Round `fix/git-policy-cli-stale-owed-push-and-late-push-notice` made `doctor` name such a record,
+with its batch,
+its branch,
+its file,
+and what removing it forgets;
+nothing else changed.
+No record is removed or archived,
+because `SPEC.md` says only the commit service settles one,
+and the record is the only statement of which index entries its landing left.
+
+The choice left open:
+
+- **Keep the record and let a person remove it** (what the round ships):
+  `doctor` names it on every run until the file is gone,
+  and a person deletes it when they no longer need the paths it holds.
+  Costs nothing,
+  and leaves a file in `.git` that only a person clears.
+- **Add a management subcommand that settles a delivered record whose index is gone**:
+  a person still decides,
+  with one command instead of an `rm` by path,
+  and the wrapper checks the two facts first.
+  Costs a new command in the grammar,
+  and a documented rule for what "delivered" means.
+- **Settle such a record automatically** where the branch already holds its landed commit and its index file is absent:
+  no file outlives the work it guarded.
+  This is the only option that discards a record without a person,
+  and it needs an opt-out to stay inside the rule of `2026-11-12`,
+  which means block and offer an opt-out,
+  not save everything.
+
+Reply with the option you want,
+or with a fourth one.
 
 ## Waits for the owner's review: whether a mutation campaign covers the five lifted packages (recorded 2026-12-10T19:30:00-05:00)
 

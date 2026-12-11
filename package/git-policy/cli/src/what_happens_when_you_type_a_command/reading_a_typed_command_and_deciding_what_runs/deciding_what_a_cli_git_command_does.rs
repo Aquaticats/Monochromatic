@@ -16,11 +16,12 @@
 /// The checkout a doctor report is asked about,
 ///  which a caller hands its section the view of.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint;
-/// The two host sections the report ends with,
+/// The host sections the report ends with,
 /// which this file hands to it.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     TheDoctorsSections,
     no_filesystem_section,
+    no_owed_index_records_section,
     no_route_section,
 };
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
@@ -188,11 +189,12 @@ pub fn plan_management(
     inputs: &ResolutionInputs,
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
 ) -> Action {
-    // What:     the two host sections a caller that supplies none prints, which are both empty.
+    // What:     the host sections a caller that supplies none prints, which are all empty.
     // Why:      This face stands for a caller that wants the report of hooks and notes and no host facts.
     let sections: TheDoctorsSections<'_> = TheDoctorsSections {
         filesystem: &no_filesystem_section,
         route: &no_route_section,
+        owed_index_records: &no_owed_index_records_section,
     };
     return plan_management_with_sections(
         arguments,
@@ -234,6 +236,7 @@ pub fn plan_management_with_section(
     let sections: TheDoctorsSections<'_> = TheDoctorsSections {
         filesystem: filesystem_section,
         route: &no_route_section,
+        owed_index_records: &no_owed_index_records_section,
     };
     return plan_management_with_sections(
         arguments,
@@ -247,7 +250,7 @@ pub fn plan_management_with_section(
 }
 
 /// What:
-///  The same decision with both host sections of the doctor supplied by the
+///  The same decision with the host sections of the doctor supplied by the
 ///  caller.
 /// Why:
 ///  The executable reads both from the running system,

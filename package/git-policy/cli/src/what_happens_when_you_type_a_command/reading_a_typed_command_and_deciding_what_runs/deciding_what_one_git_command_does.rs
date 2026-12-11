@@ -15,7 +15,7 @@
 //! // const action = planInvocation(args, env, inputs); perform(action);
 //! ```
 
-/// The two host sections the doctor's report ends with,
+/// The host sections the doctor's report ends with,
 /// read from this machine,
 /// which the plan below hands to the report.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
@@ -39,8 +39,10 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 };
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does::plan_management_with_sections;
 /// The doctor's filesystem section,
-///  which the executable reads from the running system.
+///  which the executable reads from the running system,
+///  and its section of the owed index records the selected Git directory holds.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_filesystem_section;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section;
 /// The plan of an invocation that is not a management command,
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_a_forwarded_command_is_planned::plan_with_real_git;
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::ResolutionInputs;
@@ -220,11 +222,12 @@ pub fn plan_invocation(
     {
         let earlier_spelling: bool = global_clean[layout.prefix_len] == COMMAND_WORD.earlier;
         // `&list[a..]` borrows from index `a` on; `&list[..a]` borrows up to it.
-        // What:     the two sections this machine answers, which the report prints after its notes.
+        // What:     the sections this machine answers, which the report prints after its notes.
         // Why:      The executable reads them here, so the report's own body reads no host fact and a control hands in its own.
         let sections: TheDoctorsSections<'_> = TheDoctorsSections {
             filesystem: &host_filesystem_section,
             route: &host_route_section,
+            owed_index_records: &host_owed_index_records_section,
         };
         let answer: Action = plan_management_with_sections(
             &global_clean[layout.prefix_len + 1..],
