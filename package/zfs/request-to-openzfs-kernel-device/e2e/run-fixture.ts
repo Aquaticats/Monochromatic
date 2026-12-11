@@ -1593,13 +1593,10 @@ function step10Pool(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP10_OPENZFS}`,
+    ...removeGuestPool(addPool,),
+    ...STEP10_LOAD_THE_MODULE,
     `mkdir --parents ${STEP10_FIXTURE_ROOT}`,
     `chmod 0755 ${STEP10_FIXTURE_ROOT}`,
-    // A pool left by an earlier run is torn down first, by whichever module holds it, because a module in use cannot be
-    // removed; only then is the recipe's own module the loaded one.
-    `if zpool list -H -o name | grep --quiet "^${STEP10_POOL}$"; then zpool destroy -f ${STEP10_POOL}; fi`,
-    ...STEP10_LOAD_THE_MODULE,
-    `rm --force ${STEP10_FIXTURE_ROOT}/pool.img ${STEP10_FIXTURE_ROOT}/raw-key`,
     `truncate --size 1G ${STEP10_FIXTURE_ROOT}/pool.img`,
     `head --bytes 32 /dev/urandom > ${STEP10_FIXTURE_ROOT}/raw-key`,
     // The fixture's own two files are flushed: T28's cut loses what a file left unflushed, and the pool's key and image
@@ -1884,7 +1881,6 @@ function step10Teardown(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP10_OPENZFS}`,
-    `grep --fixed-strings " ${STEP10_CHECKOUT_PATH}/" /proc/self/mountinfo | cut --delimiter=' ' --fields=5 | sed 's/\\\\040/ /g' | while read -r mount_point; do umount "$mount_point" 2>/dev/null || true; done`,
     ...removeGuestPool(addPool,),
     '{ echo "pools after the step 10 arms:"',
     'zpool list -H -o name || true',
@@ -2232,10 +2228,9 @@ function step16Pool(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP4_OPENZFS}`,
+    ...removeGuestPool(batchPool,),
     `mkdir --parents ${STEP16_FIXTURE_ROOT}`,
     `chmod 0755 ${STEP16_FIXTURE_ROOT}`,
-    `if zpool list -H -o name | grep --quiet "^${STEP16_POOL}$"; then zpool destroy -f ${STEP16_POOL}; fi`,
-    `rm --force ${STEP16_FIXTURE_ROOT}/pool.img ${STEP16_FIXTURE_ROOT}/raw-key`,
     `truncate --size 1G ${STEP16_FIXTURE_ROOT}/pool.img`,
     `head --bytes 32 /dev/urandom > ${STEP16_FIXTURE_ROOT}/raw-key`,
     `zpool create -o cachefile=none -O mountpoint=none -O encryption=aes-256-gcm -O keyformat=raw -O keylocation=file://${STEP16_FIXTURE_ROOT}/raw-key -O recordsize=32K -O compression=zstd-3 ${STEP16_POOL} ${STEP16_FIXTURE_ROOT}/pool.img`,

@@ -46,9 +46,48 @@ export function removeGuestPool(fixture: typeof addPool | typeof batchPool,): re
     pool,
     root,
   } = fixture;
+  /**
+   Collect the list separately so that a failed inventory cannot look like an absent pool.
+   Match the entire name between newlines without a pipeline or a second listing.
+   */
+  const containsPool = `*"
+${pool}
+"*`;
+  /**
+   The add checkout can leave an empty mount folder. Never walk into it to unlink its contents.
+   */
+  const mountFolder = `${root}/monochromatic-git-checkout`;
   return [
-    `zpool destroy -f ${pool} 2>/dev/null || true`,
-    `rm --recursive --force ${root}`,
+    `if test -L ${root} || test -L ${root}/pool.img || test -L ${root}/raw-key; then`,
+    `  echo 'Refusing to change ${root}. The fixture folder, image or key is a symbolic link. Inspect the guest paths.' >&2`,
+    '  exit 1',
+    'fi',
+    'names=$(zpool list -H -o name)',
+    `case "
+$names
+" in ${containsPool})`,
+    `  devices=$(zpool list -HPv -o name ${pool})`,
+    `  if test "$devices" != "$(printf '%s\\n\\t%s' ${pool} ${root}/pool.img)" || ! test -f ${root}/pool.img; then`,
+    `    echo 'Refusing to destroy ${pool}. Its only device must be ${root}/pool.img. Inspect zpool status -P ${pool}.' >&2`,
+    '    exit 1',
+    '  fi',
+    `  zpool destroy ${pool}`,
+    '  remaining=$(zpool list -H -o name)',
+    `  case "
+$remaining
+" in ${containsPool})`,
+    `    echo 'Pool ${pool} is still listed. Keeping the files in ${root}. Inspect zpool status -P ${pool}.' >&2`,
+    '    exit 1 ;;',
+    '  esac',
+    `  rm --force ${root}/pool.img ${root}/raw-key ;;`,
+    '*)',
+    `  if test -e ${root}/pool.img || test -e ${root}/raw-key; then`,
+    `    echo 'No imported pool ${pool} identifies the files in ${root}. Inspect them before reusing this fixture.' >&2`,
+    '    exit 1',
+    '  fi ;;',
+    'esac',
+    `if test -d ${mountFolder}; then rmdir ${mountFolder}; fi`,
+    `if test -d ${root}; then rmdir ${root}; fi`,
   ];
 }
 
