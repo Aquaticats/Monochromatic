@@ -86,6 +86,59 @@ const PLANTED_FAULTS: ReadonlyMap<string, string> = new Map([
 const PLANTED_FAULT_VARIABLE = 'THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED';
 
 /**
+ One shelf of a fixture's record, as the record writes it.
+ */
+type FixtureShelf = {
+  kind: string;
+  purpose: string;
+  children: string[];
+};
+
+/**
+ One target folder's row of a fixture's record, as the record writes it.
+ */
+type FixtureRow = {
+  crate: string;
+  folder: string;
+  stands_under: string;
+  why: string;
+  what_it_holds?: string;
+};
+
+/**
+ A fixture's record, of which a planted fault changes a shelf or a row by name.
+ */
+type FixtureRecord = {
+  shelves: Record<string, FixtureShelf>;
+  libraries: Record<string, unknown>;
+  target_folders: Record<string, FixtureRow>;
+};
+
+/**
+ One member an index of a fixture's record holds under a name a fault states.
+
+ @param holder - the index to read
+
+ @param key - the name the fault states
+
+ @returns the member of that name
+
+ @throws Error when the index holds no member of that name
+ */
+function requiredMember<Member>({ holder, key, }: {
+  readonly holder: Readonly<Record<string, Member>>;
+  readonly key: string;
+},): Member {
+  /**
+   The member the index holds under that name.
+   */
+  const member = holder[key];
+  if (member === undefined)
+    throw new Error(`the fixture's record holds no ${key}`,);
+  return member;
+}
+
+/**
  The record one fixture starts from: two shelves, one group of two folders and one entry of one folder, and a row for
  each of the three target folders the fixture's placement data names.
  */
@@ -223,15 +276,22 @@ async function makeFixture({ record, }: {
     SCRATCH_PARENT,
     'the-group-of-each-target-folder-',
   ),);
-  for (const path of [THE_GROUP_FILE, THE_LIFTED_LIBRARIES, THE_PLACEMENT_DATA, `${THE_DECIDED_ROWS}/native.json`,]) {
+  /**
+   Each folder a record file of the fixture is written into, once each.
+   */
+  const folders = new Set([THE_GROUP_FILE, THE_LIFTED_LIBRARIES, THE_PLACEMENT_DATA, `${THE_DECIDED_ROWS}/native.json`,]
+    .map(function folderOf(path) {
+      return dirname(path,);
+    },),);
+  await Promise.all([...folders,].map(async function makeFolder(one) {
     await mkdir(
       join(
         folder.path,
-        dirname(path,),
+        one,
       ),
       { recursive: true, },
     );
-  }
+  },),);
   await writeFile(
     join(
       folder.path,
@@ -348,7 +408,7 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
   /**
    The record as this file writes one, which each fault then changes in one place.
    */
-  const record = JSON.parse(JSON.stringify(FIXTURE_RECORD,),) as Record<string, any>;
+  const record: FixtureRecord = structuredClone(FIXTURE_RECORD,);
   if (fault === 'a target folder with no row') {
     delete record.target_folders['cli/the_second_folder'];
     return record;
@@ -363,7 +423,11 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
     return record;
   }
   if (fault === 'a group holding one folder only') {
-    record.shelves.a_group_of_two_folders.children = ['the_first_folder',];
+    /**
+     The group the fault leaves holding one folder.
+     */
+    const group = requiredMember({ holder: record.shelves, key: 'a_group_of_two_folders', },);
+    group.children = ['the_first_folder',];
     delete record.target_folders['cli/the_second_folder'];
     delete record.target_folders['a-folded-fixture/the_folded_folder'];
     return record;
@@ -374,8 +438,8 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
      shape a shelf takes when the folder that keeps its contents keeps its name too, and the rows that stood under the
      group stand under its new name, so the data's own keys do not move.
      */
-    const shelves = record.shelves as Record<string, unknown>;
-    shelves.the_second_folder = shelves.a_group_of_two_folders;
+    const { shelves, } = record;
+    shelves.the_second_folder = requiredMember({ holder: shelves, key: 'a_group_of_two_folders', },);
     delete shelves.a_group_of_two_folders;
     /**
      The rows as the fixture writes them, which the fault leaves everywhere but the shelf each one stands under.
@@ -420,11 +484,15 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
     /**
      The row whose folder the fault renames, which moves to the key of the hyphenated name.
      */
-    const renamed = record.target_folders['cli/the_second_folder'];
+    const renamed = requiredMember({ holder: record.target_folders, key: 'cli/the_second_folder', },);
     renamed.folder = 'the-second-folder';
     record.target_folders['cli/the-second-folder'] = renamed;
     delete record.target_folders['cli/the_second_folder'];
-    record.shelves.a_group_of_two_folders.children = ['the_first_folder', 'the-second-folder', 'the_folded_folder',];
+    /**
+     The group the fault says holds the renamed folder.
+     */
+    const group = requiredMember({ holder: record.shelves, key: 'a_group_of_two_folders', },);
+    group.children = ['the_first_folder', 'the-second-folder', 'the_folded_folder',];
     return record;
   }
   throw new Error(`this file plants no fault named ${fault}`,);
