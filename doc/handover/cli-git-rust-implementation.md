@@ -11364,3 +11364,35 @@ and a copy that ended always leaves its record.
   which is the workspace's `dedupeDirectDeps` and no failed install
   (issue 6801 was filed on that misreading and closed,
   and a comment beside the setting says so).
+- **Root's holder read runs at every removal** (`feat/git-policy-cli-root-holder-scan-at-every-removal`,
+  issue 6793,
+  unapproved and non-final;
+  the owner answered on 2026-12-07 that root scans at every removal,
+  `doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`).
+  The unmount turn asks the read with the request's own nonce and whether the
+  clone's force property names it,
+  files the scan under that nonce at both counts,
+  and an ordinary removal that met a holder stops before its first mount call
+  with the new receipt step `holder-held`,
+  whose sentence names every namespace,
+  mount point,
+  mount and task the scan saw,
+  says nothing was changed,
+  and names the two ways forward.
+  The forced path keeps its refusals and its order;
+  the page is now `package/git-policy/cli/doc/the-order-an-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07T14-01-08-05-00.md`.
+  Named, not held:
+  no guest arm types an ordinary removal whose clone another namespace holds,
+  so that scene is shown only by controls with stated seams;
+  the wrapper prints no holder the scan named on this path
+  (the handler's sentence carries them and `verify_the_answer` keeps only the
+  step word),
+  and its `holder-held` sentence points a person at the scan file,
+  which plan step 17's wrapper refusal still owes as a printed list;
+  `proving_a_zfs_clone_may_be_removed/uses/` gained a link to the kernel folder
+  for that comparison,
+  one-way (the kernel folder's release code uses nothing there);
+  and the round's own added lines carry the same
+  `markdown/semantic-line-breaks-at-no-boundary` warns the merge of `2d53522769`
+  named,
+  with no linter error on any touched file.
