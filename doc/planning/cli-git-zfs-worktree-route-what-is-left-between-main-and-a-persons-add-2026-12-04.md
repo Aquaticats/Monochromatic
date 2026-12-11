@@ -86,7 +86,8 @@ or the `synchronize_after` copy that ladder performs;
 the forward's controls pin that order,
 and a control of the route pins that it still calls `finish_the_add` after the fill
 (`add_route_run_tests.rs`).
-An add the route declines still copies its ignored files, which is every add on a checkout the route does not serve.
+An add the route declines still copies its ignored files,
+which is every add on a checkout the route does not serve.
 
 ## 1. The plan's 23 steps, one by one
 
