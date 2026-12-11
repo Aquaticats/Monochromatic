@@ -204,13 +204,20 @@ export const expectedDelegationMarkers: readonly string[] = [
 /**
  The lines a run must find in the guest's sweep-arm log, one per arm plan step 8
  runs.
+
+ Item 5's refusal is the private-propagation step's: a checkout whose key is
+ unloaded cannot stand at its configured path, so the run refuses before it reads
+ any clone, and the `key-unavailable` step stays the crate's own control's
+ (`sweep_clone_check_tests.rs`, `an_unloaded_key_is_reported_apart_from_the_identity_checks`)
+ because a clone always takes its origin's encryption root and ZFS changes no
+ clone's key. The measurement is `doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`.
  */
 export const expectedSweepMarkers: readonly string[] = [
   'SWEEP attached item=1 slot=one origin=checkout-snapshot',
   'SWEEP first-attach outcome=attached slot=one',
   'SWEEP twice-swept receipt=done',
   'SWEEP second-request answered=done mounts=1',
-  'SWEEP refusal item=5 step=key-unavailable receipt=refused',
+  'SWEEP refusal item=5 step=checkout-propagation key=unloaded',
   'SWEEP attached item=5 slot=two',
   'SWEEP refusal item=2 step=intent',
   'SWEEP nothing inherited=true',

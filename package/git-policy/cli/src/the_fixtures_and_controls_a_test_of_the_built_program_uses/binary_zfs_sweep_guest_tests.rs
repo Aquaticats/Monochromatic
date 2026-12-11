@@ -96,6 +96,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_
 use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
     HoldCloneSlotRequest,
+    PARENT_RECORD_NAME,
     SlotIdentityStore,
     attach_the_clone,
     observe_the_clone_slot_under_root_control,
@@ -131,6 +132,7 @@ use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::cance
     MountAnswer,
     verify_the_mount_answer,
 };
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch::EXIT_REFUSED;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::io::Write as _;
@@ -734,11 +736,27 @@ pub(super) fn prepare_the_store(checkout: &Path) {
     std::fs::create_dir_all(STORE).expect("the store folder is made");
     std::fs::set_permissions(STORE, std::fs::Permissions::from_mode(0o755))
         .expect("the store folder is root's and readable");
+    publish_the_parent_identity(checkout);
+}
+
+/// What:
+///  Replace the store's parent record with one checkout's parent identity,
+///  keeping every slot record.
+/// Why:
+///  The sweep compares the configured checkout's parent folder with the record,
+///  and that record is published only where it is absent.
+///  So an arm that runs against a checkout of its own takes the record away,
+///  publishes that checkout's identity for its own runs,
+///  and does the same again for the design checkout afterwards,
+///  which leaves the slot records of the other arms in place.
+fn publish_the_parent_identity(checkout: &Path) {
     let parent: PathBuf = checkout.join(".claude").join("worktrees");
     let identity: CloneFolderIdentity = CloneFolderIdentity::capture(
         &std::fs::File::open(parent.as_path()).expect("the parent folder opens"),
     )
     .expect("the parent identity reads");
+    let _replaced: std::io::Result<()> =
+        std::fs::remove_file(Path::new(STORE).join(PARENT_RECORD_NAME));
     publish_parent_identity_under_root_control(Path::new(STORE), &identity, &identity)
         .expect("the parent record is published");
 }
@@ -1257,37 +1275,70 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     assert!(removed.0, "the second pool is destroyed: {}", removed.2);
     let _image_removed: std::io::Result<()> = std::fs::remove_file(second_image);
 
-    // Item 5: an encrypted checkout dataset whose key is unloaded refuses as a key question and files a receipt naming
-    // it, and the same sweep attaches after the load.
+    // Item 5: a checkout whose key is unloaded refuses at plan step 19's private-propagation step, and the same sweep
+    // attaches the design's clone once the key is loaded and the checkout stands at its path again.
+    //
+    // The checkout dataset is encrypted, which is the shape a machine with an encrypted home really has, and a mounted
+    // encrypted dataset's key cannot be unloaded (`zfs unload-key` answers "is busy"), so the state this arm builds is
+    // the one such a machine is in before `zfs load-key`: the dataset stands, its key does not, and nothing is mounted
+    // at the path. The propagation step admits a run only where the configured checkout dataset is mounted at the
+    // configured path (`SPEC.md`, "The private-propagation step"), so nothing is admitted here and the run's first line
+    // is the refusal.
+    // The clone's key cannot be the unloaded one while the checkout's is loaded: a clone always takes its origin's
+    // encryption root and ZFS refuses `zfs change-key` on a clone ("Keys cannot be changed on clones"), so the key
+    // check is unreachable from this order of the shipped run and no fixture can reach it
+    // (`doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`).
     let encrypted_base: String = format!("{pool}/step8-encrypted");
     zfs_ignored(
         sbin.as_str(),
         &["destroy", "-r", "-f", encrypted_base.as_str()],
     );
-    let encrypted_checkout: String = format!("{encrypted_base}/{CHECKOUT_LEAF}");
-    let encrypted_created: (bool, String, String) = zfs(
+    zfs_ok(
         sbin.as_str(),
-        "zfs",
-        // The dataset is never mounted, so its key can be unloaded: a mounted dataset's key cannot be.
         &[
             "create",
             "-p",
             "-o",
             "mountpoint=none",
+            encrypted_base.as_str(),
+        ],
+    );
+    let encrypted_checkout_dataset: String = format!("{encrypted_base}/{CHECKOUT_LEAF}");
+    let encrypted_checkout: PathBuf = PathBuf::from("/root/sweep-encrypted-checkout");
+    std::fs::create_dir_all(encrypted_checkout.as_path())
+        .expect("the encrypted checkout's path is made");
+    let encrypted_mountpoint: String = format!("mountpoint={}", encrypted_checkout.display());
+    // Two prompts answer the passphrase, one for it and one to confirm it, and the dataset mounts as it is made.
+    let encrypted_created: (bool, String, String) = zfs(
+        sbin.as_str(),
+        "zfs",
+        &[
+            "create",
+            "-o",
+            encrypted_mountpoint.as_str(),
             "-o",
             "encryption=on",
             "-o",
             "keyformat=passphrase",
             "-o",
             "keylocation=prompt",
-            encrypted_checkout.as_str(),
+            encrypted_checkout_dataset.as_str(),
         ],
         Some(format!("{passphrase}\n{passphrase}\n").as_str()),
     );
     assert!(
         encrypted_created.0,
-        "the encrypted fixture is created: {}",
+        "the encrypted checkout is created with its key loaded: {}",
         encrypted_created.2
+    );
+    // The design requires a not-shared immediate parent, which its boot unit sets; this arm sets it for its own
+    // checkout, as it does for the plain one above.
+    command_ok(
+        "mount",
+        &[
+            "--make-private",
+            encrypted_checkout.display().to_string().as_str(),
+        ],
     );
     let encrypted_container: String = format!("{encrypted_base}/{CONTAINER_LEAF}");
     zfs_ok(
@@ -1305,70 +1356,124 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
             encrypted_container.as_str(),
         ],
     );
-    make_the_slot(checkout.as_path(), SLOT_TWO);
+    std::fs::create_dir_all(
+        encrypted_checkout
+            .join(".claude")
+            .join("worktrees")
+            .as_path(),
+    )
+    .expect("the encrypted checkout's chain is made");
+    make_the_slot(encrypted_checkout.as_path(), SLOT_TWO);
     let encrypted_nonce: &str = "00112233445566778899aabbccddee01";
     let encrypted_clone: String = clone_the_checkouts_snapshot(
         sbin.as_str(),
-        encrypted_checkout.as_str(),
+        encrypted_checkout_dataset.as_str(),
         encrypted_container.as_str(),
         SLOT_TWO,
         encrypted_nonce,
         Some(mount_request(encrypted_nonce).as_str()),
     );
+    publish_the_parent_identity(encrypted_checkout.as_path());
     write_configuration(
-        checkout.as_path(),
+        encrypted_checkout.as_path(),
         Some(encrypted_container.as_str()),
-        Some(encrypted_checkout.as_str()),
+        Some(encrypted_checkout_dataset.as_str()),
     );
-    // The checkout dataset is the encryption root, and it is not mounted, so its key can be unloaded and its clone's
-    // keystatus reads unavailable.
-    zfs_ok(sbin.as_str(), &["unload-key", encrypted_checkout.as_str()]);
-    let unloaded: Run = sweep();
-    let refused: &str = line_about(unloaded.said.as_str(), encrypted_clone.as_str())
-        .unwrap_or_else(|| {
-            panic!(
-                "the sweep printed no line about {encrypted_clone}: {}",
-                unloaded.said
-            )
-        });
-    assert!(
-        refused.starts_with("refused ") && refused.contains("step=key-unavailable"),
-        "an unloaded key is refused as itself: {refused}"
+    // The key's own state, before anything is asked of the run: the dataset is not mounted, its key is unloaded, and a
+    // mount of it is what the key refuses.
+    zfs_ok(
+        sbin.as_str(),
+        &["unmount", encrypted_checkout_dataset.as_str()],
     );
-    assert!(
-        !mounted(encrypted_clone.as_str()),
-        "an unloaded key mounts nothing: {}",
-        unloaded.said
+    zfs_ok(
+        sbin.as_str(),
+        &["unload-key", encrypted_checkout_dataset.as_str()],
     );
-    let encrypted_guid: String = zfs(
+    let unloaded_key: String = zfs(
         sbin.as_str(),
         "zfs",
-        &["get", "-H", "-o", "value", "guid", encrypted_clone.as_str()],
+        &[
+            "get",
+            "-H",
+            "-o",
+            "value",
+            "keystatus",
+            encrypted_checkout_dataset.as_str(),
+        ],
         None,
     )
     .1
     .trim()
     .to_string();
-    let key_receipt: String = std::fs::read_to_string(format!(
-        "/run/git-worktree-clone-mount-results/{encrypted_guid}"
-    ))
-    .expect("an unavailable key files a receipt");
-    assert!(
-        key_receipt.contains("outcome refused"),
-        "the key refusal files a refused receipt: {key_receipt}"
+    assert_eq!(
+        unloaded_key, "unavailable",
+        "the checkout's key is the unloaded one"
+    );
+    let mount_without_the_key: (bool, String, String) = zfs(
+        sbin.as_str(),
+        "zfs",
+        &["mount", encrypted_checkout_dataset.as_str()],
+        None,
     );
     assert!(
-        key_receipt.contains("step key-unavailable"),
-        "the receipt names the key step: {key_receipt}"
+        !mount_without_the_key.0,
+        "a dataset whose key is unloaded cannot stand at its path: {}",
+        mount_without_the_key.2
     );
-    println!("SWEEP refusal item=5 step=key-unavailable receipt=refused");
+    let unloaded: Run = sweep();
+    let refused: &str = unloaded
+        .said
+        .lines()
+        .find(|line| return line.contains("checkout propagation: "))
+        .unwrap_or_else(|| {
+            panic!(
+                "an unloaded key is refused at the propagation step: {}",
+                unloaded.said
+            )
+        });
+    assert!(
+        refused.contains(" refused: ")
+            && refused.contains(encrypted_checkout.display().to_string().as_str())
+            && refused.contains("changed nothing under the checkout"),
+        "the propagation refusal names the checkout it refused: {refused}"
+    );
+    assert_eq!(
+        unloaded.status,
+        Some(EXIT_REFUSED),
+        "the run says it refused: {}",
+        unloaded.said
+    );
+    assert!(
+        line_about(unloaded.said.as_str(), encrypted_clone.as_str()).is_none(),
+        "nothing was admitted, so the clone has no line: {}",
+        unloaded.said
+    );
+    assert!(
+        !mounted(encrypted_clone.as_str()),
+        "an unloaded key attaches nothing: {}",
+        unloaded.said
+    );
+    println!("SWEEP refusal item=5 step=checkout-propagation key=unloaded");
+    // The key loads and the checkout stands again, and the same run attaches the clone: the clone draws its key from
+    // the checkout, so the refusal above was the checkout's state and not the clone's own.
     let loaded_again: (bool, String, String) = zfs(
         sbin.as_str(),
         "zfs",
-        &["load-key", encrypted_checkout.as_str()],
+        &["load-key", encrypted_checkout_dataset.as_str()],
         Some(format!("{passphrase}\n").as_str()),
     );
     assert!(loaded_again.0, "the key loads again: {}", loaded_again.2);
+    zfs_ok(
+        sbin.as_str(),
+        &["mount", encrypted_checkout_dataset.as_str()],
+    );
+    command_ok(
+        "mount",
+        &[
+            "--make-private",
+            encrypted_checkout.display().to_string().as_str(),
+        ],
+    );
     let second_key: Run = sweep();
     let attached_again: &str = line_about(second_key.said.as_str(), encrypted_clone.as_str())
         .unwrap_or_else(|| {
@@ -1384,7 +1489,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     println!(
         "SWEEP attached item=5 slot={SLOT_TWO} mount-row={}",
         mount_row(
-            checkout
+            encrypted_checkout
                 .join(".claude")
                 .join("worktrees")
                 .join(SLOT_TWO)
@@ -1393,13 +1498,26 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         .unwrap_or_default()
     );
     unmount_at(
-        checkout
+        encrypted_checkout
             .join(".claude")
             .join("worktrees")
             .join(SLOT_TWO)
             .as_path(),
     );
     assert!(!mounted(encrypted_clone.as_str()));
+    // Item 5's own layout goes, and the design's checkout is the one the arms after this one run against.
+    zfs_ok(
+        sbin.as_str(),
+        &["unmount", encrypted_checkout_dataset.as_str()],
+    );
+    zfs_ignored(
+        sbin.as_str(),
+        &["destroy", "-r", "-f", encrypted_base.as_str()],
+    );
+    std::fs::remove_dir_all(encrypted_checkout.as_path())
+        .expect("item 5's own checkout path is removed");
+    // The slot record of item 5's own clone goes with it below; the records of the arms before it stay.
+    publish_the_parent_identity(checkout.as_path());
     let _second_record_cleared: std::io::Result<()> =
         std::fs::remove_file(Path::new(STORE).join(SLOT_TWO));
 

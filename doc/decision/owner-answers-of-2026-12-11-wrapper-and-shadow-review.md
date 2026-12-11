@@ -15,6 +15,17 @@ and putting the unloaded-key encrypted dataset in the clone lineage so the guest
 Reference record:
 `package/git-policy/cli/doc/the-zfs-holder-scan-sweep-and-unmount-guest-children-take-spawn-owned-2026-12-10.md`.
 
+Measured on `2026-12-11` by round 866:
+ZFS refuses Option B's second half,
+because a clone always takes its origin's encryption root,
+`zfs clone -o encryption=on` is answered `'encryption' is readonly`,
+`zfs change-key` on a clone is answered `Keys cannot be changed on clones.`,
+and a mounted encrypted dataset's key cannot be unloaded,
+so the key step is unreachable while the propagation step admits a run.
+What item 5 proves instead,
+and why the key step stays the crate's own control's,
+is `package/git-policy/cli/doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`.
+
 ## Crates.io publishing of the five lifted crates and alpha releases
 
 The owner reaffirmed the standing release policy (`doc/planning/crates-io-footprint.md`,
