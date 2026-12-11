@@ -70,12 +70,12 @@ impl Drop for World {
 /// for one control.
 fn world(name: &str) -> World {
     let root: PathBuf = fixture(name);
-    let repository: PathBuf = repository(root.as_path(), "repo");
-    let git_dir: PathBuf = repository.join(".git");
-    let head: String = git_text(repository.as_path(), &["rev-parse", "HEAD"]);
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repo.join(".git");
+    let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     return World {
         root,
-        repository,
+        repository: repo,
         git_dir,
         head,
     };

@@ -255,7 +255,7 @@ pub(crate) fn worktree_of_the_git_directory(git_dir: &Path) -> Option<PathBuf> {
     {
         return git_dir.parent().map(Path::to_path_buf);
     }
-    let pointer: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(git_dir.join("gitdir")).ok()?;
+    let pointer: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(git_dir.join("gitdir").as_path()).ok()?;
     let named: &str = pointer
         .strip_prefix(THE_OPENING_A_LINKED_WORKTREES_BACK_POINTER_HAS)?
         .trim_end_matches(|character: char| return character == '\r' || character == '\n');

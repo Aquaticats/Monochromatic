@@ -18,6 +18,7 @@ use crate::the_background_commit_helper::landing_commits::owed_index_update::wri
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of;
+use crate::the_background_commit_helper::landing_commits::owed_index_update::settled_path_of;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
@@ -70,14 +71,14 @@ impl Drop for World {
 /// journal and landing commit of one control.
 fn world(name: &str) -> World {
     let root: PathBuf = fixture(name);
-    let repository: PathBuf = repository(root.as_path(), "repo");
-    let git_dir: PathBuf = repository.join(".git");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repo.join(".git");
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(journal.as_path()).expect("the journal");
-    let head: String = git_text(repository.as_path(), &["rev-parse", "HEAD"]);
+    let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     return World {
         root,
-        repository,
+        repository: repo,
         git_dir,
         journal,
         head,
@@ -201,11 +202,7 @@ fn the_sweep_settles_a_delivered_record_and_says_what_it_settled() {
     assert_eq!(reports, 0, "no batch of the journal was open");
     assert!(!path.exists(), "the record's owed name is gone");
     assert!(
-        !crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::settled_path_of(
-            world.git_dir.as_path(),
-            BATCH
-        )
-        .exists(),
+        !settled_path_of(world.git_dir.as_path(), BATCH).exists(),
         "the settlement leaves no settled name behind"
     );
     let lines: Vec<String> = captured
@@ -278,10 +275,7 @@ fn a_sweep_that_serves_no_worktree_settles_nothing() {
 fn the_doctor_names_the_record_and_changes_nothing() {
     let world: World = world("sweep-doctor-is-read-only");
     let path: PathBuf = record_carried_into(&world);
-    let settled_remain: PathBuf = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::settled_path_of(
-        world.git_dir.as_path(),
-        BATCH + 1,
-    );
+    let settled_remain: PathBuf = settled_path_of(world.git_dir.as_path(), BATCH + 1);
     std::fs::write(settled_remain.as_path(), b"").expect("a settled name a kill left behind");
     let before: Vec<(String, Vec<u8>)> = folder_as_it_stands(world.git_dir.as_path());
     let lines: String = owed_index_record_lines(world.git_dir.as_path());
