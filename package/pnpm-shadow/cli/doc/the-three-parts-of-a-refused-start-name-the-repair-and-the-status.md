@@ -164,7 +164,8 @@ and the two repaired runs above ended `9` and `0`.
 
 ## What is not covered
 
-Two states never reach a refused-start message at all:
+When this round ran,
+two states never reached a refused-start message at all:
 
 - a file the kernel does not recognise as a program (`Exec format error`):
   `std::process::Command` reaches the kernel through `execvp`,
@@ -174,25 +175,35 @@ Two states never reach a refused-start message at all:
   a text file named `pnpm` of mode `0755` was run by `/bin/sh`,
   which printed its own error and ended `127`.
   The shadow's own line was not printed,
-  and the arm for it stays with the sentence no arm names.
+  and the arm for it stayed with the sentence no arm names.
+  Current value (issue 6759 of 2026-12-11):
+  the start site that replaces the shadow with pnpm calls `execve` itself,
+  so the kernel's answer returns to the shadow and this start prints the same three parts the child site already
+  printed,
+  ending `126` (`package/pnpm-shadow/cli/src/shim.rs`).
 - a script of mode `0111`:
   the kernel starts `/bin/sh` with the script as its argument,
   and the shell cannot read it;
   the shell prints `Permission denied` and ends `126`.
   Measured the same minute in the same folder.
 
-Neither is a defect this round introduced:
+Neither was a defect this round introduced:
 both are what a shell does over the same `PATH`,
 and both replace the shadow's process before it could print anything.
-A shadow that wanted to speak about either would have to read the file's first bytes before the start,
+A shadow that wanted to speak about either would have had to read the file's first bytes before the start,
 which is what the `NotFound` arms already do,
 and this round did not add that.
+Issue 6759 answered the first of the two by keeping the kernel's own answer instead,
+which needs no read of the file.
 
-A `/bin/sh` fallback also means the shadow's line for `Exec format error` cannot be reached through either
-start site on this platform,
-so that arm has no control of its own:
-it is covered by the arm for an answer no arm names,
+A `/bin/sh` fallback also meant the shadow's line for `Exec format error` could not be reached through either
+start site on this platform when this round ran,
+so that arm had no control of its own:
+it was covered by the arm for an answer no arm names,
 whose unit control reads a descriptor shortage.
+Current value (issue 6759 of 2026-12-11):
+both start sites reach that arm,
+and `tests/what_a_refused_start_says.rs` holds one control per site.
 
 ## The tests
 

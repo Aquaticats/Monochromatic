@@ -106,6 +106,28 @@ pub(crate) const SIGTERM_NUMBER: i32 = 15;
 pub(crate) const DISTINCT_EXIT_CODE: i32 = 9;
 
 /// What:
+/// `const RUNNABLE_MODE: u32 = 0o755;` is the mode of a file this account may read,
+/// write and run
+/// (`u32` is the width a file's mode is read as;
+/// the siblings `u16` and `u64` would hold the value too).
+/// Why:
+/// A program is started only when the account may read it and run it,
+/// and two programs here are written by a test rather than taken from the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RUNNABLE_MODE = 0o755;
+/// ```
+pub(crate) const RUNNABLE_MODE: u32 = 0o755;
+
+/// What:
+/// `const NO_FORMAT_DIRECTORY: &str = "no-format";` names the world folder holding a `pnpm` whose bytes are no program
+/// and carry no interpreter line.
+/// Why:
+/// The name says what stands there,
+/// so a failing control reads as the state it is about.
+const NO_FORMAT_DIRECTORY: &str = "no-format";
+
 /// `const SHELL: &str = "/bin/sh";` is the shell a control starts the shadow through when it forges a loop-guard
 /// value.
 /// Why:
@@ -199,7 +221,7 @@ pub(crate) fn make_world() -> World {
         "#!/bin/sh\necho \"{FAKE_MARKER} $@\"\nif [ \"${{{KILL_VARIABLE}:-}}\" = 1 ]; then kill -TERM $$; fi\nif [ \"$1\" = nested ]; then pnpm inner; fi\nexit \"${{{EXIT_VARIABLE}:-0}}\"\n"
     );
     std::fs::write(&fake, script).expect("write the fake pnpm");
-    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(RUNNABLE_MODE))
         .expect("make it executable");
     return World {
         _guard: guard,
@@ -209,6 +231,53 @@ pub(crate) fn make_world() -> World {
         home,
         runtime,
     };
+}
+
+/// What:
+/// `fn a_pnpm_the_kernel_will_not_start(world: &World) -> PathBuf` writes a `pnpm` in a folder of the world's own that
+/// holds no byte at all and carries mode [`RUNNABLE_MODE`],
+/// and answers that folder so a test can put it on `PATH`.
+/// Why:
+/// Empty bytes are neither a program header nor an interpreter line,
+/// so the kernel answers `ENOEXEC` for every start of the file and finds no shell of the file's own to run instead
+/// (issue 6759).
+/// No other format this machine knows can be built by writing one file,
+/// and no fixture needs one:
+/// the state under test is the kernel's answer to a file it cannot start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aPnpmTheKernelWillNotStart = (world: World): string => { const folder = join(dirname(world.shadowDirectory), 'no-format'); mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, 'pnpm'), ''); chmodSync(join(folder, 'pnpm'), RUNNABLE_MODE); return folder; };
+/// ```
+pub(crate) fn a_pnpm_the_kernel_will_not_start(world: &World) -> PathBuf {
+    // What: the folder sits beside the folder the shadow's own link is in, so the `PATH` a test builds is the world's
+    //       whole list of entries.
+    // Why: the world's scratch directory is deleted with every folder under it, so this one needs no cleaning up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = join(dirname(world.shadowDirectory), 'no-format');
+    // mkdirSync(folder, { recursive: true });
+    // ```
+    let folder: PathBuf = world
+        .shadow_directory
+        .parent()
+        .expect("the shadow folder stands under the world folder")
+        .join(NO_FORMAT_DIRECTORY);
+    std::fs::create_dir_all(&folder).expect("make the folder of the file no format starts");
+    let candidate: PathBuf = folder.join("pnpm");
+    // What: an empty file is written, and nothing is appended to it.
+    // Why: a single byte of text would already be a first word for a shell to run, which is the old state and not this
+    //      one; no bytes at all leave the kernel with nothing to recognise and no interpreter line to follow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(candidate, '');
+    // ```
+    std::fs::write(&candidate, "").expect("write the file no format starts");
+    std::fs::set_permissions(&candidate, std::fs::Permissions::from_mode(RUNNABLE_MODE))
+        .expect("make it executable");
+    return folder;
 }
 
 pub(crate) fn path_of(directories: &[&Path]) -> String {

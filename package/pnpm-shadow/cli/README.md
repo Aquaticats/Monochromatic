@@ -240,7 +240,9 @@ one of the nine files this crate carries byte for byte with the other three shad
 ## How it hands over
 
 For every command line except a lone version or help word,
-the shadow replaces itself with pnpm (`exec`):
+the shadow replaces itself with pnpm (`execve`,
+the kernel's own call,
+so a file the kernel will not start is refused instead of run by a shell):
 no wrapper process stays resident,
 and pnpm's exit status and signals are pnpm's own.
 For a lone version or help word it waits for pnpm,
@@ -366,6 +368,13 @@ the same path the direct control read.
   (or,
   checked while open,
   turned out to be a shadow).
+  A `pnpm` file whose bytes are no program the kernel recognises
+  and whose first line names no interpreter,
+  such as an empty file of mode `0755`,
+  is refused that way on every verb and flag:
+  the kernel's own `Exec format error` (`ENOEXEC`) is kept rather than handed to `/bin/sh`,
+  so `pnpm list` and `pnpm --version` print the same three parts and end `126`
+  (issue 6759).
   Every refused start prints three parts on standard error:
   `pnpm-shadow: could not start <the program>: <what happened>`,
   `pnpm-shadow: what to do: <the repair true of that state>`,

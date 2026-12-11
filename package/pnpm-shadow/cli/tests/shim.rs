@@ -30,6 +30,7 @@ use crate::world::{
     SHADOW_BINARY,
     SIGTERM_NUMBER,
     a_path_whose_first_entry_is_not_text,
+    a_pnpm_the_kernel_will_not_start,
     expected_version_line,
     make_world,
     path_of,
@@ -63,6 +64,17 @@ use pnpm_shadow::guard::MAX_HOPS;
 use std::os::unix::ffi::OsStrExt;
 /// Imports `.signal()` on an exit status.
 use std::os::unix::process::ExitStatusExt;
+/// Imports the owned path type,
+/// which holds the program a control's parts name.
+/// Why:
+/// The refused start names the file the search chose,
+/// and a control compares that name with the path it wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node has one string type for paths too.
+/// ```
+use std::path::PathBuf;
 /// Imports the child-process builder.
 use std::process::Command;
 
@@ -353,6 +365,72 @@ fn with_no_real_pnpm_on_path_it_exits_127_after_the_warning() {
     assert!(stderr.contains("left-pad"));
     assert!(stderr.contains("no real pnpm found on PATH"));
     assert_eq!(output.status.code(), Some(127));
+}
+
+/// What:
+/// `fn a_pnpm_the_kernel_will_not_start_is_refused_on_every_word()` is issue 6759's control,
+/// run through the built binary:
+/// the only `pnpm` behind the shadow on `PATH` is an empty file of mode `0755`,
+/// whose bytes are neither a program header nor an interpreter line.
+/// Why:
+/// The shadow reached the kernel through a call that answers `ENOEXEC` by running the file with `/bin/sh`,
+/// so the same file behaved differently by the word it was given:
+/// an ordinary verb was run by the shell and ended `0`,
+/// while `--version` was refused with `Exec format error` and status `126`
+/// (measured 2026-12-11T11:43:33-05:00 on this branch's release binary).
+/// Both words must be refused the same way,
+/// and the refusal has to name the file and the kernel's own answer,
+/// so this control reads one ordinary verb and one flag whose request keeps the shadow alive.
+#[test]
+fn a_pnpm_the_kernel_will_not_start_is_refused_on_every_word() {
+    let world = make_world();
+    write_workspace(&world, CLEAN);
+    let no_format: PathBuf = a_pnpm_the_kernel_will_not_start(&world);
+    let path: String = path_of(&[&world.shadow_directory, &no_format]);
+    let program: PathBuf = no_format.join("pnpm");
+
+    // What: the two words are the two start sites: `list` replaces the shadow with pnpm, and `--version` runs it as a
+    //       child because the notice follows pnpm's own text.
+    // Why: a control over one site alone would pass with the other one still running the file through `/bin/sh`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const words of [['list'], ['--version']]) { const output = runShadow(world, path, words, DISTINCT_EXIT_CODE); /* ... */ }
+    // ```
+    for words in [&["list"][..], &["--version"][..]] {
+        let output = run_shadow(&world, &path, words, DISTINCT_EXIT_CODE);
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+
+        assert_eq!(
+            output.status.code(),
+            Some(EXEC_FAILED_EXIT_CODE),
+            "{words:?} was not refused with the status of a program that could not be started: {stderr}"
+        );
+        assert!(
+            stderr.contains(&format!(
+                "pnpm-shadow: could not start {}: ",
+                program.display()
+            )),
+            "{words:?} printed no part naming the file the search chose: {stderr}"
+        );
+        // What: `Exec format error (os error 8)` is the kernel's own answer for a file it does not recognise, and
+        //       `8` is `ENOEXEC`.
+        // Why: the status alone would also fit a refusal that said something else happened.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stderr).toContain('Exec format error (os error 8)');
+        // ```
+        assert!(
+            stderr.contains("Exec format error (os error 8)"),
+            "{words:?} does not carry the kernel's own answer: {stderr}"
+        );
+        assert!(
+            output.stdout.is_empty(),
+            "{words:?} let something run and print: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
 }
 
 #[test]
