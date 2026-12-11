@@ -388,6 +388,34 @@ fn install_layout() {
     allow_the_decided_grants();
 }
 
+/// Cleanup can select only the guest's own single file, even with two other pools present.
+#[test]
+fn doctor_cleanup_selects_its_image_among_other_pools() {
+    let listed: String =
+        format!("first\n\t/first.img\nfixture\n\t{FIXTURE}/pool.img\nlast\n\t/last.img\n");
+    assert!(fixture_pool_is_imported(&listed, "fixture"));
+    assert!(!fixture_pool_is_imported(&listed, "missing"));
+    assert!(!fixture_pool_is_imported(&listed, "fix"));
+    assert!(!fixture_pool_is_imported("", "fixture"));
+}
+
+/// A pool name alone cannot authorize destroying a different image or an extra device.
+#[test]
+fn doctor_cleanup_refuses_another_device_or_an_incomplete_listing() {
+    for devices in [
+        String::new(),
+        String::from("\t/other.img\n"),
+        format!("\t{FIXTURE}/pool.img.backup\n"),
+        format!("\t{FIXTURE}/pool.img\n\t/another.img\n"),
+    ] {
+        let listed: String = format!("fixture\n{devices}");
+        let refused = std::panic::catch_unwind(|| {
+            fixture_pool_is_imported(&listed, "fixture");
+        });
+        assert!(refused.is_err(), "accepted {listed:?}");
+    }
+}
+
 /// Destroy every pool and mount a killed arm left in this throwaway guest,
 /// so a rerun starts from nothing.
 ///
