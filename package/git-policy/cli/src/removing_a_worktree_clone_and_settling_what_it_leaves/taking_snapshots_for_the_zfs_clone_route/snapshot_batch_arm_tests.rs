@@ -220,10 +220,7 @@ impl Guest {
         clone: &str,
     ) {
         let parent = format!("{}/clones", self.pool);
-        let listed = self.program(
-            "zfs",
-            &["list", "-H", "-r", "-o", "name,origin", &parent],
-        );
+        let listed = self.program("zfs", &["list", "-H", "-r", "-o", "name,origin", &parent]);
         let Some(origin) = listed.lines().find_map(|line| {
             let (name, source) = line.split_once('\t')?;
             return (name == clone).then_some(source);
@@ -245,7 +242,10 @@ impl Guest {
                 let (name, rest) = row.split_once('\t').expect("a hold has a name and tag");
                 let (tag, _) = rest.split_once('\t').expect("the tag precedes the time");
                 assert_eq!(name, snapshot);
-                assert_eq!(tag, ARM_HOLD_TAG, "the hold on {name} belongs to another test");
+                assert_eq!(
+                    tag, ARM_HOLD_TAG,
+                    "the hold on {name} belongs to another test"
+                );
                 self.program("zfs", &["release", tag, name]);
             }
             self.program("zfs", &["destroy", &snapshot]);
