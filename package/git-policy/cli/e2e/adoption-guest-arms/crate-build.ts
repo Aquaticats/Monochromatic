@@ -25,14 +25,14 @@
 import {
   SWAP_GIBIBYTES,
 } from '../../bin/mvm-guest-bounds.ts';
+import { shellQuote, } from '../../bin/mvm-guest-command-line.ts';
 import type {
   GuestFacts,
 } from '../../bin/mvm-guest-guest-facts.ts';
 import {
   pushWorktreeSnapshot,
 } from '../../bin/mvm-guest-host-command.ts';
-
-
+import { rentedMachinePins, } from '../../bin/native-rented-machine-pins.ts';
 
 import {
   buildFinishMarginMilliseconds,
@@ -63,6 +63,11 @@ export async function buildInGuest({
 }: {
   readonly chosen: GuestFacts;
 },): Promise<void> {
+  /**
+   The binding's guest starts with its own stable compiler.
+   Set the wrapper's locked compiler only for the unpacked crate so the later arm commands use it too.
+   */
+  const { rust, } = await rentedMachinePins();
   await pushWorktreeSnapshot({ chosen, },);
   /**
    The guest's whole build, which unpacks the pushed archive and compiles the
@@ -76,9 +81,14 @@ export async function buildInGuest({
     `tar --extract --gzip --file /root/subject.tar.gz --directory ${crateDirectory}`,
     `cd ${crateDirectory}/package/git-policy/cli`,
     'export PATH=/root/.cargo/bin:$PATH',
+    `rustup toolchain install ${shellQuote(rust,)} --profile minimal --no-self-update --override`,
+    'rustc --version',
+    'cargo nextest --version',
     `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
-    'CARGO_BUILD_JOBS=1 cargo build --release --tests --locked --features test-only-switches > /root/adoption-build.log 2>&1',
-    'tail --lines=3 /root/adoption-build.log',
+    // Every arm runs the native_binary integration target and the wrapper executable Cargo builds for it.
+    'if CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked --features test-only-switches > /root/adoption-build.log 2>&1; then status=0; else status=$?; fi',
+    'tail --lines=30 /root/adoption-build.log',
+    'exit "$status"',
   ].join('\n',);
   await detachedStep({
     chosen,

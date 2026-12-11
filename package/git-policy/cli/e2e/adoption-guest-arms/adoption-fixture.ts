@@ -133,9 +133,12 @@ export const delegationAccount = 'ubuntu';
 export const fsyncRounds = '60';
 
 /**
- Milliseconds the guest's build of the test target may take.
+ Milliseconds for a cold release build with one job.
+ The builds in `doc/the-zfs-holder-scan-sweep-and-unmount-guest-children-take-spawn-owned-2026-12-10.md`
+ and `doc/zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md` took 75m57s and 82m28s.
+ Two hours leaves room for fetching the compiler and dependencies on a fresh guest.
  */
-export const crateBuildTimeoutMilliseconds = 2_400_000;
+export const crateBuildTimeoutMilliseconds = 7_200_000;
 
 /**
  Milliseconds one guest arm may take.
