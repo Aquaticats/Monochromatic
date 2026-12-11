@@ -48,8 +48,7 @@ use std::sync::OnceLock;
 /// one `write` carries the prefix,
 /// the line,
 /// its own time and the newline together,
-/// and a
-///  closed or broken stream is not the service's failure.
+/// and a closed or broken stream is not the service's failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,9 +63,9 @@ pub fn log(line: &str) {
 ///  which is the priority `service_warn!` writes its line at.
 /// Why:
 ///   A folder of this crate links to the folders its code uses and never to the crate's root,
-///   so a file whose line the service keeps names this function
-///   instead of the macro the root exports;
-///   the masking, the own time and the sink are the ones `log_entry` gives.
+///   so a file whose line the service keeps names this function instead of the macro the root exports;
+///   the masking,
+///   the own time and the sink are the ones `log_entry` gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,9 +87,9 @@ pub(crate) fn warn(line: &str) {
 ///  which is the priority `service_error!` writes its line at.
 /// Why:
 ///   A folder of this crate links to the folders its code uses and never to the crate's root,
-///   so a file whose failure the service keeps names this function
-///   instead of the macro the root exports;
-///   the masking, the own time and the sink are the ones `log_entry` gives.
+///   so a file whose failure the service keeps names this function instead of the macro the root exports;
+///   the masking,
+///   the own time and the sink are the ones `log_entry` gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,8 +111,7 @@ pub(crate) fn error(line: &str) {
 /// which names its release once at the start (`set_context`).
 /// Why:
 ///   Code the service and a client run (the auto-push's fetch,
-/// the shadow's `init`) records Git's words in the service's log in the
-///  service and as a client entry in the wrapper;
+/// the shadow's `init`) records Git's words in the service's log in the service and as a client entry in the wrapper;
 /// a control that captures the service's entries counts as the service.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,8 +160,7 @@ pub fn set_context(
 /// and gives where it went.
 /// Why:
 ///   The userinfo of every URL is masked (a push or a review reports what Git and a server said),
-/// the line on standard error
-///  is one line,
+/// the line on standard error is one line,
 ///  then it states its own time (`stamped_line`);
 /// a native entry also carries the time as `CLI_GIT_AT_MS`,
 /// the priority
