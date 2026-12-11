@@ -382,6 +382,26 @@ because what should replace it is a decision about what the arm proves:
 
 The measured `source` and `point` refusals are what any of the three shapes would answer today.
 
+The owner answered on `2026-12-11`,
+with the second shape of the decision recorded in
+`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+in its section `ZFS sweep guest arm item 5`,
+with the second shape:
+keep the configured checkout mounted,
+and put the unloaded-key encrypted dataset in the clone lineage,
+so the arm keeps real `step=key-unavailable` coverage.
+Round 866 measured that shape in a ZFS guest,
+and ZFS refuses it:
+a clone always takes its origin's encryption root,
+`zfs clone -o encryption=on` is answered `'encryption' is readonly`,
+`zfs change-key` on a clone is answered `Keys cannot be changed on clones.`,
+and `zfs unload-key` on the clone names the clone's origin's root instead,
+whose answer begins `Keys must be unloaded for encryption root`,
+so the clone's key is available exactly while the mounted checkout's is loaded.
+Round 866 records what item 5 proves instead,
+and why the key step itself stays the crate's own control's,
+in `zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`.
+
 ## The runner's five minutes
 
 `.config/nextest.toml` bounds every test at `slow-timeout = { period = "60s", terminate-after = 5 }`,
@@ -455,7 +475,9 @@ The two runs are `keep/lint-baseline.jsonl` and `keep/lint-touched-files-after.j
 
 - The sweep arm's item 5 was not repaired,
   for the reasons the section `The sweep arm's item 5` gives,
-  and the committed file holds it as it stood.
+  and the committed file holds it as it stood
+  (round 866 repaired it,
+  as `zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md` records).
 - The six ledger lines of `binary_zfs_add_guest_tests.rs` and `binary_zfs_add_grants_guest_tests.rs` belong to another round,
   and are untouched.
 - The runner's five-minute bound on a four-processor guest,
