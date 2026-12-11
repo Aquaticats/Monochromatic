@@ -898,6 +898,11 @@ of plan step 19's files.
 `package/git-policy/cli/README.md:3790`,
 under "The clone route's repair and its watches,
 built and reached by no command" at line 3778.
+That line was wrong and is gone from `README.md` since 2026-12-11T12:37:28-05:00:
+an add the route serves never copies its ignored files at all,
+which is stated under the same heading now.
+
+The second quotation's consequence is wrong for the same reason (note added 2026-12-11T12:37:28-05:00).
 
 Binds:
 Option A,
@@ -1762,6 +1767,15 @@ Where its problems show:
   until that skip lands,
   and an add on the clone route today is a clone plus the full copy.
   Nothing here says what that costs.
+
+Note added 2026-12-11T12:37:28-05:00:
+the consequence above is wrong.
+`run_served` asks `run_a_zfs_add` first and returns its answer,
+so an add the route serves never reaches the ladder's separate ignored-file copy,
+and `README.md` and `SPEC.md` have said that since this note's moment.
+A clone-served add has never been a clone plus the full copy.
+The comparison drawn in this section therefore already holds for every add the route serves,
+and a checkout the route declines still copies its ignored files.
 - The second door needs no migration and is held back by a boundary its own doc calls provisional,
   and no measurement below this tree exists to move it.
 

@@ -338,6 +338,11 @@ fn run_served(
     // The ZFS clone route serves one `git worktree add` on the design's checkout
     // dataset, and answers nothing for every other command or checkout
     // (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`, step 10).
+    // A route that answers serves the whole add, so this return ends the run before the settled run below, the ladder
+    // that run builds and the separate ignored-file copy that ladder performs: the clone's own tree carries the
+    // source's ignored files as the snapshot it was made from carried them, so nothing copies them again
+    // (`SPEC.md`, "The clone route's repair and its watches, reached by the add's end"). An add the route declines
+    // falls through and gets that copy exactly as every other add does.
     #[cfg(target_os = "linux")]
     if facts.creates
         && facts.add_plan.is_some()

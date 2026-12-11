@@ -4672,8 +4672,11 @@ after the repair and before it writes the record's last phase.
 Where the comparison cannot read the record's object or the slot,
 it prints one line saying so instead.
 Neither changes the add's status or its records.
-The skip of the separate ignored-file copy after a successful clone fill is not built yet,
-so every rung still copies the ignored files.
+The separate ignored-file copy does not run for an add the route serves:
+`run_a_zfs_add` answers the whole add before the ladder that copies ignored files.
+The clone's own tree already carries your ignored files as of the snapshot it was made from.
+An add the route declines still gets that copy,
+exactly as before.
 
 ### Version and help
 

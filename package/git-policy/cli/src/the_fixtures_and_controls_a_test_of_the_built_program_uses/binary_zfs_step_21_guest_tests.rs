@@ -14,8 +14,7 @@
 //!  step 21),
 //!  and every piece of it acts on a clone of the design's datasets.
 //!  `SPEC.md` says the comparison of the watches is reached by the add's end,
-//!  and
-//!  the skip of the separate ignored-file copy is not built,
+//!  and that a served add copies no ignored files of its own,
 //!  so the arms drive what `main` holds beside the add's own call.
 //!  "After migration" is not runnable here:
 //!  the owner's migration has not run,
