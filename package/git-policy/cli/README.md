@@ -2287,6 +2287,10 @@ the checkout is the one mounted ZFS dataset whose last name component is
 the clone container is its sibling `monochromatic-git-worktree-clone-datasets`,
 and the start probe's dataset is `nosnap/git-worktree-probe` in the pool that
 holds the checkout.
+The [setup runbook](../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#give-the-startup-probe-its-empty-snapshot)
+creates that dedicated dataset and its empty `@ready` snapshot.
+Without it the startup result says `missing-source` and managed attaches stay blocked,
+even after registering the checkout and writing the boot units.
 A file that is present wins entry by entry,
 and plan step 19's setup still writes the two dataset names into it.
 A name that matches no mounted dataset,

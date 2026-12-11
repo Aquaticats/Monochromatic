@@ -47,6 +47,7 @@ and `doc/decision/cli-git-zfs-checkout-propagation-repair.md`.
   mounted at the checkout path,
   and the unmounted container
   `monochromatic-git-worktree-clone-datasets`.
+- The empty startup source `zpcachyos/nosnap/git-worktree-probe@ready`.
 - The immutable flag on the checkout path's covered entry in the home underlay.
 - `snapdir=disabled` on both datasets,
   so `.zfs/snapshot` refuses every name.
@@ -390,6 +391,28 @@ and the setup says which.
 
 ## Write the route's root-owned files
 
+The root-owned program every unit line starts is installed from this release's build and linked for ZED:
+
+```bash
+sudo install -D --mode=0755 --owner=root --group=root \
+  package/git-policy/cli/target/release/monochromatic-git-policy-cli \
+  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
+sudo ln --symbolic --force \
+  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+  /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
+```
+
+The program is the wrapper itself,
+because the owner answered "One program only,
+ever"
+(`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`).
+Check the installed bytes with the words that carry no mode:
+
+```bash
+/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+  monochromatic-git-policy-cli zfs-root --version
+```
+
 Two files carry the route's names for a person and for root:
 
 - `/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`,
@@ -413,29 +436,75 @@ Two files carry the route's names for a person and for root:
   and prints the GUID a later `--replace` takes when a legitimate restore moves it.
   It writes `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`.
   It refuses before the path's dataset exists,
-  so it runs after the switch above.
+  so it runs after the switch at the checkout path.
 
-The root-owned program every unit line starts is installed from this release's build and linked for ZED:
+## Give the startup probe its empty snapshot
+
+Codex checked this sequence in a disposable encrypted pool on 2026-12-11T15:50:38-05:00.
+The setup has to supply a private source for a real attach and detach,
+as [the probe decision](../decision/cli-git-zfs-start-probe.md) requires.
+Neither `record-checkout` nor `write-boot-units` creates it.
+In the guest both commands succeeded without it and `start-probe` still recorded
+`step attach-exclusive-create not-exercised errno ENOENT reason missing-source`.
+The mounted checkout and working key alone did not enable managed attaches.
+
+### Check the parent and any previous setup
+
+Use the checkout's own pool.
+These commands use this machine's existing `zpcachyos/nosnap` parent and the default source.
+If the root configuration names a different `startProbe.dataset` or snapshot,
+check those exact names instead.
+The parent must exist and any encryption key it passes to the source must be available when the probe runs.
 
 ```bash
-sudo install -D --mode=0755 --owner=root --group=root \
-  package/git-policy/cli/target/release/monochromatic-git-policy-cli \
-  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets
-sudo ln --symbolic --force \
-  /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
-  /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets
+# Check the existing parent and look for the dedicated child and its snapshots.
+sudo zfs list -H -o name,canmount,mountpoint,keystatus zpcachyos/nosnap
+sudo zfs list -H -r -t filesystem,snapshot -o name,mounted zpcachyos/nosnap
 ```
 
-The program is the wrapper itself,
-because the owner answered "One program only,
-ever"
-(`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`).
-Check the installed bytes with the words that carry no mode:
+Leave the parent and its other children alone.
+If the dedicated child exists,
+check the setup record for its origin and use the verification commands.
+Stop on a missing parent, missing key, unknown contents or a conflicting source.
+Never snapshot an existing tree to fill a missing `@ready` or replace an existing snapshot by name.
+
+### Create a fresh source only when the child is absent
+
+Keep it empty and unmounted.
+Run the snapshot only if creation succeeded.
+The automatic snapshot exclusion in the start probe decision
+also needs its own Sanoid section in the host setup.
 
 ```bash
-/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
-  monochromatic-git-policy-cli zfs-root --version
+# The child inherits encryption from the parent. Neither command mounts it.
+sudo zfs create -o mountpoint=legacy -o canmount=off -o com.sun:auto-snapshot=false \
+  zpcachyos/nosnap/git-worktree-probe &&
+  sudo zfs snapshot zpcachyos/nosnap/git-worktree-probe@ready
 ```
+
+Both commands should exit successfully without output.
+If snapshot creation fails, leave the new dataset unmounted and record the failure.
+Resume only after verifying that this setup made the child and it has stayed empty.
+Keep the source during rollback until its origin and every boot consumer have been checked.
+
+### Check the source before loading the units
+
+```bash
+# Read the properties, the exact snapshot and the result of exercising it.
+sudo zfs get -H -o property,value mountpoint,canmount,com.sun:auto-snapshot,keystatus,mounted \
+  zpcachyos/nosnap/git-worktree-probe
+sudo zfs list -H -t snapshot -o name zpcachyos/nosnap/git-worktree-probe@ready
+sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+  monochromatic-git-policy-cli zfs-root start-probe
+sudo cat /run/git-worktree-clone-mount-probe/result
+```
+
+Expect `legacy`, `off`, `false`, `available` for encrypted storage and `no`,
+then the exact snapshot name.
+Read the result even when the command exits successfully.
+Require `verdict passed` and a pass for every arm before counting the route as usable.
+With the empty snapshot the guest passed every arm and the live gate published checkout and pool readiness.
+This did not move a live checkout or test the workstation's boot.
 
 ## Write the units
 
@@ -545,11 +614,12 @@ never this page's,
 because it ends every session and the desktop
 (`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
 "The moments everything stops").
-After one,
-read the order and the two records:
+After a reboot,
+read the order and check the startup probe as well as readiness and propagation.
 
 ```bash
 journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service --unit=checkout-propagation.service
+sudo cat /run/git-worktree-clone-mount-probe/result
 cat /run/git-worktree-clone-mount-readiness/result
 cat /run/git-worktree-clone-mount-propagation/result
 ```
