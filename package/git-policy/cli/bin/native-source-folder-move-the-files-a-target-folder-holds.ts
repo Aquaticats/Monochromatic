@@ -26,11 +26,20 @@ import type {
 } from './native-source-folder-move-types.ts';
 
 /**
+ The count of lines a `#[cfg(test)]` gate may mount its file on, which its declaration follows within.
+ */
+const LINES_A_GATE_MOUNTS_ON = 3;
+
+/**
  The files one target folder holds after the move, each with the module it declares then.
 
  A test file is no entry of an index's list, so the folder's own controls stand out of the order the list reads.
 
- @param options - the placements this move writes, the rewritten sources and the target folder's name
+ @param placements - the files this move places
+
+ @param newSourceText - every source file's text after the move
+
+ @param target - the target folder's own name
 
  @returns each file's name, module and rewritten text, in the order the walk placed them
 
@@ -79,8 +88,13 @@ export function filesOfTargetFolder({
  An index the move finds already standing belongs to the folder's earlier moves, and its list names files this move does
  not write: their own text is what tells the merged list the order the top-doc rule reads.
 
- @param options - the crate's root, the folder's path under the crate's root, the names the index lists and the names this
- move writes
+ @param crateRoot - the crate's root
+
+ @param folderPath - the folder's path under the crate's root
+
+ @param listed - the names the standing index lists
+
+ @param writing - the names this move writes
 
  @returns each file that stands there, with the module it declares
 
@@ -109,7 +123,7 @@ export async function filesStandingBeside({
   /**
    Each file's text, and nothing for a name the folder no longer holds.
    */
-  const texts: readonly (string | null)[] = await Promise.all(names.map(function readOne(name): Promise<string | null> {
+  const texts = await Promise.all(names.map(function readOne(name) {
     return textOrNothing({ path: join(
       crateRoot,
       folderPath,
@@ -202,15 +216,33 @@ export function sentenceOfBlock({
 function withoutTrailingNewlines({ text, }: {
   readonly text: string;
 },): string {
+  return text.slice(
+    0,
+    afterTheTextsLastLine({ text, },),
+  );
+}
+
+/**
+ The position after one text's last character that is no newline.
+
+ @param text - the text whose trailing newlines go
+
+ @returns the position after the last character that is no newline, and zero when every character is one
+
+ @example
+ ```ts
+ afterTheTextsLastLine({ text: 'a\n\n' }); // 1
+ ```
+ */
+function afterTheTextsLastLine({ text, }: {
+  readonly text: string;
+},): number {
   /**
-   The position after the text's last character that is no newline.
+   The position being read, which every trailing newline moves back.
    */
   let end: number = text.length;
   while ((end > 0) && ((text[end - 1] === '\n') || (text[end - 1] === '\r'))) end -= 1;
-  return text.slice(
-    0,
-    end,
-  );
+  return end;
 }
 
 /**
@@ -240,7 +272,9 @@ function stripRustExtension({ name, }: {
  The standing index keeps every line it holds, its top doc and its list included; the carried `mod` lines and `use` items
  follow its body, each group of lines apart from the next.
 
- @param options - the standing index's text and the lines the split carried
+ @param standing - the standing index's text
+
+ @param carried - the lines the split carried
 
  @returns the merged index's whole text
 
@@ -270,7 +304,7 @@ export function mergedIndex({
  A sidecar a production file mounts under `#[cfg(test)]` is no module of the folder: the layout rules read production
  code only, so the module tree holds no such file and an index that lists it names a file the rule does not read.
 
- @param options - every source file's text after the move, keyed by the path it stood at
+ @param texts - every source file's text after the move, keyed by the path it stood at
 
  @returns each mounted file's `folder/name`, the folder being the mounting file's own folder before the move
 
@@ -304,7 +338,7 @@ export function testOnlyNamesOf({ texts, }: {
        */
       let mounted = '';
       for (let next = at + 1; (next < lines.length) && (next <= (at
-        + 3)); next += 1) {
+        + LINES_A_GATE_MOUNTS_ON)); next += 1) {
         /**
          The line under the gate, without the spaces in front of it.
          */
@@ -316,7 +350,11 @@ export function testOnlyNamesOf({ texts, }: {
         /**
          The `#[path]` value the gate writes, which is the file's own name relative to the mounting file.
          */
-        const pathAttribute = /^#\[path = "([^"]+)"\]$/u.exec(line,)?.[1];
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the attribute is a fixed directive holding one quoted value, which a scan would restate as three index checks; input: one line of a Rust source file; backtracking: one quote-bounded class between fixed tokens, so no repetition can nest
+        const pathAttribute = /^#\[path = "(?<path>[^"]+)"\]$/u
+          .exec(line,)
+          ?.groups
+          ?.path;
         if (pathAttribute !== undefined) {
           mounted = pathAttribute.split('/',)
             .at(-1,)
@@ -326,7 +364,11 @@ export function testOnlyNamesOf({ texts, }: {
         /**
          The module a `mod` line declares, which is its own file beside the mounting file.
          */
-        const module = /^(?:pub(?:\([^)]*\))?\s+)?mod ([a-z0-9_]+);$/u.exec(line,)?.[1];
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a declaration is an optional visibility, a keyword, a name and a semicolon, whose optional group no index scan reads without restating it; input: one line of a Rust source file; backtracking: two fixed-width optional groups and one bounded name class, so no repetition can nest
+        const module = /^(?:pub(?:\([^)]*\))?\s+)?mod (?<module>[a-z0-9_]+);$/u
+          .exec(line,)
+          ?.groups
+          ?.module;
         if (module !== undefined) {
           if (mounted === '') mounted = `${module}.rs`;
           break;
