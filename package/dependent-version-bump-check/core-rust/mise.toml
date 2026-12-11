@@ -25,6 +25,10 @@ run = "cargo clippy --release --all-targets -- -D warnings"
 description = "Apply clippy's machine-applicable suggestions in place"
 run = "cargo clippy --fix --allow-dirty --allow-staged"
 
+[tasks."format:rust"]
+description = "Format the crate's Rust sources as the root `rustfmt.toml` lays them out; `-- --check` prints every file it would rewrite and changes nothing"
+run = "cargo fmt"
+
 [tasks.package]
 description = "Build the crates.io package tarball"
 run = "cargo package"
