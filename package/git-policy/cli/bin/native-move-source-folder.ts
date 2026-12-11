@@ -139,7 +139,7 @@ const options = parseArgs({
 /**
  The source folder the command moves, which every run owes.
  */
-const sourceFolder: string | undefined = options.values['source-folder'];
+const sourceFolder = options.values['source-folder'];
 if (sourceFolder === undefined) {
   console.error('native-move-source-folder: --source-folder <path under src/> is owed',);
   process.exit(1,);
@@ -148,7 +148,7 @@ try {
   /**
    The commit message, from its own word or from a file whose text holds backticks without a shell reading them.
    */
-  const message: string | undefined = options.values['message-file'] === undefined
+  const message = options.values['message-file'] === undefined
     ? options.values
       .message
     : (await readFile(
@@ -190,6 +190,9 @@ try {
         .lifts,
     },)).sourceFolder,
   },);
+  /**
+   What this move answered.
+   */
   const report: MoveReport = await moveSourceFolder(moveOptions,);
   printReport({ report, },);
   if (report.refused
