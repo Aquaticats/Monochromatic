@@ -587,7 +587,11 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   (that folder expires;
   the findings below are this file's durable part).
   The two gaps this file left open are ported onto `main` in `2940113226`
-  (round of 2026-12-11,
+  and the three commits after it on the same branch
+  (`5e7caf402b`,
+  `7cb1adfcad`,
+  `3bf23a2f44`;
+  round of 2026-12-11,
   `package/cargo-shadow/cli`,
   `Refs #6376`),
   built from four commits of the branch:
