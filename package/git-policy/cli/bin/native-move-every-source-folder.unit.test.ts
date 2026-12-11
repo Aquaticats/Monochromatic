@@ -1040,7 +1040,7 @@ await describe({
     //region The data this checkout carries
 
     it({
-      name: 'places every file of the two folders a real sweep refused, so the sweep passes them',
+      name: 'places every file of the folders the split carried the two refused folders into, so the sweep passes them',
       fn: async () => {
         /**
          The crate's root, which is the folder this file's `bin/` sits in.
@@ -1059,10 +1059,18 @@ await describe({
           '..',
         );
         /**
-         The two folders whose index declared a test file no row of the data and no rule placed, which is the state a
-         real sweep of 2026-12-08 stopped at.
+         The two folders the split carried the refused ones into. A real sweep of 2026-12-08 stopped at `testing` and at
+         `worktree_copying`, each of whose indexes declared a test file no row of the data and no rule placed; the split
+         of 2026-12-07 emptied `src/testing` into the Git half that `the_real_git_and_the_stand_ins_a_control_starts`
+         holds and sent the Git-free half to `package/disposable-test-folders/core-rust`, and it sent the `worktree_copy`
+         files of `src/worktree_copying` to `copying_ignored_files_into_a_stage` and its three siblings (the group file's
+         own sentences for each target folder, `layout-placement/the-group-of-each-target-folder.json`). Neither old
+         name stands as a source folder of this crate now, so the two post-split folders carry what the case proves.
          */
-        const folders: readonly string[] = ['testing', 'worktree_copying',];
+        const folders: readonly string[] = [
+          'the_real_git_and_the_stand_ins_a_control_starts',
+          'extra_working_folders_for_one_project/copying_ignored_files_into_a_stage',
+        ];
         for (const folder of folders) {
           // oxlint-disable-next-line no-await-in-loop -- one reading per folder, each over the same unchanging data
           const answer = await readPlacement({

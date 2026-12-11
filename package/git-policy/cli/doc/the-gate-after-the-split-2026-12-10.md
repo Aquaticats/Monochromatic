@@ -243,6 +243,16 @@ so their findings are the tree's and not the machine's:
   and `reads every test file the placement data places in the repair library`,
   which expects six names and reads none.
 
+Note of 2026-12-10:
+four of the eight failures above are mended on the branch
+`fix/git-policy-cli-post-split-mover-and-pass-one-unit-tests`,
+and the record of what each one met and how it was mended stands in this folder,
+`the-four-post-split-suites-and-the-row-that-places-nothing-2026-12-10.md`:
+the two every-folder and mover-checks suites,
+the file-keyed mover's suite,
+and `bin/native-pass-one.unit.test.ts`.
+The other four stand as this run measured them.
+
 Three files fail on the machine and pass on the workstation.
 The first is the whole `moveSourceFolder` suite:
 

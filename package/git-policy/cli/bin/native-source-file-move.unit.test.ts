@@ -24,6 +24,7 @@ import {
 import { existsSync, } from 'node:fs';
 import { homedir, } from 'node:os';
 import {
+  dirname,
   join,
   relative,
 } from 'node:path';
@@ -351,7 +352,7 @@ path = "src/native/main.rs"
     ),
     [
       '//! The file the changed row sends to the second folder.',
-      'use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;',
+      'use crate::testing::test_support::fixture;',
       '/// The alpha value.',
       'pub struct Alpha;',
       '/// The second item the braced list names.',
@@ -409,7 +410,7 @@ path = "src/native/main.rs"
     [
       '//! The file that makes a folder no move has made.',
       'use crate::first_folder::{ the_name_one, the_name_two };',
-      'use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;',
+      'use crate::testing::test_support::fixture;',
       '/// The delta value.',
       'pub fn delta() { let _ = (fixture(), the_name_one, the_name_two); }',
       '',
@@ -544,7 +545,7 @@ path = "src/native/main.rs"
     ),
     [
       '//! The fixture\'s only file of the folder that goes.',
-      'use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;',
+      'use crate::testing::test_support::fixture;',
       '/// The only file\'s own function.',
       'pub fn only() { fixture(); }',
       '',
@@ -688,7 +689,16 @@ path = "src/native/main.rs"
     targetTreePath,
     gitLog,
     gitEnvironment: {
-      PATH: `${standInFolder}:/usr/bin:/bin`,
+      /**
+       The stand-in's own folder, then the folder of the Node this run is, because the stand-in begins
+       `#!/usr/bin/env node` and a run whose Node does not stand at `/usr/bin` would otherwise start no stand-in at all.
+       */
+      PATH: [
+        standInFolder,
+        dirname(process.execPath,),
+        '/usr/bin',
+        '/bin',
+      ].join(':',),
       FIXTURE_GIT_LOG: gitLog,
     },
   };

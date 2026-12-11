@@ -146,6 +146,8 @@ export interface PlacementData {
   /**
    The target folder each single item of a module is placed in, keyed as the data writes it, as in
    `index_writer_forward::CoordinatedForward`.
+
+   A target of `(removed)` records an item a named code change takes away, so the row places nothing.
    */
   readonly itemPlacements: ReadonlyMap<string, string>;
 }
