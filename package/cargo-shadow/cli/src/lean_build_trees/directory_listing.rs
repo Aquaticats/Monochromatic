@@ -87,7 +87,10 @@ pub enum WalkUnknown {
     DeadlinePassed,
     /// A folder of the tree could not be listed,
     /// so a write in it could not be seen.
-    FolderNotRead(NotRead),
+    FolderNotRead(
+        /// The folder that could not be listed and why.
+        NotRead,
+    ),
 }
 
 /// Reading a walk that did not finish.

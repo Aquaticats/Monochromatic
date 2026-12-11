@@ -89,7 +89,8 @@ use crate::lean_test_support::{
 use crate::test_scratch::scratch;
 
 /// What:
-/// `fn trees_of(base: &Path) -> Vec<Tree>` is every tree of a fixture base, in the order a recorded position indexes.
+/// `fn trees_of(base: &Path) -> Vec<Tree>` is every tree of a fixture base,
+/// in the order a recorded position indexes.
 /// Why:
 /// The listing carries the run's deadline now,
 /// and a fixture base is far smaller than any pass could be cut in,

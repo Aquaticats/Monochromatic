@@ -28,9 +28,10 @@ use crate::test_scratch::scratch;
 /// `fn profile(root: &Path) -> (PathBuf, GuardEnvironment)` is a profile directory with its build lock under the given fixture root,
 /// and an environment whose lock table is the kernel's and whose procfs is this test's own empty one.
 /// Why:
-/// The scan of the real `/proc` would read a thousand processes for a control about a bound, and an empty fixture procfs answers
-/// the same question with nothing.
-/// The root is the caller's, because the fixture is removed when the value that made it is dropped.
+/// The scan of the real `/proc` would read a thousand processes for a control about a bound,
+/// and an empty fixture procfs answers the same question with nothing.
+/// The root is the caller's,
+/// because the fixture is removed when the value that made it is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,7 +57,8 @@ fn profile(root: &Path) -> (PathBuf, GuardEnvironment) {
 /// a guard that answered `Ready` for it would hand a removal a proof that was never made.
 /// `Ready` is the only answer every removal accepts,
 /// so this is the state in which a cut scan would become a removal.
-/// The control is the same directory with a deadline that has not passed, whose proof is made.
+/// The control is the same directory with a deadline that has not passed,
+/// whose proof is made.
 #[test]
 fn a_guard_whose_scan_the_deadline_stopped_skips_the_directory_and_never_is_ready() {
     let root = scratch();

@@ -248,6 +248,7 @@ pub struct TreeCollection {
     /// when it did not judge its whole window;
     /// the next pass continues after it.
     /// Why it is a path and not a count:
-    /// the pass judges the oldest write first, so the count of judged trees indexes no place in the list.
+    /// the pass judges the oldest write first,
+    /// so the count of judged trees indexes no place in the list.
     pub resume_after: Option<PathBuf>,
 }

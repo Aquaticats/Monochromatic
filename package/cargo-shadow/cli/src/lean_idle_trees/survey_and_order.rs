@@ -82,7 +82,7 @@ impl SurveyCut {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Survey = { hints: (number | undefined)[]; read: number; cut: SurveyCut | undefined };
+/// type Survey = { hints: (number | undefined)[]; cut: SurveyCut | undefined };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Survey {
@@ -92,8 +92,6 @@ pub struct Survey {
     /// its profile directories and their working directories,
     /// or nothing when the deadline stopped the survey before it read that tree's.
     pub hints: Vec<Option<i64>>,
-    /// How many trees the survey read.
-    pub read: usize,
     /// Which read the deadline stopped,
     /// and nothing when it read every tree.
     pub cut: Option<SurveyCut>,
@@ -154,7 +152,6 @@ pub fn survey_ages(
             Err(ActivityUnknown::FolderNotRead(_)) => None,
         };
         survey.hints.push(hint);
-        survey.read += 1;
     }
     return survey;
 }

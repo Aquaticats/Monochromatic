@@ -457,7 +457,8 @@ fn note_without_entries(
 /// The scan reads a descriptor table and a mapping table for every process of the machine,
 /// which is over a thousand processes and tens of thousands of mappings on this host,
 /// so an unfinished scan is no proof of anything:
-/// the answer is nothing at all, never a report of the processes read so far,
+/// the answer is nothing at all,
+/// never a report of the processes read so far,
 /// because a caller that read the part it saw as "no process uses this" would remove what a process it never
 /// reached is using.
 ///

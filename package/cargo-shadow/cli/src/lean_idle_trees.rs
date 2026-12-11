@@ -44,9 +44,7 @@ use crate::lean_build_trees::{
     ActivityUnknown,
     SourceScopes,
     Tree,
-    WalkUnknown,
     Workspace,
-    profile_without_a_lock_file,
     workspace_of,
 };
 /// The environment the guards read.
@@ -61,14 +59,14 @@ use crate::lean_mounts::confirmed_gone;
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
-    allocated_bytes_of,
     empty_trash,
 };
-/// Imports the names this file uses from `crate::lean_sizes`.
-use crate::lean_sizes::tree_bytes;
 
 /// The idle periods of mechanism C and what a pass says it did with each tree.
 mod idle_policy_and_verdicts;
+/// What the pass does with one tree the decision qualified,
+/// as a dry run or under the removal protocol.
+mod qualified_tree_outcome;
 /// The removal of one qualified tree under the protocol.
 mod qualified_tree_removal;
 /// The order a pass judges the trees in,
@@ -89,8 +87,12 @@ pub use self::idle_policy_and_verdicts::{
     TreeOutcome,
     TreeVerdict,
 };
-/// Imports the removal of one qualified tree.
-use self::qualified_tree_removal::collect_one;
+/// Imports what the pass does with one tree the decision qualified,
+/// and that it may have to stop there.
+use self::qualified_tree_outcome::{
+    Outcome,
+    outcome_of,
+};
 /// Re-exports which read of every tree a deadline can end before a pass judges one.
 pub use self::survey_and_order::SurveyCut as SurveyStopped;
 /// Imports the survey of the whole window,
@@ -523,104 +525,34 @@ pub fn collect_idle_trees(
             });
             continue;
         }
-        if dry_run {
-            // What: a dry run answers a tree whose profile directory holds no Cargo lock file exactly as a real pass does.
-            // Why: a dry run took no lock, so it listed the tree as one it would remove, and every real pass skipped it
-            // (Low 1 of the alpha.22 read).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const lockless = profileWithoutALockFile(tree.path, deadline); if (lockless.kind === 'deadline-passed') { judged -= 1; break; } if (lockless.kind === 'folder-not-read') { outcomes.push({ tree, verdict: { skip: `${lockless.notRead.folder}: ${lockless.notRead.why}` } }); continue; } if (lockless.profile !== undefined) { outcomes.push({ tree, verdict: { skip: `${lockless.profile}: ${NO_LOCK_FILE}` } }); continue; }
-            // ```
-            let lockless: Option<PathBuf> = match profile_without_a_lock_file(&tree.path, deadline)
-            {
-                Ok(missing_lock) => missing_lock,
-                // What: a walk the deadline stopped takes the tree out of this pass's count, because nothing was decided about it.
-                // Why: the count is the position the next run continues from, and a tree the pass only walked halfway is one the
-                // next pass judges first.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (lockless.kind === 'deadline-passed') { judged -= 1; break; }
-                // ```
-                Err(WalkUnknown::DeadlinePassed) => {
-                    collection.judged -= 1;
-                    break;
-                }
-                // What: a folder nothing could list skips the tree, and the line names the folder and why, as a real pass does.
-                // Why: a profile directory behind the failure is one no real pass can lock, so the tree is never removed
-                // (Low 1 of the alpha.22 read).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (lockless.kind === 'folder-not-read') { outcomes.push({ tree, verdict: { skip: `${lockless.notRead.folder}: ${lockless.notRead.why}` } }); continue; }
-                // ```
-                Err(WalkUnknown::FolderNotRead(not_read)) => {
-                    collection.outcomes.push(TreeOutcome {
-                        tree: tree.path.clone(),
-                        verdict: TreeVerdict::Skip(format!(
-                            "{:?}: {}",
-                            not_read.folder, not_read.why
-                        )),
-                    });
-                    continue;
-                }
-            };
-            if let Some(without_a_lock) = lockless {
-                collection.outcomes.push(TreeOutcome {
-                    tree: tree.path.clone(),
-                    verdict: TreeVerdict::Skip(format!(
-                        "{}: {}",
-                        without_a_lock.display(),
-                        crate::lean_guard::NO_LOCK_FILE
-                    )),
-                });
-                continue;
-            }
-            let bytes: u64 = tree_bytes(&tree.path, deadline, allocated_bytes_of).bytes;
-            emit(
-                log,
-                format!(
-                    "would remove tree {} ({bytes} disk bytes): {}",
-                    tree.path.display(),
-                    qualified_tree.reason
-                ),
-            );
-            collection.outcomes.push(TreeOutcome {
-                tree: tree.path.clone(),
-                verdict: TreeVerdict::Removed {
-                    reason: qualified_tree.reason,
-                    bytes,
-                },
-            });
-            continue;
-        }
-        // What: `the_removal_of_a_qualified_tree_begins()` lets a control make the file system the tree's reason rests on leave at the
-        // moment this removal starts.
-        // Why: the window the finding of issue 6856 is about lies between the rule's question and the last look before the rename,
-        // and no control can time an unmount into it.
+        // What: `outcome_of(..)` answers the tree as a dry run or under the removal protocol, and says when a walk the deadline
+        // stopped took it back out of this pass's count.
+        // Why: a dry run and a real pass ask the same question of a profile directory with no lock file, and the count the next run
+        // continues from may not include a tree nothing was decided about (`qualified_tree_outcome.rs`).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // theRemovalOfAQualifiedTreeBegins();
+        // const answered = outcomeOf(tree, qualifiedTree, trash, environment, now, dryRun, deadline, log); if (answered.kind === 'cut') { judged -= 1; break; } outcomes.push({ tree: tree.path, verdict: answered.verdict });
         // ```
-        #[cfg(test)]
-        crate::failpoints::idle_tree_reads::the_removal_of_a_qualified_tree_begins();
-        let verdict: TreeVerdict = collect_one(
+        match outcome_of(
             tree,
-            &qualified_tree.reason,
-            &qualified_tree.mount_points,
+            &qualified_tree,
             &trash,
             environment,
             now,
-            qualified_tree.needed,
+            dry_run,
             deadline,
             log,
-        );
-        collection.outcomes.push(TreeOutcome {
-            tree: tree.path.clone(),
-            verdict,
-        });
+        ) {
+            Outcome::Verdict(verdict) => collection.outcomes.push(TreeOutcome {
+                tree: tree.path.clone(),
+                verdict,
+            }),
+            Outcome::Cut => {
+                collection.judged -= 1;
+                break;
+            }
+        }
     }
     // What: the reading line is printed after the pass, because the reads are the pass rather than a phase of it.
     // Why: it is the figure a reader compares against the run's deadline, and a pass whose reads took the deadline must still

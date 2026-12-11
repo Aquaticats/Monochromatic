@@ -2264,8 +2264,11 @@ fn the_pass_judges_the_oldest_idle_trees_before_the_younger_ones() {
 /// The fixture gives both trees a unit folder nothing can list,
 /// which is the state the walk answers with a reason of its own:
 /// the young tree is kept from its directories and names them,
-/// and the older one falls through to the walk, which keeps it for the folder.
-/// A hint read as proof, or a walk skipped for every tree, would answer the same sentence for both.
+/// and the older one falls through to the walk,
+/// which keeps it for the folder.
+/// A hint read as proof,
+/// or a walk skipped for every tree,
+/// would answer the same sentence for both.
 #[test]
 fn a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an_older_one_from_the_walk()
  {
@@ -2340,8 +2343,10 @@ fn a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an
 /// Why:
 /// A walk the deadline stopped found some of them and not the rest,
 /// and a removal that locked the ones it found would rest on a proof it never finished making.
-/// The answer names the walk, and the tree is still there.
-/// The control is the same call with a deadline that has not passed, which reaches the locks.
+/// The answer names the walk,
+/// and the tree is still there.
+/// The control is the same call with a deadline that has not passed,
+/// which reaches the locks.
 #[test]
 fn a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.

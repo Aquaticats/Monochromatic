@@ -2489,7 +2489,8 @@ fn a_fragment_that_is_not_confirmed_gone_is_a_lead_to_the_workspace() {
 /// with 55,881 trees on this host it listed the whole base before the first judgement.
 /// Why:
 /// A pass given a bound must say that it spent the bound listing rather than judge a part of a base and count it as the base.
-/// The control is the same fixture with a deadline that has not passed, which is listed whole.
+/// The control is the same fixture with a deadline that has not passed,
+/// which is listed whole.
 #[test]
 fn a_base_listing_the_deadline_stopped_answers_no_listing_at_all() {
     // What: `_own_state` is a state directory of this test's own, because the listing reads no record but the pass around it does.
@@ -2533,7 +2534,9 @@ fn a_base_listing_the_deadline_stopped_answers_no_listing_at_all() {
 /// Why:
 /// A walk the deadline stopped found some of them and not the rest,
 /// and a removal that locked the ones it found would rest on a proof it never finished making.
-/// The answer is its own: not a folder that could not be listed, which keeps a tree for another reason.
+/// The answer is its own:
+/// not a folder that could not be listed,
+/// which keeps a tree for another reason.
 #[test]
 fn a_profile_walk_the_deadline_stopped_answers_that_and_finds_no_directory() {
     let root = scratch();

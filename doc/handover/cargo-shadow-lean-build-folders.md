@@ -590,10 +590,10 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   (round of 2026-12-11,
   `package/cargo-shadow/cli`,
   `Refs #6376`),
-  built from the branch's
+  built from four commits of the branch:
   `e50b70ceaf`,
   `02ea358690`,
-  `faeb63daca` and `13d65214f5`
+  `faeb63daca` and `13d65214f5`,
   and adapted to the modules `main` has since split those files into:
   - The tree pass surveys one age per tree,
     the newest time among the tree's root,
@@ -610,8 +610,8 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
     because the count of judged trees indexes no place in an age order.
   - The base listing,
     the profile-directory walk and the `/proc` scan carry the deadline and answer a cut of their own:
-    `list_trees_with_the_folders_not_listed` and `profile_dirs_of` answer `None` and
-    `WalkUnknown::DeadlinePassed`,
+    `list_trees_with_the_folders_not_listed` answers `None`,
+    `profile_dirs_of` answers `WalkUnknown::DeadlinePassed`,
     and `scan_processes` answers nothing at all rather than the report of the processes it read.
     Each caller turns that into "judged nothing" or "removed nothing":
     the trees pass and the units pass name the listing they cut,
@@ -621,7 +621,8 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   - A cut of the records read or of the age survey judges nothing at all,
     and the report says which of the two ended the pass
     (`the deadline passed while this pass read the records|the ages of the trees of its window, so it judged nothing`).
-  Red-first controls, each shown to fail with its guard removed:
+  Red-first controls,
+    each shown to fail with its guard removed:
   `lean_build_trees_tests::a_base_listing_the_deadline_stopped_answers_no_listing_at_all`,
   `a_profile_walk_the_deadline_stopped_answers_that_and_finds_no_directory`,
   `lean_proc_scan_tests::a_scan_the_deadline_stopped_answers_nothing_at_all`,

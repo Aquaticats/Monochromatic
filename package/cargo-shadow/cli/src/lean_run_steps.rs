@@ -15,11 +15,8 @@
 //! export function sweepAndCap(profiles: [string, number][], dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
 //! ```
 
-/// Paths and child processes.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// The borrowed path type a mechanism's context is read by.
+use std::path::Path;
 
 /// Imports the age rule and whether an access time can decide anything yet.
 use crate::lean_age_plan::{
@@ -38,13 +35,8 @@ use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::clean_podman;
 /// Imports the names this file uses from `crate::lean_podman_real`.
 use crate::lean_podman_real::RealPodman;
-/// Imports the numbers of the cleanup and where a profile directory sits.
-use crate::lean_policy::{
-    GRACE_SECONDS,
-    RECORD_CAP_BYTES,
-    RECORD_PROTECT_SECONDS,
-    RECORD_RETENTION_SECONDS,
-};
+/// Imports the number of the cleanup and where a profile directory sits.
+use crate::lean_policy::GRACE_SECONDS;
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::allocated_bytes_of;
 /// Re-exports the toolchain step,
@@ -57,8 +49,6 @@ use crate::lean_run::unit_profile_listing::{
     ListedProfile,
     ProfilePlace,
 };
-/// Imports the names this file uses from `crate::lean_run_records_glue`.
-use crate::lean_run_records_glue::sweep_records_directory;
 /// Imports the names this file uses from `crate::lean_run_report`.
 use crate::lean_run_report::gib;
 /// Imports the names this file uses from `crate::lean_size_caps`.
@@ -305,73 +295,10 @@ fn standing_text(standing: Option<AgeStanding>) -> String {
     };
 }
 
-/// What:
-/// `pub fn run_records(directories: &[PathBuf], dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String>`
-/// applies the run-record retention to each verification directory.
-/// Why:
-/// Mechanism D.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function runRecords(directories: string[], dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
-/// ```
-pub fn run_records(
-    directories: &[PathBuf],
-    dry_run: bool,
-    deadline: &Deadline,
-    environment: &GuardEnvironment,
-) -> Vec<String> {
-    let (mut removed, mut bytes, mut kept): (usize, u64, usize) = (0, 0, 0);
-    // What: `cut` counts the directories whose scan the deadline stopped, in which nothing was removed.
-    // Why: the summary has to say why a directory's records all stayed, or a pass that removed nothing reads as one with nothing to
-    // do.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let cut = 0;
-    // ```
-    let mut cut: usize = 0;
-    for directory in directories {
-        if deadline.passed() {
-            break;
-        }
-        let outcome = sweep_records_directory(
-            directory,
-            dry_run,
-            deadline,
-            environment,
-            RECORD_RETENTION_SECONDS,
-            RECORD_CAP_BYTES,
-            RECORD_PROTECT_SECONDS,
-        );
-        removed += outcome.removed;
-        bytes += outcome.bytes;
-        kept += outcome.kept_in_use;
-        if outcome.cut {
-            cut += 1;
-        }
-    }
-    let verb: &str = if dry_run { "would remove" } else { "removed" };
-    let mut lines: Vec<String> = vec![format!(
-        "run records: {} verification directories read; {verb} {removed} records ({}); kept in use {kept}",
-        directories.len(),
-        gib(bytes)
-    )];
-    // What: one line names the directories the scan the removals rest on did not finish.
-    // Why: nothing in such a directory was removed, so the count above is not the count of what was judged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (cut > 0) lines.push(`  the deadline passed while scanning the processes of ${cut} verification director${cut === 1 ? 'y' : 'ies'}, so none of the records there was removed`);
-    // ```
-    if cut > 0 {
-        lines.push(format!(
-            "  the deadline passed while scanning the processes of {cut} verification director{}, so none of the records there was removed",
-            if cut == 1 { "y" } else { "ies" }
-        ));
-    }
-    return lines;
-}
+/// Re-exports the run-record retention step,
+/// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300).
+pub use crate::lean_run::record_step::run_records;
 
 /// What:
 /// `pub fn run_podman(main_checkout: &Path, dry_run: bool, deadline: &Deadline) -> Vec<String>` removes unused images and volumes.

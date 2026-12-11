@@ -80,8 +80,8 @@ where
 }
 
 /// What:
-/// `pub fn a_deadline_that_does_not_pass() -> Deadline` is a deadline ten minutes from now, for a control whose fixture is far
-/// smaller than any pass could be cut in.
+/// `pub fn a_deadline_that_does_not_pass() -> Deadline` is a deadline ten minutes from now,
+/// for a control whose fixture is far smaller than any pass could be cut in.
 /// Why:
 /// Every walk of the lean tools carries the run's deadline,
 /// and a control about what a walk found states its own instead of reading the clock.

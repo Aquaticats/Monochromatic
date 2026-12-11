@@ -3859,7 +3859,8 @@ and each of the two long passes continues where it stopped:
   the walk that finds a tree's profile directories answers that the deadline passed while finding them,
   so the tree stays and no lock nothing took is counted as a proof;
   and the scan of `/proc` answers nothing at all rather than the report of the processes it read,
-  so the guard, the tree removal,
+  so the guard,
+  the tree removal,
   the run-record retention and the toolchain retirement remove nothing,
   and the run-record summary names the directories it left.
   A partial scan is the one answer that must never be read as "no process uses this":

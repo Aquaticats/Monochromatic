@@ -67,7 +67,8 @@ const WORKING_DIRECTORIES: [&str; 3] = ["deps", ".fingerprint", "incremental"];
 /// which is the oldest answer there is and so sends it to the walk.
 /// A walk the deadline stopped answers `DeadlinePassed`,
 /// which the pass reads as no hint at all:
-/// the order is no proof, so a tree without one is simply judged after the trees whose time is known.
+/// the order is no proof,
+/// so a tree without one is simply judged after the trees whose time is known.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

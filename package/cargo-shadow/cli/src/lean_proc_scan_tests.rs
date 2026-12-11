@@ -757,7 +757,8 @@ fn a_process_in_another_mount_namespace_holding_a_build_lock_blocks_every_entry_
 /// An unfinished scan is no proof of anything:
 /// the processes it never reached are exactly the ones that could hold what a removal would take,
 /// so the answer is nothing at all and never the report of the processes it did read.
-/// The control is the same fixture read with a deadline that has not passed, which answers a report.
+/// The control is the same fixture read with a deadline that has not passed,
+/// which answers a report.
 #[test]
 fn a_scan_the_deadline_stopped_answers_nothing_at_all() {
     let scratch_root = scratch();

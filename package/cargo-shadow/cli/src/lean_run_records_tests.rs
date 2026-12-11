@@ -644,7 +644,8 @@ fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock(
 /// A scan the deadline stopped read some processes and not the rest,
 /// and the ones it never reached are exactly the ones that could be using a record:
 /// a sweep that read the part of the scan it saw as "no process uses this" would remove a record a run is writing.
-/// The control is the same record with a deadline that has not passed, which is removed.
+/// The control is the same record with a deadline that has not passed,
+/// which is removed.
 #[test]
 fn a_record_whose_scan_the_deadline_stopped_is_not_removed() {
     let root = scratch();
