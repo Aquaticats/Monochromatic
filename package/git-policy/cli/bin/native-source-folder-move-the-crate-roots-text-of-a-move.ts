@@ -92,7 +92,10 @@ export async function theCrateRootsTextOf({
   },),);
   return crateRootDeclaring({
     text,
-    placements: placements.filter(function leaves(_placement, position): boolean {
+    placements: placements.filter(function leaves(
+      _placement,
+      position
+    ): boolean {
       return leaving[position] === true;
     },),
     group,

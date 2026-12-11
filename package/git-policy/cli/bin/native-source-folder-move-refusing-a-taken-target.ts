@@ -97,6 +97,7 @@ export async function refuseCollisions({
       .endsWith('/mod.rs',)
       && placement.target
         .endsWith('/mod.rs',)) continue;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each placement's target path is looked at before the next one is
     if ((await pathKindOf({ path: join(
       crateRoot,
       'src',

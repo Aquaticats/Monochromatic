@@ -193,13 +193,13 @@ export async function filesLeavingWith({
     sourceFolder: layout.sourceFolder,
   },);
   /**
-   The refusal an index the move retires still owes a child folder, and nothing when it owes none.
+   The refusal an index the move retires still owes a child folder, and the empty text when it owes none.
    */
   const standing = await aRetiredIndexWhoseChildStillStands({
     crateRoot,
     answer: placed,
   },);
-  if (standing !== undefined) throw new SourceFolderMoveRefusal(standing,);
+  if (standing !== '') throw new SourceFolderMoveRefusal(standing,);
   /**
    Every file of the folder whose own row sends it to another folder.
 

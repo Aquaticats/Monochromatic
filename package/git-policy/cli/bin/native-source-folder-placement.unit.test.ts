@@ -222,6 +222,7 @@ async function makeFixture(): Promise<{
     'native/split_index_folder',
     'native/one_entry_split_folder',
   ]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
     await mkdir(
       join(
         root.path,
@@ -614,6 +615,7 @@ async function makeFixture(): Promise<{
    name a target the group file leaves out and a crate neither file names.
    */
   for (const folder of ['native/grouped_folder', 'native/refused_folder',]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
     await mkdir(
       join(
         root.path,
@@ -774,6 +776,7 @@ async function makeNestedFolderFixture({ nestedTargets, }: {
     }, null, 2,)}\n`,
   );
   for (const folderName of ['parent_folder', 'parent_folder/nested_folder',]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
     await mkdir(
       join(
         folder.path,
@@ -2239,6 +2242,7 @@ await describe({
           }, null, 2,)}\n`,
         );
         for (const name of ['decided_folder', 'one_target_folder',]) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
           await mkdir(
             join(
               folder.path,

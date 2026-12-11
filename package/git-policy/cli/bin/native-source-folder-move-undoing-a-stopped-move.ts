@@ -254,8 +254,9 @@ export class UndoLog {
      The paths the stop put back, in the order it put them back.
      */
     const paths: string[] = [];
-    for (const step of [...this.#steps,].reverse()) {
+    for (const step of [...this.#steps,].toReversed()) {
       if (step.kind === 'write') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await writeFile(
           join(
             crateRoot,
@@ -267,6 +268,7 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'write-created') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await removedOrGone({ path: join(
           crateRoot,
           step.path,
@@ -275,6 +277,7 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'rename') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await rename(
           join(
             crateRoot,
@@ -289,6 +292,7 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'link') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await removedOrGone({ path: join(
           crateRoot,
           step.to,
@@ -296,10 +300,12 @@ export class UndoLog {
         /**
          The old path, which a link that became two links has already put back once.
          */
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await removedOrGone({ path: join(
           crateRoot,
           step.from,
         ), },);
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await mkdir(
           dirname(join(
             crateRoot,
@@ -307,6 +313,7 @@ export class UndoLog {
           ),),
           { recursive: true, },
         );
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await symlink(
           step.target,
           join(
@@ -319,6 +326,7 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'folder-made') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await emptiedOrKept({ path: join(
           crateRoot,
           step.path,
@@ -326,6 +334,7 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'link-made') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await removedOrGone({ path: join(
           crateRoot,
           step.path,
@@ -334,6 +343,7 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'link-removed') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await mkdir(
           dirname(join(
             crateRoot,
@@ -341,6 +351,7 @@ export class UndoLog {
           ),),
           { recursive: true, },
         );
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await symlink(
           step.target,
           join(
@@ -352,6 +363,7 @@ export class UndoLog {
         paths.push(step.path,);
         continue;
       }
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
       await mkdir(
         join(
           crateRoot,

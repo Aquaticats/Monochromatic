@@ -873,9 +873,9 @@ export type AllowLineAnswer = {
 /**
  The sentinel of a line no branch of the allow list's reading answers, which the list keeps as it stands.
  */
-export const NO_ALLOW_LINE_ANSWER: unique symbol = Symbol('no branch of the allow list reading answers the line');
+export const NO_ALLOW_LINE_ANSWER: unique symbol = Symbol('every reading of the line answered none');
 
 /**
  The sentinel of a path no file of the crate stands at when a move reads it.
  */
-export const NO_FILE_AT_THE_PATH: unique symbol = Symbol('no file stands at the path the move read');
+export const NO_FILE_AT_THE_PATH: unique symbol = Symbol('the read found nothing there');

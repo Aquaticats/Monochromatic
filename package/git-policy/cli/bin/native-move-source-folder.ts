@@ -175,11 +175,11 @@ try {
     ...(options.values
       .lifts
       === undefined ? {} : { liftsPath: options.values
-      .lifts, }),
+        .lifts, }),
     ...(options.values
       .group
       === undefined ? {} : { groupPath: options.values
-      .group, }),
+        .group, }),
     besideTheCrate: options.values['beside-the-crate'],
   };
   /**
@@ -195,7 +195,7 @@ try {
       ...(options.values
         .lifts
         === undefined ? {} : { liftsPath: options.values
-        .lifts, }),
+          .lifts, }),
     },)).sourceFolder,
   },);
   /**
