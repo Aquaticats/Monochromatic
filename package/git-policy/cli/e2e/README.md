@@ -1259,6 +1259,15 @@ doctor or the cancel command,
 and no libvirt control was run for it;
 it is reported here rather than fixed.
 
+Codex rechecked the doctor command at 2026-12-11T17:39:40-05:00.
+The [live checks](../doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+include all messages required by the current recipe.
+The native test uses Cargo's path to the wrapper.
+Its driver creates a fresh home and a private store inside a new mount namespace.
+It must see only its own pool on the expected file before teardown can act on that pool.
+A second pool stays imported and mounted.
+The removal tests for cancellation and for resuming a forced removal ran on the same kernel.
+
 The recipe's arm's first run failed after 15 m 37 s,
 in the crate's own name check:
 the recipe handed the arms `${options.name}` where they compare against `gethostname()`,

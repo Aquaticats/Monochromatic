@@ -23,6 +23,16 @@ at that base.
 Where a record and the code disagree,
 the code on `main` holds and the disagreement is listed with both texts.
 
+## The check on the current kernel at 2026-12-11T17:39:40-05:00
+
+Codex ran the ZFS startup probe and recovery in a disposable guest with the workstation's kernel build.
+The [guest record](../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+covers `7.3.8-1-cachyos` with OpenZFS userspace `2.4.4-1` and the `2.4.5-1` module.
+The [setup runbook](../runbook/zfs-checkout-migration-and-boot-setup.md)
+includes the probe dataset and snapshot the startup check needs.
+The owner still chooses the migration window.
+This evidence does not qualify a release or measure storage on a migrated checkout.
+
 ## The answer in five lines
 
 - The route is reachable by a person's command in a release,

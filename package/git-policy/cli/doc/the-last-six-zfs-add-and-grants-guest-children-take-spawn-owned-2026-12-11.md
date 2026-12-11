@@ -332,6 +332,22 @@ and each one cost this round a run:
    `Out of memory: Killed process … (rustc) total-vm:10221596kB, anon-rss:7531796kB`.
    The guest needed an 8 GiB swapfile before that unit could be built.
 
+## Recipe recheck at 2026-12-11T17:39:40-05:00
+
+Codex reproduced Cargo's missing manifest on a prepared guest.
+The add command now builds from the wrapper's manifest-checked snapshot with `test-only-switches`.
+The detached build and Nextest run use the same target and flags.
+Contrary to the prediction about the third failure,
+the new run with `--no-capture` printed both libtest output and Nextest's own `PASS` rows.
+The driver requires the exact pass rows and checks the messages for the separately invoked cases.
+Removing a required result from each real log made the check fail.
+Omitting its guard made that same log pass again.
+
+The [guest record](zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+separates the cases that ran from the ones which reported `UNRUN`.
+The delegated add passed in its own invocation.
+The boot and power-cut cases stayed unmeasured.
+
 ## What this round did not do
 
 - The ledger's other ten lines are other rounds':
