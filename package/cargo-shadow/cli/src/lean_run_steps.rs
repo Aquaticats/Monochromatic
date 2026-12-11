@@ -322,6 +322,15 @@ pub fn run_records(
     environment: &GuardEnvironment,
 ) -> Vec<String> {
     let (mut removed, mut bytes, mut kept): (usize, u64, usize) = (0, 0, 0);
+    // What: `cut` counts the directories whose scan the deadline stopped, in which nothing was removed.
+    // Why: the summary has to say why a directory's records all stayed, or a pass that removed nothing reads as one with nothing to
+    // do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let cut = 0;
+    // ```
+    let mut cut: usize = 0;
     for directory in directories {
         if deadline.passed() {
             break;
@@ -338,13 +347,30 @@ pub fn run_records(
         removed += outcome.removed;
         bytes += outcome.bytes;
         kept += outcome.kept_in_use;
+        if outcome.cut {
+            cut += 1;
+        }
     }
     let verb: &str = if dry_run { "would remove" } else { "removed" };
-    return vec![format!(
+    let mut lines: Vec<String> = vec![format!(
         "run records: {} verification directories read; {verb} {removed} records ({}); kept in use {kept}",
         directories.len(),
         gib(bytes)
     )];
+    // What: one line names the directories the scan the removals rest on did not finish.
+    // Why: nothing in such a directory was removed, so the count above is not the count of what was judged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (cut > 0) lines.push(`  the deadline passed while scanning the processes of ${cut} verification director${cut === 1 ? 'y' : 'ies'}, so none of the records there was removed`);
+    // ```
+    if cut > 0 {
+        lines.push(format!(
+            "  the deadline passed while scanning the processes of {cut} verification director{}, so none of the records there was removed",
+            if cut == 1 { "y" } else { "ies" }
+        ));
+    }
+    return lines;
 }
 
 /// What:

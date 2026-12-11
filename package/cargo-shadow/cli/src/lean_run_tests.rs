@@ -33,7 +33,6 @@ use rustix::fs::{
 };
 
 use crate::cli::MechanismName;
-use crate::lean_build_trees::list_trees;
 use crate::lean_build_trees::{
     SourceScopes,
     Tree,
@@ -82,11 +81,29 @@ use crate::lean_rustup_toolchains::Pins;
 use crate::lean_test_support::{
     DAY,
     NOW,
+    a_deadline_that_does_not_pass,
     age_everything,
     make_tree,
     real_environment,
 };
 use crate::test_scratch::scratch;
+
+/// What:
+/// `fn trees_of(base: &Path) -> Vec<Tree>` is every tree of a fixture base, in the order a recorded position indexes.
+/// Why:
+/// The listing carries the run's deadline now,
+/// and a fixture base is far smaller than any pass could be cut in,
+/// so a control that expects a whole base says so instead of reading the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const treesOf = (base: string): Tree[] => treesInOrder(base, aDeadlineThatDoesNotPass()) ?? panic('a fixture base is listed whole');
+/// ```
+fn trees_of(base: &Path) -> Vec<Tree> {
+    let trees: Vec<Tree> = trees_in_order(base, &a_deadline_that_does_not_pass())
+        .expect("a fixture base is listed whole");
+    return trees;
+}
 
 /// What:
 /// `fn keyed(toolchain: &str) -> Tree` is a keyed tree whose folder names a toolchain.
@@ -173,7 +190,8 @@ fn report(
     // ```ts
     // const listing = treesInOrderWithTheFoldersNotListed(base);
     // ```
-    let listing = trees_in_order_with_the_folders_not_listed(base);
+    let listing = trees_in_order_with_the_folders_not_listed(base, &a_deadline_that_does_not_pass())
+        .expect("a fixture base is listed whole");
     let scopes: SourceScopes = SourceScopes::new(
         base,
         &base.parent().expect("the fixture root").join(".cargo"),
@@ -381,7 +399,7 @@ fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_
         why_trees: vec![tree.clone()],
     };
     let unjudged: MechanismReport = tree_report(
-        &trees_in_order(&base),
+        &trees_of(&base),
         0,
         &options,
         &Deadline::after(Duration::from_secs(0)),
@@ -497,7 +515,7 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
     }
     let mut log: Vec<String> = Vec::new();
     let collection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &SourceScopes::new(&base, &root.path().join(".cargo")),
         &HashSet::from([String::from("nightly-old")]),
@@ -797,23 +815,32 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
         };
         return run_mechanism(Mechanism::Units, &context);
     };
-    // The deadline is already gone, so nothing is judged and the position it started at is kept.
+    // The deadline is already gone, so even the listing of the profile directories is cut: nothing is judged and the position it
+    // started at is kept.
+    // What: the cut names the listing rather than a count of judged directories.
+    // Why: the listing reads every tree and every target directory, which is itself longer than a bound, so a pass with no time left
+    // has not reached a profile directory at all and says which read ended it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(cut.lines.some((line) => line.includes('the deadline passed while listing the profile directories, so no profile directory was judged')));
+    // ```
     let cut: MechanismReport = run_with(Some(earlier_profile.clone()), Duration::from_secs(0));
     assert!(
         cut.lines.iter().any(|line| {
-            return line.contains("0 of 1 profile directories read");
+            return line
+                .contains("the deadline passed while listing the profile directories, so no profile directory was judged");
         }),
         "{:?}",
         cut.lines
     );
-    assert!(
-        cut.lines.iter().any(|line| {
-            return line.contains("this pass started after")
-                && line.contains(&earlier_profile.display().to_string());
-        }),
-        "{:?}",
-        cut.lines
-    );
+    // What: the position the pass started at is the one it answers with, so the next run resumes there.
+    // Why: a listing the deadline cut judges nothing and reaches no place of its own, so the record must not move.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(cut.resumeAfter === earlierProfile);
+    // ```
     assert_eq!(
         cut.resume_after,
         Some(earlier_profile),
@@ -1007,7 +1034,7 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
         .expect("ledger");
         age_everything(&tree, NOW - 5 * DAY);
     }
-    let trees: Vec<crate::lean_build_trees::Tree> = trees_in_order(&base);
+    let trees: Vec<crate::lean_build_trees::Tree> = trees_of(&base);
     assert_eq!(trees.len(), 2, "{trees:?}");
     let first: PathBuf = trees[0].path.clone();
     let options: RunOptions = RunOptions {
@@ -1022,7 +1049,7 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
             crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(after);
         }
         return tree_report(
-            &trees_in_order(&base),
+            &trees_of(&base),
             0,
             &options,
             &Deadline::after(options.deadline),
@@ -1094,7 +1121,7 @@ fn the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative
         std::fs::write(&file, rule).expect("dependency information");
         age_everything(&tree, now_seconds() - 10 * DAY);
     }
-    let trees: Vec<crate::lean_build_trees::Tree> = trees_in_order(&base);
+    let trees: Vec<crate::lean_build_trees::Tree> = trees_of(&base);
     assert_eq!(trees.len(), 2, "{trees:?}");
     let options: RunOptions = RunOptions {
         dry_run: true,
@@ -1160,7 +1187,7 @@ fn the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative
     .expect("dependency information");
     age_everything(&plain, now_seconds() - 10 * DAY);
     let without: MechanismReport = tree_report(
-        &trees_in_order(&second),
+        &trees_of(&second),
         0,
         &options,
         &Deadline::after(options.deadline),

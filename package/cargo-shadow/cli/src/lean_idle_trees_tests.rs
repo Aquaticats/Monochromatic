@@ -66,6 +66,7 @@ use crate::lean_test_support::{
     DAY,
     HOUR,
     NOW,
+    a_deadline_that_does_not_pass,
     age_everything,
     make_pipe,
     make_profile,
@@ -99,6 +100,23 @@ fn fixture_scopes(base: &Path) -> SourceScopes {
         base,
         &base.parent().expect("the fixture root").join(".cargo"),
     );
+}
+
+/// What:
+/// `fn trees_of(base: &Path) -> Vec<Tree>` is every tree of a fixture base.
+/// Why:
+/// The listing carries the run's deadline now,
+/// and a fixture base is far smaller than any pass could be cut in,
+/// so a control that expects a whole base says so instead of reading the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const treesOf = (base: string): Tree[] => listTrees(base, aDeadlineThatDoesNotPass()) ?? panic('a fixture base is listed whole');
+/// ```
+fn trees_of(base: &Path) -> Vec<Tree> {
+    let listing: Vec<Tree> = list_trees(base, &a_deadline_that_does_not_pass())
+        .expect("a fixture base is listed whole");
+    return listing;
 }
 
 /// The policy of these tests.
@@ -135,7 +153,7 @@ fn collect_reporting(
     retired: &[&str],
     dry_run: bool,
 ) -> (TreeCollection, Vec<String>) {
-    let trees: Vec<Tree> = list_trees(base);
+    let trees: Vec<Tree> = trees_of(base);
     let retired_set: HashSet<String> = retired
         .iter()
         .map(|name| {
@@ -547,7 +565,7 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
     let legacy: PathBuf = make_tree(&base, "ab/00000000000001", None);
     let keyed: PathBuf = make_tree(&base, "toolchain/nightly-x/cd/00000000000002", None);
     fs::create_dir_all(base.join(".cargo-shadow-trash").join("x")).expect("trash");
-    let trees: Vec<Tree> = list_trees(&base);
+    let trees: Vec<Tree> = trees_of(&base);
     assert_eq!(trees.len(), 2);
     assert!(trees.contains(&Tree {
         path: legacy.clone(),
@@ -557,7 +575,7 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
         path: keyed,
         kind: TreeKind::Keyed(String::from("nightly-x"))
     }));
-    assert_eq!(profile_dirs_of(&legacy), vec![legacy.join("debug")]);
+    assert_eq!(profile_dirs_of(&legacy, &a_deadline_that_does_not_pass()).expect("the fixture's profile directories are all found"), vec![legacy.join("debug")]);
 }
 
 #[test]
@@ -654,7 +672,7 @@ fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_rea
     // rmSync(join(tree, 'debug', '.cargo-build-lock')); assert.deepEqual(profileDirsOf(tree), [join(tree, 'debug')]);
     // ```
     fs::remove_file(tree.join("debug").join(BUILD_LOCK)).expect("no lock file");
-    assert_eq!(profile_dirs_of(&tree), vec![tree.join("debug")]);
+    assert_eq!(profile_dirs_of(&tree, &a_deadline_that_does_not_pass()).expect("the fixture's profile directories are all found"), vec![tree.join("debug")]);
     // What: a file written into that profile directory's `deps` folder now is the tree's last activity.
     // Why: the idle figure read the profile directories it found, and this one was not found.
     //
@@ -935,7 +953,7 @@ fn a_pipe_dependency_file_is_no_lead_and_does_not_hold_the_pass() {
     let collection: TreeCollection = within(move || {
         let mut log: Vec<String> = Vec::new();
         return collect_idle_trees(
-            &list_trees(&collection_base),
+            &trees_of(&collection_base),
             &[],
             &fixture_scopes(&collection_base),
             &HashSet::new(),
@@ -1155,7 +1173,7 @@ fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_o
     crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(1);
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
@@ -1209,7 +1227,7 @@ fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
     let tree: PathBuf = aged_tree(&base, "ab/00000000000033", &alive, 5 * DAY);
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
@@ -1229,12 +1247,15 @@ fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
 /// Medium 2 of the alpha.22 read,
 /// the third arm:
 /// a tree whose read the deadline stopped is kept under its own reason,
-/// which names the file it stopped at,
+/// which names what the read stopped at,
 /// rather than judged on the leads of the files that were read.
 /// The deadline here is one that has already passed,
-/// so `workspace_of` answers at the first file it would read.
+/// so `workspace_of` answers at the first read it would make,
+/// which is the walk that finds the tree's profile directories:
+/// a walk the deadline stopped is no walk,
+/// and the reason names the tree it did not finish.
 #[test]
-fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
+fn a_tree_whose_read_the_deadline_stopped_is_kept_and_what_stopped_it_is_named() {
     // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
@@ -1256,11 +1277,14 @@ fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
         &Deadline::after(Duration::ZERO),
     );
     match answer {
-        Workspace::Unread {
-            file: named,
+        Workspace::UnreadFolder {
+            folder: named,
             why,
         } => {
-            assert_eq!(named, file, "the answer names the file the read stopped at");
+            assert_eq!(
+                named, tree,
+                "the answer names the tree whose profile directories were not all found"
+            );
             assert!(
                 why.contains("deadline"),
                 "the answer says the deadline stopped the read: {why}"
@@ -1385,7 +1409,7 @@ fn the_count_of_trees_judged_on_a_gone_lead_with_relative_prerequisites_holds_th
     }
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
@@ -1447,7 +1471,7 @@ fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
     crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(2);
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
@@ -1461,7 +1485,7 @@ fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
     );
     crate::failpoints::idle_tree_reads::disarm_lean_clock();
     assert_eq!(collection.judged, 2, "{collection:?}");
-    assert_eq!(list_trees(&base).len(), 3, "three trees were given");
+    assert_eq!(trees_of(&base).len(), 3, "three trees were given");
     let line: &String = log
         .iter()
         .find(|line| {
@@ -1492,7 +1516,7 @@ fn a_tree_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_line
     let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
     fs::create_dir_all(&alive).expect("the workspace");
     let tree: PathBuf = aged_tree(&base, "ab/00000000000066", &alive, 5 * DAY);
-    let trees: Vec<Tree> = list_trees(&base);
+    let trees: Vec<Tree> = trees_of(&base);
     fs::remove_dir_all(&tree).expect("the tree goes between the listing and the judgement");
     let options: RunOptions = RunOptions {
         dry_run: false,
@@ -1551,7 +1575,7 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
     retired_names.insert(retired.clone());
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &retired_names,
@@ -1579,7 +1603,7 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
     // The control: the same tree under no retired toolchain is kept, and its reason names the workspace.
     let mut second_log: Vec<String> = Vec::new();
     let second: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
@@ -1847,7 +1871,7 @@ fn a_lead_that_is_not_confirmed_gone_is_not_counted_as_a_gone_one() {
     age_everything(&tree, NOW - 10 * DAY);
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
-        &list_trees(&base),
+        &trees_of(&base),
         &[],
         &fixture_scopes(&base),
         &HashSet::new(),
@@ -2167,3 +2191,175 @@ fn a_tree_whose_workspace_is_reached_through_a_bind_mount_of_a_mounted_dataset_i
 }
 
 //endregion
+
+/// What:
+/// the order a pass judges the trees of its window in decides when the space comes out of it.
+/// Why:
+/// Measured 2026-11-12 on this host,
+/// a pass in the file system's own order judged 12,555 of 56,521 trees in 1,190 s,
+/// freed 5.36 GiB in two trees,
+/// and reached the first of them 610 s in,
+/// because the front of that order is the newest worktrees.
+/// The fixture's paths run the other way from its ages,
+/// so a pass in path order judges the youngest tree first and this control reddens.
+/// The youngest tree is also kept from its own directories rather than from the walk over its units.
+#[test]
+fn the_pass_judges_the_oldest_idle_trees_before_the_younger_ones() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let gone: PathBuf = root.path().join("no-longer-here");
+    // The path order is the age order reversed: the youngest tree sorts first.
+    let youngest: PathBuf = aged_tree(&base, "ab/00000000000071", &gone, DAY);
+    let middle: PathBuf = aged_tree(&base, "ab/00000000000072", &gone, 10 * DAY);
+    let oldest: PathBuf = aged_tree(&base, "ab/00000000000073", &gone, 30 * DAY);
+    let (collection, _log) = collect_reporting(&base, &[], true);
+    let judged: Vec<PathBuf> = collection
+        .outcomes
+        .iter()
+        .map(|outcome| return outcome.tree.clone())
+        .collect();
+    assert_eq!(
+        judged,
+        vec![oldest.clone(), middle.clone(), youngest.clone()],
+        "the oldest write is judged first, whatever the path order says: {:?}",
+        collection.outcomes
+    );
+    // Both trees past their period would go, and the young one is kept for the time its own directories carry.
+    assert!(
+        matches!(
+            verdict_of(&collection.outcomes, &oldest),
+            TreeVerdict::Removed { .. }
+        ),
+        "{:?}",
+        collection.outcomes
+    );
+    let kept: TreeVerdict = verdict_of(&collection.outcomes, &youngest);
+    match &kept {
+        TreeVerdict::Keep(reason) => assert!(
+            reason.why.contains("the newest write among its own directories"),
+            "the young tree is kept from its own directories: {}",
+            reason.why
+        ),
+        other => panic!("a tree inside its period is kept: {other:?}"),
+    }
+}
+
+/// What:
+/// a tree whose own directories were last written within its idle period cannot be old enough to go,
+/// so the walk over every unit it holds is not needed to know it.
+/// Why:
+/// That walk is the expensive half of a pass over fifty thousand trees.
+/// The fixture gives both trees a unit folder nothing can list,
+/// which is the state the walk answers with a reason of its own:
+/// the young tree is kept from its directories and names them,
+/// and the older one falls through to the walk, which keeps it for the folder.
+/// A hint read as proof, or a walk skipped for every tree, would answer the same sentence for both.
+#[test]
+fn a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an_older_one_from_the_walk() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let gone: PathBuf = root.path().join("no-longer-here");
+    let young: PathBuf = aged_tree(&base, "ab/00000000000074", &gone, DAY);
+    let older: PathBuf = aged_tree(&base, "ab/00000000000075", &gone, 10 * DAY);
+    let mut closed: Vec<PathBuf> = Vec::new();
+    for (tree, idle) in [(&young, DAY), (&older, 10 * DAY)] {
+        // What: the folder is made and the tree aged before it is closed, because a folder nothing may list cannot be written into.
+        // Why: a walk over a unit that cannot be listed is the one answer the walk gives that the hint does not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unit = join(tree, 'debug', '.fingerprint', 'a-unit-that-cannot-be-listed'); mkdirSync(unit, { recursive: true }); ageEverything(tree, NOW - idle); close(unit, 0o000);
+        // ```
+        let unit: PathBuf = tree
+            .join("debug")
+            .join(".fingerprint")
+            .join("a-unit-that-cannot-be-listed");
+        fs::create_dir_all(&unit).expect("the unit folder");
+        age_everything(tree, NOW - idle);
+        close(&unit, 0o000);
+        closed.push(unit);
+    }
+    let (collection, _log) = collect_reporting(&base, &[], true);
+    // What: the folders are given back before anything else may read them, so the fixture is removed whole.
+    // Why: a directory this user may not list is one only its owner can hand back, and the scratch root is this user's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const unit of closed) close(unit, 0o700);
+    // ```
+    for unit in &closed {
+        close(unit, 0o700);
+    }
+    let young_verdict: TreeVerdict = verdict_of(&collection.outcomes, &young);
+    match &young_verdict {
+        TreeVerdict::Keep(reason) => {
+            assert!(
+                reason
+                    .why
+                    .contains("the newest write among its own directories"),
+                "the young tree is kept without the walk over its units: {}",
+                reason.why
+            );
+            assert!(
+                !reason.why.contains("could not be listed"),
+                "the walk was not made for a tree its own directories prove young: {}",
+                reason.why
+            );
+        }
+        other => panic!("a young tree is kept: {other:?}"),
+    }
+    let older_verdict: TreeVerdict = verdict_of(&collection.outcomes, &older);
+    match &older_verdict {
+        TreeVerdict::Keep(reason) => assert!(
+            reason.why.contains("could not be listed"),
+            "a tree past its period is walked, and the folder its walk could not list keeps it: {}",
+            reason.why
+        ),
+        other => panic!("a tree whose walk was stopped by a folder is kept: {other:?}"),
+    }
+}
+
+/// What:
+/// a removal asks the walk for the tree's profile directories first,
+/// because they are what its build locks are taken on.
+/// Why:
+/// A walk the deadline stopped found some of them and not the rest,
+/// and a removal that locked the ones it found would rest on a proof it never finished making.
+/// The answer names the walk, and the tree is still there.
+/// The control is the same call with a deadline that has not passed, which reaches the locks.
+#[test]
+fn a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000076", &root.path().join("gone"), 5 * DAY);
+    let trash: PathBuf = base.join(crate::lean_removal::TRASH_DIRECTORY_NAME);
+    let mut log: Vec<String> = Vec::new();
+    let verdict: TreeVerdict = super::qualified_tree_removal::collect_one(
+        &Tree {
+            path: tree.clone(),
+            kind: TreeKind::Legacy,
+        },
+        "its workspace is gone",
+        &[],
+        &trash,
+        &real_environment(),
+        NOW,
+        IDLE,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    match verdict {
+        TreeVerdict::Skip(why) => assert!(
+            why.contains("profile directories") && why.contains("nothing was removed"),
+            "the answer names the walk the deadline stopped: {why}"
+        ),
+        other => panic!("a removal whose profile walk was stopped is a skip: {other:?}"),
+    }
+    assert!(tree.exists(), "nothing was removed");
+}

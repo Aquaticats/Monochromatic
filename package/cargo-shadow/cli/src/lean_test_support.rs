@@ -29,8 +29,12 @@ use rustix::fs::{
     mknodat,
 };
 
-/// The three times a fixture states for the files it writes.
-use crate::lean_identity::FileTimes;
+/// The three times a fixture states for the files it writes,
+/// and the run's deadline a walk carries.
+use crate::lean_identity::{
+    Deadline,
+    FileTimes,
+};
 
 /// The lock file name of a profile directory.
 pub const BUILD_LOCK: &str = ".cargo-build-lock";
@@ -73,6 +77,21 @@ where
     return receiver
         .recv_timeout(ANSWER_WITHIN)
         .expect("the call answered instead of waiting for the other end of a pipe");
+}
+
+/// What:
+/// `pub fn a_deadline_that_does_not_pass() -> Deadline` is a deadline ten minutes from now, for a control whose fixture is far
+/// smaller than any pass could be cut in.
+/// Why:
+/// Every walk of the lean tools carries the run's deadline,
+/// and a control about what a walk found states its own instead of reading the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aDeadlineThatDoesNotPass = (): Deadline => Deadline.after(600);
+/// ```
+pub fn a_deadline_that_does_not_pass() -> Deadline {
+    return Deadline::after(Duration::from_secs(600));
 }
 
 /// What:

@@ -134,8 +134,9 @@ impl TreeTally {
 }
 
 /// What:
-/// `pub(crate) fn trees_in_order(base: &Path) -> Vec<Tree>` lists the base's trees in one order,
-/// so a position in that order names the same place on the next run.
+/// `pub(crate) fn trees_in_order(base: &Path, deadline: &Deadline) -> Option<Vec<Tree>>` lists the base's trees in one order,
+/// so a position in that order names the same place on the next run,
+/// and answers nothing when the deadline stopped the listing.
 /// Why:
 /// The record of where a pass stopped is a path,
 /// and it is only a position if the list it indexes is ordered the same way every time.
@@ -146,29 +147,45 @@ impl TreeTally {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const treesInOrder = (base: string): Tree[] => listTrees(base).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+/// const treesInOrder = (base: string, deadline: Deadline): Tree[] | undefined => listTrees(base, deadline)?.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 /// ```
 #[cfg(test)]
-pub(crate) fn trees_in_order(base: &Path) -> Vec<Tree> {
-    return trees_in_order_with_the_folders_not_listed(base).trees;
+pub(crate) fn trees_in_order(
+    base: &Path,
+    deadline: &Deadline,
+) -> Option<Vec<Tree>> {
+    return match trees_in_order_with_the_folders_not_listed(base, deadline) {
+        Some(mut listing) => {
+            listing.trees.sort_by(by_path);
+            Some(listing.trees)
+        }
+        None => None,
+    };
 }
 
 /// What:
-/// `pub(crate) fn trees_in_order_with_the_folders_not_listed(base: &Path) -> TreeListing` is the same listing in the same order,
-/// with the folders of the base this pass could not list.
+/// `pub(crate) fn trees_in_order_with_the_folders_not_listed(base: &Path, deadline: &Deadline) -> Option<TreeListing>` is the same listing in the
+/// same order,
+/// with the folders of the base this pass could not list,
+/// and nothing when the deadline stopped the listing.
 /// Why:
 /// A folder that is there and cannot be listed hides the trees inside it,
 /// and a pass that counted the base as whole left them out with no line
 /// (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
+/// The listing of a loaded base is itself longer than a bound,
+/// so the deadline reaches it and the pass judges nothing when it was cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const treesInOrderWithTheFoldersNotListed = (base: string): TreeListing => { const listing = listTreesWithTheFoldersNotListed(base); listing.trees.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0); return listing; };
+/// const treesInOrderWithTheFoldersNotListed = (base: string, deadline: Deadline): TreeListing | undefined => { const listing = listTreesWithTheFoldersNotListed(base, deadline); listing?.trees.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0); return listing; };
 /// ```
-pub(crate) fn trees_in_order_with_the_folders_not_listed(base: &Path) -> TreeListing {
-    let mut listing: TreeListing = list_trees_with_the_folders_not_listed(base);
+pub(crate) fn trees_in_order_with_the_folders_not_listed(
+    base: &Path,
+    deadline: &Deadline,
+) -> Option<TreeListing> {
+    let mut listing: TreeListing = list_trees_with_the_folders_not_listed(base, deadline)?;
     listing.trees.sort_by(by_path);
-    return listing;
+    return Some(listing);
 }
 
 /// What:
@@ -499,24 +516,38 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
         ));
     }
 
-    // A pass that judged nothing keeps the position it started at, so a run cut before its first tree loses no ground.
-    let judged_last: Option<&Tree> = if collection.judged > 0 {
-        Some(&chosen[collection.judged - 1])
-    } else {
-        None
-    };
+    // What: `unfinished` says whether the pass judged fewer trees than its window holds, and `resume_after` is the place the next
+    // pass starts after, which the collection answered.
+    // Why: the pass judges the oldest write first and the position is a path, so the count of judged trees indexes no place in the
+    // list; and a pass the deadline stopped before it judged one keeps the place it started at
+    // (`lean_idle_trees.rs`, the end of `collect_idle_trees`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unfinished = collection.judged < chosen.length; const resumeAfter = collection.resumeAfter;
+    // ```
     let unfinished: bool = collection.judged < chosen.len();
-    let resume_after: Option<PathBuf> = match (unfinished, judged_last) {
-        (true, Some(last)) => Some(last.path.clone()),
-        (true, None) if start > 0 => Some(trees[start - 1].path.clone()),
-        _ => None,
-    };
-    if unfinished && let Some(last) = judged_last {
+    let resume_after: Option<PathBuf> = collection.resume_after.clone();
+    // What: a pass the deadline stopped before it judged one says which read of every tree it ended in, and that it judged nothing.
+    // Why: the records of the base are the guard list a removal needs and the ages of its trees are the order it judges them in, and
+    // neither read may be cut short by a pass that then decides a removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (collection.stoppedBeforeJudging !== undefined) lines.push(`  the deadline passed while this pass read ${collection.stoppedBeforeJudging.words()} of ${chosen.length} trees, so it judged nothing: ...`);
+    // ```
+    if let Some(cut) = collection.stopped_before_judging {
+        lines.push(format!(
+            "  the deadline passed while this pass read {} of {} trees, so it judged nothing: a removal needs the whole base's records as its guard and the whole window's ages as its order",
+            cut.words(),
+            chosen.len()
+        ));
+    } else if unfinished && let Some(last) = &collection.resume_after {
         lines.push(format!(
             "  the deadline passed after {} of {} trees, at {}; the next run continues after it",
             collection.judged,
             chosen.len(),
-            last.path.display()
+            last.display()
         ));
     }
     lines.extend(leftovers.into_iter().take(25));

@@ -377,7 +377,25 @@ fn judge(
             now - modified
         ));
     }
-    let scan: ScanReport = scan_processes(proc_root, &[toolchain.path.as_path()], &[], own_pid);
+    // What: a scan the deadline stopped keeps the toolchain, and the reason says why.
+    // Why: the processes it never reached are the uncertain part of the proof, and a retirement that read the part it saw as "no
+    // process uses this" would uninstall a toolchain a build is running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scan = scanProcesses(procRoot, [toolchain.path], [], ownPid, deadline); if (scan === undefined) return { keep: 'the deadline passed while scanning the processes, so nothing was retired' };
+    // ```
+    let Some(scan): Option<ScanReport> = scan_processes(
+        proc_root,
+        &[toolchain.path.as_path()],
+        &[],
+        own_pid,
+        deadline,
+    ) else {
+        return ToolchainVerdict::Keep(String::from(
+            "the deadline passed while scanning the processes, so nothing was retired",
+        ));
+    };
     if let Some(used) = scan.blocks(&toolchain.path) {
         return ToolchainVerdict::Keep(format!(
             "pid {} uses {} as {}",

@@ -54,8 +54,8 @@ use std::path::{
 };
 
 /// What:
-/// `use super::profile_dirs_read;` imports the walk that finds a tree's profile directories,
-/// and answers a folder it could not list.
+/// `use super::profile_dirs_of;` imports the walk that finds a tree's profile directories,
+/// and answers why it did not finish.
 /// Why:
 /// A profile directory is what Cargo writes inside a tree it built in,
 /// so the walk is the code's own answer to what a tree holds,
@@ -63,9 +63,19 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { profileDirsRead } from './profile_directories.ts'
+/// import { profileDirsOf } from './profile_directories.ts'
 /// ```
-use super::profile_dirs_read;
+use super::profile_dirs_of;
+/// What:
+/// `use crate::lean_identity::Deadline;` imports the run's deadline.
+/// Why:
+/// The walk this question asks is bounded like every other walk of the pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Deadline } from '../lean_identity.ts'
+/// ```
+use crate::lean_identity::Deadline;
 /// What:
 /// `use crate::lean_keyed_folder::LEDGER_FILE;` imports the name of the file the shadow writes in a folder it keyed,
 /// which names the workspace the folder was made for.
@@ -314,11 +324,15 @@ pub struct NotABuildTree {
 /// A folder this pass could not read answers `None`,
 /// so that a profile directory behind the failure is judged by the rules that already keep it,
 /// and no directory the pass cannot see into becomes unremovable by this question.
+/// A walk the deadline stopped answers `None` for the same reason:
+/// the listing that asks this question stops at its own next check of the deadline,
+/// and a directory listed as a tree is judged and kept,
+/// never removed on a question the pass did not finish asking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notABuildTree = (tree: string): NotABuildTree | undefined => {
-///   const profiles = profileDirsRead(tree);
+/// const notABuildTree = (tree: string, deadline: Deadline): NotABuildTree | undefined => {
+///   const profiles = profileDirsOf(tree, deadline);
 ///   if (profiles.kind !== 'read') return undefined;
 ///   if (profiles.directories.length > 0) return undefined;
 ///   if (existsSync(join(tree, RUSTC_INFORMATION_FILE))) return undefined;
@@ -327,15 +341,18 @@ pub struct NotABuildTree {
 ///   return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} holding the header Cargo writes and no ledger ${LEDGER_FILE}, so it is not a build tree` };
 /// };
 /// ```
-pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree> {
-    // What: `profile_dirs_read(tree)` is every profile directory of the tree, or the folder that could not be listed.
+pub fn not_a_build_tree(
+    tree: &Path,
+    deadline: &Deadline,
+) -> Option<NotABuildTree> {
+    // What: `profile_dirs_of(tree, deadline)` is every profile directory of the tree, or why the walk did not finish.
     // Why: a profile directory is what a folder Cargo built in holds, so one of them answers the question without reading anything else.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const profiles = profileDirsRead(tree);
+    // const profiles = profileDirsOf(tree, deadline);
     // ```
-    match profile_dirs_read(tree) {
+    match profile_dirs_of(tree, deadline) {
         // What: `Ok(found) if !found.is_empty()` answers `None`, so a tree Cargo built in goes on to be judged.
         // Why: every directory Cargo writes its artifacts inside is one of these, and none of them may lose the judgement the rest of the pass gives it.
         //

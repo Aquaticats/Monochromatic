@@ -254,7 +254,7 @@ pub fn apply_removals(
         }
         return outcome;
     }
-    let guarded: Guarded = match guard_profile(profile, environment) {
+    let guarded: Guarded = match guard_profile(profile, environment, deadline) {
         Guard::Ready(ready) => ready,
         Guard::Skip(reason) => {
             outcome.skipped = Some(reason);

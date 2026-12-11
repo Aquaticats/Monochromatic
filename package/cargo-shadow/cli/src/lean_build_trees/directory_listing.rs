@@ -68,6 +68,59 @@ pub struct NotRead {
 }
 
 /// What:
+/// `pub enum WalkUnknown` is why a walk over one tree's directories did not finish:
+/// the pass's deadline passed,
+/// or a folder of the tree could not be listed.
+/// Why:
+/// The two answers are not one:
+/// a cut is a tree the next pass judges first,
+/// and a folder nothing could list is a tree whose files were never weighed,
+/// and a caller that read either as an empty list would decide a removal on files it never read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WalkUnknown = { kind: 'deadline-passed' } | { kind: 'folder-not-read'; notRead: NotRead };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WalkUnknown {
+    /// The pass's deadline passed before the walk finished.
+    DeadlinePassed,
+    /// A folder of the tree could not be listed,
+    /// so a write in it could not be seen.
+    FolderNotRead(NotRead),
+}
+
+/// Reading a walk that did not finish.
+impl WalkUnknown {
+    /// What:
+    /// `pub fn into_not_read(self, tree: &Path) -> NotRead` is this answer as the folder a question about a tree reports,
+    /// with the tree named when no one folder is to blame.
+    /// Why:
+    /// The readers of a tree's dependency information answer one folder they could not read,
+    /// and a cut has no such folder:
+    /// naming the tree keeps the sentence a person reads checkable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const intoNotRead = (unknown: WalkUnknown, tree: string): NotRead => unknown.kind === 'folder-not-read' ? unknown.notRead : { folder: tree, why: 'the pass deadline passed before its profile directories were all found' };
+    /// ```
+    pub fn into_not_read(
+        self,
+        tree: &Path,
+    ) -> NotRead {
+        return match self {
+            WalkUnknown::FolderNotRead(not_read) => not_read,
+            WalkUnknown::DeadlinePassed => NotRead {
+                folder: tree.to_path_buf(),
+                why: String::from(
+                    "the pass deadline passed before its profile directories were all found, so the files under it were not read",
+                ),
+            },
+        };
+    }
+}
+
+/// What:
 /// `pub fn directories_of(path: &Path) -> Vec<PathBuf>` lists the subdirectories of a directory,
 /// sorted.
 /// Why:

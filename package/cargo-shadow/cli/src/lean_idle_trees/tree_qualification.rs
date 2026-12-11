@@ -1,12 +1,21 @@
 //! What:
-//! The decision that one tree of the host build base qualifies for removal.
+//! The decision that one tree of the host build base qualifies for removal:
+//! the half that needs no walk over what the tree holds,
+//! the age a walk proves,
+//! and the pass's own call that puts the two together.
 //! Why:
 //! The decision is its own file so it can be read and tested alone,
 //! apart from the removal it authorizes.
+//! Its two halves are apart because their costs are:
+//! a workspace that is still there is one `stat`,
+//! and the idleness of a tree is a walk over every unit it holds,
+//! which a pass over fifty thousand trees cannot pay twice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): { ok: [string, number] } | { no: string }
+//! function apartFromIdleness(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy): [string, number, string[]] | KeepReason
+//! function judgeIdleness(apart: [string, number, string[]], now: number, activity: number, workspace: Workspace): QualifiedRemoval | KeepReason
+//! function decide(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, hint: number | undefined, deadline: Deadline): (QualifiedRemoval | KeepReason) | ActivityUnknown
 //! ```
 /// Imports the idle periods this decision applies and the kinds of reason a tree is kept for.
 use super::idle_policy_and_verdicts::{
@@ -15,12 +24,18 @@ use super::idle_policy_and_verdicts::{
     KeepReason,
 };
 /// Imports the tree to judge,
-/// its kind and what identifies the workspace it was built for.
+/// its kind,
+/// what identifies the workspace it was built for,
+/// the walk over its units and the answer that walk gives when it did not finish.
 use crate::lean_build_trees::{
+    ActivityUnknown,
     Tree,
     TreeKind,
     Workspace,
+    last_activity,
 };
+/// Imports the run's deadline.
+use crate::lean_identity::Deadline;
 /// Imports the question whether an entry's absence is one a removal may rest on.
 use crate::lean_mounts::{
     Absence,
@@ -123,28 +138,28 @@ pub(super) fn stopped_by_the_deadline(workspace: &Workspace) -> Option<KeepReaso
 }
 
 /// What:
-/// `pub(super) fn qualifies(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy, now: i64, activity: i64) -> Result<QualifiedRemoval, KeepReason>`
-/// decides from the facts whether a tree qualifies:
-/// `Ok(reason, idle period that applied, and the mount points the reason rests on)` when it does,
-/// `Err(why not, under the kind of reason it is)` when it does not.
+/// `pub(super) fn apart_from_idleness(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy) -> Result<(String, i64, Vec<PathBuf>), KeepReason>`
+/// decides everything about a tree except its idleness:
+/// `Ok(reason, idle period that applies, and the mount points the reason rests on)` when only idleness is left to check,
+/// `Err(why it is kept whatever its age)` when the tree stays at any age.
 /// Why:
-/// The decision is separate from the removal so it can be read and tested alone,
-/// and the workspace it was read once for the whole pass is handed in:
-/// reading it again here would repeat the most expensive part of the pass for every tree it judges.
+/// The answer "its workspace is still there" is a `stat` of one path,
+/// and the answer "it has written nothing for seven days" is a walk over every unit of the tree:
+/// most trees of a base are kept because their workspace is alive,
+/// so the cheap half is asked first and the walk is paid only for the trees the cheap half leaves open.
+/// It is also the half the hint is weighed against,
+/// because the idle period that applies comes from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): QualifiedRemoval | KeepReason
+/// function apartFromIdleness(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy): [string, number, string[]] | KeepReason
 /// ```
-pub(super) fn qualifies(
+pub(super) fn apart_from_idleness(
     tree: &Tree,
     workspace: &Workspace,
     retired: &HashSet<String>,
     policy: &IdlePolicy,
-    now: i64,
-    activity: i64,
-) -> Result<QualifiedRemoval, KeepReason> {
-    let idle: i64 = now - activity;
+) -> Result<(String, i64, Vec<PathBuf>), KeepReason> {
     let toolchain_retired: bool = match &tree.kind {
         TreeKind::Keyed(name) => retired.contains(name),
         TreeKind::Legacy => false,
@@ -302,23 +317,50 @@ pub(super) fn qualifies(
             Vec::new(),
         ),
     };
-    if idle <= needed {
-        // What: the cause a tree inside its period is counted under says which of the two bars judged it:
-        // one whose workspace or toolchain names it, and one nothing identifies.
-        // Why: a reader of the count took trees nothing identifies for abandoned ones while both were counted as
-        // "what identifies it is gone" (Low 6 of the alpha.21 read).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const cause = workspace.kind === 'unidentified' ? 'unidentified-within-its-period' : 'within-its-period';
-        // ```
-        let cause: KeepCause = match workspace {
-            Workspace::Unidentified => KeepCause::UnidentifiedWithinItsPeriod,
-            _ => KeepCause::WithinItsPeriod,
-        };
+    return Ok((why, needed, mount_points));
+}
 
+/// What:
+/// `fn the_cause_a_tree_inside_its_period_is_counted_under(workspace: &Workspace) -> KeepCause` names which of the two bars judged a tree
+/// that stays.
+/// Why:
+/// A reader of the count took trees nothing identifies for abandoned ones while both were counted as
+/// "what identifies it is gone" (Low 6 of the alpha.21 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const causeInsideThePeriod = (workspace: Workspace): KeepCause => workspace.kind === 'unidentified' ? 'unidentified-within-its-period' : 'within-its-period';
+/// ```
+fn the_cause_a_tree_inside_its_period_is_counted_under(workspace: &Workspace) -> KeepCause {
+    return match workspace {
+        Workspace::Unidentified => KeepCause::UnidentifiedWithinItsPeriod,
+        _ => KeepCause::WithinItsPeriod,
+    };
+}
+
+/// What:
+/// `pub(super) fn judge_idleness(apart: (String, i64, Vec<PathBuf>), now: i64, activity: i64, workspace: &Workspace) -> Result<QualifiedRemoval, KeepReason>`
+/// weighs the newest write the walk over the tree found against the period that applies.
+/// Why:
+/// The comparison and the two sentences it can answer sit in one place,
+/// so the keep and the removal read alike,
+/// and the walk's answer is the only one they rest on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const judgeIdleness = (apart: [string, number, string[]], now: number, activity: number, workspace: Workspace): QualifiedRemoval | KeepReason => { const [why, needed, mountPoints] = apart; const idle = now - activity; if (idle <= needed) return { cause: causeInsideThePeriod(workspace), why: `idle for ${idle} s, within the ${needed} s period (${why})` }; return { reason: `${why}; idle for ${idle} s, longer than ${needed} s`, needed, mountPoints }; };
+/// ```
+pub(super) fn judge_idleness(
+    apart: (String, i64, Vec<PathBuf>),
+    now: i64,
+    activity: i64,
+    workspace: &Workspace,
+) -> Result<QualifiedRemoval, KeepReason> {
+    let (why, needed, mount_points) = apart;
+    let idle: i64 = now - activity;
+    if idle <= needed {
         return Err(KeepReason {
-            cause,
+            cause: the_cause_a_tree_inside_its_period_is_counted_under(workspace),
             why: format!("idle for {idle} s, within the {needed} s period ({why})"),
         });
     }
@@ -327,4 +369,104 @@ pub(super) fn qualifies(
         needed,
         mount_points,
     });
+}
+
+/// What:
+/// `pub(super) fn hint_within_its_period(workspace: &Workspace, why: &str, needed: i64, now: i64, hint: i64) -> Option<KeepReason>` is the
+/// reason a tree whose own directories were last written within its idle period is kept for,
+/// and `None` when the hint proves nothing.
+/// Why:
+/// The hint is a lower bound of the tree's newest write,
+/// because every time read for it is a time of something inside the tree,
+/// so a hint younger than the period proves the tree is not old enough and the walk over its units is not needed to know it.
+/// The sentence says what was read rather than calling it idleness,
+/// because the newest write may be younger than the newest directory of the tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hintWithinItsPeriod = (workspace: Workspace, why: string, needed: number, now: number, hint: number): KeepReason | undefined => { const age = now - hint; if (age > needed) return undefined; return { cause: causeInsideThePeriod(workspace), why: `the newest write among its own directories was ${age} s ago, within the ${needed} s period (${why})` }; };
+/// ```
+pub(super) fn hint_within_its_period(
+    workspace: &Workspace,
+    why: &str,
+    needed: i64,
+    now: i64,
+    hint: i64,
+) -> Option<KeepReason> {
+    let age: i64 = now.saturating_sub(hint);
+    if age > needed {
+        return None;
+    }
+    return Some(KeepReason {
+        cause: the_cause_a_tree_inside_its_period_is_counted_under(workspace),
+        why: format!(
+            "the newest write among its own directories was {age} s ago, within the {needed} s period ({why})"
+        ),
+    });
+}
+
+/// What:
+/// `pub(super) fn decide(tree, workspace, retired, policy, now, hint, deadline) -> Result<Result<QualifiedRemoval, KeepReason>, ActivityUnknown>`
+/// is the pass's own decision for one tree:
+/// the outer answer says whether the walk its answer may rest on was cut,
+/// and the inner one is the decision.
+/// Why:
+/// The two answers a walk can give are not decisions:
+/// a deadline that passed leaves the tree for the next pass,
+/// and a folder nothing could list keeps it under its own reason.
+/// Keeping them outside the decision is what makes it impossible to read a cut walk as "not idle enough".
+/// The hint is weighed first,
+/// so a tree whose own directories are younger than its period is kept without the walk over every unit it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decide(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, hint: number | undefined, deadline: Deadline): (QualifiedRemoval | KeepReason) | ActivityUnknown
+/// ```
+pub(super) fn decide(
+    tree: &Tree,
+    workspace: &Workspace,
+    retired: &HashSet<String>,
+    policy: &IdlePolicy,
+    now: i64,
+    hint: Option<i64>,
+    deadline: &Deadline,
+) -> Result<Result<QualifiedRemoval, KeepReason>, ActivityUnknown> {
+    // What: `apart_from_idleness` answers whether the tree is kept whatever its age, and the period the walk would weigh.
+    // Why: a tree whose workspace is there is kept from one `stat`, so neither the hint nor the walk is asked about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const apart = apartFromIdleness(tree, workspace, retired, policy); if (apart.kind === 'keep') return apart;
+    // ```
+    let (why, needed, mount_points): (String, i64, Vec<PathBuf>) =
+        match apart_from_idleness(tree, workspace, retired, policy) {
+            Ok(apart) => apart,
+            Err(keep) => return Ok(Err(keep)),
+        };
+    // What: `hint.and_then(..)` answers the keep a tree whose own directories were last written within its period is kept for.
+    // Why: the hint is a lower bound of the newest write, so the walk cannot find the tree old enough when the hint says it is young.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const young = hint === undefined ? undefined : hintWithinItsPeriod(workspace, why, needed, now, hint); if (young !== undefined) return young;
+    // ```
+    if let Some(keep) = hint.and_then(|read| {
+        return hint_within_its_period(workspace, &why, needed, now, read);
+    }) {
+        return Ok(Err(keep));
+    }
+    // What: `last_activity(&tree.path, deadline)` is the walk over every unit the tree holds, which is the only proof of idleness.
+    // Why: a cut leaves the decision to the next pass, and a folder nothing could list keeps the tree under that reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const activity = lastActivity(tree.path, deadline); if (activity.kind !== 'read') return activity;
+    // ```
+    let activity: i64 = last_activity(&tree.path, deadline)?;
+    return Ok(judge_idleness(
+        (why, needed, mount_points),
+        now,
+        activity,
+        workspace,
+    ));
 }

@@ -36,8 +36,10 @@ use std::{
     },
 };
 
-/// Device and inode of what a foreign-namespace process holds.
+/// Device and inode of what a foreign-namespace process holds,
+/// and the run's deadline.
 use crate::lean_identity::{
+    Deadline,
     Identity,
     identity_of,
 };
@@ -440,8 +442,9 @@ fn note_without_entries(
 }
 
 /// What:
-/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32) -> ScanReport` reads
-/// every process of the procfs at `proc_root`.
+/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32, deadline: &Deadline) -> Option<ScanReport>`
+/// reads every process of the procfs at `proc_root`,
+/// and answers nothing when the deadline passed before it read them all.
 /// Why:
 /// It finds the processes whose working directory,
 /// program,
@@ -451,17 +454,24 @@ fn note_without_entries(
 /// because `/proc` names a held file without a link in it.
 /// A process whose entries cannot be read is classified rather than counted as another user's:
 /// see `note_without_entries`.
+/// The scan reads a descriptor table and a mapping table for every process of the machine,
+/// which is over a thousand processes and tens of thousands of mappings on this host,
+/// so an unfinished scan is no proof of anything:
+/// the answer is nothing at all, never a report of the processes read so far,
+/// because a caller that read the part it saw as "no process uses this" would remove what a process it never
+/// reached is using.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number): ScanReport
+/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number, deadline: Deadline): ScanReport | undefined
 /// ```
 pub fn scan_processes(
     proc_root: &Path,
     roots: &[&Path],
     identities: &[Identity],
     skip_pid: i32,
-) -> ScanReport {
+    deadline: &Deadline,
+) -> Option<ScanReport> {
     let mut report: ScanReport = ScanReport::default();
     let own_namespace: Option<PathBuf> = fs::read_link(proc_root.join("self/ns/mnt")).ok();
     // Both spellings of every root: the one a caller spelled, and the one the kernel holds.
@@ -473,10 +483,32 @@ pub fn scan_processes(
             compared.push(resolved);
         }
     }
+    // What: the deadline is asked once before the reading starts, and once per process after it.
+    // Why: a procfs holding no process would otherwise answer a proof it never made, and the state a pass reaches at the end of its
+    // bound is the one every caller must read as "nothing is proven".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (deadline.passed()) return undefined;
+    // ```
+    if deadline.passed() {
+        return None;
+    }
     let Ok(entries) = fs::read_dir(proc_root) else {
-        return report;
+        return Some(report);
     };
     for entry in entries.flatten() {
+        // What: `deadline.passed()` answers nothing at all, which every caller reads as "nothing is proven about this path".
+        // Why: the processes this scan never reached are the uncertain part of the proof, and a scan that reported the ones it read
+        // would count a use it did not see as no use.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deadline.passed()) return undefined;
+        // ```
+        if deadline.passed() {
+            return None;
+        }
         let name: String = entry.file_name().to_string_lossy().to_string();
         let Ok(pid) = name.parse::<i32>() else {
             continue;
@@ -519,7 +551,7 @@ pub fn scan_processes(
             }
         }
     }
-    return report;
+    return Some(report);
 }
 
 /// What:

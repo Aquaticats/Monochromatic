@@ -32,13 +32,16 @@ use std::{
         Child,
         Command,
     },
+    time::Duration,
 };
 
 /// The prefix of the line a test this host cannot run prints,
 /// which the package's `test` task reads by name.
 use crate::cgroup_test_support::NOT_RUN_PREFIX;
-/// Device and inode of a fixture entry.
+/// Device and inode of a fixture entry,
+/// and the run's deadline.
 use crate::lean_identity::{
+    Deadline,
     Identity,
     identity_of,
 };
@@ -49,6 +52,8 @@ use crate::lean_proc_scan::{
     other_uids_can_reach,
     scan_processes,
 };
+/// The deadline a fixture walk carries.
+use crate::lean_test_support::a_deadline_that_does_not_pass;
 use crate::test_scratch::scratch;
 /// Making the links a fixture procfs is written with.
 use std::os::unix::fs::symlink;
@@ -314,7 +319,7 @@ fn a_kernel_thread_and_an_ended_process_cannot_hold_an_entry() {
     add_process(&proc_root, 11, &status_text("S (sleeping)", 0, true));
     add_process(&proc_root, 12, &status_text("Z (zombie)", own_uid(), false));
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     assert_eq!((report.inert, report.unreadable), (2, 0), "{report:?}");
     assert!(
@@ -340,7 +345,7 @@ fn a_process_of_this_user_that_cannot_be_read_is_the_residue_the_proof_names() {
         &status_text("S (sleeping)", own_uid(), false),
     );
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     assert_eq!(
         (report.inert, report.unreadable, report.unreadable_reaching),
@@ -376,7 +381,7 @@ fn a_process_of_another_user_that_can_reach_the_entry_is_counted_and_named() {
         &status_text("S (sleeping)", ANOTHER_USER, false),
     );
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     assert_eq!(
         (report.inert, report.unreadable, report.unreadable_reaching),
@@ -409,7 +414,7 @@ fn a_process_of_another_user_the_path_denies_is_not_counted_as_reaching_it() {
         &status_text("S (sleeping)", ANOTHER_USER, false),
     );
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     assert!(
         !other_uids_can_reach(&root),
@@ -445,7 +450,7 @@ fn a_process_working_under_the_entry_still_blocks_it() {
         child,
     };
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     let blocker: &ProcessUse = report
         .blocks(&record)
@@ -615,7 +620,7 @@ fn a_root_spelled_through_a_symbolic_link_holds_the_program_a_process_runs_under
         &program,
     );
 
-    let report: ScanReport = scan_processes(&proc_root, &[linked_root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[linked_root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     let blocker: &ProcessUse = report
         .blocks(&linked_root)
@@ -645,7 +650,7 @@ fn a_program_run_in_another_mount_namespace_blocks_the_root_spelled_the_same_way
         &program,
     );
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &[], -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     assert_eq!(report.foreign_namespace, 1, "{report:?}");
     let blocker: &ProcessUse = report
@@ -680,11 +685,52 @@ fn a_process_in_another_mount_namespace_holding_a_build_lock_blocks_every_entry_
     symlink(&lock, entry.join("fd").join("3")).expect("a descriptor on the lock");
     let identities: [Identity; 1] = [identity_of(&lock).expect("the lock's identity")];
 
-    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &identities, -1);
+    let report: ScanReport = scan_processes(&proc_root, &[root.as_path()], &identities, -1, &a_deadline_that_does_not_pass()).expect("a fixture procfs is read whole");
 
     let blocker: &ProcessUse = report
         .blocks(&root.join("build").join("fixture-0123456789abcdef"))
         .expect("a container's build lock blocked no entry");
     assert_eq!(blocker.how, "identity", "{blocker:?}");
     assert_eq!(blocker.pid, 71, "{blocker:?}");
+}
+
+/// What:
+/// the scan of `/proc` is the second proof that nothing uses an entry,
+/// and it reads a descriptor table and a mapping table for every process of the machine.
+/// Why:
+/// An unfinished scan is no proof of anything:
+/// the processes it never reached are exactly the ones that could hold what a removal would take,
+/// so the answer is nothing at all and never the report of the processes it did read.
+/// The control is the same fixture read with a deadline that has not passed, which answers a report.
+#[test]
+fn a_scan_the_deadline_stopped_answers_nothing_at_all() {
+    let scratch_root = scratch();
+    let proc_root: PathBuf = scratch_root.path().join("proc");
+    let root: PathBuf = make_root(scratch_root.path(), false);
+    add_process(
+        &proc_root,
+        31,
+        &status_text("S (sleeping)", own_uid(), false),
+    );
+    let stopped: Option<ScanReport> = scan_processes(
+        &proc_root,
+        &[root.as_path()],
+        &[],
+        -1,
+        &Deadline::after(Duration::ZERO),
+    );
+    assert!(
+        stopped.is_none(),
+        "a scan the deadline stopped answers nothing, never a report of the processes it read: {stopped:?}"
+    );
+    // The control: the same procfs with a deadline that has not passed answers a report of the process it holds.
+    let whole: ScanReport = scan_processes(
+        &proc_root,
+        &[root.as_path()],
+        &[],
+        -1,
+        &a_deadline_that_does_not_pass(),
+    )
+    .expect("a fixture procfs is read whole");
+    assert_eq!(whole.unreadable, 1, "{whole:?}");
 }
