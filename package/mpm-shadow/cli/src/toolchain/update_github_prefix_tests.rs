@@ -517,7 +517,8 @@ fn a_pinned_range_whose_tag_does_not_continue_the_prefix_with_a_version_is_refus
 /// A repository publishes a higher version between the prefix search and the fallback.
 /// Why:
 /// The version chosen on the first read is the upper bound even if the list changes.
-/// A backport can precede the skipped tag, so list position alone cannot decide this case.
+/// A backport can precede the skipped tag,
+/// so list position alone cannot decide this case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
