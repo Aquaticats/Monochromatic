@@ -39,6 +39,20 @@ Seventy-two cases of `moveSourceFolder`,
 and the same refusal in `moveSourceFiles`,
 were that one missing component.
 
+Once the component was installed,
+three cases of `native-move-every-source-folder` still stopped,
+now on a formatter that exited 1 and wrote nothing at all:
+
+```text
+native-move-every-source-folder: stopped at 'native/first_folder': the formatter 'rustfmt --edition 2024 --config
+skip_children=true src/native/first_target/first_module.rs src/native/lib.rs' exited 1 after the move wrote its files
+and before the check command:
+```
+
+That empty answer is what the mover prints for a formatter it could not start:
+`execFile` answers `ENOENT` with a string code,
+and the mover's message names such a failure as `exited 1`.
+
 ## Root cause
 
 Every program named by a bare name,
@@ -72,14 +86,20 @@ so the worktree snapshot a rented machine receives does not carry it,
 and a stock Ubuntu image has no `monochromatic-lint` package:
 nothing on the machine answered to the name.
 
-**The formatter.**
-The shared preparation installs the pinned toolchain with
+**The formatter,
+in two parts.**
+The mover formats every Rust file a move wrote with `rustfmt`,
+started by name (`package/git-policy/cli/bin/native-source-folder-move.ts`,
+`formatRewrittenRust`).
+The shared preparation installed the pinned toolchain with
 `rustup toolchain install <pin> --profile minimal --component clippy`,
-so the machine held `clippy` and no `rustfmt`.
-`rustfmt` is what the mover starts (`package/git-policy/cli/bin/native-source-folder-move.ts`),
-by name,
-from that toolchain,
-and a stock Ubuntu image ships no `rustfmt` of its own either.
+so the machine held `clippy` and no `rustfmt` in it,
+and a stock Ubuntu image ships no `rustfmt` of its own.
+With the component installed the fixture still could not find it:
+the move fixtures handed their command a search path of the stand-in folder,
+the test's Node folder and `/usr/bin:/bin`.
+Here `/usr/bin/rustfmt` is a rustup proxy that answers;
+a rented machine keeps the program at `/home/ubuntu/.cargo/bin/rustfmt` and nothing at `/usr/bin`.
 
 Each failure is the same class as the root-owned folder of
 `doc/troubleshooting/a-root-run-gate-program-creates-a-folder-the-accounts-checks-cannot-write.md`:
@@ -114,11 +134,14 @@ the pin reading returns exactly the lock's row;
 and both of the gate's scripts hand their checks a search path that holds `/usr/local/bin`.
 
 The machine-preparation suite holds the formatter case,
-which failed before the component was named and passes after.
+which failed before the component was named and passes after,
+and the three move suites' controls read the search path their fixture hands the command.
 
-The rented-machine reading is this round's second `gr-check-1` checks run,
-after the two preparation changes:
-the three move suites' own controls passed,
+The rented-machine reading is this round's third `gr-check-1` checks run,
+after the three preparation and fixture changes:
+`moveSourceFolder` passed whole,
+`moveSourceFiles` and `native-move-every-source-folder` failed only the two cases that fail in this worktree at the
+round's base commit,
 every `the-crate-split-rounds-left-*.unit.test.ts` file passed,
 and the checks' log holds no `spawn monochromatic-lint`,
 no `rustfmt' is not installed` and no `env: 'node': No such file or directory`.
@@ -152,6 +175,10 @@ The round's report records that log beside this doc's commit.
   It is a component of the toolchain the shared preparation installs,
   and the shared preparation converges the components on every call,
   so the second call is all a machine needs.
+- **Installing the component alone.**
+  The move fixtures hand their own search path to the command they start,
+  so a component standing where that path does not look is a program the move cannot start,
+  and the refusal names a formatter that exited 1 rather than a program that was not found.
 
 ## Upstream filing decision
 
