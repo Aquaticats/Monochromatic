@@ -256,7 +256,8 @@ Its record is `keep/lint-after-all.jsonl`.
   so it stays the crate's control's and the doctor arm's.
   A run whose propagation step came after the keys would reach it,
   and that is a change to the shipped order rather than to an arm,
-  so it is the owner's to decide and no part of this round.
+  so it is the owner's to decide and no part of this round,
+  and it waits in `doc/handover/questions-for-the-owner.md`.
 - The runner's 300-second bound,
   which ends this arm on a guest of this size,
   is unchanged.
