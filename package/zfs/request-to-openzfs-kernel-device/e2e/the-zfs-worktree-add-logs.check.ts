@@ -2,8 +2,12 @@
 // Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-logs.check.ts.
 
 import { strictEqual, } from 'node:assert/strict';
-import { spawnSync, } from 'node:child_process';
-import { writeFileSync, } from 'node:fs';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import {
+  mkdtemp,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
@@ -57,11 +61,6 @@ const skipped = 'SKIP binary_zfs_add_guest: CLI_GIT_ZFS_ADD_GUEST is unset';
 const { folder, } = await useTheHomeACheckWritesUnder({ name: 'zfs-add-logs', },);
 
 /**
- Pass log content as data, including test output with quotes and shell metacharacters.
- */
-const log = join(folder, 'guest log',);
-
-/**
  Each case runs the guest command against its own log in the check's disposable folder.
 
  @param role - guest account whose evidence must be present
@@ -74,10 +73,10 @@ const log = join(folder, 'guest log',);
 
  @example
  ```ts
- check({ role: 'account', lines: [added], expected: accepted });
+ await check({ role: 'account', lines: [added], expected: accepted });
  ```
  */
-function check({
+async function check({
   role,
   lines,
   expected,
@@ -85,8 +84,22 @@ function check({
   readonly role: 'checkout' | 'account';
   readonly lines: readonly string[];
   readonly expected: number;
-},): void {
-  writeFileSync(
+},): Promise<void> {
+  /**
+   A distinct path lets the checks run together without overwriting a sibling's evidence.
+   */
+  const directory = await mkdtemp(join(
+    folder,
+    role,
+  ),);
+  /**
+   The command has to quote its log path even when it contains a space.
+   */
+  const log = join(
+    directory,
+    'guest log',
+  );
+  await writeFile(
     log,
     lines.join('\n',),
   );
@@ -95,24 +108,29 @@ function check({
    */
   const steps = checkAddLog(role,);
   /**
-   An unreadable log or a command that cannot start must never count as an expected refusal.
+   A command that cannot start must never count as an expected refusal.
    */
-  const outcome = spawnSync(
+  const child = spawn(
     'sh',
     [
       '-eu',
       '-c',
       steps.join('\n',),
     ],
-    { env: {
-      ...process.env,
-      log,
-    }, },
+    {
+      env: {
+        ...process.env,
+        log,
+      },
+      stdio: 'ignore',
+    },
   );
-  if (outcome.error !== undefined)
-    throw outcome.error;
+  await once(
+    child,
+    'exit',
+  );
   strictEqual(
-    outcome.status,
+    child.exitCode,
     expected,
     lines.join('\n',),
   );
@@ -127,34 +145,10 @@ const accepted = 0;
  */
 const refused = 1;
 
-check({
-  role: 'checkout',
-  lines: checkout,
-  expected: accepted,
-},);
-for (const missing of checkout) {
-  check({
-    role: 'checkout',
-    lines: checkout.filter(function keep(row,) {
-      return row !== missing;
-    },),
-    expected: refused,
-  },);
-}
-check({
-  role: 'checkout',
-  lines: [
-    ...checkout,
-    skipped,
-  ],
-  expected: refused,
-},);
-check({
-  role: 'account',
-  lines: [added,],
-  expected: accepted,
-},);
-for (const lines of [
+/**
+ Cases that must fail despite a zero exit from a skipped or unrelated test.
+ */
+const badAccountResults = [
   [
     added,
     skipped,
@@ -166,13 +160,44 @@ for (const lines of [
   [`test zfs_add_guest::${account} ... ok`,],
   [`${added}_another_test`,],
   checkout,
-]) {
+];
+
+await Promise.all([
+  check({
+    role: 'checkout',
+    lines: checkout,
+    expected: accepted,
+  },),
+  check({
+    role: 'checkout',
+    lines: [
+      ...checkout,
+      skipped,
+    ],
+    expected: refused,
+  },),
   check({
     role: 'account',
-    lines,
-    expected: refused,
-  },);
-}
+    lines: [added,],
+    expected: accepted,
+  },),
+  ...checkout.map(function omitOne(missing,) {
+    return check({
+      role: 'checkout',
+      lines: checkout.filter(function keep(row,) {
+        return row !== missing;
+      },),
+      expected: refused,
+    },);
+  },),
+  ...badAccountResults.map(function refuse(lines,) {
+    return check({
+      role: 'account',
+      lines,
+      expected: refused,
+    },);
+  },),
+],);
 console.log('ZFS add logs accepted the checkout and delegated runs and refused missing, skipped and misleading results.',);
 
 //endregion Run the same checks the guest does, with a disposable log
