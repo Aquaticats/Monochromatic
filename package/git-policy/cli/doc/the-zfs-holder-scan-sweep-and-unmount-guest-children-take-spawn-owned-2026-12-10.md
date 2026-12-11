@@ -404,7 +404,14 @@ in `zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md`.
 
 ## The runner's five minutes
 
-`.config/nextest.toml` bounds every test at `slow-timeout = { period = "60s", terminate-after = 5 }`,
+Update at `2026-12-11T15:36:36-05:00`.
+Commit `6edc4da9ce` gave the full sweep its own bound and selected its integration test target for the guest build.
+Codex reran the standard command and checked the log against every required marker.
+See [the sweep record](zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11.md)
+for the result and the limits of that run.
+The timeout described here occurred with the original profile.
+
+`.config/nextest.toml` bounded every test at `slow-timeout = { period = "60s", terminate-after = 5 }`,
 which is 300 s.
 The sweep arm ran 563.22 s on this guest,
 so the runner ended it at 300 s with `TIMEOUT` and no failing assertion,

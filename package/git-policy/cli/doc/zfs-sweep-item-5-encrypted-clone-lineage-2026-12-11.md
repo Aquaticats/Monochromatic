@@ -217,9 +217,48 @@ with a guest-side copy of that profile whose bound is 30 minutes,
 which changes no file in the repository,
 and the arm finished on its own inside that bound.
 The copy is `keep/guest-scripts/sweep-nextest.toml`.
-The repository's bound is unchanged,
-and its size for this arm is another round's question,
-which is recorded here rather than changed.
+That run left the repository's bound unchanged.
+The follow-up used the committed profile.
+
+### The standard sweep command on 2026-12-11T15:36:36-05:00
+
+Codex checked the arm on a disposable OVHcloud guest from commit `6edc4da9ce`.
+This evidence is unapproved and non-final.
+The guest ran Ubuntu on `6.8.0-136-generic` with OpenZFS `2.4.4-1`.
+The ordinary `sweep` step built the `native_binary` target and its wrapper with the locked Rust nightly,
+`nightly-2026-12-11`,
+then ran the sweep through `cargo-nextest 0.9.152`.
+No temporary profile was installed.
+
+The release build ended successfully in 13 minutes 5 seconds on that guest.
+The build now selects the target every arm runs.
+Its two-hour ceiling covers the recorded cold builds that passed forty minutes.
+The test profile gives the full sweep fifteen one-minute periods.
+The five-period default still applies to other tests.
+These are bounds on the test machines.
+They change no wait in a person's `git worktree add`.
+
+Nextest reported `2 tests run: 2 passed (1 slow), 1583 skipped`.
+The test of whole clone names and the test of attachment and refusals both ran.
+The latter finished in 260.881 seconds.
+That sample fits the old test bound too.
+The reason to change it is the recorded timeout and the longer successful runs.
+Codex also matched all 30 distinct strings checked by the guest script against its full log,
+including these lines in order.
+
+```text
+# guest-sweep.log from the adoption guest
+SWEEP refusal item=5 step=checkout-propagation key=unloaded
+SWEEP attached item=5 slot=two
+```
+
+The second line is the prefix before the mount row.
+The arm checked that refusal left the clone and request alone before the key was loaded.
+It then verified the mount after recovery.
+The guest script wrote `DONE=0`.
+The driver destroyed the guest and a separate listing found no machine with the run's prefix.
+This run exercised the sweep on a file-backed test pool.
+It did not qualify the workstation's kernel or run a migration.
 
 ## The other checks, on the guest
 
@@ -259,9 +298,9 @@ Its record is `keep/lint-after-all.jsonl`.
   so it is the owner's to decide and no part of this round,
   and the owner chose to retain the mount check first at `2026-12-11T15:07:24-05:00`.
   See [the recorded order](../../../../doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md).
-- The runner's 300-second bound,
-  which ends this arm on a guest of this size,
-  is unchanged.
+- The original guest run used a temporary profile.
+  The standard command now passes with the committed profile,
+  as recorded in "The standard sweep command on 2026-12-11T15:36:36-05:00".
 - The wait guard runs green here,
   and the finding the round of 2026-12-10 recorded in it is repaired in this tree.
 - The linter's `src/lib.rs` error stood before this round,
