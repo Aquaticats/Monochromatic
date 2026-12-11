@@ -39,6 +39,62 @@ but the named index was still present.
 It did not qualify for this settlement.
 No live record was removed.
 
+## A push after the checkout moves, checked 2026-12-11T18:19:21-05:00
+
+Issue 6657 asks about two observations.
+A file ending in `.owed` records an index update.
+Whether a branch reached its remote is a separate question.
+
+### What can be recovered about the late merge
+
+For merge `8200df4622` on 2026-11-28,
+the local `refs/heads/main` reflog recorded the change at 10:02:04 UTC.
+The tracking ref `refs/remotes/origin/main` recorded `update by push` at 10:07:25 UTC.
+The GitHub push workflow was created at 10:07:27 UTC.
+Its entry is in `advisory-core-newest-400-push-arrivals-2026-11-28.json`
+under the [runner measurements](../../../../doc/planning/github-hosted-runners-for-package-checks-and-a-guest-evidence).
+The [handover](../../../../doc/handover/cli-git-rust-implementation.md)
+records a manual push.
+
+Codex looked up each full commit name in the work records.
+The entries for `373f5761e5` and `ed7bfaad44` on either side both have a push in `work/done`.
+The merge has no surviving record of its own there or elsewhere under `work`.
+The system journal's first retained boot starts on 2026-11-29.
+These facts cannot establish whether a push was filed,
+delayed or retried.
+Issue 6657's original delay remains unexplained.
+
+### Which records a real service settled
+
+The workstation's old index path now resolves to a regular file.
+Its device and inode pair differs from the current checkout's index.
+The two Git directories also differ.
+Even with the landing already on the branch the file is ineligible for automatic settlement.
+
+Codex ran the wrapper at `a92c8d7833` inside disposable containers without networking.
+Each had its own home,
+service socket,
+checkout on `main` and local bare `origin`.
+Codex pushed the initial landing with Git,
+planted the moved checkout's record under `work/owed` when applicable,
+ran `doctor` and committed a new version of the tracked file with the wrapper.
+
+- With no old record,
+  `doctor` printed no batch line and the commit reached the bare repository.
+- With an index in the earlier checkout,
+  the record and the earlier index both stayed byte for byte unchanged.
+- With the earlier checkout missing,
+  the service logged settlement and the record disappeared.
+- With the same missing checkout and `keepOrphanedOwedIndexRecords` set to true,
+  the record stayed byte for byte unchanged.
+
+For each planted record `doctor` identified the batch and branch and left the record untouched.
+In every case the push finished with `outcome=done`.
+The bare repository's branch matched the new commit,
+the file there held the new bytes and the working tree was clean.
+This tests whether the record prevents a push in these states.
+It cannot identify what delayed the historical push.
+
 ## The whole wrapper check
 
 Codex ran the package's `native:rented:gate` at `a0a6e7ba99` from a clean detached checkout.
