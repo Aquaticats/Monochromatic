@@ -151,7 +151,7 @@ pub fn on_zfs_or_acknowledged(
 /// ```ts
 /// const hostname = readFile('/proc/sys/kernel/hostname').trim();
 /// ```
-fn machine_hostname() -> String {
+pub(crate) fn machine_hostname() -> String {
     let read: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .unwrap_or_else(|error| panic!("this machine's hostname cannot be read: {error}"));
     return read.trim().to_string();

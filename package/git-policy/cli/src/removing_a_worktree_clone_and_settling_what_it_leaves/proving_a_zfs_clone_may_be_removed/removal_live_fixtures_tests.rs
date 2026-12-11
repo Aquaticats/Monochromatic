@@ -194,19 +194,10 @@ impl LivePoolFixture {
 
     /// This machine's own host name.
     fn hostname() -> String {
-        // What: the command that reads the guest's own host name, under the fixture's command wait.
-        // Why:  a command that never answered would hold the arm, and a control waits for its child with a bound.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const command = new Command('hostname');
-        // ```
-        let mut command: Command = Command::new("hostname");
-        let output: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
-            .expect("the guest has `hostname`");
-        return String::from_utf8_lossy(output.stdout.as_slice())
-            .trim()
-            .to_string();
+        // Read the guest's kernel name even in a minimal image without the hostname program.
+        let name: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
+            .expect("the guest's kernel hostname must be readable");
+        return name.trim().to_string();
     }
 
     /// The `PATH` the guest's OpenZFS userspace needs.

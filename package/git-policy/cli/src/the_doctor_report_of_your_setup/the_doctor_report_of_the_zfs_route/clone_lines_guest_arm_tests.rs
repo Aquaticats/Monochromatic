@@ -524,7 +524,7 @@ fn holders_of(clone: &str) -> HolderFacts {
             proc_root: Path::new("/proc"),
             source: clone,
             own_namespace: own_namespace.as_deref(),
-            readers_root: None,
+            readers_root: crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::RootIdentity::of(Path::new("/proc/self/root")),
             dataset: guid,
             nonce: &nonce,
             time: now_with_offset(),

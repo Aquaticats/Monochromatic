@@ -1189,10 +1189,12 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
         println!("SKIP {GUEST_VARIABLE} names no guest");
         return;
     };
-    if guest.is_empty() {
-        println!("SKIP {GUEST_VARIABLE} is empty");
-        return;
-    }
+    assert!(!guest.is_empty(), "{GUEST_VARIABLE} must name the guest");
+    assert_eq!(
+        crate::support_zfs_controls::machine_hostname(),
+        guest,
+        "the doctor fixture may change pools only in the named guest"
+    );
     install_layout();
     let reports: Vec<CheckReport> = route_checks(&route_facts());
     assert_pass(&reports, "device");
@@ -1522,7 +1524,7 @@ fn clone_facts(
             proc_root: Path::new("/proc"),
             source: clone.as_str(),
             own_namespace: own_namespace.as_deref(),
-            readers_root: None,
+            readers_root: git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::RootIdentity::of(Path::new("/proc/self/root")),
             dataset: DatasetGuid::parse(guid.to_string().as_str()).expect("the clone's GUID"),
             nonce: &nonce,
             time: now_with_offset(),
