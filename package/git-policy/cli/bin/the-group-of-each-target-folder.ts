@@ -22,7 +22,7 @@
  one that stands after it:
 
  1.  `the-group-of-each-target-folder-what-the-record-holds.ts`: the four paths, the record's shapes and its refusal,
- 2.  `the-group-of-each-target-folder-the-sentence-a-row-holds.ts`: the four rules a row's sentence meets,
+ 2.  `the-group-of-each-target-folder-the-sentence-a-row-holds.ts`: the rules a row's sentence meets,
  3.  `the-group-of-each-target-folder-reading-the-record.ts`: the group file read into those shapes,
  4.  `the-group-of-each-target-folder-reading-the-row-sources.ts`: the target folders the row sources name, read from
      one repository root,

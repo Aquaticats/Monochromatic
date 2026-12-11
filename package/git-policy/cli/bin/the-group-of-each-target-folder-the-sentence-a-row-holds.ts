@@ -1,5 +1,5 @@
 /**
- The four rules a row's sentence saying what its folder holds meets: one sentence of one line, no placeholder naming
+ The rules a row's sentence saying what its folder holds meets: one sentence of one line, no placeholder naming
  nothing yet, and no sentence that only repeats the folder's name in other words.
 
  A row of `layout-placement/the-group-of-each-target-folder.json` holds the sentence the tool that moves folders writes
