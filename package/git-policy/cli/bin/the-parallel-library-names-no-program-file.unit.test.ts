@@ -19,6 +19,7 @@
  */
 import {
   basename,
+  dirname,
   join,
 } from 'node:path';
 
@@ -154,7 +155,7 @@ await describe({
          */
         const amiss: readonly string[] = rows
           .filter(function heldNeither(one) {
-            return !held.has(`${one.file}.rs`,) || program.has(`${one.file}.rs`,);
+            return (!held.has(`${one.file}.rs`,)) || program.has(`${one.file}.rs`,);
           },)
           .map(function named(one) {
             return `${one.folder}/${one.file}`;
@@ -163,9 +164,11 @@ await describe({
         /**
          The one folder the plan gives the library, which every row names.
          */
-        expect(new Set(rows.map(function folderOf(one) {
-          return one.folder;
-        },),),).toEqual(new Set([THE_LIBRARY_FOLDER,],),);
+        expect(
+          new Set(rows.map(function folderOf(one) {
+            return one.folder;
+          },),),
+        ).toEqual(new Set([THE_LIBRARY_FOLDER,],),);
       },
     },),
 
@@ -213,7 +216,10 @@ await describe({
         /**
          The control, which stands in the subject's folder.
          */
-        const control = subject.replace(/[^/]+$/u, `${THE_MOVED_CONTROL}.rs`,);
+        const control = join(
+          dirname(subject,),
+          `${THE_MOVED_CONTROL}.rs`,
+        );
         expect(sources.sources,).toContain(control,);
         expect(sources.texts.get(subject,) ?? '',).toContain(`#[path = "${THE_MOVED_CONTROL}.rs"]`,);
       },
@@ -238,9 +244,9 @@ await describe({
         /**
          The folder a path stands in.
          */
-        const folderOf = function folder(path: string): string {
-          return path.replace(/[^/]+$/u, '');
-        };
+        function folderOf(path: string,): string {
+          return dirname(path,);
+        }
         expect(folderOf(control,),).toBe(folderOf(subject,),);
         expect(await readText({ path: subject, },),).toContain(`#[path = "${THE_PANIC_CONTROL}"]`,);
         expect(await readText({ path: control, },),).not.toContain('crate::merge::',);

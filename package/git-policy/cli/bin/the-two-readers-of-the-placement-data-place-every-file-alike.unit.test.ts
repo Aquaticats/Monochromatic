@@ -154,14 +154,14 @@ async function disagreements({ shownTheTree, }: {
    The README's order, told the tree's facts where this case reads it that way.
    */
   const placements: Placements = shownTheTree
-    ? placementsIn(
+    ? placementsIn({
       data,
-      placementTreeOf({
+      tree: placementTreeOf({
         sources,
         sourceRoot,
       },),
-    )
-    : placementsIn(data,);
+    },)
+    : placementsIn({ data, },);
   /**
    Each file the two orders place differently, in the order the walk reads the tree.
    */
@@ -401,11 +401,11 @@ async function theMoversPlacingOfEveryFile(): Promise<{
       /**
        The folder's files, read by the mover's own walk of one folder.
        */
+      // oxlint-disable-next-line no-await-in-loop -- the mover's dry run asks one folder at a time, and that folder's files are read before the folder beside it is asked
       const read = await readSourceFiles({
         crateRoot,
         folder,
       },);
-      // oxlint-disable-next-line no-await-in-loop -- the mover's dry run asks one folder at a time
       answer = placeSourceFiles({
         data,
         decided,
@@ -506,6 +506,36 @@ function belowTheLevel({ folder, sourceFolder, }: {
 }
 
 /**
+ One reading's row for one file, and the sentence that reading threw instead.
+
+ @param placements - the placing one reading answers
+
+ @param under - the file's path under the crate's `src` folder
+
+ @returns the row that placed the file, and the first of a thrown refusal's words
+
+ @example
+ ```ts
+ const read = rowOfOneFile({ placements, under: 'native/lock/mod.rs' });
+ ```
+ */
+function rowOfOneFile({ placements, under, }: {
+  readonly placements: Placements;
+  readonly under: string;
+},): { readonly row?: PlacementRow; readonly threw?: string } {
+  try {
+    /**
+     The row that placed the file, absent when the reading places it nowhere.
+     */
+    const { row, } = placements.rowOf(under,);
+    return row === undefined ? {} : { row, };
+  }
+  catch (error) {
+    return { threw: (error as Error).message.slice(0, 200,), };
+  }
+}
+
+/**
  What the three placings of every source file of the crate answer, and which files they answer differently.
 
  The three are the command's reader handed no tree, which is the reading `split:loops` makes, the same reader handed the
@@ -529,14 +559,14 @@ async function theThreePlacingsOfEveryFile(): Promise<{
   const data: PlacementData = await placementDataOf({ root: REPOSITORY, },);
   const sources = await readCrateSources({ root: REPOSITORY, },);
   const sourceRoot = sourceRootOf({ root: REPOSITORY, },);
-  const noTree = placementsIn(data,);
-  const withTree = placementsIn(
+  const noTree = placementsIn({ data, },);
+  const withTree = placementsIn({
     data,
-    placementTreeOf({
+    tree: placementTreeOf({
       sources,
       sourceRoot,
     },),
-  );
+  },);
   const mover = await theMoversPlacingOfEveryFile();
   /**
    One reading's answer for one file.
@@ -545,22 +575,30 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     readonly placements: Placements;
     readonly under: string;
   },): OnePlacingsAnswer {
-    let row: PlacementRow | undefined;
-    try {
-      ({ row, } = placements.rowOf(under,));
-    }
-    catch (error) {
-      return { folder: `THREW ${(error as Error).message.slice(0, 200,)}`, };
-    }
+    /**
+     The row that placed the file, and the sentence the reading threw instead.
+     */
+    const read = rowOfOneFile({
+      placements,
+      under,
+    },);
+    if (read.threw !== undefined) return { folder: `THREW ${read.threw}`, };
+    /**
+     The row the reading answered, absent when it places the file nowhere.
+     */
+    const { row, } = read;
     if (row === undefined) return { folder: NOWHERE, };
     if (data.stands === undefined) return { folder: `(no group file: ${String(data.standsProblem,)})`, };
     const folder = folderUnderSourceOf({ row, stands: data.stands, },);
-    return typeof folder === 'string' ? { folder, } : { folder: `(no shelf row for ${folder.missing})`, };
+    return (typeof folder) === 'string' ? { folder, } : { folder: `(no shelf row for ${folder.missing})`, };
   }
   const betweenTheReadings: string[] = [];
   const theTreeAndTheMover: string[] = [];
   const theNoTreeAndTheMover: string[] = [];
-  let placedByTheMover = 0;
+  /**
+   The folder the mover's own placing names for each file, which the count of placed files is read from.
+   */
+  const moverFolders: string[] = [];
   for (const source of sources.sources) {
     const under = nameInTree({ root: sourceRoot, path: source, },);
     const noTreeAnswer = answerOf({ placements: noTree, under, },);
@@ -574,7 +612,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     const moverFolder = armAnswer.folder.startsWith('the mover refuses',)
       ? NOWHERE
       : armAnswer.folder;
-    if (moverFolder !== NOWHERE) placedByTheMover += 1;
+    if (moverFolder !== NOWHERE) moverFolders.push(moverFolder,);
     const line = `\`${under}\`: no tree ${noTreeAnswer.folder}; tree ${treeAnswer.folder}; mover ${armAnswer.folder}`;
     if (noTreeAnswer.folder !== treeAnswer.folder) betweenTheReadings.push(line,);
     if (treeAnswer.folder !== moverFolder) theTreeAndTheMover.push(line,);
@@ -588,7 +626,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     queuedFolders: mover.queuedFolders,
     targetFolders: mover.targetFolders,
     decidedRows: data.decided.size,
-    placedByTheMover,
+    placedByTheMover: moverFolders.length,
   };
 }
 
@@ -682,13 +720,13 @@ await describe({
          */
         const data: PlacementData = await placementDataOf({ root: REPOSITORY, },);
         const sources = await readCrateSources({ root: REPOSITORY, },);
-        const treeReader = placementsIn(
+        const treeReader = placementsIn({
           data,
-          placementTreeOf({
+          tree: placementTreeOf({
             sources,
             sourceRoot: sourceRootOf({ root: REPOSITORY, },),
           },),
-        );
+        },);
         const { row, } = treeReader.rowOf(emptiedOuterIndex,);
         expect(row,).toBeUndefined();
         /**

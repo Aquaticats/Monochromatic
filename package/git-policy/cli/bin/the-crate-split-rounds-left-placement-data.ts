@@ -247,7 +247,10 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
    mover keeps beside each target - leaves this out, and a reading of one file's place then falls back to its own order
    rather than refusing the whole tree.
    */
-  const mover: { readonly reading?: TheMoversReading; readonly problem?: string; } = await theMoversReadingOrNothing({
+  const mover: {
+    readonly reading?: TheMoversReading;
+    readonly problem?: string
+  } = await theMoversReadingOrNothing({
     crateRoot,
     dataPath: join(
       context.root,
@@ -291,7 +294,13 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
 /**
  The mover's own reading of the plan's data, and nothing when the mover's reader refuses the tree it is handed.
 
- @param options - the four files the mover reads a placement from
+ @param crateRoot - the crate's root, which the mover reads the manifest and the lifts file from
+
+ @param dataPath - the planning data's file
+
+ @param decidedPath - the folder the rows under `layout-placement/decided/` stand in
+
+ @param groupPath - the group file's path
 
  @returns the mover's reading, and nothing when the data is one the move itself refuses
 
@@ -310,7 +319,10 @@ async function theMoversReadingOrNothing({
   readonly dataPath: string;
   readonly decidedPath: string;
   readonly groupPath: string;
-}): Promise<{ readonly reading?: TheMoversReading; readonly problem?: string; }> {
+}): Promise<{
+  readonly reading?: TheMoversReading;
+  readonly problem?: string
+}> {
   try {
     return {
       reading: await theMoversReadingOf({
@@ -329,8 +341,8 @@ async function theMoversReadingOrNothing({
     const problem: string = error instanceof PlacementDataError
       ? error.message
       : error instanceof SourceFolderMoveRefusal
-      ? error.message
-      : oneLine({ text: caughtValueText(error,), },);
+        ? error.message
+        : oneLine({ text: caughtValueText(error,), },);
     return { problem, };
   }
 }

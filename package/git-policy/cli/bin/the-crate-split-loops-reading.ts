@@ -226,7 +226,7 @@ export async function readLoops({ root, }: {
   /**
    Where the plan puts each file, in the order the placement README gives.
    */
-  const placements = placementsIn(await placementDataOf({ root, },),);
+  const placements = placementsIn({ data: await placementDataOf({ root, },), },);
   /**
    The folder each release file stands in after the move, and the files no row places.
    */

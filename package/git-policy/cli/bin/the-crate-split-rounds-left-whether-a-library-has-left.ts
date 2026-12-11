@@ -11,7 +11,7 @@
    `the-crate-split-rounds-left-sources.ts` makes for every round that asks it;
  - that package holds Rust source of its own, under `package/<job>/core-rust`;
  - none of the files the command's placing gives the library still stands under the program crate's source root, which is
-   the reading `placementsIn(data, placementTreeOf(...))` answers and the one round 5 counts with;
+   the reading `placementsIn({ data, tree: placementTreeOf(...) })` answers and the one round 5 counts with;
  - a file stands at every path the placing names for it inside its own package, which is the state round 7 reads for the
    program and which a lift that wrote its files elsewhere inside the package would otherwise leave short of the plan. The
    files are every file the placing gives the library, however it is placed: each row that names it, each file that stands
@@ -204,13 +204,13 @@ export async function liftedLibraryReadingsOf({
   /**
    The placing of one file of the crate, in the order the placement guide gives.
    */
-  const placements: Placements = placementsIn(
+  const placements: Placements = placementsIn({
     data,
-    placementTreeOf({
+    tree: placementTreeOf({
       sources,
       sourceRoot,
     },),
-  );
+  },);
   /**
    Each file the placing gives a library, by the library's crate name, with the row or rule that placed it.
    */
