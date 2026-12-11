@@ -162,8 +162,7 @@ fn the_compared_set_is_the_entries_the_restore_rewrote() {
 ///  the private index,
 ///  and the fixture's work tree.
 /// Why:
-///  The check's premise is that every path the reset writes holds Git's own
-///  record of the file,
+///  The check's premise is that a written path holds Git's own record of it,
 ///  and only a real reset can settle that.
 ///  The wait is the crate's bounded one,
 ///  so a Git that never answers fails this control.

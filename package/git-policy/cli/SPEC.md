@@ -5910,18 +5910,16 @@ and every step reads the state a kill at the step before it leaves:
   and no run reads or writes the worktree's own index name:
   that name stands only once the tree is proven.
 - The paths a `.gitattributes` rule reaches are then written through Git,
-  because the reset rewrites only a path whose file its own stat check can see
-  changed and a clone of the checkout keeps the inode and the times the
-  source's index recorded:
-  the conversion fence that decides the snapshot rung's carried paths and its
-  written paths is read against the source,
-  each path it leaves to Git is zeroed in `index.pending`,
-  and one `git checkout-index --force -u -z --stdin` pointed at that index
-  writes them with the destination's own conversion,
-  so a path holding the snapshot's unconverted bytes holds the bytes Git's own
-  checkout writes.
-  The zeroing is what makes Git write a path whose entry still matches the
-  file,
+  because the reset rewrites only a path its own stat check sees changed,
+  and a clone of the checkout keeps the inode and the times the source's index
+  recorded:
+  the fence reads the source's own attributes,
+  as the snapshot rung's fence does,
+  and each path it leaves to Git is zeroed in `index.pending`,
+  and written by one `git checkout-index --force -u -z --stdin` pointed at that
+  index,
+  so the path holds the destination's own conversion of its blob.
+  The zeroing is what makes Git write a path whose entry still matches,
   the names travel NUL-terminated,
   because a name may hold a space,
   a quote or a newline,
@@ -5932,8 +5930,8 @@ and every step reads the state a kill at the step before it leaves:
   reaches more than a quarter of the tracked paths,
   and this add has already made its clone,
   so it writes those paths whatever their count.
-- The paths those two runs wrote are then checked before anything is
-  published:
+- The paths those two runs wrote are then checked,
+  before anything is published:
   the private index's entries whose object,
   mode or stat data differ from the captured index's entry for that path,
   which is every path the reset or the conversion write rewrote,
@@ -5942,11 +5940,9 @@ and every step reads the state a kill at the step before it leaves:
   The comparison is exact,
   so a recorded nanosecond count is compared rather than read as any present one,
   and no content is read:
-  a same-length rewrite inside the file's own tick moves none of the compared
-  fields,
+  a same-length rewrite inside the file's own tick moves no compared field,
   which is the design's recorded residual,
-  and a conversion makes content undecidable for exactly the paths this check
-  exists for.
+  and a conversion makes content undecidable for the paths this check exists.
   A path the restore did not write is not compared,
   so a command another session runs in the slot is caught on the paths the fill
   wrote and not on the paths it left alone.
