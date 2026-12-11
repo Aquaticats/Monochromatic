@@ -273,20 +273,23 @@ use crate::registry::CratesIo;
 /// ```
 use crate::toolchain::cargo_toolchain;
 /// What:
-/// `use crate::workspace::{find_cargo_root, find_catalog_root};` imports `find_cargo_root`,
-/// `find_catalog_root` from another module of this crate so this file can name them unqualified.
+/// `use crate::workspace::{find_cargo_root, find_catalog_root, relative_crate_dir};` imports `find_cargo_root`,
+/// `find_catalog_root`,
+/// `relative_crate_dir` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `find_cargo_root` is used by `prepare`;
 /// `find_catalog_root` is used by `prepare`,
-/// `warn_after_cargo`.
+/// `warn_after_cargo`;
+/// `relative_crate_dir` is used by `prepare`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { find_cargo_root, find_catalog_root } from 'crate/workspace';
+/// import { find_cargo_root, find_catalog_root, relative_crate_dir } from 'crate/workspace';
 /// ```
 use crate::workspace::{
     find_cargo_root,
     find_catalog_root,
+    relative_crate_dir,
 };
 
 /// What:
@@ -614,16 +617,11 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Typed binding: `in_ci: bool`.
     let in_ci: bool = is_continuous_integration(&std::env::var("CI").unwrap_or_default());
-    // Closure `|cargo_root|`: an anonymous function, like a TS arrow function.
-    // Borrow `&start`: lends the value without copying or giving it away.
-    // `.ok()`/`.ok_or()`: converts between `Result` and `Option`.
-    // Adapter `.and_then(`: transforms or selects items with a closure.
     // Typed binding: `crate_dir: Option<String>`.
+    // What: `relative_crate_dir` names the workspace root below the catalog root, or `.` when it IS that root.
+    // Why: the update's journal, stamps and printed lines name the crate root by this one text, as the install step does.
     let crate_dir: Option<String> = match find_cargo_root(&start) {
-        Some(cargo_root) => match cargo_root.strip_prefix(&catalog_root) {
-            Ok(relative) => Some(relative.to_string_lossy().replace('\\', "/")),
-            Err(_) => None,
-        },
+        Some(cargo_root) => relative_crate_dir(&catalog_root, &cargo_root),
         None => None,
     };
     // Closure `||`: an anonymous function, like a TS arrow function.
@@ -866,8 +864,8 @@ pub fn before_cargo(arguments: &[OsString]) -> Option<Preflight> {
 /// Why:
 /// The decision whether a refusal stops the command is the one place the owner's rule of 2026-11-03 lives,
 /// and a function of the outcome alone can be tested without a registry.
-/// A skip that carries a line is printed here,
-/// because the line is all the shim does with it:
+/// An update is said here,
+/// because the sentence is all the shim does with it:
 /// the command still runs as typed,
 /// and nothing about it changes.
 ///
@@ -881,14 +879,6 @@ pub fn preflight_of(outcome: StepOutcome) -> Option<Preflight> {
         StepOutcome::Failed(message) => return Some(Preflight::Failed(message)),
         // `Some`: the present or the absent value of an `Option`.
         StepOutcome::Refused(message) => return Some(Preflight::Refused(message)),
-        // A skip a person must read: the step checked nothing for this crate. It is said on standard error, where the
-        // other lines for a person go, and never on a channel a caller parses; the user's command follows unchanged.
-        StepOutcome::SkippedWithALine(line) => {
-            // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("{WARNING_LEAD}{line}");
-            // `None`: the present or the absent value of an `Option`.
-            return None;
-        }
         StepOutcome::Updated {
             crate_dir,
             added,
