@@ -275,8 +275,10 @@ and both acts name the round's own prefix `sw-`:
 - the same driver's `destroy`,
   with the same words.
 
-`mise exec -- mvm list --backend ovh` after the destroy reports no machine at all,
-and `mise exec -- mvm list --backend ovh --prefix sw-` answers that no VM begins the prefix.
+`mise exec -- mvm list --backend ovh` after the destroy reports two machines,
+which are `fr-run-1` and `sk-run-1`,
+and neither of them begins this round's prefix.
+`mise exec -- mvm list --backend ovh --prefix sw-` answers that no VM begins it.
 Both listings are `keep/listing-after-destroy.txt` and `keep/listing-of-the-round-prefix.txt`.
 The round started no process and no `systemd-run` unit that outlives it,
 and every guest command ran inside a `systemd-run --user --scope` of its own.
