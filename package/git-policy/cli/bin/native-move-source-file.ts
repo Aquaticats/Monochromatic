@@ -211,8 +211,10 @@ try {
     crateRoot: options.values['crate-root'],
     dataPath: options.values
       .data,
-    liftsPath: options.values
-      .lifts,
+    ...(options.values
+      .lifts
+      === undefined ? {} : { liftsPath: options.values
+      .lifts, }),
   },);
   /**
    The folders this run moves: the one folder its files stand in, and every folder under the source root whose files a

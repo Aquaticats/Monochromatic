@@ -27,9 +27,8 @@ import type {
 } from './native-source-folder-move-the-files-a-folder-keeps.ts';
 import { modulePathOfFolder, } from './native-source-folder-move-the-folders-a-line-names.ts';
 import { reexportsOfTheFilesLeaving, } from './native-source-folder-move-the-crate-root-and-its-reexports.ts';
-import {
-  NO_FILE_TEXT,
-  type PathRewrite,
+import type {
+  PathRewrite,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -65,7 +64,7 @@ export async function reexportsForTheMovedIndexes({
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
   readonly placements: readonly FilePlacement[];
-  readonly leavingFiles: TheFilesLeaving | undefined;
+  readonly leavingFiles?: TheFilesLeaving;
   readonly oldFolder: string;
   readonly sourceRoot: string;
 },): Promise<readonly PathRewrite[]> {
@@ -92,12 +91,13 @@ export async function reexportsForTheMovedIndexes({
       /**
        The old index's own text, which a file already at its target needs no rewrite of.
        */
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each file's own text is read before the next
       const stood = await textOrNothing({ path: join(
         crateRoot,
         'src',
         placement.source,
       ), },);
-      if (stood === NO_FILE_TEXT) continue;
+      if (stood === null) continue;
       /**
        The segments a user's path names the index's own folder by, before and after the move: the folder's path under the
        source root, which a `crate::` path never carries the source root's own level in.
@@ -108,6 +108,9 @@ export async function reexportsForTheMovedIndexes({
       },)
         .split('/',)
         .join('::',);
+      /**
+       The module the target folder is named by, which each re-export stands under.
+       */
       const targetFolder: string = modulePathOfFolder({
         path: dirname(placement.target,),
         sourceRoot,

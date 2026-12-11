@@ -53,7 +53,6 @@ import {
 } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 import {
   type IndexReport,
-  NO_FILE_TEXT,
   SourceFolderMoveRefusal,
   type TargetFolderFile,
   type TargetBlock,
@@ -128,13 +127,13 @@ export async function theIndexesOfTheFilesLeaving({
    */
   const oldIndexPath: string = `src/${leaving.folder}/mod.rs`;
   /**
-   The old index's own text as it stands now, or the sentinel `NO_FILE_TEXT` when the folder holds no index.
+   The old index's own text as it stands now, or nothing when the folder holds no index.
    */
   const oldText = await textOrNothing({ path: join(
     crateRoot,
     oldIndexPath,
   ), },);
-  if (oldText === NO_FILE_TEXT) return {
+  if (oldText === null) return {
     reports: [],
     texts: new Map(),
   };
@@ -211,14 +210,14 @@ export async function theIndexesOfTheFilesLeaving({
       return file.name;
     },),);
     /**
-     The target folder's standing index, or the sentinel `NO_FILE_TEXT` when the folder holds none.
+     The target folder's standing index, or nothing when the folder holds none.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- each target folder's standing index is read before it is written
     const standing = await textOrNothing({ path: join(
       crateRoot,
       path,
     ), },);
-    if (standing === NO_FILE_TEXT) {
+    if (standing === null) {
       /**
        The folder's own index, as a folder's first move writes one: the group file's sentence, the linter's marker, the
        entries of the files that land here, and the `mod` lines and `pub use` items they carry.

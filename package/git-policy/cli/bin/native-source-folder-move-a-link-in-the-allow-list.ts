@@ -17,10 +17,9 @@ import {
 import type {
   FilePlacement,
 } from './native-source-folder-placement.ts';
-import {
-  NO_ALLOW_LIST_ANSWER,
-  type AllowLineAnswer,
-  type AllowLineContext,
+import type {
+  AllowLineAnswer,
+  AllowLineContext,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -48,8 +47,12 @@ import {
 
  @param second - the line's second word
 
- @returns the lines the list keeps and each line the fan-out adds, or the sentinel `NO_ALLOW_LIST_ANSWER` when this
- branch is not the line's
+ @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aLinkOutOfTheMovedFolder(context);
+ ```
  */
 export function aLinkOutOfTheMovedFolder({
   oldFolder,
@@ -141,8 +144,12 @@ export function aLinkOutOfTheMovedFolder({
 
  @param eachTarget - the target folders this move writes, each once
 
- @returns the lines the list keeps and each line the fan-out adds, or the sentinel `NO_ALLOW_LIST_ANSWER` when this
- branch is not the line's
+ @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aLinkIntoTheMovedFolder(context);
+ ```
  */
 export function aLinkIntoTheMovedFolder({
   oldFolder,
@@ -229,8 +236,12 @@ export function aLinkIntoTheMovedFolder({
 
  @param second - the line's second word
 
- @returns the lines the list keeps and each line the fan-out adds, or the sentinel `NO_ALLOW_LIST_ANSWER` when this
- branch is not the line's
+ @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aGlobLineOfTheMovedFolder(context);
+ ```
  */
 export function aGlobLineOfTheMovedFolder({
   placements,
@@ -248,7 +259,7 @@ export function aGlobLineOfTheMovedFolder({
   const placement = placements.find(function isFile(entry): boolean {
     return lastSegment({ path: entry.source, },) === file;
   },);
-  if (placement === undefined) return NO_ALLOW_LIST_ANSWER;
+  if (placement === undefined) return undefined;
   return {
     lines: [[
       `glob`,

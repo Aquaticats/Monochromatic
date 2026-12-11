@@ -36,7 +36,6 @@ import {
   levelSentence,
 } from './native-source-folder-move-the-top-docs-of-a-shelf.ts';
 import {
-  NO_FILE_TEXT,
   OLD_TOP_DOCS_PAGE,
   SourceFolderMoveRefusal,
   type PathRewrite,
@@ -71,11 +70,17 @@ export function crateRootDeclaring({
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
 },): string {
+  /**
+   The crate root's own lines, which each level's standing declaration is looked for in.
+   */
   const lines: readonly string[] = text.split('\n',);
   /**
    Each level this move declares, in the order the placements name them.
    */
   const declarations: string[] = [];
+  /**
+   The name of each level already declared here, so a level is declared once.
+   */
   const declared = new Set<string>();
   for (const placement of placements) {
     /**
@@ -88,6 +93,9 @@ export function crateRootDeclaring({
     if (lines.some(function already(line): boolean {
       return line.trim() === `pub mod ${name};`;
     },)) continue;
+    /**
+     The sentence the group record gives this level, which its declaration opens with.
+     */
     const sentence = levelSentence({
       placement,
       name,
@@ -137,13 +145,16 @@ export async function reexportsOfTheFilesLeaving({
   readonly leaving: TheFilesLeaving;
   readonly placements: readonly FilePlacement[];
 },): Promise<readonly PathRewrite[]> {
+  /**
+   The old folder's index as it stands now, or nothing when the folder holds none.
+   */
   const text = await textOrNothing({ path: join(
     crateRoot,
     'src',
     leaving.folder,
     'mod.rs',
   ), },);
-  if (text === NO_FILE_TEXT) return [];
+  if (text === null) return [];
   /**
    Each name the old index re-exports of a module that leaves, with the module that carries it.
    */
@@ -151,10 +162,16 @@ export async function reexportsOfTheFilesLeaving({
   for (const item of parseOldIndex({ text, },)
     .items) {
     if (item.kind !== 'use') continue;
+    /**
+     The item's whole text, which the module it re-exports of is read from.
+     */
     const whole: string = item.lines
       .join('\n',);
     for (const module of leaving.modules) {
       if (!whole.includes(`${module}::`,)) continue;
+      /**
+       The placement of the module the item re-exports of, and nothing when every file of it stays.
+       */
       const placement = placements.find(function isThis(one): boolean {
         return (one.module === module) && (one.source !== one.target);
       },);
@@ -214,15 +231,22 @@ export function crateRootText({
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
 },): string {
+  /**
+   The crate root's own lines, which the moved folder's declaration is read from.
+   */
   const lines: readonly string[] = text.split('\n',);
   /**
    The line that declares the moved folder, whatever visibility it takes: the root declares most of its folders `pub`,
    and one folder of its own commands `pub(crate)`, whose declaration a search for `pub mod` alone never finds.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the moved folder's own name is a pattern, and the visibility in front of it is an optional group that no string API spells; input: one line of the crate root, which the crate holds; backtracking: the name is escaped and `[^)]*` is one greedy class with no quantifier over it, so no repetition can nest
   const declaration: RegExp = new RegExp(
     `^(?:pub(?:\\([^)]*\\))?\\s+)?mod ${escapeForRegExp({ text: oldFolder, },)};$`,
     'u',
   );
+  /**
+   The line the moved folder's declaration stands on, as the root numbers its lines from nothing.
+   */
   const at: number = lines.findIndex(function isDeclaration(line): boolean {
     return declaration.test(line.trim(),);
   },);
@@ -231,12 +255,10 @@ export function crateRootText({
    The first line of the doc comment, and of the attributes, that stand above the declaration and go with it: an
    attribute left above another item gates that item instead.
    */
-  let start: number = at;
-  while (start > 0) {
-    const above: string = (lines[start - 1] ?? '').trimStart();
-    if ((!above.startsWith('///',)) && (!above.startsWith('#[',))) break;
-    start -= 1;
-  }
+  const start: number = docStartOf({
+    lines,
+    at,
+  },);
   /**
    The attributes the old declaration carried, which the new one carries too: a folder the root gates with `#[cfg(test)]`
    is test-only code wherever its files land, and a declaration left ungated compiles its test-only modules into the
@@ -254,14 +276,23 @@ export function crateRootText({
    Each level the root declares in the folder's place: a shelf, or the folder itself when it lands in the source root.
    */
   const declarations: string[] = [];
+  /**
+   The name of each level already declared here, so a level is declared once.
+   */
   const declared = new Set<string>();
   for (const placement of placements) {
+    /**
+     The name the root declares this placement by: the shelf's own folder, and otherwise the target folder.
+     */
     const name: string = placement.shelf ?? placement.targetFolder;
     if (declared.has(name,)) continue;
     declared.add(name,);
     if (lines.some(function already(line): boolean {
       return line.trim() === `pub mod ${name};`;
     },)) continue;
+    /**
+     The sentence the group record gives this level, which its declaration opens with.
+     */
     const sentence = levelSentence({
       placement,
       name,
@@ -346,10 +377,11 @@ export function dropOneParent({
   const depth: number = dirname(path,)
     .split('/',)
     .length;
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the four attribute spellings a Rust file reaches outside `src/` with are one alternative group, which no string API reads; input: one Rust source file's text; backtracking: every group is a bounded alternative and `(?:\.\.\/)+` repeats a fixed four-character sequence, so no repetition can nest inside another
   return text.replaceAll(
-    /(include_(?:str|bytes)!\s*\(\s*"|include!\s*\(\s*"|#\[path = ")((?:\.\.\/)+)/gu,
+    /(?<head>include_(?:str|bytes)!\s*\(\s*"|include!\s*\(\s*"|#\[path = ")(?<ups>(?:\.\.\/)+)/gu,
     function oneLevelShorter(
-      whole,
+      whole: string,
       head: string,
       ups: string
     ): string {
@@ -363,4 +395,43 @@ export function dropOneParent({
       return `${head}${ups.slice('../'.length,)}`;
     },
   );
+}
+
+/**
+ The first line of the doc comment, and of the attributes, that stand above a declaration and go with it.
+
+ An attribute left above another item gates that item instead, so the declaration moves with every line of its own doc
+ comment and every attribute above it, and with nothing else.
+
+ @param lines - the file's own lines
+
+ @param at - the line the declaration stands on, as the file numbers its lines from nothing
+
+ @returns the first line the declaration owns, which is its own line when no doc comment stands above it
+
+ @example
+ ```ts
+ docStartOf({ lines: text.split('\n'), at: 4 });
+ ```
+ */
+function docStartOf({
+  lines,
+  at,
+}: {
+  readonly lines: readonly string[];
+  readonly at: number;
+},): number {
+  /**
+   The first line the declaration owns, which each line of the doc comment and every attribute above it moves up.
+   */
+  let start: number = at;
+  while (start > 0) {
+    /**
+     The line above, which the doc comment and the attributes above the declaration are read from.
+     */
+    const above: string = (lines[start - 1] ?? '').trimStart();
+    if ((!above.startsWith('///',)) && (!above.startsWith('#[',))) break;
+    start -= 1;
+  }
+  return start;
 }

@@ -86,14 +86,14 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
   const layout: SourceLayout = await readLayout({
     crateRoot,
     dataPath: options.dataPath,
-    liftsPath: options.liftsPath,
+    ...(options.liftsPath === undefined ? {} : { liftsPath: options.liftsPath, }),
   },);
   /**
    The shelf each target folder stands under, read from the group record.
    */
   const group: TheGroupOfEachTargetFolder = await readGroup({
     crateRoot,
-    groupPath: options.groupPath,
+    ...(options.groupPath === undefined ? {} : { groupPath: options.groupPath, }),
   },);
   /**
    The planning data, which places the files this move leaves and whose folder table names a child folder that already
@@ -106,7 +106,7 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
   const read: FilesLeavingAnswer = await filesLeavingWith({
     crateRoot,
     folder: sourceFolder,
-    files: options.files,
+    ...(options.files === undefined ? {} : { files: options.files, }),
     layout,
     group,
     data,

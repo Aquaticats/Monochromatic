@@ -96,6 +96,9 @@ export function theSidecarsThatFollow({
   readonly subject: SourceFile;
   readonly followed?: ReadonlySet<string>;
 },): readonly string[] {
+  /**
+   Every sidecar the chain has followed, the subject's own path among them.
+   */
   const here: ReadonlySet<string> = new Set([
     ...followed,
     subject.path,
@@ -171,7 +174,13 @@ export function stayingPlacement({
 }
 
 /**
- The files one folder keeps, which a whole-folder move of it leaves where they stand, and nothing when every file leaves.
+ The sentinel of a folder that keeps no file standing, whose every file leaves or whose files all stay where they stand.
+ */
+export const NO_FILES_KEPT: unique symbol = Symbol('a folder that keeps nothing standing in it');
+
+/**
+ The files one folder keeps, which a whole-folder move of it leaves where they stand, and the sentinel `NO_FILES_KEPT` when
+ every file leaves.
 
  A folder a sweep meets already standing at one of its own target folders is one whose files' rows changed after its own
  move: some file's row names the folder it already stands in, and another's row sends a file out of it. Such a folder
@@ -201,7 +210,7 @@ export function theFilesAFolderKeeps({
 }: {
   readonly answer: PlacementAnswer;
   readonly sourceFolder: string;
-},): TheFilesLeaving | undefined {
+},): TheFilesLeaving | typeof NO_FILES_KEPT {
   /**
    The files of the folder that leave it.
    */
@@ -216,8 +225,8 @@ export function theFilesAFolderKeeps({
     .some(function staysHere(placement): boolean {
       return placement.source === placement.target;
     },);
-  if (!stays) return undefined;
-  if (leaving.length === 0) return undefined;
+  if (!stays) return NO_FILES_KEPT;
+  if (leaving.length === 0) return NO_FILES_KEPT;
   return {
     folder: sourceFolder,
     folderName: lastSegment({ path: sourceFolder, },),

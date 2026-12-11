@@ -13,11 +13,11 @@ import {
   join,
   relative,
 } from 'node:path';
-import {
-  type FilePlacement,
-  type PlacementAnswer,
-  type PlacementData,
-  type SplitIndexPlacement,
+import type {
+  FilePlacement,
+  PlacementAnswer,
+  PlacementData,
+  SplitIndexPlacement,
 } from './native-source-folder-placement.ts';
 import type {
   SourceLayout,
@@ -26,6 +26,7 @@ import type {
   TheGroupOfEachTargetFolder,
 } from './the-group-of-each-target-folder.ts';
 import {
+  NO_FILES_KEPT,
   type TheFilesLeaving,
   theFilesAFolderKeeps,
 } from './native-source-folder-move-the-files-a-folder-keeps.ts';
@@ -122,7 +123,7 @@ export type TheMovePaths = {
   /**
    The files this move leaves in the folder, or nothing when the whole folder goes.
    */
-  readonly leavingFiles: TheFilesLeaving | undefined;
+  readonly leavingFiles?: TheFilesLeaving;
   /**
    Whether this move carries the whole folder away.
    */
@@ -211,10 +212,16 @@ export async function thePathsOfAMove({
   levelTake,
   leaving,
 }: PlanMoveOptions,): Promise<TheMovePaths> {
+  /**
+   The move's own words, which name the crate's root and the source folder.
+   */
   const {
     crateRoot,
     sourceFolder,
   } = options;
+  /**
+   The crate's source root under `src/`, which every path the move writes stands under.
+   */
   const sourceRoot: string = layout.sourceFolder;
   /**
    The old folder's name, which is the last segment of its path under `src/`.
@@ -224,10 +231,14 @@ export async function thePathsOfAMove({
    The files this move leaves in the folder, which is what a move keyed by the file answers and what a whole-folder move
    reads for itself: a folder already standing at one of its own target folders keeps the files whose rows name it there.
    */
-  const leavingFiles = leaving ?? theFilesAFolderKeeps({
+  const kept = leaving ?? theFilesAFolderKeeps({
     answer,
     sourceFolder,
   },);
+  /**
+   The files this move leaves in the folder, and nothing when the whole folder goes.
+   */
+  const leavingFiles = kept === NO_FILES_KEPT ? undefined : kept;
   /**
    Whether this move carries the whole folder away: the folder a whole-folder move places goes, and the folder a move of
    some of its files leaves keeps standing, its index and its links with it.
@@ -247,6 +258,9 @@ export async function thePathsOfAMove({
    path and a `#[path]` attribute name a sibling whichever of the two the rewrite is written for.
    */
   const everyPlacement: readonly FilePlacement[] = leavingFiles === undefined ? answer.placements : leavingFiles.everyPlacement;
+  /**
+   The placements as this move writes them, with the source root's level taken off every path when this move takes it.
+   */
   const placements: readonly FilePlacement[] = levelTake
     ? everyPlacement.map(function withoutTheLevel(placement): FilePlacement {
       return {
@@ -292,7 +306,7 @@ export async function thePathsOfAMove({
     crateRoot,
     answer,
     placements,
-    leavingFiles,
+    ...(leavingFiles === undefined ? {} : { leavingFiles, }),
     oldFolder,
     sourceRoot,
   },);
@@ -387,7 +401,7 @@ export async function thePathsOfAMove({
     levelTake,
     group,
     oldFolder,
-    leavingFiles,
+    ...(leavingFiles === undefined ? {} : { leavingFiles, }),
     theFolderGoes,
     placements,
     placementMoved,

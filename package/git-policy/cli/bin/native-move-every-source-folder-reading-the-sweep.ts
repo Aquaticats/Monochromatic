@@ -94,7 +94,7 @@ export async function readTheSweep({ options, }: {
   const layout: SourceLayout = await readLayout({
     crateRoot: options['crate-root'],
     dataPath: options.data,
-    liftsPath: options.lifts,
+    ...(options.lifts === undefined ? {} : { liftsPath: options.lifts, }),
   },);
   /**
    The placement data's rows.

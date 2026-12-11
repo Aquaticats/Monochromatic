@@ -3,8 +3,7 @@
  put back when a step stops.
 
  The siblings stand in dependency order: `native-source-folder-move-applying-a-move-the-folders-a-write-needs.ts` reads the
- disk alone, and this file writes the plan with it. A path that holds no text answers the sentinel `NO_FILE_TEXT`, so the
- absence is a case a caller narrows rather than a nullish value (`AGENTS.md`, the style card's `no-nullish-union`).
+ disk alone, and this file writes the plan with it.
  */
 
 import {
@@ -39,7 +38,6 @@ import {
   linkTargetAfterTheMove,
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
-  NO_FILE_TEXT,
   SourceFolderMoveRefusal,
   type MoveOptions,
   type WritePlan,
@@ -225,7 +223,7 @@ export async function applyPlan({
       crateRoot,
       path,
     ), },);
-    if (before !== NO_FILE_TEXT) {
+    if (before !== null) {
       /**
        The folder spellings this file writes two ways on disk, which no half rewrite may be written over.
        */
@@ -398,11 +396,11 @@ export async function applyPlan({
 }
 
 /**
- A file's text, or the sentinel `NO_FILE_TEXT` when the file does not stand there.
+ A file's text, or nothing when the file does not stand there.
 
  @param path - the file's absolute path
 
- @returns the file's text, or the sentinel when it does not exist
+ @returns the file's text, or nothing when it does not exist
 
  @example
  ```ts
@@ -411,7 +409,7 @@ export async function applyPlan({
  */
 export async function textOrNothing({ path, }: {
   readonly path: string;
-},): Promise<string | typeof NO_FILE_TEXT> {
+},): Promise<string | null> {
   try {
     return await readFile(
       path,
@@ -419,7 +417,7 @@ export async function textOrNothing({ path, }: {
     );
   }
   catch (caught) {
-    if (isMissingPathError({ error: caught, },)) return NO_FILE_TEXT;
+    if (isMissingPathError({ error: caught, },)) return null;
     throw caught;
   }
 }

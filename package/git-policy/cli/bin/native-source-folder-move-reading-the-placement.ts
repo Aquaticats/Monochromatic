@@ -44,7 +44,17 @@ import {
  A dry run answers the same placements and refusals a real run does, so a person reads the whole move before any file
  moves: every file with the rule that placed it, and every file nothing places.
 
- @param options - the crate's root, the folder's path under `src/`, and the data and decided rows
+ @param crateRoot - the crate's root
+
+ @param sourceFolder - the source folder's path under `src/`
+
+ @param dataPath - the planning data's file
+
+ @param decidedPath - the folder of decided rows
+
+ @param liftsPath - the file naming the crates the split lifts and the ones that fold in
+
+ @param groupPath - the file naming the shelf each target folder stands under
 
  @returns the placements, the refusals and the target folders
 
@@ -69,13 +79,16 @@ export async function readPlacement({
   readonly sourceFolder: string;
   readonly dataPath: string;
   readonly decidedPath: string;
-  readonly liftsPath?: string | undefined;
-  readonly groupPath?: string | undefined;
+  readonly liftsPath?: string;
+  readonly groupPath?: string;
 },): Promise<PlacementAnswer> {
+  /**
+   The crate's own source layout, read from its manifest and the libraries file.
+   */
   const layout: SourceLayout = await readLayout({
     crateRoot,
     dataPath,
-    liftsPath,
+    ...(liftsPath === undefined ? {} : { liftsPath, }),
   },);
   return readPlacementWith({
     crateRoot,
@@ -85,7 +98,7 @@ export async function readPlacement({
     layout,
     group: await readGroup({
       crateRoot,
-      groupPath,
+      ...(groupPath === undefined ? {} : { groupPath, }),
     },),
   },);
 }
@@ -93,7 +106,9 @@ export async function readPlacement({
 /**
  Reads the record of the group file, from the path a caller names or the one beside the crate's placement rows.
 
- @param options - the crate's root and, or nothing for the file beside the crate's rows, the record's path
+ @param crateRoot - the crate's root
+
+ @param groupPath - the file naming the shelf each target folder stands under
 
  @returns the shelves, the rows and the libraries the record holds
 
@@ -104,12 +119,12 @@ export async function readPlacement({
  const group = await readGroup({ crateRoot: '/repo/package/git-policy/cli' });
  ```
  */
-export async function readGroup({
+export function readGroup({
   crateRoot,
   groupPath,
 }: {
   readonly crateRoot: string;
-  readonly groupPath?: string | undefined;
+  readonly groupPath?: string;
 },): Promise<TheGroupOfEachTargetFolder> {
   return readGroupRecord({
     path: groupPath ?? join(
@@ -123,7 +138,17 @@ export async function readGroup({
 /**
  Reads one source folder's placement with the two names the move must not type already read.
 
- @param options - the crate's root, the folder's path under `src/`, the data and decided rows, and the layout
+ @param crateRoot - the crate's root
+
+ @param sourceFolder - the source folder's path under `src/`
+
+ @param dataPath - the planning data's file
+
+ @param decidedPath - the folder of decided rows
+
+ @param layout - the crate's own source layout, read from its manifest
+
+ @param group - the shelf each target folder stands under
 
  @returns the placements, the refusals and the target folders
 
@@ -151,8 +176,17 @@ export async function readPlacementWith({
   readonly layout: SourceLayout;
   readonly group: TheGroupOfEachTargetFolder;
 },): Promise<PlacementAnswer> {
+  /**
+   The planning data, which places every file of the folder.
+   */
   const data = await readPlacementData({ path: dataPath, },);
+  /**
+   Every decided row of the placement records, which a placement reads beside the data.
+   */
   const decided = await readEveryDecidedRow({ path: decidedPath, },);
+  /**
+   The folder's own files and the declarations they hold.
+   */
   const read: {
     readonly files: readonly SourceFile[];
     readonly declarations: ReadonlyMap<string, string>
@@ -165,6 +199,9 @@ export async function readPlacementWith({
     data,
     sourceRoot: layout.sourceFolder,
   },);
+  /**
+   What the data places the folder's files as, before any collision is refused.
+   */
   const answer: PlacementAnswer = placeSourceFiles({
     data,
     decided,
@@ -179,6 +216,9 @@ export async function readPlacementWith({
     crateRoot,
     answer,
   },);
+  /**
+   The refusal an index the move retires still owes a child folder, and nothing when it owes none.
+   */
   const standing = await aRetiredIndexWhoseChildStillStands({
     crateRoot,
     answer,
@@ -194,7 +234,7 @@ export async function readPlacementWith({
  a row proved after one move is proved against the files where the tree holds them then, never against the tree the sweep
  met.
 
- @param options - the crate's root
+ @param crateRoot - the crate's root
 
  @returns each `.rs` file's path under the crate's root, in code unit order
 
@@ -233,7 +273,11 @@ async function sourceFilesOf({ crateRoot, }: {
  of its own leaves the row naming a module that declares nothing of that name. Such a row places nothing, and a tool that
  read it silently would report a folder moved while one item's row said nothing about where it went.
 
- @param options - the crate's root, the data and the source root's path under `src/`
+ @param crateRoot - the crate's root
+
+ @param data - the planning data, which places every file this move reads
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @throws SourceFolderMoveRefusal when a single-item row names an item no file of its module declares, naming each row and
  the file it looked in
@@ -264,7 +308,8 @@ export async function refuseRowsThatPlaceNothing({
     /**
      Where the key names one item of a module, and the item it names.
      */
-    const singleItem: RegExpExecArray | null = /^(?<module>[^:]+)::(?<item>[A-Za-z_][A-Za-z0-9_]*)$/u.exec(key,);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a key is two identifiers around `::`, and splitting on `::` would read a key of three segments as one row; input: one key of a decided row, which the planning data holds; backtracking: `[^:]+` and the identifier class are single greedy classes with no quantifier over a group, so no repetition can nest
+    const singleItem = /^(?<module>[^:]+)::(?<item>[A-Za-z_][A-Za-z0-9_]*)$/u.exec(key,);
     if (singleItem === null) continue;
     /**
      The module the key names, and the item.
@@ -272,6 +317,9 @@ export async function refuseRowsThatPlaceNothing({
     const module: string = singleItem.groups
       ?.module
       ?? '';
+    /**
+     The item the key names after the module.
+     */
     const item: string = singleItem.groups
       ?.item
       ?? '';
@@ -289,6 +337,7 @@ export async function refuseRowsThatPlaceNothing({
     /**
      The declaration, as one of the item kinds a row can name.
      */
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the item's own name is a pattern after any of nine declaration keywords, which no string API reads alone; input: one Rust source file's text; backtracking: the keyword group is one bounded alternative and both boundaries are one character each, so no repetition can nest
     const declaresItem: RegExp = new RegExp(
       `\\b(?:fn|struct|enum|trait|type|const|static|union|mod)\\s+${item}\\b`,
       'u',
@@ -297,9 +346,13 @@ export async function refuseRowsThatPlaceNothing({
      The file the row was looked for in, and whether it declares the item.
      */
     let found = false;
+    /**
+     The path the row was looked for in, which the refusal names.
+     */
     let looked = '';
     for (const path of candidates) {
       looked = path;
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each candidate's own text is read before the next
       if (declaresItem.test(await readFile(
         join(
           crateRoot,
@@ -323,8 +376,11 @@ export async function refuseRowsThatPlaceNothing({
  Reads the program crate's name, the crate's source root and its edition, from the data, the libraries file and the
  crate's own manifest.
 
- @param options - the crate's root, the planning data's file and the libraries file, or nothing for the one beside the
- crate's placement rows
+ @param crateRoot - the crate's root
+
+ @param dataPath - the planning data's file
+
+ @param liftsPath - the file naming the crates the split lifts and the ones that fold in
 
  @returns the two names the move must not type, and the edition it formats with
 
@@ -333,14 +389,14 @@ export async function refuseRowsThatPlaceNothing({
  const layout = await readLayout({ crateRoot, dataPath });
  ```
  */
-export async function readLayout({
+export function readLayout({
   crateRoot,
   dataPath,
   liftsPath,
 }: {
   readonly crateRoot: string;
   readonly dataPath: string;
-  readonly liftsPath?: string | undefined;
+  readonly liftsPath?: string;
 },): Promise<SourceLayout> {
   return readSourceLayout({
     crateRoot,

@@ -600,15 +600,6 @@ export type WritePlan = {
 };
 
 /**
- The sentinel of a path that holds no text, which a caller narrows by identity instead of reading a nullish value.
-
- A move re-reads a file before it writes it and records the text the file held, and a path the move creates holds none: the
- absence is a value of this symbol rather than a `null`, so every step that meets it says what an absent text means
- (`AGENTS.md`, rule `TY7`).
- */
-export const NO_FILE_TEXT: unique symbol = Symbol('a path that holds no readable bytes');
-
-/**
  One step of a move that a stop must undo, recorded as the step is made.
  */
 export type UndoStep =
@@ -636,9 +627,9 @@ export type UndoStep =
      */
       readonly path: string;
     /**
-     The text the path held before the write, or the sentinel `NO_FILE_TEXT` when the move created it.
+     The text the path held before the write, or nothing when the move created it.
      */
-      readonly before: string | typeof NO_FILE_TEXT;
+      readonly before: string | null;
     }
     | {
     /**
@@ -856,16 +847,7 @@ export type AllowLineContext = AllowLineOptions & {
 };
 
 /**
- The sentinel of a line that no branch of the allow list's reading answers, which its caller leaves as it stands.
-
- Each branch of the reading is asked about one line, and a line none of them reads is a line the list keeps unchanged, so
- the absence is a value of this symbol rather than a `null` or an `undefined` no branch has to repeat
- (`AGENTS.md`, rule `TY7`).
- */
-export const NO_ALLOW_LIST_ANSWER: unique symbol = Symbol('allow-list line that no branch rewrites');
-
-/**
- The lines one allow-list line becomes, or the sentinel `NO_ALLOW_LIST_ANSWER` when no branch of its reading answers it.
+ The lines one allow-list line becomes, or nothing when no branch of its reading answers it.
  */
 export type AllowLineAnswer = {
   /**
@@ -876,4 +858,4 @@ export type AllowLineAnswer = {
    Each line the fan-out adds, with the file pair that proves it.
    */
   readonly added: readonly AddedAllowLine[];
-} | typeof NO_ALLOW_LIST_ANSWER;
+} | undefined;

@@ -30,7 +30,23 @@ import type {
 /**
  One `uses` line whose endpoint named the moved folder, split into one line per target folder the use reaches.
 
- @param options - the line, the folder at its other end, the placement, both readings and which end moved
+ @param other - the line's first endpoint, as the list writes it
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param oldSourceText - every source file's text before the move, keyed by its path under the crate's root
+
+ @param movedEnd - which end of the use the moved folder names
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param crateRoot - the crate's root
+
+ @param splitIndexes - each index the folder's own index was split into
+
+ @param sourceRoot - the crate's source root under `src/`
+
+ @param levelTake - whether this move also takes the source root's own level
 
  @returns the lines the use becomes, with each added line's proof
 
@@ -66,10 +82,7 @@ export function splitUseLine({
   /**
    The folder at the line's other end, as this crate's sources are keyed.
    */
-  const folder: string = other.replace(
-    /^src\//u,
-    '',
-  );
+  const folder: string = other.startsWith('src/',) ? other.slice('src/'.length,) : other;
   /**
    The other end's path after the move, which a target folder's own path is compared with: a line whose two ends land in
    one folder tolerates nothing, so the split writes none for it.
@@ -83,6 +96,9 @@ export function splitUseLine({
    Each target folder the use reaches, with the proof for the line it needs.
    */
   const written: string[] = [];
+  /**
+   Each line the fan-out adds, with the file pair that proves it.
+   */
   const added: AddedAllowLine[] = [];
   for (const target of targetsOf({ placements, },)) {
     /**
@@ -90,6 +106,9 @@ export function splitUseLine({
      */
     const named: string = `src/${folderPaths.get(target,) ?? target}`;
     if (named === otherAfter) continue;
+    /**
+     The file pair that proves this target folder's use.
+     */
     const proof: {
       readonly usedBy: readonly string[];
       readonly stoodBefore: readonly string[]
@@ -106,6 +125,9 @@ export function splitUseLine({
     if (proof.usedBy
       .length
       === 0) continue;
+    /**
+     The line as this target folder writes it.
+     */
     const next: string = movedEnd === 'right' ? `uses ${other} -> ${named}` : `uses ${named} -> ${other}`;
     if (written.length === 0) {
       written.push(next,);
@@ -135,7 +157,23 @@ export function splitUseLine({
 /**
  The files that made one folder-to-folder use before the move, and the moved files it named.
 
- @param options - the placement, the old sources, the folder at the use's other end, the target and which end moved
+ @param placements - every placed file, with the rule that placed it
+
+ @param oldSourceText - every source file's text before the move, keyed by its path under the crate's root
+
+ @param folder - the folder's own path under `src/`
+
+ @param target - the target folder the line names
+
+ @param movedEnd - which end of the use the moved folder names
+
+ @param crateRoot - the crate's root
+
+ @param splitIndexes - each index the folder's own index was split into
+
+ @param sourceRoot - the crate's source root under `src/`
+
+ @param belowOnly - whether only the users below the target folder are proved
 
  @returns the files that use, and the moved file each use named
 
@@ -163,7 +201,7 @@ export function useProof({
   readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
-  readonly belowOnly?: boolean | undefined;
+  readonly belowOnly?: boolean;
 },): {
   readonly usedBy: readonly string[];
   readonly stoodBefore: readonly string[]
@@ -172,6 +210,9 @@ export function useProof({
    The files that made the use, and the moved files each named.
    */
   const usedBy: string[] = [];
+  /**
+   The place each user's file stood at before the move.
+   */
   const stoodBefore: string[] = [];
   /**
    The moved files of this target folder, which are the ones either end of the use can name.
@@ -242,6 +283,7 @@ export function useProof({
       },);
       if (read === '') continue;
       for (const named of movedNames) {
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: each moved item's own name is a pattern and the boundary has to be built around it at run time; input: one Rust source file's text, read without its test-only lines; backtracking: the name is an identifier and both boundaries are one character each, so no repetition can nest
         if (!new RegExp(
           `(?<![A-Za-z0-9_])crate::${escapeForRegExp({ text: named.name, },)}(?![A-Za-z0-9_])`,
           'u',
@@ -260,6 +302,9 @@ export function useProof({
      The moved file's path as the tree held it, and its text as the layout rules read it.
      */
     const standing: string = `src/${placement.source}`;
+    /**
+     The file's text without its test-only lines, which a group name is read from.
+     */
     const text: string = productionTextOf({
       text: oldSourceText.get(standing,) ?? '',
       path: standing,
@@ -287,7 +332,17 @@ export function useProof({
  group's path resolves to a module file that stands directly in the group folder, or to the group's index itself. A path
  whose next segment names a folder inside the group names that folder, not the group.
 
- @param options - the placement, both readings of the sources, the target folder, the group's path and the crate's root
+ @param placements - every placed file, with the rule that placed it
+
+ @param oldSourceText - every source file's text before the move, keyed by its path under the crate's root
+
+ @param target - the target folder the line names
+
+ @param groupPath - the file naming the shelf each target folder stands under
+
+ @param crateRoot - the crate's root
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @returns the files that named the group, and the moved files they stand in
 
@@ -318,6 +373,9 @@ export function namesGroupProof({
    The files that named the group, and the moved files they stand in.
    */
   const usedBy: string[] = [];
+  /**
+   The place each user's file stood at before the move.
+   */
   const stoodBefore: string[] = [];
   for (const placement of placements) {
     if (placement.targetFolder !== target) continue;
@@ -325,6 +383,9 @@ export function namesGroupProof({
      The file's path as the tree held it, and the text it held there.
      */
     const standing: string = `src/${placement.source}`;
+    /**
+     The file's text without its test-only lines, which a group name is read from.
+     */
     const text: string = productionTextOf({
       text: oldSourceText.get(standing,) ?? '',
       path: standing,

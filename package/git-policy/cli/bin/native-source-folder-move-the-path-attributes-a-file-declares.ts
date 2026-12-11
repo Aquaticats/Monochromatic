@@ -19,9 +19,8 @@ import type {
 import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import { folderPathOfPlacement, } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 import { modulePathOfFolder, } from './native-source-folder-move-the-folders-a-line-names.ts';
-import {
-  NO_FILE_TEXT,
-  type PathRewrite,
+import type {
+  PathRewrite,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -79,12 +78,13 @@ export async function declaredPairsOfThePlacedFiles({
     /**
      The declaring file's own text, which holds the attribute and the name beside it.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each declaring file is read before the next is looked at
     const declaring = await textOrNothing({ path: join(
       crateRoot,
       'src',
       declaringPath,
     ), });
-    if (declaring === NO_FILE_TEXT) continue;
+    if (declaring === null) continue;
     /**
      The segments a user's path names the declaring file's own folder by.
      */
@@ -94,6 +94,7 @@ export async function declaredPairsOfThePlacedFiles({
     },)
       .split('/',)
       .join('::',);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a `#[path]` attribute and the `mod` line it gates are one shape across a line break, which no string API reads; input: one Rust source file's text; backtracking: every class is a single quantifier and `\s*` sits over one character class, so no repetition can nest inside another
     for (const found of declaring.matchAll(
       /#\[path = "(?<file>[^"]+\.rs)"\]\s*(?:\r?\n\s*)*(?:pub(?:\([^)]*\))?\s+)?mod (?<name>[A-Za-z0-9_]+);/gu,
     )) {
@@ -102,6 +103,9 @@ export async function declaredPairsOfThePlacedFiles({
        */
       const file = found.groups
         ?.file;
+      /**
+       The name the declaration gives the file.
+       */
       const name = found.groups
         ?.name;
       if ((file === undefined) || (name === undefined)) continue;

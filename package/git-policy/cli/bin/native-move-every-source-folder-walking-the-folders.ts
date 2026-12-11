@@ -273,8 +273,8 @@ async function attemptOneFolder({
       sourceFolder: folder,
       dataPath: options.data,
       decidedPath: options.decided,
-      liftsPath: options.lifts,
-      groupPath: options.group,
+      ...(options.lifts === undefined ? {} : { liftsPath: options.lifts, }),
+      ...(options.group === undefined ? {} : { groupPath: options.group, }),
     },);
     /**
      The files the data places for this folder.

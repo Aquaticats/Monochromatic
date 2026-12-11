@@ -33,6 +33,7 @@ import {
   readTargetBlocks,
 } from './native-source-folder-move-reading-the-target-blocks.ts';
 import {
+  NO_FILES_KEPT,
   type TheFilesLeaving,
   theFilesAFolderKeeps,
 } from './native-source-folder-move-the-files-a-folder-keeps.ts';
@@ -82,14 +83,14 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   const layout: SourceLayout = await readLayout({
     crateRoot,
     dataPath: options.dataPath,
-    liftsPath: options.liftsPath,
+    ...(options.liftsPath === undefined ? {} : { liftsPath: options.liftsPath, }),
   },);
   /**
    The shelf each target folder stands under, read from the group record.
    */
   const group: TheGroupOfEachTargetFolder = await readGroup({
     crateRoot,
-    groupPath: options.groupPath,
+    ...(options.groupPath === undefined ? {} : { groupPath: options.groupPath, }),
   },);
   /**
    The planning data, whose folder table names a child folder a sweep moved before its parent: a `mod` line of the
@@ -158,10 +159,10 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       rewritten: [],
       index: [],
       reportedTargetFolders: answer.reportedTargetFolders,
-      splitIndexes: keepsStanding === undefined
+      splitIndexes: keepsStanding === NO_FILES_KEPT
         ? reportedIndexes({ splitIndexes: answer.splitIndexes, },)
         : [],
-      removed: keepsStanding === undefined
+      removed: keepsStanding === NO_FILES_KEPT
         ? answer.removedIndexes
           .map(function underTheCrate(path): string {
             return `src/${path}`;

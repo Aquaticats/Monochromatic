@@ -192,8 +192,10 @@ try {
       crateRoot: options.values['crate-root'],
       dataPath: options.values
         .data,
-      liftsPath: options.values
-        .lifts,
+      ...(options.values
+        .lifts
+        === undefined ? {} : { liftsPath: options.values
+        .lifts, }),
     },)).sourceFolder,
   },);
   /**

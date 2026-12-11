@@ -4,9 +4,6 @@
  */
 
 import {
-  existsSync,
-} from 'node:fs';
-import {
   readlink,
 } from 'node:fs/promises';
 import {
@@ -24,6 +21,7 @@ import {
 import type {
   TheFilesLeaving,
 } from './native-source-folder-move-the-files-a-folder-keeps.ts';
+import { isThere, } from './native-source-folder-move-applying-a-move-the-folders-a-write-needs.ts';
 import {
   foldersUnder,
   entryNamesOf,
@@ -44,7 +42,25 @@ import type {
  A link's own target is a folder. A folder the move splits into several target folders leaves one link per target whose
  files use that folder, and a folder that uses the moved folder gets one link per target whose files it uses.
 
- @param options - the crate's root, the folder's paths, the placement and the rewritten text of the crate's sources
+ @param crateRoot - the crate's root
+
+ @param sourceFolder - the source folder's path under `src/`
+
+ @param oldFolder - the old folder's own name
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param newSourceText - every source file's text after the move, keyed by the path it stood at
+
+ @param sourceRoot - the crate's source root under `src/`
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param modulePaths - the segments each target folder is named by after the move
+
+ @param levelTake - whether this move also takes the source root's own level
+
+ @param leaving - the files the folder keeps, which a move of some of its files leaves standing
 
  @returns each link's old path and new path
 
@@ -74,7 +90,7 @@ export async function linkMoves({
   readonly folderPaths: ReadonlyMap<string, string>;
   readonly modulePaths: ReadonlyMap<string, string>;
   readonly levelTake: boolean;
-  readonly leaving?: TheFilesLeaving | undefined;
+  readonly leaving?: TheFilesLeaving;
 },): Promise<{
   readonly links: readonly MovedPath[];
   readonly made: readonly MadeLink[];
@@ -117,7 +133,7 @@ export async function linkMoves({
     sourceFolder,
     'uses',
   );
-  if (existsSync(oldUsesFolder,)) {
+  if (await isThere({ path: oldUsesFolder, },)) {
     for (const entry of await entryNamesOf({ folder: oldUsesFolder, },)) {
       /**
        An entry named for one of this move's own target folders is the folder's link to the folder it becomes: an earlier
@@ -143,6 +159,9 @@ export async function linkMoves({
     sourceRoot,
   },)) {
     if (folder === sourceFolder) continue;
+    /**
+     The link's own path under the crate's root before the move.
+     */
     const oldLink: string = join(
       crateRoot,
       'src',
@@ -150,7 +169,11 @@ export async function linkMoves({
       'uses',
       oldFolder,
     );
-    if (!existsSync(oldLink,)) continue;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each link is looked at before the next is made
+    if (!await isThere({ path: oldLink, },)) continue;
+    /**
+     The target folders whose files use the folder the link points at.
+     */
     const used: readonly string[] = targets.filter(function usedHere(target): boolean {
       return usesFolder({
         newSourceText,
@@ -159,6 +182,9 @@ export async function linkMoves({
         modulePaths,
       },);
     },);
+    /**
+     The target folders the link is made for: the ones that use the folder, and otherwise the first of them.
+     */
     const each: readonly string[] = used.length > 0 ? used : targets.slice(
       0,
       1,
@@ -191,7 +217,21 @@ export async function linkMoves({
  file that left used, and loses the link of a folder no file of it uses any more. Each target folder gains a link for
  every folder a file that landed in it uses, beside the links it already holds.
 
- @param options - the crate's root, the folder's paths, its placements, the rewritten text and the files that leave
+ @param crateRoot - the crate's root
+
+ @param sourceFolder - the source folder's path under `src/`
+
+ @param oldFolder - the old folder's own name
+
+ @param placements - every placed file, with the rule that placed it
+
+ @param newSourceText - every source file's text after the move, keyed by the path it stood at
+
+ @param sourceRoot - the crate's source root under `src/`
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param leaving - the files the folder keeps, which a move of some of its files leaves standing
 
  @returns the links the move removes, the links it writes at a path no link stood at, and no link it renames
 
@@ -270,6 +310,9 @@ async function linksOfTheFilesLeaving({
         }),
       ];
     },),);
+  /**
+   The module each target folder is named by, keyed by the folder's path under `src/`.
+   */
   const targetModules: ReadonlyMap<string, string> = new Map(placements
     .filter(function leaves(placement): boolean {
       return leaving.sources
@@ -295,7 +338,13 @@ async function linksOfTheFilesLeaving({
     newSourceText,
     oldFolder,
   },);
+  /**
+   Every link this move writes where no link stood.
+   */
   const made: MadeLink[] = [];
+  /**
+   Every link this move removes, because no file of the folder that keeps standing uses it.
+   */
   const removed: string[] = [];
   /**
    Each friend folder the folder's own links name: a link a file of the folder still uses stays where it stands, and a
@@ -311,7 +360,7 @@ async function linksOfTheFilesLeaving({
     sourceFolder,
     'uses',
   );
-  for (const entry of existsSync(usesFolderPath,) ? await entryNamesOf({ folder: usesFolderPath, },) : []) {
+  for (const entry of await isThere({ path: usesFolderPath, },) ? await entryNamesOf({ folder: usesFolderPath, },) : []) {
     /**
      The link the folder holds, and the folder it points at, read from its own text: a link a move carries is written
      with the path the standing link already spells.
@@ -323,6 +372,9 @@ async function linksOfTheFilesLeaving({
       'uses',
       entry,
     );
+    /**
+     The folder the link points at, as the link itself spells it.
+     */
     const pointedAt: string = relative(
       join(
         crateRoot,
@@ -330,9 +382,13 @@ async function linksOfTheFilesLeaving({
       ),
       resolve(
         dirname(at,),
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each link's target is read before the next link
         await readlink(at,),
       ),
     );
+    /**
+     The target folders whose files use the folder the link points at.
+     */
     const each: readonly string[] = targets.filter(function usesIt(target): boolean {
       return usedByTarget.get(target,)
         ?.has(entry,)
@@ -356,6 +412,9 @@ async function linksOfTheFilesLeaving({
     sourceRoot,
   },)) {
     if (folder === sourceFolder) continue;
+    /**
+     The link's own path under the crate's root before the move.
+     */
     const oldLink: string = join(
       crateRoot,
       'src',
@@ -363,7 +422,8 @@ async function linksOfTheFilesLeaving({
       'uses',
       oldFolder,
     );
-    if (!existsSync(oldLink,)) continue;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each link is looked at before the next is made
+    if (!await isThere({ path: oldLink, },)) continue;
     for (const target of targets) {
       if (!usesFolder({
         newSourceText,

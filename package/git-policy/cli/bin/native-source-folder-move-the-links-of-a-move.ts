@@ -19,7 +19,9 @@ import {
 /**
  Every folder under the crate's source root that holds source files, including a group folder's own children.
 
- @param options - the crate's root and the source root's path under `src/`
+ @param crateRoot - the crate's root
+
+ @param sourceRoot - the crate's source root under `src/`
 
  @returns each folder's path under `src/`, in code unit order
 
@@ -35,6 +37,9 @@ export async function foldersUnder({
   readonly crateRoot: string;
   readonly sourceRoot: string;
 },): Promise<readonly string[]> {
+  /**
+   The source root's own folder, which every folder below it is read from.
+   */
   const root: string = join(
     crateRoot,
     'src',
@@ -49,10 +54,17 @@ export async function foldersUnder({
     { withFileTypes: true, },
   )) {
     if (!entry.isDirectory()) continue;
+    /**
+     One folder of the source root, whose own folders are read too.
+     */
     const path: string = join(
       root,
       entry.name,
     );
+    /**
+     What the folder itself holds, folders and files alike.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each folder's own entries are read before the next folder
     const children = await readdir(
       path,
       { withFileTypes: true, },
@@ -93,7 +105,11 @@ export async function entryNamesOf({ folder, }: {
  A use names a folder under `crate::`, with one segment for a folder of the source root and with two when the folder stands
  under a shelf (`crate::<shelf>::<folder>::`), so both shapes are read and the folder's own name is what the graph holds.
 
- @param options - the placements, the rewritten sources and the old folder's name
+ @param placements - every placed file, with the rule that placed it
+
+ @param newSourceText - every source file's text after the move, keyed by the path it stood at
+
+ @param oldFolder - the old folder's own name
 
  @returns the folders each target folder uses, keyed by the target folder's name
 
@@ -125,14 +141,25 @@ export function foldersUsed({
      and the file that makes a test-only use is a file of the folder all the same.
      */
     const text: string = newSourceText.get(`src/${placement.source}`,) ?? '';
-    for (const found of text.matchAll(/(?<![A-Za-z0-9_])crate::([a-z_][a-z0-9_]*)(?:::|;)/gu)) {
-      if (found[1] === oldFolder) continue;
-      const name = found[1];
-      if (name !== undefined) used.get(placement.targetFolder,)
-        ?.add(name,);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: one `crate::` path's first segment is a whole word with three spellings after it, which no string API reads at every place it stands; input: one rewritten Rust source file's text; backtracking: every class is one character's class and there is no quantifier over a group, so no repetition can nest
+    for (const found of text.matchAll(/(?<![A-Za-z0-9_])crate::(?<first>[a-z_][a-z0-9_]*)(?:::|;)/gu)) {
+      /**
+       The folder the file names after `crate::`.
+       */
+      const first: string = found.groups
+        ?.first
+        ?? '';
+      if (first === oldFolder) continue;
+      if (first !== '') used.get(placement.targetFolder,)
+        ?.add(first,);
     }
-    for (const found of text.matchAll(/(?<![A-Za-z0-9_])crate::[a-z_][a-z0-9_]*::([a-z_][a-z0-9_]*)(?:::|;)/gu)) {
-      const name = found[1];
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: one `crate::` path's second segment is a whole word after a first, which no string API reads at every place it stands; input: one rewritten Rust source file's text; backtracking: every class is one character's class and there is no quantifier over a group, so no repetition can nest
+    for (const found of text.matchAll(/(?<![A-Za-z0-9_])crate::[a-z_][a-z0-9_]*::(?<second>[a-z_][a-z0-9_]*)(?:::|;)/gu)) {
+      /**
+       The nested folder the file names after `crate::`.
+       */
+      const name = found.groups
+        ?.second;
       if (name !== undefined) used.get(placement.targetFolder,)
         ?.add(name,);
     }
@@ -143,8 +170,13 @@ export function foldersUsed({
 /**
  Whether a folder's own files use one target folder, read from the rewritten text.
 
- @param options - the rewritten sources, the folder's path under `src/`, the target folder's name and its path after the
- move
+ @param newSourceText - every source file's text after the move, keyed by the path it stood at
+
+ @param folder - the folder's own path under `src/`
+
+ @param target - the target folder the line names
+
+ @param modulePaths - the segments each target folder is named by after the move
 
  @returns whether a file of that folder names the target folder after `crate::`
 
@@ -164,9 +196,13 @@ export function usesFolder({
   readonly target: string;
   readonly modulePaths: ReadonlyMap<string, string>;
 },): boolean {
+  /**
+   The segment the target folder is named by after the move.
+   */
   const prefix: string = modulePaths.get(target,) ?? target;
   for (const [path, text] of newSourceText) {
     if (!path.startsWith(`src/${folder}/`,)) continue;
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the target folder's own segment is a pattern that has to be built from the group record at run time; input: one rewritten Rust source file's text; backtracking: the segment is escaped and both boundaries are one character each, so no repetition can nest
     if (new RegExp(
       `(?<![A-Za-z0-9_])crate::${escapeForRegExp({ text: prefix, },)}(?:::|;)`,
       'u',

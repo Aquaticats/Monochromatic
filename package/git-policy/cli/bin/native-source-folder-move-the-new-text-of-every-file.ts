@@ -6,9 +6,6 @@
  */
 
 import {
-  existsSync,
-} from 'node:fs';
-import {
   readFile,
 } from 'node:fs/promises';
 import {
@@ -20,6 +17,7 @@ import type {
   FilePlacement,
   PlacementAnswer,
 } from './native-source-folder-placement.ts';
+import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import { underSourceRoot, } from './source-root-paths.ts';
 import { withoutLevel, } from './native-source-folder-move-the-path-of-each-move.ts';
 import { widenedTextOf, } from './native-source-folder-move-a-user-in-another-folder.ts';
@@ -99,7 +97,13 @@ export async function theNewTextOfEveryFile({
   readonly options: MoveOptions;
   readonly movePaths: TheMovePaths;
 },): Promise<TheMoveTexts> {
+  /**
+   The crate's root, which every path the move reads stands under.
+   */
   const { crateRoot, } = options;
+  /**
+   Every path and record the move computed before any text was rewritten.
+   */
   const {
     sourceRoot,
     group,
@@ -118,6 +122,9 @@ export async function theNewTextOfEveryFile({
     folderOf,
     newPathOf,
   } = movePaths;
+  /**
+   Every file the move reads and rewrites, each by its own absolute path.
+   */
   const read: readonly string[] = await filesToRewrite({ options, },);
   /**
    The new text of every file, keyed by the path under the crate's root after the move.
@@ -131,12 +138,21 @@ export async function theNewTextOfEveryFile({
    Every item this move widens, with the proof that a user reaches it from another target folder, and every field it
    widens with the type whose visibility it takes.
    */
+  /**
+   Every item the move widens, in the order the files declare them.
+   */
   const widened: Widened[] = [];
+  /**
+   Every field the move widens, in the order the files declare them.
+   */
   const widenedFields: WidenedField[] = [];
   /**
    The old and new text of every source file, keyed by the path under the crate's root before the move.
    */
   const oldSourceText = new Map<string, string>();
+  /**
+   Every source file's text after the move, keyed by the path under the crate's root before the move.
+   */
   const newSourceText = new Map<string, string>();
   /**
    The crate root's own file, before the move.
@@ -146,11 +162,15 @@ export async function theNewTextOfEveryFile({
     path: 'lib.rs',
   },)}`;
   for (const path of read) {
-    if (!existsSync(path,)) continue;
-    const text: string = await readFile(
-      path,
-      'utf8',
-    );
+    /**
+     The file's own text as it stands before the move, and nothing when the file is gone already.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one file's own text is read before the next file's
+    const text = await textOrNothing({ path, },);
+    if (text === null) continue;
+    /**
+     The file's own path under the crate's root before the move.
+     */
     const pathUnderCrate: string = relative(
       crateRoot,
       path,
@@ -231,6 +251,7 @@ export async function theNewTextOfEveryFile({
       declaredPairs,
       bareFolder: !path.endsWith('.ts',),
       namesEveryTargetFolder: path.endsWith('.md',),
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each file's path attributes are read before the next file
       pathAttributes: await pathAttributeRewritesOf({
         source: pathUnderCrate,
         placements,
@@ -246,6 +267,9 @@ export async function theNewTextOfEveryFile({
      writes `pub(crate)` and prints.
      */
     if ((placedHere !== undefined) && path.endsWith('.rs',)) {
+      /**
+       The file's text with every proved item widened, and the items and fields the widening took.
+       */
       const widening: {
         readonly text: string;
         readonly widened: readonly Widened[];
@@ -320,8 +344,8 @@ export async function theNewTextOfEveryFile({
       pathUnderCrate,
       next,
     );
-    if (!placementMoved.some(function isMoved(path): boolean {
-      return path.from === pathUnderCrate;
+    if (!placementMoved.some(function isMoved(one): boolean {
+      return one.from === pathUnderCrate;
     },)) {
       rewritten.push({
         path: writtenAt,

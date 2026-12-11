@@ -9,12 +9,16 @@ import { targetsOf, } from './native-source-folder-move-the-path-of-each-move.ts
 import type {
   FilePlacement,
 } from './native-source-folder-placement.ts';
-import {
-  NO_ALLOW_LIST_ANSWER,
-  type AddedAllowLine,
-  type AllowLineAnswer,
-  type AllowLineContext,
+import type {
+  AddedAllowLine,
+  AllowLineAnswer,
+  AllowLineContext,
 } from './native-source-folder-move-types.ts';
+
+/**
+ The position of a line's second end among its words, which stands after the arrow a two-ended line writes.
+ */
+const THE_FOURTH_WORD = 3;
 
 /**
  One branch of the folder rule's allow list, rewritten for the move.
@@ -39,8 +43,12 @@ import {
 
  @param oldPath - the old folder's path as the allow list spells it
 
- @returns the lines the list keeps and each line the fan-out adds, or the sentinel `NO_ALLOW_LIST_ANSWER` when this
- branch is not the line's
+ @returns the lines the list keeps and each line the fan-out adds, or nothing when this branch is not the line's
+
+ @example
+ ```ts
+ aTwoEndedLineWithANestedEnd(context);
+ ```
  */
 export function aTwoEndedLineWithANestedEnd({
   line,
@@ -62,7 +70,7 @@ export function aTwoEndedLineWithANestedEnd({
   /**
    The line's other end, as the line writes it.
    */
-  const right: string = words[3] ?? '';
+  const right: string = words[THE_FOURTH_WORD] ?? '';
   /**
    Whether the line's first end names a folder inside the moved one.
    */
@@ -99,15 +107,15 @@ export function aTwoEndedLineWithANestedEnd({
     /**
      The same end as its path under `src/`.
      */
-    const folder: string = other.replace(
-      /^src\//u,
-      '',
-    );
+    const folder: string = other.startsWith('src/',) ? other.slice('src/'.length,) : other;
       /**
        The line each target folder the nested folder's files take needs, the first taking the old line's place and the
        rest reported as added with the pair that proves them.
        */
     const written: string[] = [];
+    /**
+     Each line the fan-out adds, with the file pair that proves it.
+     */
     const added: AddedAllowLine[] = [];
     for (const target of targetsOf({ placements: nestedPlacements, },)) {
       /**
@@ -157,5 +165,5 @@ export function aTwoEndedLineWithANestedEnd({
       };
     }
   }
-  return NO_ALLOW_LIST_ANSWER;
+  return undefined;
 }

@@ -18,11 +18,9 @@ import type {
 } from './native-source-folder-placement.ts';
 import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import {
-  NO_FILE_TEXT,
   OLD_TOP_DOCS_PAGE,
   SourceFolderMoveRefusal,
 } from './native-source-folder-move-types.ts';
-
 
 /**
  The page that keeps the top docs of the indexes a move replaced, with each record appended under the path of the index it
@@ -94,7 +92,10 @@ export async function planOldTopDocs({
         one.source,
       ];
     },),
-  ],),].map(function record([text, source]): {
+  ],),].map(function record([text, source,]: readonly [
+    string,
+    string,
+  ],): {
     readonly source: string;
     readonly text: string
   } {
@@ -120,7 +121,7 @@ export async function planOldTopDocs({
     crateRoot,
     path,
   ), },);
-  if (before === NO_FILE_TEXT) {
+  if (before === null) {
     throw new SourceFolderMoveRefusal(
       `this move replaces the index of '${oldFolder}', whose \`What:\`/\`Why:\` paragraph no new index carries, and the page that keeps it, '${path}', is not there: the move refuses rather than lose a sentence of the old index`,
     );
@@ -142,6 +143,7 @@ export async function planOldTopDocs({
   },);
   return {
     path,
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the page's trailing blank lines are a run at its end, which a scan would trim by hand; input: the page's own text, which the crate holds; backtracking: `\n+` is one greedy class anchored at the end, so no repetition can nest
     text: `${before.replaceAll(
       /\n+$/gu,
       '',

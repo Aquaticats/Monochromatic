@@ -65,9 +65,21 @@ export function rewritePaths({
    */
   const paths: PathRewrite[] = [];
   for (const placement of placements) {
+    /**
+     The moved file's own name before the move.
+     */
     const oldFile: string = lastSegment({ path: placement.source, },);
+    /**
+     The moved file's own name after the move.
+     */
     const newFile: string = lastSegment({ path: placement.target, },);
+    /**
+     The folder the file stood in before the move.
+     */
     const oldDirectory: string = dirname(placement.source,);
+    /**
+     The folder the file stands in after the move.
+     */
     const newDirectory: string = dirname(placement.target,);
     for (const prefix of [
       'src/',
@@ -97,12 +109,18 @@ export function rewritePaths({
     /**
      The folder the file stands in before the move and the one it lands in.
      */
+    /**
+     The folder the moved files stood in.
+     */
     const from: string = dirname(placement.source,);
+    /**
+     The folder the moved files stand in after the move.
+     */
     const to: string = dirname(placement.target,);
     /**
      The target folders this folder's files land in, which a second file of the folder adds nothing to.
      */
-    const targets: string[] | undefined = homes.get(from,);
+    const targets = homes.get(from,);
     if (targets === undefined) homes.set(
       from,
       [to,],
@@ -130,7 +148,10 @@ export function rewritePaths({
      The moved folder's own files' one target folder, which a note that names the folder rather than the path a file of
      it stands at is rewritten to.
      */
-    const own: readonly string[] | undefined = homes.get(sourceFolder,);
+    const own = homes.get(sourceFolder,);
+    /**
+     The one path every file of the folder lands at, and nothing when they land at several.
+     */
     const only = (own?.length === 1) && (!own.includes('.',)) ? own[0] : undefined;
     if (only !== undefined) {
       /**
@@ -181,10 +202,31 @@ export function rewritePaths({
 export function escapeForRegExp({ text, }: {
   readonly text: string;
 },): string {
-  return text.replaceAll(
-    /[$()*+.?[\\\]^{|}]/gu,
-    String.raw`\$&`,
-  );
+  /**
+   The characters a pattern reads as syntax, each of which the scan escapes.
+   */
+  const syntax: ReadonlySet<string> = new Set([
+    '$',
+    '(',
+    ')',
+    '*',
+    '+',
+    '.',
+    '?',
+    '[',
+    '\\',
+    ']',
+    '^',
+    '{',
+    '|',
+    '}',
+  ],);
+  /**
+   The text's own characters, each written with its syntax escaped.
+   */
+  const escaped: string[] = [];
+  for (const character of text) escaped.push(syntax.has(character,) ? `\\${character}` : character,);
+  return escaped.join('',);
 }
 
 /**
@@ -271,6 +313,9 @@ export function carriedFoldersOf({ paths, }: {
         0,
         -1,
         ) : path.from;
+    /**
+     The folder's own name, as its last path segment spells it.
+     */
     const name: string = lastSegment({ path: folder, },);
     if (name === '') continue;
     if (!names.includes(name,)) names.push(name,);
@@ -279,9 +324,15 @@ export function carriedFoldersOf({ paths, }: {
         name,
         folder.slice('src/'.length,),
       );
+    /**
+     The target folders this folder's files land in, which a second line of the list adds to.
+     */
     const targets: Set<string> = after.get(name,) ?? new Set();
     for (const target of path.to
       .split(', ',)) {
+      /**
+       The path beneath the target folder, without the slash a folder's own path ends with.
+       */
       const under: string = target.endsWith('/',) ? target.slice(
         0,
         -1,

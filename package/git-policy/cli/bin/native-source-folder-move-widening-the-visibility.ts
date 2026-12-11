@@ -28,14 +28,17 @@ export function narrowItemsOf({ text, }: {
   /**
    The words a declaration writes between its visibility and the name it declares.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a Rust item's declaration is a run of modifiers before any of nine keywords, and the item's own name is read out of it; input: one line of a Rust source file; backtracking: every group is a bounded alternative and each repeat is over a fixed keyword list, so no repetition can nest inside another
   const between: RegExp = /^(?:(?:async|unsafe|const|extern(?:\s+"[^"]*")?)\s+)*(?:fn|const|static|type|struct|enum|trait|union|mod)\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)/u;
   /**
    The shape a `macro_rules!` body declares its name with.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a macro's own name stands after `macro_rules!`, which no string API reads with the name it carries; input: one line of a Rust source file; backtracking: one identifier class and a single whitespace repeat, so no repetition can nest
   const macro: RegExp = /^macro_rules!\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)/u;
   /**
    The visibility a widened item must not carry any more.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a narrowed visibility is a parenthesised list whose end a scan would have to re-find; input: one line of a Rust source file; backtracking: `[^)]*` is one greedy class with no quantifier over it, so no repetition can nest
   const narrow: RegExp = /^pub\(\s*(?:super|crate|in\s+[^)]*)\)\s+/u;
   /**
    Each narrow item, in the text's line order.
@@ -101,10 +104,10 @@ function modulePathOfFile({ path, }: {
    */
   const last: string = segments.at(-1,) ?? '';
   if (last === 'mod.rs') segments.pop();
-  else segments[segments.length - 1] = last.replace(
-    /\.rs$/u,
-    '',
-  );
+  else segments[segments.length - 1] = last.endsWith('.rs',) ? last.slice(
+    0,
+    -'.rs'.length,
+  ) : last;
   return segments;
 }
 
@@ -131,11 +134,16 @@ export function restrictedFieldsOf({ text, }: {
   /**
    A type a field can belong to, with the visibility the line gives it.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a type's own name follows an optional visibility and one of three keywords, which no string API reads together; input: one line of a Rust source file; backtracking: every group is a single class or bounded alternative, so no repetition can nest
   const aType: RegExp = /^(?<visibility>pub(?:\([^)]*\))?\s+)?(?:struct|enum|union)\s+(?<type>[A-Za-z_][A-Za-z0-9_]*)/u;
   /**
    A field, with the visibility that restricts it.
    */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a field's own line is its visibility, its name and the colon after it, which a scan would rebuild by hand; input: one line of a Rust source file; backtracking: every class is a single quantifier and `[^)]*` sits alone in its group, so no repetition can nest
   const aField: RegExp = /^\s+pub\(\s*(?:super|crate|in\s+[^)]*)\)\s+(?<field>[A-Za-z_][A-Za-z0-9_]*)\s*:/u;
+  /**
+   Every field of the file that a wider visibility can reach.
+   */
   const fields: {
     readonly line: number;
     readonly field: string;
@@ -146,9 +154,15 @@ export function restrictedFieldsOf({ text, }: {
    The type the walk stands in, and the visibility that type is written with.
    */
   let type = '';
+  /**
+   The visibility the type the walk stands in is written with, and the empty string when it is written with none.
+   */
   let typeVisibility = '';
   for (const [at, line,] of text.split('\n',)
     .entries()) {
+    /**
+     The type the line declares, when it declares one.
+     */
     const typeHere = aType.exec(line,);
     if (typeHere !== null) {
       type = typeHere.groups
@@ -158,6 +172,9 @@ export function restrictedFieldsOf({ text, }: {
         ?.visibility
         ?? '').trim();
     }
+    /**
+     The field the line declares, when it declares one.
+     */
     const fieldHere = aField.exec(line,);
     if ((fieldHere === null) || (type === '')) continue;
     fields.push({

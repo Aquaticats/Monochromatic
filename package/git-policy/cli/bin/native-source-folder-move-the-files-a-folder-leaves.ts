@@ -48,7 +48,19 @@ import {
 /**
  Places the files one folder leaves, reading every file's row where the file stands now.
 
- @param options - the crate's root, the folder's path under `src/`, the files a caller names and the data, decided and
+ @param crateRoot - the crate's root
+
+ @param folder - the folder's own path under `src/`
+
+ @param files - the folder's files, each as the placement data reads them
+
+ @param dataPath - the planning data's file
+
+ @param decidedPath - the folder of decided rows
+
+ @param liftsPath - the file naming the crates the split lifts and the ones that fold in
+
+ @param groupPath - the file naming the shelf each target folder stands under
  group rows
 
  @returns the placements of the files that leave, and every file of the folder placed beside them
@@ -74,25 +86,28 @@ export async function readFilesLeaving({
 }: {
   readonly crateRoot: string;
   readonly folder: string;
-  readonly files?: readonly string[] | undefined;
+  readonly files?: readonly string[];
   readonly dataPath: string;
   readonly decidedPath: string;
-  readonly liftsPath?: string | undefined;
-  readonly groupPath?: string | undefined;
+  readonly liftsPath?: string;
+  readonly groupPath?: string;
 },): Promise<FilesLeavingAnswer> {
+  /**
+   The crate's own source layout, read from its manifest and the libraries file.
+   */
   const layout: SourceLayout = await readLayout({
     crateRoot,
     dataPath,
-    liftsPath,
+    ...(liftsPath === undefined ? {} : { liftsPath, }),
   },);
   return filesLeavingWith({
     crateRoot,
     folder,
-    files,
+    ...(files === undefined ? {} : { files, }),
     layout,
     group: await readGroup({
       crateRoot,
-      groupPath,
+      ...(groupPath === undefined ? {} : { groupPath, }),
     },),
     data: await readPlacementData({ path: dataPath, },),
     decided: await readEveryDecidedRow({ path: decidedPath, },),
@@ -105,7 +120,19 @@ export async function readFilesLeaving({
  A move of every file that no longer stands where its row names reads the folder once and keeps what the row of each file
  says, so a sweep reads the data file once rather than once per file.
 
- @param options - the crate's root, the folder's path under `src/`, the files a caller names, and the layout, group, data
+ @param crateRoot - the crate's root
+
+ @param folder - the folder's own path under `src/`
+
+ @param files - the folder's files, each as the placement data reads them
+
+ @param layout - the crate's own source layout, read from its manifest
+
+ @param group - the shelf each target folder stands under
+
+ @param data - the planning data, which places every file this move reads
+
+ @param decided - every decided row of the placement records
  and decided rows
 
  @returns the placements of the files that leave, and every file of the folder placed beside them
@@ -131,12 +158,15 @@ export async function filesLeavingWith({
 }: {
   readonly crateRoot: string;
   readonly folder: string;
-  readonly files?: readonly string[] | undefined;
+  readonly files?: readonly string[];
   readonly layout: SourceLayout;
   readonly group: TheGroupOfEachTargetFolder;
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
 },): Promise<FilesLeavingAnswer> {
+  /**
+   What the folder's own reading answered: its files, the declarations it found, and the rows that place them.
+   */
   const read: {
     readonly files: readonly SourceFile[];
     readonly declarations: ReadonlyMap<string, string>
@@ -162,35 +192,48 @@ export async function filesLeavingWith({
     programCrate: layout.programCrate,
     sourceFolder: layout.sourceFolder,
   },);
+  /**
+   The refusal an index the move retires still owes a child folder, and nothing when it owes none.
+   */
   const standing = await aRetiredIndexWhoseChildStillStands({
     crateRoot,
     answer: placed,
   },);
   if (standing !== undefined) throw new SourceFolderMoveRefusal(standing,);
   /**
+   Every file of the folder whose own row sends it to another folder.
+
+   A sweep leaves the folder's own index where it stands while the folder keeps standing: the index's own placement is the
+   folder its rows name, and a folder whose index names a child folder of itself holds nothing there, which is the reading
+   the every-folder sweep makes when it skips such an index.
+   */
+  const sentElsewhere: readonly string[] = read.files
+    .filter(function byItsRow(file): boolean {
+      if (file.path === `${folder}/mod.rs`) return false;
+      if (dirname(file.path,) !== folder) return false;
+      /**
+       The placement the folder's own reading gave this file.
+       */
+      const own = placed.placements
+        .find(function isThis(placement): boolean {
+          return placement.source === file.path;
+        },);
+      if (own === undefined) return false;
+      return own.source !== own.target;
+    },)
+    .map(function pathOf(file): string {
+      return file.path;
+    },);
+  /**
    The files the move takes out of the folder: the files a caller named and the sidecars that follow them, or every file
    whose row sends it to another folder when a caller names none.
    */
   const leavingPaths: ReadonlySet<string> = new Set(files === undefined
-    ? read.files
-      /**
-       A sweep leaves the folder's own index where it stands while the folder keeps standing: the index's own placement is
-       the folder its rows name, and a folder whose index names a child folder of itself holds nothing there, which is the
-       reading the every-folder sweep makes when it skips such an index.
-       */
-      .filter(function sentElsewhere(file): boolean {
-        if (file.path === `${folder}/mod.rs`) return false;
-        if (dirname(file.path,) !== folder) return false;
-        const own = placed.placements
-          .find(function isThis(placement): boolean {
-            return placement.source === file.path;
-          },);
-        if (own === undefined) return false;
-        return own.source !== own.target;
-      },).map(function pathOf(file): string {
-        return file.path;
-      },)
+    ? sentElsewhere
     : files.flatMap(function withItsSidecars(path): readonly string[] {
+      /**
+       The file whose sidecars follow it, which the folder's own reading found.
+       */
       const subject = read.files
         .find(function isSubject(file): boolean {
           return file.path === path;
@@ -249,10 +292,16 @@ export async function filesLeavingWith({
    */
   const everyPlacement: readonly FilePlacement[] = placed.placements
     .map(function placedHere(placement): FilePlacement {
+      /**
+       Whether the move takes this file out of the folder.
+       */
       const goes: boolean = leaving.some(function isLeaving(one): boolean {
         return one.source === placement.source;
       },);
       if (goes) return placement;
+      /**
+       The file the folder's own reading found, and nothing when its row places no file of it.
+       */
       const file = read.files
         .find(function isThis(path): boolean {
           return path.path === placement.source;
@@ -271,6 +320,9 @@ export async function filesLeavingWith({
     .filter(function refusedALeavingFile(one): boolean {
       return leavingPaths.has(one.source,);
     },);
+  /**
+   What placing the files that leave answers, in the shape a folder's move reports.
+   */
   const answer: PlacementAnswer = {
     placements: leaving,
     refused,
