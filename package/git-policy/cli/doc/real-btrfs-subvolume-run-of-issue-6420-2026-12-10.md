@@ -305,5 +305,15 @@ which is on the tree before the round.
   and the container gate still runs only the stand-in arm and the named-not-run lines.
   No release gate requires these real controls yet;
   nothing wires `CLI_GIT_REAL_BTRFS_ROOT` into a task.
-- `bt-btrfs-1` was destroyed after the run,
-  and no machine with the round's prefix was left standing.
+
+`bt-btrfs-1` was destroyed at 2026-12-10T19:51:28-05:00 with
+`mise run //package/git-policy/cli:native:rented:destroy -- --backend ovh bt-btrfs-1`.
+Its last line was:
+
+```text
+git-policy rented machine: nothing of the prefix 'bt-' is left standing: 1 ended, and the listing read again named none
+```
+
+Then `mise exec -- mvm list --backend ovh` answered `no VMs found`.
+The logs are `native-rented-destroy-2026-12-10T19-51-28-05-00.log`
+and `mvm-list-after-teardown-2026-12-10T19-52-00-05-00.log`.
