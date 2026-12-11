@@ -29,8 +29,19 @@ import type {
 /**
  The crate root's text after a move.
 
- @param move - the crate root's own text, the crate's root, the old folder's name, the placements the move writes, the group
- record, whether the folder goes, and the files a move of some files leaves standing
+ @param text - the crate root's own text
+
+ @param crateRoot - the crate's root, whose files the move reads
+
+ @param oldFolder - the old folder's name
+
+ @param placements - the placements the move writes
+
+ @param group - the group record each target folder belongs to
+
+ @param theFolderGoes - whether the move carries the folder away
+
+ @param leavingFiles - the files a move of some files leaves standing, and nothing when the move carries the folder away
 
  @returns the text the crate root is written with
 

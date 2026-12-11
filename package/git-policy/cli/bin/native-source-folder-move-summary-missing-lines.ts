@@ -24,6 +24,12 @@ import type {
 } from './native-source-folder-move-types.ts';
 
 /**
+ The count of words a `summary-missing` line writes before the words its new lines keep: its own name, the group and the
+ entry it names.
+ */
+const WORDS_BEFORE_THE_KEPT_WORDS = 3;
+
+/**
  The lines one `summary-missing` line becomes: one line for each entry the group's summary now owes a link to.
 
  A group's summary links each entry a folder inside the group uses. A folder the move splits into several target folders
@@ -32,8 +38,25 @@ import type {
  file that used the moved folder and the moved file it named, and no line stands for an entry the group's folders do not
  use.
 
- @param options - the line, its words, the group and the moved folder, the placement, both readings of the sources, the
- target folders' paths, the crate's root, the source root and the group record
+ @param words - the line's own words
+
+ @param group - the group's path under `src/`, whose folders inside it make the uses a summary records
+
+ @param placements - the placements the move writes
+
+ @param oldSourceText - every source file's text before the move
+
+ @param folderPaths - the path each target folder has after the move
+
+ @param crateRoot - the crate's root
+
+ @param sourceRoot - the source root the crate's sources stand below
+
+ @param groupRecord - the group each target folder belongs to
+
+ @param splitIndexes - the indexes a split folder answered
+
+ @param levelTake - whether the move lifts the source root's whole level
 
  @returns the lines it becomes, each with the file pair that proves the use stood before the move
 
@@ -71,10 +94,9 @@ export function summaryMissingLines({
   /**
    The group's path under `src/`, whose folders inside it make the uses a summary records.
    */
-  const groupFolder: string = group.replace(
-    /^src\//u,
-    '',
-  );
+  const groupFolder: string = group.startsWith('src/',)
+    ? group.slice('src/'.length,)
+    : group;
   /**
    Every group folder the move's target folders may stand under, each as a path under `src/`.
    */
@@ -143,13 +165,23 @@ export function summaryMissingLines({
    One line for each entry, in code unit order of its path.
    */
   const written: string[] = [];
+  /**
+   Each entry's line, with the proof the file pair of the use it records gives.
+   */
   const added: AddedAllowLine[] = [];
-  for (const [entry, proof] of [...proofs,].toSorted(function byPath(
-    left,
-    right
-  ): number {
-    return left[0] < right[0] ? -1 : 1;
-  },)) {
+  /**
+   Each entry the summary owes a line to, in code unit order of its path.
+   */
+  const entries: readonly string[] = [...proofs.keys(),].toSorted();
+  for (const entry of entries) {
+    /**
+     The proof this entry's line stands on, which the loop above wrote for every entry it kept.
+     */
+    const proof = proofs.get(entry,)
+      ?? {
+        usedBy: [],
+        stoodBefore: [],
+      };
     /**
      The line the entry's finding takes.
      */
@@ -157,7 +189,7 @@ export function summaryMissingLines({
       `summary-missing`,
       words[1],
       `src/${entry}`,
-      ...words.slice(3,),
+      ...words.slice(WORDS_BEFORE_THE_KEPT_WORDS,),
     ].join(' ',);
     written.push(next,);
     added.push({

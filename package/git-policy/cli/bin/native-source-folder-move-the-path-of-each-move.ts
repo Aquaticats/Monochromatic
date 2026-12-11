@@ -19,8 +19,19 @@ import type {
  spells, which is the only place that folder's path is written; every other link's target is another folder, which keeps
  its path with the source root's own level taken off it.
 
- @param options - the path the link pointed at, the link's new path, the crate's root, the moved folder's path under
- `src/`, the source root and whether this move takes the level
+ @param oldTarget - the path the link pointed at
+
+ @param newLink - the link's path after the move
+
+ @param crateRoot - the crate's root
+
+ @param sourceFolder - the moved folder's path under `src/`
+
+ @param sourceRoot - the source root the move may take the level of
+
+ @param levelTake - whether this move takes the source root's level
+
+ @param folderPaths - the path each target folder has after the move
 
  @returns the target the link holds after the move, relative to the folder the link stands in
 
@@ -62,16 +73,16 @@ export function linkTargetAfterTheMove({
    */
   const insideTheMove: boolean = (underTheCrate === movedFolder) || underTheCrate.startsWith(`${movedFolder}/`,);
   /**
-   The folder the link points at after the move: the folder its own new name spells, and otherwise the same folder with
-   the source root's level taken off it.
-   */
-  /**
    The target folder the link's own new name spells, which is the name of the folder the link now points at.
    */
   const spelled: string = lastSegment({ path: relative(
     crateRoot,
     newLink,
   ), },);
+  /**
+   The folder the link points at after the move: the folder its own new name spells, and otherwise the same folder with
+   the source root's level taken off it, as an absolute path.
+   */
   const folder: string = insideTheMove
     ? join(
       crateRoot,
@@ -94,7 +105,9 @@ export function linkTargetAfterTheMove({
 /**
  One path under `src/` with the source root's level taken off it.
 
- @param options - the path and the source root the move takes
+ @param path - the path as a line of the allow list, or as the crate's own reading spells it
+
+ @param sourceRoot - the source root the move takes
 
  @returns the path with the source root's folder removed from its front
 
@@ -115,6 +128,9 @@ export function withoutLevel({
    */
   const underSrc: string = `src/${sourceRoot}/`;
   if (path.startsWith(underSrc,)) return `src/${path.slice(underSrc.length,)}`;
+  /**
+   The source root's own folder, which a path under `src/` begins with when the move takes its level.
+   */
   const prefix: string = `${sourceRoot}/`;
   return path.startsWith(prefix,) ? path.slice(prefix.length,) : path;
 }
@@ -126,7 +142,11 @@ export function withoutLevel({
  taken off. A line whose two ends land in one folder tolerates nothing, because the folder rule reads a use inside one
  folder as no folder dependency at all (`layout_folder_uses.rs`, `group_by_folder`).
 
- @param options - the path the line writes, whether this move takes the level and the source root
+ @param path - the path the line writes
+
+ @param levelTake - whether this move takes the source root's level
+
+ @param sourceRoot - the source root the move takes the level of
 
  @returns the folder's path after the move, under `src/`
 
@@ -157,7 +177,7 @@ export function folderAfterTheMove({
 /**
  The path of each target folder under `src/` after the move, read from where its files land.
 
- @param options - the placements the move writes
+ @param placements - the placements the move writes
 
  @returns each target folder's path under `src/`
 
@@ -184,7 +204,7 @@ export function targetFolderPaths({ placements, }: {
 /**
  Every target folder the move writes, each once, in code unit order.
 
- @param options - the placements the move writes
+ @param placements - the placements the move writes
 
  @returns each target folder's name
 
@@ -204,7 +224,7 @@ export function targetsOf({ placements, }: {
 /**
  The module path a target folder's items are named by: its own segments under `src/`, joined by `::`.
 
- @param options - the target folder's own path under `src/`, as `folderPaths` reads it
+ @param path - the target folder's own path under `src/`, as `folderPaths` reads it
 
  @returns the segments a `crate::` path names the folder by
 

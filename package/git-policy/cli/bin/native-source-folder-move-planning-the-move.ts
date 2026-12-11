@@ -62,11 +62,21 @@ import {
  ```
  */
 export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
+  /**
+   The move's own options, which name the crate and the folders beside it.
+   */
   const {options} = plan;
+  /**
+   The crate's root and the folder the move was handed.
+   */
   const {
     crateRoot,
     sourceFolder,
   } = options;
+  /**
+   What the caller read before the move writes anything: the placement answer, the pages the target folder holds, the
+   planning data, the group record and whether the source root's level goes.
+   */
   const {
     answer,
     blocks,
@@ -74,7 +84,13 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
     group,
     levelTake,
   } = plan;
+  /**
+   Every path the move renames and writes, read from the placement answer.
+   */
   const movePaths: TheMovePaths = await thePathsOfAMove(plan,);
+  /**
+   The readings every later step of the move takes from its paths.
+   */
   const {
     sourceRoot,
     oldFolder,
@@ -93,10 +109,17 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
    The path pairs this move rewrites, which every file's rewrite and every refusal reads.
    */
   const rewrites = movePaths.paths;
+  /**
+   Every file's text after the move, with the files it rewrote and the items and fields it widened.
+   */
   const moveTexts: TheMoveTexts = await theNewTextOfEveryFile({
     options: plan.options,
     movePaths,
   },);
+  /**
+   The new text of every file, every file the move rewrote, the items and fields it widened, and both readings of every
+   source file.
+   */
   const {
     texts,
     rewritten,
@@ -124,6 +147,9 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
     levelTake,
     ...(leavingFiles === undefined ? {} : { leaving: leavingFiles, }),
   },);
+  /**
+   Every link this move writes beside the ones a standing folder keeps, and the ones it removes.
+   */
   const links: readonly MovedPath[] = linkAnswer.links;
   /**
    Every link this move would write whose name already holds a link pointing where the move would point it: an earlier
@@ -148,12 +174,11 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
       crateRoot,
       sourceRoot,
       taken: new Set([
-        ...placementMoved,
-        ...links,
-      ].map(function oldPath(path): string {
-        return path.from;
-      },)
-        .concat(removed,),),
+        ...[...placementMoved, ...links,].map(function oldPath(path): string {
+          return path.from;
+        },),
+        ...removed,
+      ],),
     },) : [],
     ...links,
   ].filter(function notAlreadyAimed(path): boolean {

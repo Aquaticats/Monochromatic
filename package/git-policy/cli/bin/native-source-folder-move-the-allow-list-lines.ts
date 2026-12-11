@@ -60,6 +60,20 @@ import {
   SourceFolderMoveRefusal,
 } from './native-source-folder-move-types.ts';
 
+//region The words of an allow-list line
+
+/**
+ The index of an allow-list line's third word, which a `missing-link` line writes its arrow or its old folder at.
+ */
+const THIRD_WORD = 3;
+
+/**
+ The count of words a two-ended line writes: its keyword, its two ends and the arrow between them.
+ */
+const WORDS_OF_A_TWO_ENDED_LINE = 4;
+
+//endregion The words of an allow-list line
+
 
 /**
  One line of the allow list, rewritten for the move by the branch its first word names, and the proof each line a fan-out adds
@@ -83,6 +97,9 @@ import {
  ```
  */
 export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
+  /**
+   The line and every reading its branches rewrite it by.
+   */
   const {
     line,
     sourceFolder,
@@ -110,6 +127,9 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     .some(function namesTheFolder(word): boolean {
       return (word === oldPath) || word.startsWith(`${oldPath}/`,);
     },)) return undefined;
+  /**
+   The line's own words, which each branch reads its kind and its ends from.
+   */
   const words: readonly string[] = line.split(' ',);
   /**
    Whether both ends of a two-ended line are the moved folder itself: the rule reads a use inside one folder as no folder
@@ -143,6 +163,9 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     words,
     position: 1,
   },) : '';
+  /**
+   What one branch of the line's kind reads: its words, its ends, the target folders and the proof each reads.
+   */
   const context: AllowLineContext = {
     ...options,
     words,
@@ -152,20 +175,20 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     usedByTarget,
   };
   if ((words[0] === 'missing-link') && (words[2] === '->')
-    && (words[3] === oldPath)) return aMissingLinkTheMovedFolderUses(context,);
+    && (words[THIRD_WORD] === oldPath)) return aMissingLinkTheMovedFolderUses(context,);
   if ((words[0] === 'missing-link') && (words[2] === '->')
     && (words[1] === oldPath)) return aMissingLinkThatUsesTheMovedFolder(context,);
   if ((words[0] === 'missing-link') && (words[2] === oldPath)) return aMissingLinkBesideTheMovedFolder(context,);
   if ((words[0] === 'link') && second.startsWith(`${oldPath}/uses/`,)) return aLinkOutOfTheMovedFolder(context,);
   if ((words[0] === 'link') && second.endsWith(`/uses/${oldFolder}`,)) return aLinkIntoTheMovedFolder(context,);
-  if ((words[0] === 'uses') && (words.length === 4)
+  if ((words[0] === 'uses') && (words.length === WORDS_OF_A_TWO_ENDED_LINE)
     && (wordOf({
       words,
       position: 2,
     },) === '->')
     && (wordOf({
       words,
-      position: 3,
+      position: THIRD_WORD,
     },) === oldPath)) {
     return splitUseLine({
       other: second,
@@ -179,7 +202,7 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
       levelTake,
     },);
   }
-  if ((words[0] === 'uses') && (words.length === 4)
+  if ((words[0] === 'uses') && (words.length === WORDS_OF_A_TWO_ENDED_LINE)
     && (wordOf({
       words,
       position: 2,
@@ -188,7 +211,7 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     return splitUseLine({
       other: wordOf({
         words,
-        position: 3,
+        position: THIRD_WORD,
       },),
       placements,
       oldSourceText,
@@ -220,10 +243,16 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     words,
     position: 2,
   },) === oldPath)) {
+    /**
+     The answer the group line's nested-folder branch reads.
+     */
     const answer: AllowLineAnswer = aNamesGroupLineThatNamesTheMovedFolder(context,);
     if (answer !== undefined) return answer;
   }
   if ((words[0] === 'summary-missing') && (second === oldPath)) {
+    /**
+     The answer the summary line's branch reads, and nothing when it names no entry the group's summary owes.
+     */
     const answer: AllowLineAnswer = aSummaryMissingLineThatNamesTheMovedFolder(context,);
     if (answer !== undefined) return answer;
   }
@@ -254,7 +283,10 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
   }
   if ((words[0] === 'glob') && second.startsWith(`${oldPath}/`,)) return aGlobLineOfTheMovedFolder(context,);
   if (((words[0] === 'uses') || (words[0] === 'missing-link')) && (words[2] === '->')
-    && (words.length === 4)) {
+    && (words.length === WORDS_OF_A_TWO_ENDED_LINE)) {
+    /**
+     The answer a line whose two ends are folders inside the moved one reads.
+     */
     const answer: AllowLineAnswer = aTwoEndedLineWithANestedEnd(context,);
     if (answer !== undefined) return answer;
   }
