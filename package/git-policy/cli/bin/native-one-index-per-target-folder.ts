@@ -97,7 +97,8 @@ export function oneIndexPerTargetFolder({
     everyTargetFolder: [...new Set([...placements.values(),].map(function folderOf(placement): string {
       return placement.targetFolder;
     },),),],
-    folderPath: folder.split('/',).join('::',),
+    folderPath: folder.split('/',)
+      .join('::',),
   },);
   /**
    Each carried list entry, and the findings the list gave.

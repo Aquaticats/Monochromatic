@@ -128,7 +128,7 @@ async function makeFixture(): Promise<{
 }
 
 await describe({
-  name: 'readSourceLayout',
+  name: readSourceLayout.name,
   children: [
     //region The program crate's name
 
