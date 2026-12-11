@@ -31,8 +31,17 @@ import type {
  those targets rather than one whole index in the folder its own entry names. The command's reader and the move both ask
  this one function, so the two answers cannot drift apart (`layout-placement/README.md`, the index paragraph).
 
- @param options - the data, the decided rows, the files of the walk that reached the folder, the folder, the index's whole
- text and the targets the data gives the folder
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param files - the files of the walk that reached the folder
+
+ @param folder - the folder the index stands in
+
+ @param text - the index's whole text
+
+ @param folderTargets - the targets the data gives the folder
 
  @returns each target folder once, in code unit order
 
@@ -83,7 +92,7 @@ export function indexTargetFoldersOf({
    The one target the data gives the folder in its own `folder_placement` row, and nothing when it gives it none or
    several.
    */
-  const fromTheRow: FolderTarget | undefined = folderTargets.length === 1 ? folderTargets[0] : undefined;
+  const fromTheRow = folderTargets.length === 1 ? folderTargets[0] : undefined;
   /**
    Every target the index's declarations and the folder's own entry name, once each.
    */

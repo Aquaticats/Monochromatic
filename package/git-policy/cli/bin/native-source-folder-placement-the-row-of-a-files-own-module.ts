@@ -8,17 +8,16 @@
  @module
  */
 
-import { join, } from 'node:path';
-
 import { folderNamed, } from './native-source-folder-placement-reading-the-planning-data.ts';
 import {
   decidedRowOf,
+  NO_DECIDED_ROW,
+  NO_WHOLE_SOURCE_FOLDER,
   theWholeFolderTheFileStandsIn,
 } from './native-source-folder-placement-reading-where-a-file-stands.ts';
 import { targetOf, } from './native-source-folder-placement-the-path-a-placed-file-takes.ts';
 import type {
   PlacementRow,
-  FolderTarget,
   TheFolderAFileStandsIn,
   PlacementData,
   SourceFile,
@@ -52,8 +51,23 @@ function refusalSentence({ source, }: {
  rule, then the one target of the folder the file stands in, then a row of `layout-placement/decided/`, and the refusal
  naming the file when none of them places it.
 
- @param options - the data, the decided rows, the folder, its files, the file, the group file, the program crate's name,
- the source root, and the folder the file stands in with the targets the data gives it
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param folder - the folder the walk was handed
+
+ @param files - the files of that walk
+
+ @param file - the file whose own module's rules are read
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @param own - the folder the file stands in, with the targets the data gives it
 
  @returns the file's placement, or the sentence that refuses it
 
@@ -114,8 +128,23 @@ export function placeByItsOwnModule({
  The planning data's row for the module places it first, then the split rule, then the one target of the folder the file
  stands in, and last a row of `layout-placement/decided/`. A file no rule places is refused by the sentence naming it.
 
- @param options - the data, the decided rows, the walk's folder, its files, the file, the group file, the program crate's
- name, the source root, and the folder the file stands in with the targets the data gives it
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param folder - the walk's folder
+
+ @param files - the files of that walk
+
+ @param file - the file whose own module's rules are read
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @param own - the folder the file stands in, with the targets the data gives it
 
  @returns the row and its rule, or the sentence that refuses the file
 
@@ -148,13 +177,13 @@ export function rowByItsOwnModule({
   /**
    The one target the data gives the folder the file stands in, and nothing when it gives that folder none or several.
    */
-  const oneTarget: FolderTarget | undefined = own.targets
+  const oneTarget = own.targets
     .length
     === 1 ? own.targets[0] : undefined;
   /**
    The row of the data for this module, which places it before any rule does.
    */
-  const row: PlacementRow | undefined = data.placements
+  const row = data.placements
     .get(file.module,);
   if (row !== undefined) return {
     row,
@@ -163,7 +192,7 @@ export function rowByItsOwnModule({
   /**
    The longest placed module of this folder whose name this module begins, which the split rule follows.
    */
-  const split: string | undefined = files
+  const [split,] = files
     .filter(function isPlacedPrefix(candidate): boolean {
       return (candidate.module !== file.module)
         && (!candidate.sidecar)
@@ -180,9 +209,12 @@ export function rowByItsOwnModule({
       right
     ): number {
       return right.length - left.length;
-    },)[0];
+    },);
   if (split !== undefined) {
-    const placed: PlacementRow | undefined = data.placements
+    /**
+     The row that places the module the split rule names, and nothing when the data holds none.
+     */
+    const placed = data.placements
       .get(split,);
     if (placed !== undefined) {
       return {
@@ -196,6 +228,9 @@ export function rowByItsOwnModule({
     }
   }
   if (oneTarget !== undefined) {
+    /**
+     The crate and folder the folder's one target names.
+     */
     const one: {
       readonly crate: string;
       readonly folder: string
@@ -213,10 +248,7 @@ export function rowByItsOwnModule({
    The row a round of the decided rows wrote for this file, which places it last: read from its key, the path the file
    came from, and from its own `file`, so a file that already stands where its row sends it is placed there.
    */
-  const decidedRow: {
-    readonly row: PlacementRow;
-    readonly byKey: boolean
-  } | undefined = decidedRowOf({
+  const decidedRow = decidedRowOf({
     file,
     decided,
     data,
@@ -224,7 +256,7 @@ export function rowByItsOwnModule({
     programCrate,
     sourceFolder,
   },);
-  if (decidedRow !== undefined) {
+  if (decidedRow !== NO_DECIDED_ROW) {
     return {
       row: decidedRow.row,
       rule: decidedRow.byKey
@@ -238,16 +270,13 @@ export function rowByItsOwnModule({
    file of a folder the move already wrote stands where its source folder's one target sent it, and the data says that
    folder is the whole of where the source folder's files go.
    */
-  const whole: {
-    readonly crate: string;
-    readonly folder: string
-  } | undefined = theWholeFolderTheFileStandsIn({
+  const whole = theWholeFolderTheFileStandsIn({
     data,
-    group,
+    ...(group === undefined ? {} : { group, }),
     folder: own.folder,
     sourceFolder,
   },);
-  if (whole !== undefined) {
+  if (whole !== NO_WHOLE_SOURCE_FOLDER) {
     return {
       row: {
         crate: whole.crate,

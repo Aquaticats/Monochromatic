@@ -807,7 +807,7 @@ export function namedFolders({ data, group, sourceRoot, decided, }: {
   for (const key of targets) {
     const slash: number = key.indexOf('/',);
     if (slash <= 0) continue;
-    const path: { readonly path: string; readonly missing: string | undefined; } = targetFolderPath({
+    const path = targetFolderPath({
       group: theGroup,
       crate: key.slice(
         0,

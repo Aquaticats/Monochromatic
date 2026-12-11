@@ -23,14 +23,19 @@ import type { TheGroupOfEachTargetFolder, } from './the-group-of-each-target-fol
  A file of a group's folder takes the shelf's folder too, and a file of an entry or a crate root takes neither: the entry's
  name is the shelf's own.
 
- @param options - the source root's path under `src/`, the shelf's name or nothing, the target folder's name and the new
- file name
+ @param sourceFolder - the source root's path under `src/`
+
+ @param shelf - the shelf's name, absent for an entry or a crate root
+
+ @param folder - the target folder's name
+
+ @param file - the new file name
 
  @returns the path under `src/`
 
  @example
  ```ts
- targetPath({ sourceFolder: 'native', shelf: undefined, folder: 'the_lock', file: 'index_lock' }); // 'native/the_lock/index_lock.rs'
+ targetPath({ sourceFolder: 'native', folder: 'the_lock', file: 'index_lock' }); // 'native/the_lock/index_lock.rs'
  targetPath({ sourceFolder: 'native', shelf: 'a_group', folder: 'the_lock', file: 'index_lock' }); // 'native/a_group/the_lock/index_lock.rs'
  ```
  */
@@ -41,7 +46,7 @@ export function targetPath({
   file,
 }: {
   readonly sourceFolder: string;
-  readonly shelf: string | undefined;
+  readonly shelf?: string;
   readonly folder: string;
   readonly file: string;
 },): string {
@@ -56,7 +61,7 @@ export function targetPath({
  */
 export type WholePath = {
   readonly path: string;
-  readonly shelf: string | undefined
+  readonly shelf?: string
 } | { readonly refusal: string; };
 
 /**
@@ -66,7 +71,15 @@ export type WholePath = {
  A crate name the lifts file and the group file both leave out is refused, and so is a target folder the group file has
  no row for: a move that wrote a path for either would put a file where no data says it stands.
 
- @param options - the row, the group file, the program crate's name, the source root and the file's path for the sentence
+ @param row - the row whose file's path is read
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @param source - the file's path, for the sentence that refuses the row
 
  @returns the file's path under `src/` and its shelf, or the refusal naming the file and what is missing
 
@@ -110,17 +123,12 @@ export function wholePathOfRow({
     }
     return {
       path: `${row.file}.rs`,
-      shelf: undefined,
     };
   }
   /**
    The target folder's own path under `src/`, which is the file's path without the file's name.
    */
-  const folderPath: {
-    readonly path: string;
-    readonly shelf: string | undefined;
-    readonly missing: 'folder' | 'shelf' | undefined
-  } = targetFolderPath({
+  const folderPath = targetFolderPath({
     group,
     crate: row.crate,
     folder: row.folder,
@@ -135,7 +143,7 @@ export function wholePathOfRow({
   }
   return {
     path: `${folderPath.path}/${row.file}.rs`,
-    shelf: folderPath.shelf,
+    ...(folderPath.shelf === undefined ? {} : { shelf: folderPath.shelf, }),
   };
 }
 
@@ -146,7 +154,13 @@ export function wholePathOfRow({
  A lifted library's folder takes the library's spelled folder, and a folded library's folder takes the shelf the group
  file's own row gives.
 
- @param options - the group file, the crate and folder the row names, and the source root
+ @param group - the group file, which names each target folder's shelf
+
+ @param crate - the crate the row names
+
+ @param folder - the target folder the row names
+
+ @param sourceFolder - the source root's path under `src/`
 
  @returns the folder's path, its shelf, and which of the two the group file leaves out when it holds no row for it
 
@@ -167,8 +181,8 @@ export function targetFolderPath({
   readonly sourceFolder: string;
 },): {
   readonly path: string;
-  readonly shelf: string | undefined;
-  readonly missing: 'folder' | 'shelf' | undefined
+  readonly shelf?: string;
+  readonly missing?: 'folder' | 'shelf'
 } {
   /**
    The crate's own row in the group file, which says what its folders are.
@@ -178,15 +192,17 @@ export function targetFolderPath({
   /**
    The shelf the path takes: a lifted library's own spelled folder, and otherwise the shelf the group file's row gives.
    */
-  const lifted: string | undefined = (library !== undefined) && (library.stands === 'lifted') ? library.spelled_as : undefined;
-  const shelf: string | undefined = lifted
+  const lifted = (library !== undefined) && (library.stands === 'lifted') ? library.spelled_as : undefined;
+  /**
+   The shelf the target folder stands under, which a lifted library's own folder answers before the group file's row does.
+   */
+  const shelf = lifted
     ?? group.rows
       .get(`${crate}/${folder}`,)
       ?.stands_under;
   if (shelf === undefined) {
     return {
       path: '',
-      shelf: undefined,
       missing: 'folder',
     };
   }
@@ -197,13 +213,12 @@ export function targetFolderPath({
         path: `${lifted}/${folder}`,
       },),
       shelf: lifted,
-      missing: undefined,
     };
   }
   /**
    The kind the shelf's own row gives, which decides whether the shelf is a folder of its own or the target folder alone.
    */
-  const kind: string | undefined = group.shelves
+  const kind = group.shelves
     .get(shelf,)
     ?.kind;
   if (kind === undefined) {
@@ -218,15 +233,24 @@ export function targetFolderPath({
       sourceFolder,
       path: kind === 'entry' ? folder : `${shelf}/${folder}`,
     },),
-    shelf: kind === 'entry' ? undefined : shelf,
-    missing: undefined,
+    ...(kind === 'entry' ? {} : { shelf, }),
   };
 }
 
 /**
  One file's placement, built from the row that places it and the group file.
 
- @param options - the file, the row, the rule sentence, the group file, the program crate's name and the source root
+ @param file - the file the row places
+
+ @param row - the row that places it
+
+ @param rule - one sentence naming the rule that placed it
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
 
  @returns the file's placement, or the sentence that refuses the row's target
 
@@ -249,8 +273,10 @@ export function targetOf({
   readonly group: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
-  readonly root?: string | undefined;
 },): FilePlacement | string {
+  /**
+   The path the row's file takes, or the refusal that names what the row leaves out.
+   */
   const whole: WholePath = wholePathOfRow({
     row,
     group,

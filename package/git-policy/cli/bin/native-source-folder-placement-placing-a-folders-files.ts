@@ -47,8 +47,21 @@ import type { TheGroupOfEachTargetFolder, } from './the-group-of-each-target-fol
  The folder's files are placed in two passes, because an index may stand before the files it declares and reads the
  placement of each: the first places every file but the index, and the second answers each file in the walk's order.
 
- @param options - the data, the decided rows, the folder's files, the declarations, the folder's path under `src/`,
- the program crate's name and the crate's source root
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param folder - the folder's path under `src/`
+
+ @param files - the files of that folder
+
+ @param declarations - the declaring file of every name a `#[path]` line gives
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
 
  @returns each placed file with its target path and its rule, each file nothing places with its refusal, and each index
  the folder's own index was split into
@@ -115,6 +128,9 @@ export function placeSourceFiles({
    Each placed file, and each file nothing places.
    */
   const placements: FilePlacement[] = [];
+  /**
+   Each file of the folder that nothing places, with the sentence that says what is wrong with it.
+   */
   const refused: RefusedFile[] = [];
   /**
    Each index the folder's own index was split into, each target folder a split reported, and each old index a split
@@ -209,7 +225,7 @@ export function placeSourceFiles({
  A folder whose index is split holds no placement for it, so the folders a split writes are the folders its placed files go
  to and no list of its own.
 
- @param options - the placements of the folder's files
+ @param placements - the placements of the folder's files
 
  @returns each target folder's name
 
@@ -229,8 +245,23 @@ function targetFoldersOf({ placements, }: {
 /**
  One file's placement, or the sentence that refuses it.
 
- @param options - the data, the decided rows, the folder, its files, its declarations, the file, the group file, the
- program crate's name and the source root
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param folder - the folder's path under `src/`
+
+ @param files - the files of that folder
+
+ @param declarations - the declaring file of every name a `#[path]` line gives
+
+ @param file - the file to place
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
 
  @returns the file's placement, or the refusal sentence
 
@@ -279,6 +310,9 @@ function placeOne({
    follows that index has no one of them to go with.
    */
   if ('splitsInto' in answer) {
+    /**
+     The target folders the old index is split into.
+     */
     const into: readonly string[] = answer.splitsInto;
     return `'${file.path}' is the index of a folder the data places into ${String(into.length,)} target folders (${into.join(', ')}), so the file that follows it goes with no one of them: each target folder owes an index of its own, and the index's lines are split among them`;
   }

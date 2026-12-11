@@ -30,8 +30,13 @@ import {
  folder: its rows place that folder's own index, and the index of the folder above it declares none of its files. A folder
  a `mod` line declares is part of it, because that line must stand where the folder's own files land.
 
- @param options - the data, the folder the index stands in, the names its own `mod` lines declare and the files of the
- walk that reached it
+ @param data - the planning data
+
+ @param files - the files of the walk that reached the folder
+
+ @param folder - the folder the index stands in
+
+ @param declaredFolders - the names the index's own `mod` lines declare
 
  @returns each target folder once, in code unit order
 
@@ -61,7 +66,10 @@ export function rowTargetsOf({
       folder,
       declaredFolders,
     },)) continue;
-    const row: PlacementRow | undefined = data.placements
+    /**
+     The planning data's row for this file's module, and nothing when the data holds none.
+     */
+    const row = data.placements
       .get(file.module,);
     if (row === undefined) continue;
     targets.add(row.folder === '' ? row.crate : `${row.crate}/${row.folder}`,);
@@ -224,7 +232,7 @@ export function decidedTargetsOf({
     /**
      The row that places this file, read at the path it stands with and at that path with the level in front of it.
      */
-    const row: PlacementRow | undefined = decided.get(file.path,)
+    const row = decided.get(file.path,)
       ?? decided.get(keyOfStandingPath({
         pathUnderSource: file.path,
         level,

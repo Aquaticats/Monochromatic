@@ -12,6 +12,7 @@
 import { readFile, } from 'node:fs/promises';
 
 import { PlacementDataError, } from './native-source-folder-placement-placement-data-error.ts';
+import { isAJsonObject, } from './native-source-folder-placement-reading-a-json-object.ts';
 import type {
   PlacementRow,
   FolderTarget,
@@ -38,6 +39,9 @@ export function folderNamed({ target, }: {
   readonly crate: string;
   readonly folder: string;
 } {
+  /**
+   Where the crate's name ends and the target folder's begins.
+   */
   const slash: number = target.indexOf('/',);
   if ((slash <= 0) || (slash === (target.length
     - 1))) {
@@ -53,6 +57,11 @@ export function folderNamed({ target, }: {
     folder: target.slice(slash + 1,),
   };
 }
+
+/**
+ The texts one placement row holds: the crate, the target folder and the new file name of one module.
+ */
+const THE_TEXTS_OF_A_PLACEMENT_ROW = 3;
 
 /**
  Whether a value is the three strings a placement row holds.
@@ -72,7 +81,7 @@ function isPlacementRow(value: unknown,): value is readonly [
   string,
 ] {
   return Array.isArray(value,)
-    && (value.length === 3)
+    && (value.length === THE_TEXTS_OF_A_PLACEMENT_ROW)
     && value.every(function isText(part: unknown): boolean {
       return (typeof part) === 'string';
     },);
@@ -120,23 +129,44 @@ function isFolderTargets(value: unknown,): value is readonly {
 export async function readPlacementData({ path, }: {
   readonly path: string;
 },): Promise<PlacementData> {
+  /**
+   The data file's whole text.
+   */
   const text: string = await readFile(
     path,
     'utf8',
   );
+  /**
+   The file read as JSON, which is no object this reading can use until the shape check below says so.
+   */
   const parsed: unknown = JSON.parse(text,);
-  const after: unknown = (parsed as { readonly after_the_reformat?: unknown; }).after_the_reformat;
-  if (((typeof after) !== 'object') || (after === null)) {
+  /**
+   The section this reading places every file by, and none when the file holds no JSON object at all.
+   */
+  const after = isAJsonObject(parsed,) ? parsed.after_the_reformat : undefined;
+  if (!isAJsonObject(after,)) {
     throw new PlacementDataError(`The planning data '${path}' holds no 'after_the_reformat' section.`,);
   }
-  const placements: unknown = (after as { readonly placements?: unknown; }).placements;
-  const folderPlacement: unknown = (after as { readonly folder_placement?: unknown; }).folder_placement;
-  const newTargetFolders: unknown = (after as { readonly new_target_folders?: unknown; }).new_target_folders;
-  const goneRows: unknown = (after as { readonly rows_whose_file_is_gone?: unknown; }).rows_whose_file_is_gone;
+  /**
+   The rows, one for each module the data knows.
+   */
+  const placements: unknown = after.placements;
+  /**
+   The targets each source folder's files go to.
+   */
+  const folderPlacement: unknown = after.folder_placement;
+  /**
+   The job sentence of each target folder.
+   */
+  const newTargetFolders: unknown = after.new_target_folders;
+  /**
+   The rows whose file the tree no longer holds, which the data records rather than places.
+   */
+  const goneRows: unknown = after.rows_whose_file_is_gone;
   /**
    The single items the data places, each keyed `<module>::<item>`, which sit beside the `after_the_reformat` section.
    */
-  const items: unknown = (parsed as { readonly items?: unknown; }).items;
+  const items: unknown = isAJsonObject(parsed,) ? parsed.items : undefined;
   if (((typeof placements) !== 'object') || (placements === null)) {
     throw new PlacementDataError(`The planning data '${path}' holds no 'placements' map.`,);
   }

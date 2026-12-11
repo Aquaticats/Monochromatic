@@ -18,6 +18,7 @@ import {
   carriedLinesOf,
   declaredModulesOf,
   indexCarriesNothingButChildFolders,
+  NOT_AN_INDEX_TO_RETIRE,
   preamblesOf,
 } from './native-source-folder-placement-the-modules-an-old-index-declares.ts';
 import { targetOf, } from './native-source-folder-placement-the-path-a-placed-file-takes.ts';
@@ -101,12 +102,12 @@ export function placeIndexFile({
    every `mod` line declares a child folder that already stands at its own target leaves no line to carry, so its file is
    retired and its top doc kept on the page of replaced top docs.
    */
-  const children: readonly string[] | undefined = indexCarriesNothingButChildFolders({
+  const children = indexCarriesNothingButChildFolders({
     data,
     file,
     placements,
   },);
-  if (children !== undefined) return {
+  if (children !== NOT_AN_INDEX_TO_RETIRE) return {
     retired: true,
     children,
   };
@@ -162,8 +163,13 @@ export function placeIndexFile({
  sentence, and answers one index's text for each folder plus every line it cannot split. A line it cannot split, or a
  target folder whose sentence no record holds, refuses the folder by the module's own sentence before any file moves.
 
- @param options - the index file, each placed file of its folder, the group file and the planning data, whose folder table
- names a child folder that already stands at its own target
+ @param file - the old index's file
+
+ @param placements - each placed file of its folder
+
+ @param group - the group file
+
+ @param data - the planning data
 
  @returns one index for each target folder that receives material, each target folder the module reported without
  refusing, the old index's paragraph, or the sentences that refuse the folder
@@ -235,13 +241,16 @@ export function splitIndex({
       placement,
     );
   }
+  /**
+   One index for each target folder that receives material.
+   */
   const indexes: SplitIndexPlacement[] = [];
   for (const index of answer.indexes) {
     /**
      A file of the folder that lands in this target folder, which names the folder's own path under `src/` and the
      segments a `crate::` path names it by.
      */
-    const there: FilePlacement | undefined = thenThere.get(index.targetFolder,);
+    const there = thenThere.get(index.targetFolder,);
     if (there === undefined) return {
       refusals: [`The index of '${dirname(file.path,)}' would write the target folder '${index.targetFolder}', and no placed file of the folder lands there`],
     };

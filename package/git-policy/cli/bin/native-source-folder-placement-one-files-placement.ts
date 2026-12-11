@@ -13,6 +13,7 @@ import { join, } from 'node:path';
 
 import {
   decidedRowOf,
+  NO_DECIDED_ROW,
   theFolderTheFileStandsIn,
 } from './native-source-folder-placement-reading-where-a-file-stands.ts';
 import { isIndex, } from './native-source-folder-placement-the-names-of-a-file.ts';
@@ -61,8 +62,29 @@ function folderTargetsSentence({ folderTargets, }: {
  subject, then its own row, then the file that mounts it by a `#[path]` line; and a file whose own module's rules place it
  is placed by the row, the split rule, the one target of its folder and then a decided row.
 
- @param options - the data, the decided rows, the folder, its files, its declarations, the file, the group file when a
- caller has one, the program crate's name, the source root, and the sidecars a chain of subjects has followed so far
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param folder - the folder's path under `src/`
+
+ @param files - the files of that folder
+
+ @param declarations - the declaring file of every name a `#[path]` line gives, absent when the caller reads none
+
+ @param file - the file to place
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @param chain - the sidecars a chain of subjects has followed, absent at its first step
+
+ @param own - the folder the file stands in, absent when the caller reads it itself
+
+ @param placeTheSubject - the caller's own order, absent when the caller handed none
 
  @returns the row and its rule, the targets an old index is split into, the refusal sentence, or nothing when the file's
  own module's rules decide
@@ -112,6 +134,9 @@ export function placementRowOfOneFile({
    The folder's own index, whose one target the data names, or the several it is split into.
    */
   if (isIndex({ module: file.module, },)) {
+    /**
+     The folder's own target, or the several target folders its index is split into.
+     */
     const index = indexTargetOf({
       data,
       decided,
@@ -145,6 +170,9 @@ export function placementRowOfOneFile({
    its own text declare the modules of its folder, which follow it as they follow any other subject.
    */
   if (file.testTarget) {
+    /**
+     The decided row that plans a test target's root, and nothing when no round wrote one.
+     */
     const decidedRow = decidedRowOf({
       file,
       decided,
@@ -153,7 +181,7 @@ export function placementRowOfOneFile({
       programCrate,
       sourceFolder,
     },);
-    if (decidedRow === undefined) {
+    if (decidedRow === NO_DECIDED_ROW) {
       return {
         refusal: `'${file.path}' is the root of a test target the crate's manifest names, and it is no sidecar: no subject places it, and no row in layout-placement/decided/ plans it`,
       };
@@ -181,23 +209,25 @@ export function placementRowOfOneFile({
       own: standingHere,
       ...(chain === undefined ? {} : { chain, }),
       ...(placeTheSubject === undefined ? {} : { placeTheSubject, }),
-      placeTheFile: ({
+      placeTheFile: function placeTheSubjectFile({
         file: subjectFile,
         own: subjectOwn,
         chain: subjectChain,
-      },) => placementRowOfOneFile({
-        data,
-        decided,
-        folder,
-        files,
-        declarations: declarations ?? new Map(),
-        file: subjectFile,
-        ...(group === undefined ? {} : { group, }),
-        programCrate,
-        sourceFolder,
-        ...(subjectOwn === undefined ? {} : { own: subjectOwn, }),
-        ...(subjectChain === undefined ? {} : { chain: subjectChain, }),
-      },),
+      },): OneFilesPlacement {
+        return placementRowOfOneFile({
+          data,
+          decided,
+          folder,
+          files,
+          declarations: declarations ?? new Map(),
+          file: subjectFile,
+          ...(group === undefined ? {} : { group, }),
+          programCrate,
+          sourceFolder,
+          ...(subjectOwn === undefined ? {} : { own: subjectOwn, }),
+          ...(subjectChain === undefined ? {} : { chain: subjectChain, }),
+        },);
+      },
     },);
   }
   return rowByItsOwnModule({

@@ -33,6 +33,13 @@ import type { TheGroupOfEachTargetFolder, } from './the-group-of-each-target-fol
  */
 const MOST_SUBJECTS_IN_A_CHAIN = 8;
 
+/**
+ How a sidecar asks for the row of the file its subject is, which the reading of one file's row hands over.
+
+ A sidecar's row is its subject's row, and a subject that is itself a sidecar follows its own subject in turn, so the
+ reading of one file's row and the reading of a sidecar's row ask each other. The reading of one file's row is handed in
+ here rather than imported, so that neither file imports the other.
+ */
 export type TheSubjectFilesRow = (step: {
   /**
    The file whose row the caller asks for.
@@ -51,7 +58,9 @@ export type TheSubjectFilesRow = (step: {
 /**
  The row a caller's own order names for a sidecar's subject, and nothing when the caller handed no order.
 
- @param options - the caller's order and the subject it is asked about
+ @param ask - the caller's own order, absent when the caller handed none
+
+ @param subject - the file that order is asked about
 
  @returns the row that order names, and nothing when it names none
 
@@ -78,7 +87,31 @@ export function theSubjectByTheCallersOrder({
  `binary_conflict_side_tests.rs`, which the crate's test target declares in turn. The chain ends at the file a row places,
  and a chain that runs in a circle or outlasts `MOST_SUBJECTS_IN_A_CHAIN` is refused rather than followed.
 
- @param options - what the chain's step was given, and the sidecar, its subject and the chain so far
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
+
+ @param folder - the folder the walk was handed
+
+ @param files - the files of the sidecar's folder
+
+ @param file - the sidecar whose chain of subjects is followed
+
+ @param subjectFile - the file the sidecar's subject is
+
+ @param group - the group file, which names each target folder's shelf
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @param own - the folder the sidecar stands in, with the targets the data gives it
+
+ @param followed - the sidecars this chain has followed so far
+
+ @param placeTheSubject - the caller's own order, absent when the caller handed none
+
+ @param placeTheFile - the reading of one file's row, which the next step asks
 
  @returns the end of the chain's row, the sentence that refuses the chain, or nothing when the chain's subject has no place
 
@@ -108,7 +141,7 @@ export function theRowOfASubjectSidecar({
   readonly files: readonly SourceFile[];
   readonly file: SourceFile;
   readonly subjectFile: SourceFile;
-  readonly group?: TheGroupOfEachTargetFolder | undefined;
+  readonly group?: TheGroupOfEachTargetFolder;
   readonly programCrate: string;
   readonly sourceFolder: string;
   readonly own: TheFolderAFileStandsIn;

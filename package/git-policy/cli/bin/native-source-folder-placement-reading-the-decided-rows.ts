@@ -14,8 +14,102 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { isMissingPathError, } from './native-gate-paths.ts';
 import { PlacementDataError, } from './native-source-folder-placement-placement-data-error.ts';
+import { isAJsonObject, } from './native-source-folder-placement-reading-a-json-object.ts';
 import type { PlacementRow, } from './native-source-folder-placement.ts';
+
+/**
+ The sentinel of a file of decided rows that no round has written yet.
+ */
+const NO_DECIDED_ROWS_FILE: unique symbol = Symbol('a decided folder holds no file of that name');
+
+/**
+ The sentinel of a decided folder the tree does not hold at all.
+ */
+const NO_DECIDED_FOLDER: unique symbol = Symbol('a tree holds no folder of decided lines');
+
+/**
+ The text of one file of the decided folder, or the sentinel of a file no round has written.
+
+ @param path - the file of rows to read
+
+ @returns the file's whole text, or {@link NO_DECIDED_ROWS_FILE} when the folder holds no such file
+
+ @throws Error when the file cannot be read and a file of that name is there
+
+ @example
+ ```ts
+ await decidedRowsTextOf({ path: 'layout-placement/decided/lock.json' });
+ ```
+ */
+async function decidedRowsTextOf({ path, }: {
+  readonly path: string;
+},): Promise<string | typeof NO_DECIDED_ROWS_FILE> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (isMissingPathError({ error, },)) return NO_DECIDED_ROWS_FILE;
+    throw error;
+  }
+}
+
+/**
+ The names one decided folder holds, or the sentinel of a folder the tree does not hold.
+
+ @param path - the folder of rows
+
+ @returns every name the folder holds, or {@link NO_DECIDED_FOLDER} when the tree holds no such folder
+
+ @throws Error when the folder cannot be read and a folder of that name is there
+
+ @example
+ ```ts
+ await decidedRowFileNamesOf({ path: 'layout-placement/decided' });
+ ```
+ */
+async function decidedRowFileNamesOf({ path, }: {
+  readonly path: string;
+},): Promise<readonly string[] | typeof NO_DECIDED_FOLDER> {
+  try {
+    return await readdir(path,);
+  }
+  catch (error) {
+    if (isMissingPathError({ error, },)) return NO_DECIDED_FOLDER;
+    throw error;
+  }
+}
+
+//endregion Sentinels and the two reads they mark
+
+/**
+ Whether a value the file writes is one decided row, which holds the four strings a row owes.
+
+ @param value - the value read at one source file's key
+
+ @returns whether the value is a decided row
+
+ @example
+ ```ts
+ isADecidedRow({ crate: 'cli', folder: 'the_lock', file: 'index_lock', why: 'round 7' }); // true
+ ```
+ */
+function isADecidedRow(value: unknown,): value is {
+  readonly crate: string;
+  readonly folder: string;
+  readonly file: string;
+  readonly why: string;
+} {
+  if (!isAJsonObject(value,)) return false;
+  return ((typeof value.crate) === 'string')
+    && ((typeof value.folder) === 'string')
+    && ((typeof value.file) === 'string')
+    && ((typeof value.why) === 'string');
+}
 
 /**
  Reads the decided rows of one source folder, which is the file of rows the rounds that change no Rust write.
@@ -40,28 +134,26 @@ export async function readDecidedRows({
   readonly path: string;
   readonly folder: string;
 },): Promise<ReadonlyMap<string, PlacementRow>> {
+  /**
+   The name of this folder's file of rows, which spells the folder's slashes doubled.
+   */
   const name: string = `${folder.split('/')
     .join('__',)}.json`;
   /**
    The rows of this folder, or none when no round has written them yet.
    */
-  let text: string;
-  try {
-    text = await readFile(
-      join(
-        path,
-        name,
-      ),
-      'utf8',
-    );
-  }
-  catch (error) {
-    if ((error as { readonly code?: unknown; }).code === 'ENOENT') return new Map();
-    throw error;
-  }
+  const text = await decidedRowsTextOf({
+    path: join(
+      path,
+      name,
+    ),
+  },);
+  if (text === NO_DECIDED_ROWS_FILE) return new Map();
+  /**
+   The file read as JSON, which no row is read from until the shape check below says so.
+   */
   const parsed: unknown = JSON.parse(text,);
-  if (((typeof parsed) !== 'object') || (parsed === null)
-    || Array.isArray(parsed,)) {
+  if (!isAJsonObject(parsed,)) {
     throw new PlacementDataError(`The decided rows '${join(
       path,
       name,
@@ -72,12 +164,7 @@ export async function readDecidedRows({
    */
   const rows = new Map<string, PlacementRow>();
   for (const [source, value] of Object.entries(parsed,)) {
-    const row: unknown = value;
-    if (((typeof row) !== 'object') || (row === null)
-      || ((typeof (row as { readonly crate?: unknown; }).crate) !== 'string')
-      || ((typeof (row as { readonly folder?: unknown; }).folder) !== 'string')
-      || ((typeof (row as { readonly file?: unknown; }).file) !== 'string')
-      || ((typeof (row as { readonly why?: unknown; }).why) !== 'string')) {
+    if (!isADecidedRow(value,)) {
       throw new PlacementDataError(
         `The decided row for '${source}' in '${join(
           path,
@@ -88,9 +175,9 @@ export async function readDecidedRows({
     rows.set(
       source,
       {
-        crate: (row as { readonly crate: string; }).crate,
-        folder: (row as { readonly folder: string; }).folder,
-        file: (row as { readonly file: string; }).file,
+        crate: value.crate,
+        folder: value.folder,
+        file: value.file,
       },
     );
   }
@@ -121,35 +208,39 @@ export async function readEveryDecidedRow({ path, }: {
   /**
    The names the decided folder holds, or nothing when no round has written a row at all.
    */
-  let names: readonly string[];
-  try {
-    names = await readdir(path,);
-  }
-  catch (error) {
-    if ((error as { readonly code?: unknown; }).code === 'ENOENT') return new Map();
-    throw error;
-  }
+  const names = await decidedRowFileNamesOf({ path, },);
+  if (names === NO_DECIDED_FOLDER) return new Map();
+  /**
+   The rows of each file of the folder, read together so one instruction waits on the kernel once.
+   */
+  const decided: readonly ReadonlyMap<string, PlacementRow>[] = await Promise.all(
+    names.filter(function isRows(file): boolean {
+      return file.endsWith('.json',);
+    },)
+      .toSorted()
+      .map(async function rowsOf(name): Promise<ReadonlyMap<string, PlacementRow>> {
+        /**
+         The source folder this file of rows decides, read from its name.
+         */
+        const folder: string = name.slice(
+          0,
+          -'.json'.length,
+        )
+          .split('__',)
+          .join('/',);
+        return await readDecidedRows({
+          path,
+          folder,
+        },);
+      },),
+  );
   /**
    Every row, by the source file it decides.
    */
   const rows = new Map<string, PlacementRow>();
-  for (const name of names.filter(function isRows(file): boolean {
-    return file.endsWith('.json',);
-  },)
-    .toSorted()) {
-    const folder: string = name.slice(
-      0,
-      -'.json'.length,
-    )
-      .split('__',)
-      .join('/',);
-    for (const [source, row] of await readDecidedRows({
-      path,
-      folder,
-    },)) rows.set(
-      source,
-      row,
-    );
-  }
+  for (const one of decided) for (const [source, row] of one) rows.set(
+    source,
+    row,
+  );
   return rows;
 }

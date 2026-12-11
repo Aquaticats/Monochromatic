@@ -22,6 +22,16 @@ import {
 import type { SourceFile, } from './native-source-folder-placement.ts';
 
 /**
+ The sentinel of a sidecar that no place of the tree names.
+ */
+export const NOTHING_DECLARES_THE_SIDECAR: unique symbol = Symbol('a tree of files declares that sidecar nowhere');
+
+/**
+ The sentinel of a folder that holds no index of its own.
+ */
+const NO_INDEX_IN_THE_FOLDER: unique symbol = Symbol('a folder holds no index beside its files');
+
+/**
  The module a sidecar follows, and how the reading found it.
 
  The tree names a subject in three places, and they are read in the order the command that counts the split reads them
@@ -29,10 +39,14 @@ import type { SourceFile, } from './native-source-folder-placement.ts';
  line of a file of the sidecar's own folder, then a `mod` line of that folder's index, and then the sidecar's own name.
  The name is the last reading because a `#[path]` line or a `mod` line names the subject whatever the sidecar is called.
 
- @param options - the sidecar, the files of its folder and the `#[path]` declarations of the tree
+ @param sidecar - the sidecar whose subject is looked for
 
- @returns the subject module's name and how it was found, the sentence that refuses the sidecar, or nothing when nothing
- declares it
+ @param files - the files of the sidecar's folder
+
+ @param declarations - the declaring file of every name a `#[path]` line gives
+
+ @returns the subject module's name and how it was found, the sentence that refuses the sidecar, or
+ {@link NOTHING_DECLARES_THE_SIDECAR} when nothing declares it
 
  @example
  ```ts
@@ -50,7 +64,7 @@ export function subjectOf({
 },): {
   readonly module: string;
   readonly how: string;
-} | { readonly refusal: string; } | undefined {
+} | { readonly refusal: string; } | typeof NOTHING_DECLARES_THE_SIDECAR {
   /**
    The files whose `#[path]` lines declare this sidecar, which two siblings each naming it make two.
    */
@@ -65,8 +79,11 @@ export function subjectOf({
    a file of another folder writes the walk to it (`../landing/<name>_tests.rs`), so the value's last segment is read too.
    */
   const declared = declarations.get(`${sidecar.module}.rs`,)
-    ?? [...declarations,].find(function namesIt([name]): boolean {
-      return name.endsWith(`/${sidecar.module}.rs`,);
+    ?? [...declarations,].find(function namesIt([declaredName,]: readonly [
+      string,
+      string,
+    ],): boolean {
+      return declaredName.endsWith(`/${sidecar.module}.rs`,);
     },)?.[1];
   if (declared !== undefined) {
     return {
@@ -81,7 +98,7 @@ export function subjectOf({
     files,
     sidecar,
   },);
-  if (byTheIndex !== undefined) return byTheIndex;
+  if (byTheIndex !== NOTHING_DECLARES_THE_SIDECAR) return byTheIndex;
   /**
    The sidecar's own module name, which the name rule compares with the name of each module of its folder.
    */
@@ -124,8 +141,8 @@ export function subjectOf({
     files,
     sidecar,
   },);
-  if (fromABody !== undefined) return fromABody;
-  return undefined;
+  if (fromABody !== NOTHING_DECLARES_THE_SIDECAR) return fromABody;
+  return NOTHING_DECLARES_THE_SIDECAR;
 }
 
 /**
@@ -139,7 +156,8 @@ export function subjectOf({
 
  @param sidecar - the sidecar, whose folder's index is read
 
- @returns the subject module and how the reading found it, and nothing when no index's own line declares the sidecar
+ @returns the subject module and how the reading found it, or {@link NOTHING_DECLARES_THE_SIDECAR} when no index's own
+ line declares the sidecar
 
  @example
  ```ts
@@ -155,7 +173,7 @@ function theIndexThatDeclaresIt({
 },): {
   readonly module: string;
   readonly how: string
-} | undefined {
+} | typeof NOTHING_DECLARES_THE_SIDECAR {
   /**
    The index of the sidecar's own folder, and none when the folder holds no index.
    */
@@ -163,12 +181,12 @@ function theIndexThatDeclaresIt({
     files,
     sidecar,
   },);
-  if (index === undefined) return undefined;
+  if (index === NO_INDEX_IN_THE_FOLDER) return NOTHING_DECLARES_THE_SIDECAR;
   /**
    The names that index declares beside it.
    */
   const { declared, } = modLinesOfAnIndex({ text: index.text, },);
-  if (!declared.has(sidecar.module,)) return undefined;
+  if (!declared.has(sidecar.module,)) return NOTHING_DECLARES_THE_SIDECAR;
   return {
     module: index.module,
     how: `its \`mod\` line in ${index.path}`,
@@ -182,7 +200,8 @@ function theIndexThatDeclaresIt({
 
  @param sidecar - the sidecar, whose folder's index is read
 
- @returns the refusal naming the sidecar, the index and the body, and nothing when no body of the index names it
+ @returns the refusal naming the sidecar, the index and the body, or {@link NOTHING_DECLARES_THE_SIDECAR} when no body of
+ the index names it
 
  @example
  ```ts
@@ -195,7 +214,7 @@ function theBodyOfTheIndexThatNamesIt({
 }: {
   readonly files: readonly SourceFile[];
   readonly sidecar: SourceFile;
-},): { readonly refusal: string; } | undefined {
+},): { readonly refusal: string; } | typeof NOTHING_DECLARES_THE_SIDECAR {
   /**
    The index of the sidecar's own folder, and none when the folder holds no index.
    */
@@ -203,12 +222,12 @@ function theBodyOfTheIndexThatNamesIt({
     files,
     sidecar,
   },);
-  if (index === undefined) return undefined;
+  if (index === NO_INDEX_IN_THE_FOLDER) return NOTHING_DECLARES_THE_SIDECAR;
   /**
    The names only a body of that index's text declares.
    */
   const { insideABody, } = modLinesOfAnIndex({ text: index.text, },);
-  if (!insideABody.has(sidecar.module,)) return undefined;
+  if (!insideABody.has(sidecar.module,)) return NOTHING_DECLARES_THE_SIDECAR;
   return {
     refusal: `'${sidecar.path}' is named by a \`mod\` line that stands inside a body of ${index.path}, which declares a file of that body and no file of the folder beside the index, so no line declares its subject`,
   };
@@ -221,7 +240,7 @@ function theBodyOfTheIndexThatNamesIt({
 
  @param sidecar - the sidecar, whose folder's index is looked for
 
- @returns the folder's index file, whose own name is `mod`
+ @returns the folder's index file, whose own name is `mod`, or {@link NO_INDEX_IN_THE_FOLDER} when the folder holds none
 
  @example
  ```ts
@@ -234,11 +253,11 @@ function theIndexOfTheFolder({
 }: {
   readonly files: readonly SourceFile[];
   readonly sidecar: SourceFile;
-},): SourceFile | undefined {
+},): SourceFile | typeof NO_INDEX_IN_THE_FOLDER {
   return files.find(function isTheIndexOfThatFolder(candidate): boolean {
     if (!isIndex({ module: candidate.module, },)) return false;
     return dirname(candidate.path,) === dirname(sidecar.path,);
-  },);
+  },) ?? NO_INDEX_IN_THE_FOLDER;
 }
 
 /**

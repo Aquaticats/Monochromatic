@@ -29,6 +29,7 @@
 
  - `native-source-folder-placement-placement-data-error.ts`: the refusal of a data file this reading cannot answer from.
  - `native-source-folder-placement-the-names-of-a-file.ts`: a file's module name, and whether it is a sidecar or an index.
+ - `native-source-folder-placement-reading-a-json-object.ts`: the shape a parsed value takes before its fields are read.
  - `native-source-folder-placement-reading-the-planning-data.ts`: the data's placement rows and folder targets.
  - `native-source-folder-placement-reading-the-decided-rows.ts`: the rows the decided folder holds.
  - `native-source-folder-placement-reading-the-crates-manifest.ts`: the roots of the test targets the manifest names.

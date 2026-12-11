@@ -22,6 +22,7 @@ import {
   moduleOfFile,
 } from './native-source-folder-placement-the-names-of-a-file.ts';
 import type { SourceFile, } from './native-source-folder-placement.ts';
+import { isMissingPathError, } from './native-gate-paths.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
@@ -56,6 +57,9 @@ export async function readSourceFiles({
   readonly files: readonly SourceFile[];
   readonly declarations: ReadonlyMap<string, string>;
 }> {
+  /**
+   The folder of the tree this walk enters.
+   */
   const folderPath: string = join(
     crateRoot,
     'src',
@@ -64,14 +68,10 @@ export async function readSourceFiles({
   /**
    The folder's files, or a refusal naming the folder when the crate holds none of that name.
    */
-  let paths: readonly string[];
-  try {
-    paths = await sourceTreeFiles({ root: folderPath, },);
-  }
-  catch (error) {
-    if ((error as { readonly code?: unknown; }).code !== 'ENOENT') throw error;
-    throw new PlacementDataError(`the source folder '${folder}' is not in this crate: '${folderPath}' holds nothing`,);
-  }
+  const paths = await theFolderSFiles({
+    folder,
+    folderPath,
+  },);
   /**
    The test target roots the crate's manifest names, which stand at a path under `src/` like every other source file.
    */
@@ -82,12 +82,36 @@ export async function readSourceFiles({
    */
   const declarers: ReadonlyMap<string, readonly string[]> = await readPathDeclarations({ crateRoot, },);
   /**
+   The Rust files of the walk, each with its whole text, read together so one instruction waits on the kernel once.
+   */
+  const rustFiles: readonly {
+    readonly path: string;
+    readonly text: string
+  }[] = await Promise.all(
+    paths.filter(function isRust(path): boolean {
+      return path.endsWith('.rs',);
+    },)
+      .map(async function textOf(path): Promise<{
+        readonly path: string;
+        readonly text: string
+      }> {
+        return {
+          path,
+          text: await readFile(
+            path,
+            'utf8',
+          ),
+        };
+      },),
+  );
+  /**
    The folder's own Rust files, in the walk's order, each by its path under the folder it stands in, so a folder that
    holds folders of its own places each file by the name it stands under and not by a flattened one.
    */
-  const files: SourceFile[] = [];
-  for (const path of paths) {
-    if (!path.endsWith('.rs',)) continue;
+  const files: readonly SourceFile[] = rustFiles.map(function oneFile({
+    path,
+    text
+  }): SourceFile {
     /**
      The file's path below the source folder, which the path under `src/` is built from.
      */
@@ -99,23 +123,52 @@ export async function readSourceFiles({
      The file's path under `src/`, which is the path a decided row and the manifest's own path are keyed by.
      */
     const underSource: string = `${folder}/${belowTheFolder}`;
-    files.push({
+    return {
       path: underSource,
       module: moduleOfFile({ file: path, },),
-      text: await readFile(
-        path,
-        'utf8',
-      ),
+      text,
       sidecar: isSidecar({ file: path, },),
       testTarget: testTargets.has(underSource,),
       declaredBy: declarers.get(`${moduleOfFile({ file: path, },)}.rs`,)
         ?? [],
-    },);
-  }
+    };
+  },);
   return {
     files,
     declarations: theLastDeclarerOfEachName({ declarers, },),
   };
+}
+
+/**
+ The files below one source folder, or the refusal that names a folder the crate does not hold.
+
+ @param folder - the source folder's path under `src/`, for the refusal
+
+ @param folderPath - the folder the walk enters
+
+ @returns every file the walk found, in its own order
+
+ @throws PlacementDataError when the crate holds no folder of that name
+
+ @example
+ ```ts
+ await theFolderSFiles({ folder: 'lock', folderPath: '/repo/package/git-policy/cli/src/lock' });
+ ```
+ */
+async function theFolderSFiles({
+  folder,
+  folderPath,
+}: {
+  readonly folder: string;
+  readonly folderPath: string;
+},): Promise<readonly string[]> {
+  try {
+    return await sourceTreeFiles({ root: folderPath, },);
+  }
+  catch (error) {
+    if (!isMissingPathError({ error, },)) throw error;
+    throw new PlacementDataError(`the source folder '${folder}' is not in this crate: '${folderPath}' holds nothing`,);
+  }
 }
 
 /**
@@ -137,6 +190,9 @@ export async function readSourceFiles({
 export async function readPathDeclarations({ crateRoot, }: {
   readonly crateRoot: string;
 },): Promise<ReadonlyMap<string, readonly string[]>> {
+  /**
+   Every file of the crate's source tree, in the walk's order.
+   */
   const allPaths: readonly string[] = await sourceTreeFiles({
     root: join(
       crateRoot,
@@ -257,6 +313,9 @@ function pathNamesIn({ text, }: {
      Where the name begins, and where its quote closes it.
      */
     const from = found.at + opens.length;
+    /**
+   Where the name's closing quote stands, and nothing when the attribute has no closing quote.
+   */
     const closes = text.indexOf(
       '"',
       from,

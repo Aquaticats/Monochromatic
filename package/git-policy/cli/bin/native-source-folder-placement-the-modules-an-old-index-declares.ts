@@ -43,8 +43,11 @@ import type { TheGroupOfEachTargetFolder, } from './the-group-of-each-target-fol
  A `mod` line that names a file by a `#[path]` attribute is keyed by the name it declares, because that is the name the
  line is read by, and its placement is the placed file the attribute names.
 
- @param options - the old index's file, each placed file of its folder and the planning data, whose folder table names a
- child folder of the index's own folder that already stands at its own target
+ @param file - the old index's file
+
+ @param placements - each placed file of its folder
+
+ @param data - the planning data
 
  @returns each name the index looks up, and where the file it names goes
 
@@ -74,6 +77,9 @@ export function declaredModulesOf({
       placement,
     ];
   },),);
+  /**
+   The placement of each name the old index looks up.
+   */
   const declared = new Map<string, DeclaredModulePlacement>();
   for (const [module, placement] of byModule) {
     if (isIndex({ module, },)) continue;
@@ -178,7 +184,7 @@ export function declaredModulesOf({
     /**
      The placement of the file the attribute names, and nothing when no file of the folder is named that.
      */
-    const placement: FilePlacement | undefined = byModule.get(module,);
+    const placement = byModule.get(module,);
     if (placement === undefined) continue;
     declared.set(
       item.name,
@@ -191,6 +197,11 @@ export function declaredModulesOf({
   }
   return declared;
 }
+
+/**
+ The sentinel of an old index that carries a line a target folder's index holds, so it is no index to retire.
+ */
+export const NOT_AN_INDEX_TO_RETIRE: unique symbol = Symbol('the index carries a line some target folder keeps');
 
 /**
  The child folders one old index declares and nothing else, each a folder the planning data gives a target of its own.
@@ -207,9 +218,14 @@ export function declaredModulesOf({
  The planning data says where a folder goes, never that a walk reached it, so the mover confirms the tree holds none of
  these folders before it retires the index (`aRetiredIndexWhoseChildStillStands`).
 
- @param options - the old index's file, each placed file of its folder and the planning data
+ @param data - the planning data
 
- @returns the name of each child folder the index declares, or nothing when it is no index to retire
+ @param file - the old index's file
+
+ @param placements - each placed file of its folder
+
+ @returns the name of each child folder the index declares, or {@link NOT_AN_INDEX_TO_RETIRE} when it is no index to
+ retire
 
  @example
  ```ts
@@ -224,7 +240,7 @@ export function indexCarriesNothingButChildFolders({
   readonly data: PlacementData;
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];
-},): readonly string[] | undefined {
+},): readonly string[] | typeof NOT_AN_INDEX_TO_RETIRE {
   /**
    The index read into the items it declares and the list it writes.
    */
@@ -236,7 +252,7 @@ export function indexCarriesNothingButChildFolders({
     .filter(function isAMod(item): boolean {
       return item.kind === 'mod';
     },);
-  if (mods.length === 0) return undefined;
+  if (mods.length === 0) return NOT_AN_INDEX_TO_RETIRE;
   /**
    The placement of every name the index looks up, which says which of its lines declare a folder of its own that already
    left.
@@ -246,13 +262,16 @@ export function indexCarriesNothingButChildFolders({
     placements,
     data,
   },);
+  /**
+   Whether every `mod` line declares a child folder the planning data gives a target of its own.
+   */
   const everyLineIsAChildFolder: boolean = mods.every(function isAChildFolder(item): boolean {
     if (item.kind !== 'mod') return false;
     return declared.get(item.name,)
       ?.aFolderOfItsOwn
       === true;
   },);
-  if (!everyLineIsAChildFolder) return undefined;
+  if (!everyLineIsAChildFolder) return NOT_AN_INDEX_TO_RETIRE;
   /**
    The `mod` lines and `use` items the index would carry, and the entries it would list.
    */
@@ -260,6 +279,9 @@ export function indexCarriesNothingButChildFolders({
     parsed,
     placements: declared,
   },);
+  /**
+   The list entries the index would carry, each with the module its file belongs to.
+   */
   const entries = carriedEntriesOf({
     parsed,
     placements: declared,
@@ -271,13 +293,13 @@ export function indexCarriesNothingButChildFolders({
    */
   if (parsed.findings
     .length
-    > 0) return undefined;
+    > 0) return NOT_AN_INDEX_TO_RETIRE;
   if (items.findings
     .length
-    > 0) return undefined;
+    > 0) return NOT_AN_INDEX_TO_RETIRE;
   if (entries.findings
     .length
-    > 0) return undefined;
+    > 0) return NOT_AN_INDEX_TO_RETIRE;
   if ((items.mods
     .length
     > 0) || (items.uses
@@ -285,7 +307,7 @@ export function indexCarriesNothingButChildFolders({
       > 0)
     || (entries.carried
       .length
-      > 0)) return undefined;
+      > 0)) return NOT_AN_INDEX_TO_RETIRE;
   return mods.filter(function isAModName(item): item is OldModItem {
     return item.kind === 'mod';
   },)
@@ -301,7 +323,9 @@ export function indexCarriesNothingButChildFolders({
  every row holds, and it is data before anything moves. A folder no row gives a sentence for is handed an empty list, so
  the module reports it and no index is written with an invented first line.
 
- @param options - each placed file of the folder and the group file
+ @param placements - each placed file of the folder
+
+ @param group - the group file
 
  @returns each target folder's top-doc lines, and an empty list for a folder no row holds a sentence for
 
@@ -317,13 +341,16 @@ export function preamblesOf({
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
 },): ReadonlyMap<string, readonly string[]> {
+  /**
+   The first line of each target folder's index, keyed by the folder's name.
+   */
   const preambles = new Map<string, readonly string[]>();
   for (const placement of placements) {
     if (preambles.has(placement.targetFolder,)) continue;
     /**
      The sentence the target folder's own row gives, and nothing when no row holds the folder.
      */
-    const sentence: string | undefined = group.rows
+    const sentence = group.rows
       .get(`${placement.crate}/${placement.targetFolder}`,)
       ?.what_it_holds;
     preambles.set(
@@ -340,7 +367,7 @@ export function preamblesOf({
  The text's top doc is the run of `//!` lines it opens with, so the body begins at the first line that is no `//!` line,
  and its last empty line is the newline the text ends with.
 
- @param options - the new index's whole text
+ @param text - the new index's whole text
 
  @returns the body's lines, in the order the text writes them
 
@@ -352,6 +379,9 @@ export function preamblesOf({
 export function carriedLinesOf({ text, }: {
   readonly text: string;
 },): readonly string[] {
+  /**
+   The body's lines, in the order the text writes them.
+   */
   const carried: string[] = [];
   /**
    Whether the walk has left the top doc, which ends at the first line that is no `//!` line.

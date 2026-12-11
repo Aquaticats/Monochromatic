@@ -12,7 +12,6 @@
 import { dirname, } from 'node:path';
 
 import {
-  targetOf,
   targetFolderPath,
   wholePathOfRow,
   type WholePath,
@@ -32,15 +31,30 @@ import {
 import type { TheGroupOfEachTargetFolder, } from './the-group-of-each-target-folder.ts';
 
 /**
+ The sentinel of a file that no decided row places.
+ */
+export const NO_DECIDED_ROW: unique symbol = Symbol('a decided line names no such standing path');
+
+/**
  The decided row that places one file, read from both of its ends.
 
  A decided row is keyed by the path the file came from, so a file a move already placed stands nowhere its own row's key
  names: reading the target the row gives too is what tells a second run that the file is where its row sends it. A key
  match is read first, and the target is read only when no key matches.
 
- @param options - the file, every decided row, the group file, the program crate's name and the source root
+ @param file - the file whose row is read
 
- @returns the row that places the file, or nothing when no row does
+ @param decided - every row under `layout-placement/decided/`
+
+ @param data - the planning data
+
+ @param group - the group file, absent when the caller reads no path
+
+ @param programCrate - the program crate's name
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @returns the row that places the file, or {@link NO_DECIDED_ROW} when no row does
 
  @example
  ```ts
@@ -64,8 +78,11 @@ export function decidedRowOf({
 },): {
   readonly row: PlacementRow;
   readonly byKey: boolean
-} | undefined {
-  const byKey: PlacementRow | undefined = decided.get(file.path,);
+} | typeof NO_DECIDED_ROW {
+  /**
+   The row keyed by the path the file stands at now, and nothing when no round wrote one there.
+   */
+  const byKey = decided.get(file.path,);
   if (byKey !== undefined) return {
     row: byKey,
     byKey: true,
@@ -81,20 +98,29 @@ export function decidedRowOf({
       decided,
     },),
   },);
+  /**
+   The row's key as the tree spells it, read from the two names the tree holds.
+   */
   const underTheLevel: { readonly underTheLevel?: string; } = standingTwiceUnder({
     pathUnderSource: file.path,
     level,
     paths: new Set(decided.keys(),),
   },);
   if (underTheLevel.underTheLevel !== undefined) {
-    const row: PlacementRow | undefined = decided.get(underTheLevel.underTheLevel,);
+    /**
+     The row that key names, and nothing when the map holds none.
+     */
+    const row = decided.get(underTheLevel.underTheLevel,);
     if (row !== undefined) return {
       row,
       byKey: false,
     };
   }
-  if (group === undefined) return undefined;
+  if (group === undefined) return NO_DECIDED_ROW;
   for (const row of decided.values()) {
+    /**
+     The path this row gives the file, or the refusal of a row whose target nothing names.
+     */
     const whole: WholePath = wholePathOfRow({
       row,
       group,
@@ -108,7 +134,7 @@ export function decidedRowOf({
       byKey: false,
     };
   }
-  return undefined;
+  return NO_DECIDED_ROW;
 }
 
 /**
@@ -120,7 +146,9 @@ export function decidedRowOf({
  stands once the source root's own level has gone. So the folder's own key is read first, and a key whose path minus its
  first segment is the folder's path is read second, and only when the first answers nothing.
 
- @param options - the data and the folder's path under `src/`
+ @param data - the planning data
+
+ @param folder - the folder's path under `src/`
 
  @returns the folder's targets, or nothing when the data gives it none
 
@@ -136,7 +164,10 @@ export function sourceFolderTargetsOf({
   readonly data: PlacementData;
   readonly folder: string;
 },): readonly FolderTarget[] {
-  const atItsPath: readonly FolderTarget[] | undefined = data.folderPlacement
+  /**
+   The targets the data gives the folder at the path the tree spells it with.
+   */
+  const atItsPath = data.folderPlacement
     .get(folder,);
   if (atItsPath !== undefined) return atItsPath;
   /**
@@ -190,6 +221,9 @@ export function theFolderTheFileStandsIn({
    The folder the file's path names, which is `.` for a file that stands at the source root's own level.
    */
   const named: string = dirname(file.path,);
+  /**
+   The folder the file stands in, which is the walk's own folder for a file at the source root's level.
+   */
   const ownFolder: string = named === '.' ? folder : named;
   return {
     folder: ownFolder,
@@ -233,7 +267,9 @@ type LevelData = {
 /**
  The data a level reading takes, built from the maps this module reads.
 
- @param options - this module's placement data and the decided rows it was handed
+ @param data - the planning data
+
+ @param decided - every row under `layout-placement/decided/`
 
  @returns the two key sets `levelOfDataPaths` reads, in the shape it asks for
 
@@ -251,13 +287,16 @@ export function levelDataOf({
 },): LevelData {
   return {
     placements: data.placements,
-    folderTargets: new Map([...data.folderPlacement,].map(function targets([key, targets]): [
+    folderTargets: new Map([...data.folderPlacement,].map(function targetsOfOneFolder([key, targets,]: readonly [
       string,
-      readonly string[]
+      readonly FolderTarget[],
+    ],): [
+      string,
+      readonly string[],
     ] {
       return [
         key,
-        targets.map(function targetOf(target): string {
+        targets.map(function oneTarget(target): string {
           return target.target;
         },),
       ];
@@ -270,6 +309,11 @@ export function levelDataOf({
 }
 
 /**
+ The sentinel of a source folder that no row places whole into the folder a file stands in.
+ */
+export const NO_WHOLE_SOURCE_FOLDER: unique symbol = Symbol('a source folder row sends those files elsewhere');
+
+/**
  The source folder the data places whole into the folder a file stands in, and nothing when no row does.
 
  A source folder the data gives one target sends every file of it to that one folder, so the folder's own path is the
@@ -277,9 +321,16 @@ export function levelDataOf({
  one folder, and a target the group file holds no row for has no path a reading can compare, so neither names a folder
  here.
 
- @param options - the data, the group file, the folder the file stands in and the source root
+ @param data - the planning data
 
- @returns the crate and folder of the row that places the whole source folder, and nothing when no row does
+ @param group - the group file, absent when the caller holds none
+
+ @param folder - the folder the file stands in
+
+ @param sourceFolder - the source root's path under `src/`
+
+ @returns the crate and folder of the row that places the whole source folder, or {@link NO_WHOLE_SOURCE_FOLDER} when
+ no row does
 
  @example
  ```ts
@@ -293,14 +344,14 @@ export function theWholeFolderTheFileStandsIn({
   sourceFolder,
 }: {
   readonly data: PlacementData;
-  readonly group: TheGroupOfEachTargetFolder | undefined;
+  readonly group?: TheGroupOfEachTargetFolder;
   readonly folder: string;
   readonly sourceFolder: string;
 },): {
   readonly crate: string;
   readonly folder: string
-} | undefined {
-  if (group === undefined) return undefined;
+} | typeof NO_WHOLE_SOURCE_FOLDER {
+  if (group === undefined) return NO_WHOLE_SOURCE_FOLDER;
   for (const targets of data.folderPlacement
     .values()) {
     if (targets.length !== 1) continue;
@@ -337,5 +388,5 @@ export function theWholeFolderTheFileStandsIn({
       .path
       === folder) return row;
   }
-  return undefined;
+  return NO_WHOLE_SOURCE_FOLDER;
 }
