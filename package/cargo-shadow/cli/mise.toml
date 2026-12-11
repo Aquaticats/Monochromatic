@@ -72,11 +72,12 @@ const ending = (status, meaning) => {
 const KEPT_DIRECTORY = 'target/test-runs'
 
 // Keeps one run's output and answers the path it wrote. Standard output comes first and standard error after it, which is how the
-// rest of this task reads a captured run, so a message that ties a failure to a stream stays with that stream's lines.
-const keep = (output) => {
+// rest of this task reads a captured run, so a message that ties a failure to a stream stays with that stream's lines. Each call
+// carries a role label so back-to-back writes in the same second (`discovery` then `report`) never overwrite each other.
+const keep = (output, role) => {
   mkdirSync(KEPT_DIRECTORY, { recursive: true })
   const moment = new Date().toISOString().replaceAll(':', '').replace(/\..*$/, '')
-  const path = join(process.cwd(), KEPT_DIRECTORY, `cargo-shadow-tests-${moment}-${process.pid}.log`)
+  const path = join(process.cwd(), KEPT_DIRECTORY, `cargo-shadow-tests-${moment}-${process.pid}-${role}.log`)
   writeFileSync(path, output)
   return path
 }
@@ -121,7 +122,7 @@ const main = async () => {
     process.stderr.write(answer)
     console.error(why)
     if (status !== 0) {
-      console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(answer)}`)
+      console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(answer, 'question')}`)
     }
     ending(status, 'no test was left out, because this task could not ask this host its question')
     return status
@@ -139,7 +140,7 @@ const main = async () => {
     const ran = await streamed(['--no-fail-fast'])
     const status = ran.status ?? 1
     if (status !== 0) {
-      console.error(`\ncargo-shadow tests: the whole output of this failing run is in ${keep(text(ran))}`)
+      console.error(`\ncargo-shadow tests: the whole output of this failing run is in ${keep(text(ran), 'full')}`)
       ending(status, 'every test this host can run ran here, and at least one of them failed')
     } else {
       ending(status, 'every test this host can run ran here, and all of them passed')
@@ -160,7 +161,7 @@ const main = async () => {
     console.error(`the question said this host cannot give a delegated control group, but no test said it did not run (status ${learned.status}); nothing was left out`)
     const status = learned.status === 0 || learned.status === null ? 1 : learned.status
     if (status !== 0) {
-      console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(learnedText)}`)
+      console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(learnedText, 'discovery')}`)
     }
     ending(status, 'the tests this host cannot run were not found, so this run cannot say what it left out')
     return status
@@ -213,8 +214,8 @@ const main = async () => {
     console.error(['', 'cargo-shadow tests: this run does not report, because its accounting is wrong:', ...problems.map((problem) => { return `  ${problem}`; }), ''].join('\n'))
     // Both runs of a degraded run are kept: the totals this check judged came from the first one, and only the second one was written
     // to the terminal, so one file alone is not the evidence of why the accounting failed.
-    console.error(`cargo-shadow tests: the whole output of the run that looked for the tests this host cannot run is in ${keep(learnedText)}`)
-    console.error(`cargo-shadow tests: the whole output of the report run is in ${keep(reportedText)}`)
+    console.error(`cargo-shadow tests: the whole output of the run that looked for the tests this host cannot run is in ${keep(learnedText, 'discovery')}`)
+    console.error(`cargo-shadow tests: the whole output of the report run is in ${keep(reportedText, 'report')}`)
     ending(1, "this task's own accounting did not check out, so it reports no run at all")
     return 1
   }
@@ -227,8 +228,8 @@ const main = async () => {
     ].join('\n'),
   )
   if (reported.status !== 0) {
-    console.error(`cargo-shadow tests: the whole output of the run that looked for the tests this host cannot run is in ${keep(learnedText)}`)
-    console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(reportedText)}`)
+    console.error(`cargo-shadow tests: the whole output of the run that looked for the tests this host cannot run is in ${keep(learnedText, 'discovery')}`)
+    console.error(`cargo-shadow tests: the whole output of this failing run is in ${keep(reportedText, 'report')}`)
   }
   // The ending is the report run's own, except that a run which passed with tests left out ends with the left-out status: a failed
   // test keeps nextest's own status, and any other status nextest ended with is passed through unchanged.

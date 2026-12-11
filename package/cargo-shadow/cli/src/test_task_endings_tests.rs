@@ -919,4 +919,73 @@ fn a_run_that_failed_keeps_the_failure_status() {
     // ```
     assert_the_ending(&ran, FAILED_TEST_STATUS);
 }
+
+/// What:
+/// `fn kept_log_path_for(stderr: &str, prefix: &str) -> String` finds the line in `stderr` that starts with `prefix`
+/// and returns the path after it.
+/// Why:
+/// A degraded run that fails writes two kept logs back to back in the same second,
+/// so the control below reads both printed paths to prove neither overwrites the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keptLogPathFor(stderr: string, prefix: string): string { ... }
+/// ```
+fn kept_log_path_for(
+    stderr: &str,
+    prefix: &str,
+) -> String {
+    // What:     `for line in stderr.lines()` walks every line of the run's standard error.
+    // Why:      Each kept-output notice stands on its own line.
+    for line in stderr.lines() {
+        // What:     `strip_prefix(prefix)` returns `Some(rest)` when `line` starts with `prefix`, and `None` otherwise.
+        // Why:      The rest of the line is the exact path the task printed for that kept log.
+        if let Some(rest) = line.strip_prefix(prefix) {
+            // What:     `rest.trim().to_string()` allocates an owned `String` without surrounding whitespace.
+            // Why:      The caller compares the two paths after this function returns.
+            return rest.trim().to_string();
+        }
+    }
+    // What:     `panic!` ends the test when no line carried the expected notice.
+    // Why:      A failing degraded run must print both kept-log paths.
+    panic!("no line started with {prefix:?} in:\n{stderr}");
+}
+
+/// What:
+/// `fn a_degraded_run_that_failed_keeps_both_logs_at_distinct_paths()` proves that a failing degraded run writes its
+/// discovery log and its report log to two different paths instead of clobbering the first with the second.
+/// Why:
+/// Both `keep` calls run back to back in the same second under the same process id;
+/// without a distinct role suffix in each filename,
+/// the second write overwrites the first log on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps discovery and report logs at distinct paths', () => { ... });
+/// ```
+#[test]
+fn a_degraded_run_that_failed_keeps_both_logs_at_distinct_paths() {
+    // What:     Run the stand-in degraded failure arm so the task saves both the discovery run and the report run.
+    // Why:      That is the arm that calls `keep` twice in a row.
+    let ran: Ran = run_the_task("left-out-and-failed");
+    // What:     Read the path printed for the discovery run.
+    // Why:      This must differ from the report run's path.
+    let discovery_path: String = kept_log_path_for(
+        &ran.stderr,
+        "cargo-shadow tests: the whole output of the run that looked for the tests this host cannot run is in ",
+    );
+    // What:     Read the path printed for the failing report run.
+    // Why:      This must differ from the discovery run's path.
+    let report_path: String = kept_log_path_for(
+        &ran.stderr,
+        "cargo-shadow tests: the whole output of this failing run is in ",
+    );
+    // What:     `assert_ne!` fails when both notices name the exact same file.
+    // Why:      Writing both logs to one path loses the discovery run's output.
+    assert_ne!(
+        discovery_path, report_path,
+        "both kept-log notices named the same path, overwriting the discovery log:\n{}",
+        ran.stderr
+    );
+}
 //endregion
