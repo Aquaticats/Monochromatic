@@ -49,12 +49,11 @@ use std::sync::atomic::{
     Ordering,
 };
 /// The last process a control's words were told about,
-/// kept where a control reads it once the wait has said its line,
-/// and the buffer a sink shares with the control that reads the notices.
-use std::sync::{
-    Arc,
-    Mutex,
-};
+/// kept where a control reads it once the wait has said its line.
+use std::sync::Mutex;
+/// The buffer a sink shares with the control that reads the notices.
+#[cfg(test)]
+use std::sync::Arc;
 
 /// What:
 ///  `ALookAControlStates` is a look a control states:
@@ -111,6 +110,7 @@ impl ALookAControlStates {
     /// ```ts
     /// ALookAControlStates.notHeld();
     /// ```
+    #[cfg(test)]
     pub(crate) fn not_held() -> Self {
         return Self {
             answer: WhatTheLookSays::NotHeld,
@@ -119,6 +119,7 @@ impl ALookAControlStates {
     }
 
     /// How many looks this control's look was asked.
+    #[cfg(test)]
     pub(crate) fn asked(&self) -> u32 {
         return self.asked.load(Ordering::SeqCst);
     }
@@ -248,11 +249,13 @@ impl TheOneDecisionTwoEnforcersMake for ADecisionNothingIsDecidedAbout {
 /// ```ts
 /// class ADecisionAlreadyStoodAside implements TheOneDecisionTwoEnforcersMake { whatIsDecided() { return { stoodAside: this.stall }; } standAside() { return { stoodAside: this.stall }; } theUsualCeilingEndsIt() { return false; } }
 /// ```
+#[cfg(test)]
 pub(crate) struct ADecisionAlreadyStoodAside {
     /// The stand-aside this decision was made with.
     pub(crate) stall: TheStallItWaitsThrough,
 }
 
+#[cfg(test)]
 impl TheOneDecisionTwoEnforcersMake for ADecisionAlreadyStoodAside {
     /// The stand-aside this control's decision was made with.
     fn what_is_decided(&self) -> TheStall {
@@ -385,8 +388,10 @@ impl TheLinesAboutAStep for TheWordsAControlWrites {
 /// ```ts
 /// const NO_WORDS: TheLinesAboutAStep = { theKernelHoldsTheStep: () => '', theStallIsWaitedFor: () => '' };
 /// ```
+#[cfg(test)]
 pub(crate) struct NoWordsAControlReads;
 
+#[cfg(test)]
 impl TheLinesAboutAStep for NoWordsAControlReads {
     /// The line for a stall of the step,
     /// which this control never reads.
@@ -417,6 +422,7 @@ impl TheLinesAboutAStep for NoWordsAControlReads {
 /// ```ts
 /// const NO_WORDS: TheLinesAboutAStep = new NoWordsAControlReads();
 /// ```
+#[cfg(test)]
 pub(crate) static NO_WORDS: NoWordsAControlReads = NoWordsAControlReads;
 
 //region The sinks a control reads a notice from
@@ -434,6 +440,7 @@ pub(crate) static NO_WORDS: NoWordsAControlReads = NoWordsAControlReads;
 /// ```ts
 /// class ASharedSink { bytes: Uint8Array = new Uint8Array(); text() { return new TextDecoder().decode(this.bytes) } }
 /// ```
+#[cfg(test)]
 #[derive(Clone, Default)]
 pub(crate) struct ASharedSink(pub(crate) Arc<Mutex<Vec<u8>>>);
 
@@ -447,6 +454,7 @@ pub(crate) struct ASharedSink(pub(crate) Arc<Mutex<Vec<u8>>>);
 /// ```ts
 /// const text = () => new TextDecoder().decode(sink.bytes)
 /// ```
+#[cfg(test)]
 impl ASharedSink {
     /// What:
     ///  The bytes written so far,
@@ -478,6 +486,7 @@ impl ASharedSink {
 /// ```ts
 /// sink.write = (bytes) => { sink.bytes.push(...bytes); return bytes.length }
 /// ```
+#[cfg(test)]
 impl std::io::Write for ASharedSink {
     /// Append the bytes.
     fn write(
@@ -510,6 +519,7 @@ impl std::io::Write for ASharedSink {
 /// ```ts
 /// class AnActionSink { constructor(shared, after, action) {...} }
 /// ```
+#[cfg(test)]
 pub(crate) struct AnActionSink {
     /// The buffer the control reads.
     shared: ASharedSink,
@@ -532,6 +542,7 @@ pub(crate) struct AnActionSink {
 /// ```ts
 /// const counted = new AnActionSink(shared, 2, () => done())
 /// ```
+#[cfg(test)]
 impl AnActionSink {
     /// A sink that copies into `shared` and runs `action` once the `after`th line is finished.
     pub(crate) fn new(
@@ -558,6 +569,7 @@ impl AnActionSink {
 /// ```ts
 /// sink.write = (bytes) => { shared.write(bytes); lines += countOf('\n'); if (lines >= after) runOnce() }
 /// ```
+#[cfg(test)]
 impl std::io::Write for AnActionSink {
     /// Append the bytes,
     /// count finished lines,

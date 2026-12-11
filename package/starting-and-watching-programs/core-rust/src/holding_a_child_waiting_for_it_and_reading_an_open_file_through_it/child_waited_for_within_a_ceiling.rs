@@ -39,7 +39,7 @@ use std::time::{
 // Why:
 //   No test on this host can hold a process in an uninterruptible call,
 //   and the state that matters to this wait is a child that is not ended by its signal.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 thread_local! {
     /// Whether the next kill is refused.
     static A_KILL_IS_REFUSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -47,7 +47,7 @@ thread_local! {
 
 /// Refuse the next kill of a child,
 /// which is how a child the kernel will not let end looks from a wait's side.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 pub(crate) fn a_control_refuses_the_next_kill() {
     A_KILL_IS_REFUSED.with(|refused| {
         refused.set(true);
@@ -57,7 +57,7 @@ pub(crate) fn a_control_refuses_the_next_kill() {
 /// Ask a child to end,
 /// unless a control refuses the signal.
 pub(crate) fn kill(child: &mut Child) -> std::io::Result<()> {
-    #[cfg(any(test, feature = "test-only-switches"))]
+    #[cfg(test)]
     if A_KILL_IS_REFUSED.with(|refused| {
         return refused.replace(false);
     }) {

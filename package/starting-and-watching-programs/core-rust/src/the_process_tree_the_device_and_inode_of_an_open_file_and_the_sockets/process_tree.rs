@@ -378,7 +378,7 @@ pub(crate) fn identity_of(pid: i32) -> Option<(u64, bool)> {
     if claim_an_unreadable_for(pid) {
         return None;
     }
-    #[cfg(any(test, feature = "test-only-switches"))]
+    #[cfg(test)]
     if let Some(claimed) = claim_a_reuse_for(pid) {
         return Some((claimed, false));
     }
@@ -395,7 +395,7 @@ pub(crate) fn identity_of(pid: i32) -> Option<(u64, bool)> {
 // so the interval between reading a process's identity and signalling it is reachable only by injection.
 //  A control of this process's own thread:
 // the notice's own thread reads identities too.
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 thread_local! {
     // The armed reuse,
     // taken by the first identity read of the number it names.
@@ -405,7 +405,7 @@ thread_local! {
 /// Put a reuse of `pid` behind its next identity read:
 /// the read answers `started`,
 /// and every read after it finds whatever the number names then.
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn reused_after_the_next_read(
     pid: i32,
     started: u64,
@@ -470,7 +470,7 @@ fn claim_an_unreadable_for(pid: i32) -> bool {
 
 /// The control's answer for `pid`,
 /// when one is armed for that number.
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 fn claim_a_reuse_for(pid: i32) -> Option<u64> {
     let armed: Option<(i32, u64)> = REUSED_AFTER_THE_NEXT_READ.with(std::cell::Cell::get);
     let (armed_pid, started) = armed?;

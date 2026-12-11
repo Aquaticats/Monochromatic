@@ -146,7 +146,7 @@ pub struct CeilingStop {
 //  so a control that races a real exit proves nothing;
 //  here the wait itself holds the step until the kernel says it ended,
 //  and the status waits for the reap below.
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 thread_local! {
     /// Whether the next ceiling holds its step until that step has ended by itself.
     static A_STEP_ENDS_BEFORE_THE_SIGNAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -156,11 +156,11 @@ thread_local! {
 ///  Longer than any step a control starts takes to end,
 /// so a starved runtime delays the control rather than failing it,
 /// and a control whose step never ended fails rather than passing on a window it never made.
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 const A_CONTROLS_BOUND: Duration = Duration::from_secs(30);
 
 /// Arm the next ceiling to hold its step until that step has ended by itself.
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn a_control_ends_the_step_here() {
     A_STEP_ENDS_BEFORE_THE_SIGNAL.with(|armed| {
         armed.set(true);
@@ -181,7 +181,7 @@ pub(crate) fn a_control_ends_the_step_here() {
 /// ```ts
 /// await aControlHoldsTheStepUntilItEnded(owned);
 /// ```
-#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+#[cfg(all(test, target_os = "linux"))]
 async fn a_control_holds_the_step_until_it_ended(owned: &OwnedChild) {
     if !A_STEP_ENDS_BEFORE_THE_SIGNAL.with(|armed| {
         return armed.replace(false);
@@ -402,7 +402,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     // What: The interval between the ceiling and the signal.
     // Why:  A step that finishes there was ended by its own exit, and the status the reap collects says so;
     //       the control holds the step here so that order is its own and not a clock's.
-    #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
+    #[cfg(all(test, target_os = "linux"))]
     a_control_holds_the_step_until_it_ended(&owned).await;
     // The step itself is killed through the child this path still owns and has not reaped,
     // so no process that took its number can be reached.

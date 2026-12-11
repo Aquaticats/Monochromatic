@@ -40,8 +40,12 @@ shadow_unrelated = "deny"
 [features]
 # The switch compiles the hooks a control of another crate calls: the stop recorded on a control's thread, the decision
 # a control states about a step, the limit a control holds for an ordering, and one window a control reads. It turns on
-# the test-folders library those hooks make their fixture children with, and on no release build.
-test-only-switches = ["dep:monochromatic-disposable-test-folders"]
+# the test-folders library those hooks make their fixture children with and forwards the same switch to the job-budget
+# library whose process-wide-state guard `child_watch_one_shot_clear_hold` calls, and on no release build.
+test-only-switches = [
+  "dep:monochromatic-disposable-test-folders",
+  "monochromatic-parallel-work-within-a-budget/test-only-switches",
+]
 
 [lib]
 name = "monochromatic_starting_and_watching_programs"

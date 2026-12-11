@@ -665,6 +665,6 @@ pub(crate) fn limit_has_passed(
 #[path = "push_progress_limit_held_for_an_ordering_tests.rs"]
 mod limit_held_for_an_ordering_tests;
 /// Progress behavior is controlled in the test module.
-#[cfg(any(test, feature = "test-only-switches"))]
+#[cfg(test)]
 #[path = "measuring_progress_of_a_program_and_what_it_started_tests.rs"]
-pub mod tests;
+mod tests;
