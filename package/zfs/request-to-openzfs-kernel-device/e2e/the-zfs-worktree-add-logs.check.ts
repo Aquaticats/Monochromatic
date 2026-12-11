@@ -1,11 +1,10 @@
 // Check the guest's own evidence rules with passing logs, incomplete logs and deliberate false positives.
 // Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-logs.check.ts.
 
-import { rejects, } from 'node:assert/strict';
-import { execFile, } from 'node:child_process';
-import { writeFile, } from 'node:fs/promises';
+import { strictEqual, } from 'node:assert/strict';
+import { spawnSync, } from 'node:child_process';
+import { writeFileSync, } from 'node:fs';
 import { join, } from 'node:path';
-import { promisify, } from 'node:util';
 
 import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
@@ -63,53 +62,116 @@ const { folder, } = await useTheHomeACheckWritesUnder({ name: 'zfs-add-logs', },
 const log = join(folder, 'guest log',);
 
 /**
- Wait for the command and propagate a failing status.
- */
-const run = promisify(execFile,);
-
-/**
- Execute the recipe's log checks without a ZFS device.
+ Each case runs the guest command against its own log in the check's disposable folder.
 
  @param role - guest account whose evidence must be present
 
  @param lines - nextest output to check
 
- @throws Error when the guest command refuses the log or the fixture cannot run
+ @param expected - shell status required of the guest's evidence checks
+
+ @throws Error when the command fails to start or gives an unexpected verdict
 
  @example
  ```ts
- await check({ role: 'account', lines: [added] });
+ check({ role: 'account', lines: [added], expected: accepted });
  ```
  */
-async function check({ role, lines, }: {
+function check({
+  role,
+  lines,
+  expected,
+}: {
   readonly role: 'checkout' | 'account';
   readonly lines: readonly string[];
-},): Promise<void> {
-  await writeFile(log, lines.join('\n',),);
-  await run('sh', [
-    '-eu',
-    '-c',
-    checkAddLog(role,).join('\n',),
-  ], { env: { ...process.env, log, }, },);
+  readonly expected: number;
+},): void {
+  writeFileSync(
+    log,
+    lines.join('\n',),
+  );
+  /**
+   The real guest uses the same shell and exits on the first missing row.
+   */
+  const steps = checkAddLog(role,);
+  /**
+   An unreadable log or a command that cannot start must never count as an expected refusal.
+   */
+  const outcome = spawnSync(
+    'sh',
+    [
+      '-eu',
+      '-c',
+      steps.join('\n',),
+    ],
+    { env: {
+      ...process.env,
+      log,
+    }, },
+  );
+  if (outcome.error !== undefined)
+    throw outcome.error;
+  strictEqual(
+    outcome.status,
+    expected,
+    lines.join('\n',),
+  );
 }
 
-await check({ role: 'checkout', lines: checkout, },);
+/**
+ The shell finished every check.
+ */
+const accepted = 0;
+/**
+ A required grep did not match or an explicit skip guard stopped the command.
+ */
+const refused = 1;
+
+check({
+  role: 'checkout',
+  lines: checkout,
+  expected: accepted,
+},);
 for (const missing of checkout) {
-  await rejects(check({
+  check({
     role: 'checkout',
-    lines: checkout.filter(row => row !== missing,),
-  },), { code: 1, }, missing,);
+    lines: checkout.filter(function keep(row,) {
+      return row !== missing;
+    },),
+    expected: refused,
+  },);
 }
-await rejects(check({ role: 'checkout', lines: [ ...checkout, skipped, ], },), { code: 1, },);
-await check({ role: 'account', lines: [ added, ], },);
+check({
+  role: 'checkout',
+  lines: [
+    ...checkout,
+    skipped,
+  ],
+  expected: refused,
+},);
+check({
+  role: 'account',
+  lines: [added,],
+  expected: accepted,
+},);
 for (const lines of [
-  [ added, skipped, ],
-  [ 'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset', added, ],
-  [ `test zfs_add_guest::${account} ... ok`, ],
-  [ `${added}_another_test`, ],
-  [ ...checkout, ],
+  [
+    added,
+    skipped,
+  ],
+  [
+    'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
+    added,
+  ],
+  [`test zfs_add_guest::${account} ... ok`,],
+  [`${added}_another_test`,],
+  checkout,
 ]) {
-  await rejects(check({ role: 'account', lines, },), { code: 1, }, lines.join('\n',),);
+  check({
+    role: 'account',
+    lines,
+    expected: refused,
+  },);
 }
 console.log('ZFS add logs accepted the checkout and delegated runs and refused missing, skipped and misleading results.',);
 
