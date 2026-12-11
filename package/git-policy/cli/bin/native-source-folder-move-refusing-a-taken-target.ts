@@ -4,12 +4,10 @@
  */
 
 import {
-  existsSync,
-} from 'node:fs';
-import {
   lstat,
   readlink,
 } from 'node:fs/promises';
+import { pathKindOf, } from './native-gate-paths.ts';
 import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
@@ -51,13 +49,13 @@ import {
  refuseCollisions({ crateRoot: '/repo/package/git-policy/cli', answer });
  ```
  */
-export function refuseCollisions({
+export async function refuseCollisions({
   crateRoot,
   answer,
 }: {
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
-},): void {
+},): Promise<void> {
   /**
    The source files that would end at one target name, keyed by the target path.
    */
@@ -99,11 +97,11 @@ export function refuseCollisions({
       .endsWith('/mod.rs',)
       && placement.target
         .endsWith('/mod.rs',)) continue;
-    if (existsSync(join(
+    if ((await pathKindOf({ path: join(
       crateRoot,
       'src',
       placement.target,
-    ),)) {
+    ), },)) !== 'missing') {
       throw new SourceFolderMoveRefusal(
         `'${placement.target}' already holds a file: the target of '${placement.source}' is not empty`,
       );
@@ -401,8 +399,8 @@ async function entryExists({ path, }: {
 
  @param answer - the placement answer, which names every index a split retired
 
- @returns the sentence that refuses the folder, or nothing when every child folder a retired index declared either left or
- goes with this move
+ @returns the sentence that refuses the folder, and the empty text when every child folder a retired index declared either
+ left or goes with this move
 
  @example
  ```ts
@@ -415,7 +413,7 @@ export async function aRetiredIndexWhoseChildStillStands({
 }: {
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
-},): Promise<string | undefined> {
+},): Promise<string> {
   /**
    Every file this move places, which is every file of a child folder it carries away whole.
    */
@@ -466,7 +464,8 @@ export async function aRetiredIndexWhoseChildStillStands({
   },),);
   return sentences.find(function refuses(sentence): boolean {
     return sentence !== '';
-  },);
+  },)
+    ?? '';
 }
 
 /**

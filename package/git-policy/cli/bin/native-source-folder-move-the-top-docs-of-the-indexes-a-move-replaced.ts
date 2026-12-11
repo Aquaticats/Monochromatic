@@ -18,9 +18,33 @@ import type {
 } from './native-source-folder-placement.ts';
 import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import {
+  NO_FILE_AT_THE_PATH,
   OLD_TOP_DOCS_PAGE,
   SourceFolderMoveRefusal,
 } from './native-source-folder-move-types.ts';
+
+/**
+ The page one move appends the top docs of the indexes it replaced to.
+ */
+export type OldTopDocsPage = {
+  /**
+   The page's path under the crate's root.
+   */
+  readonly path: string;
+  /**
+   The page's whole text, with this move's records appended.
+   */
+  readonly text: string;
+  /**
+   The count of records this move appended.
+   */
+  readonly paragraphs: number;
+};
+
+/**
+ The sentinel of a move that replaced no index, so no page holds a record of it.
+ */
+export const NO_OLD_TOP_DOCS_PAGE: unique symbol = Symbol('the move replaced no index so no page records one');
 
 /**
  The page that keeps the top docs of the indexes a move replaced, with each record appended under the path of the index it
@@ -42,7 +66,7 @@ import {
 
  @param message - the commit message
 
- @returns the page's path and new text with the count of records appended, and nothing when no index was replaced
+ @returns the page's path and new text with the count of records appended, or {@link NO_OLD_TOP_DOCS_PAGE} when no index was replaced
 
  @example
  ```ts
@@ -61,11 +85,7 @@ export async function planOldTopDocs({
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly retiredIndexTopDocs: readonly RetiredIndexTopDoc[];
   readonly message: string;
-}): Promise<{
-  readonly path: string;
-  readonly text: string;
-  readonly paragraphs: number
-} | undefined> {
+}): Promise<OldTopDocsPage | typeof NO_OLD_TOP_DOCS_PAGE> {
   /**
    Each record the page holds: the paragraph a replaced index gave back, under the folder this move was handed, and the
    whole top doc of each index the move retires, under the path that index stood at. A text two records hold stands once.
@@ -109,7 +129,7 @@ export async function planOldTopDocs({
         .trim()
         !== '';
     },);
-  if (records.length === 0) return undefined;
+  if (records.length === 0) return NO_OLD_TOP_DOCS_PAGE;
   /**
    The page's own path under the crate's root.
    */
@@ -121,7 +141,7 @@ export async function planOldTopDocs({
     crateRoot,
     path,
   ), },);
-  if (before === null) {
+  if (before === NO_FILE_AT_THE_PATH) {
     throw new SourceFolderMoveRefusal(
       `this move replaces the index of '${oldFolder}', whose \`What:\`/\`Why:\` paragraph no new index carries, and the page that keeps it, '${path}', is not there: the move refuses rather than lose a sentence of the old index`,
     );

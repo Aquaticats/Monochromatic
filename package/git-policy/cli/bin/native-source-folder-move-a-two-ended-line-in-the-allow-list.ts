@@ -9,10 +9,11 @@ import { targetsOf, } from './native-source-folder-move-the-path-of-each-move.ts
 import type {
   FilePlacement,
 } from './native-source-folder-placement.ts';
-import type {
-  AddedAllowLine,
-  AllowLineAnswer,
-  AllowLineContext,
+import {
+  NO_ALLOW_LINE_ANSWER,
+  type AddedAllowLine,
+  type AllowLineAnswer,
+  type AllowLineContext,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -33,7 +34,6 @@ const THE_FOURTH_WORD = 3;
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the crate's source root under `src/`
 
@@ -56,12 +56,12 @@ export function aTwoEndedLineWithANestedEnd({
   placements,
   oldSourceText,
   folderPaths,
-  crateRoot,
+
   sourceRoot,
   splitIndexes,
   words,
   oldPath,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
     /**
      Each end of the line, as the line writes it: a word spelling the moved folder or a folder inside it is an end this
      move carries.
@@ -138,7 +138,7 @@ export function aTwoEndedLineWithANestedEnd({
         folder,
         target,
         movedEnd,
-        crateRoot,
+
         splitIndexes,
         sourceRoot,
       },);
@@ -165,5 +165,5 @@ export function aTwoEndedLineWithANestedEnd({
       };
     }
   }
-  return undefined;
+  return NO_ALLOW_LINE_ANSWER;
 }

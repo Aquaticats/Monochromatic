@@ -18,10 +18,11 @@ import { shelvesOfTheMove, } from './native-source-folder-move-the-folders-a-lin
 import type {
   FilePlacement,
 } from './native-source-folder-placement.ts';
-import type {
-  AddedAllowLine,
-  AllowLineAnswer,
-  AllowLineContext,
+import {
+  NO_ALLOW_LINE_ANSWER,
+  type AddedAllowLine,
+  type AllowLineAnswer,
+  type AllowLineContext,
 } from './native-source-folder-move-types.ts';
 
 //region The words and the prefix of an allow-list line
@@ -68,7 +69,6 @@ function withoutTheSrcPrefix(path: string,): string {
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the source root the crate's sources stand below
 
@@ -85,10 +85,10 @@ export function aNamesGroupLineOfTheMovedFolder({
   placements,
   oldSourceText,
   folderPaths,
-  crateRoot,
+
   sourceRoot,
   words,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
     /**
      The group the line's folder names, as its path under `src/`.
      */
@@ -137,7 +137,7 @@ export function aNamesGroupLineOfTheMovedFolder({
       oldSourceText,
       target,
       groupPath,
-      crateRoot,
+
       sourceRoot,
     },);
     if (proof.usedBy
@@ -190,7 +190,7 @@ export function aNamesGroupLineThatNamesTheMovedFolder({
   sourceRoot,
   levelTake,
   words,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
     /**
      The one folder each target folder this move writes stands under, which is a shelf the group folder becomes. A group
      folder whose files land under several shelves becomes each of them, so the line becomes one per shelf.
@@ -223,7 +223,7 @@ export function aNamesGroupLineThatNamesTheMovedFolder({
       added: [],
     };
   }
-  return undefined;
+  return NO_ALLOW_LINE_ANSWER;
 }
 
 /**
@@ -246,7 +246,7 @@ export function aSummaryMissingLineThatNamesTheMovedFolder({
   placements,
   folderPaths,
   words,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
     /**
      The shelves the group folder becomes, which is one line each: the summary of a shelf that took the group's files owes
      its own link, and a group whose files land under two shelves leaves two summaries.
@@ -267,7 +267,7 @@ export function aSummaryMissingLineThatNamesTheMovedFolder({
       added: [],
     };
   }
-  return undefined;
+  return NO_ALLOW_LINE_ANSWER;
 }
 
 /**
@@ -293,7 +293,7 @@ export function aGroupFileLineOfTheMovedFolder({
   sourceFolder,
   placements,
   words,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
     /**
      The file the group folder holds, as the line names it.
      */

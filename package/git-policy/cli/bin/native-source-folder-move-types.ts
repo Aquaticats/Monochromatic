@@ -627,9 +627,19 @@ export type UndoStep =
      */
       readonly path: string;
     /**
-     The text the path held before the write, or nothing when the move created it.
+     The text the path held before the write.
      */
-      readonly before: string | null;
+      readonly before: string;
+    }
+    | {
+    /**
+     A file the move created, which a stop removes.
+     */
+      readonly kind: 'write-created';
+    /**
+     The path the move created.
+     */
+      readonly path: string;
     }
     | {
     /**
@@ -847,7 +857,7 @@ export type AllowLineContext = AllowLineOptions & {
 };
 
 /**
- The lines one allow-list line becomes, or nothing when no branch of its reading answers it.
+ The lines one allow-list line becomes.
  */
 export type AllowLineAnswer = {
   /**
@@ -858,4 +868,14 @@ export type AllowLineAnswer = {
    Each line the fan-out adds, with the file pair that proves it.
    */
   readonly added: readonly AddedAllowLine[];
-} | undefined;
+};
+
+/**
+ The sentinel of a line no branch of the allow list's reading answers, which the list keeps as it stands.
+ */
+export const NO_ALLOW_LINE_ANSWER: unique symbol = Symbol('no branch of the allow list reading answers the line');
+
+/**
+ The sentinel of a path no file of the crate stands at when a move reads it.
+ */
+export const NO_FILE_AT_THE_PATH: unique symbol = Symbol('no file stands at the path the move read');

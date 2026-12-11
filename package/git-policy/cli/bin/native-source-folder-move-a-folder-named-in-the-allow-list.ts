@@ -57,8 +57,6 @@ const SOURCE_PREFIX = 'src/';
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
-
  @param sourceRoot - the source root the crate's sources stand below
 
  @param levelTake - whether the move takes the source root's level
@@ -78,7 +76,6 @@ export function namesGroupOfAFolderInsideTheMovedOne({
   placements,
   newSourceText,
   folderPaths,
-  crateRoot,
   sourceRoot,
   levelTake,
 }: {
@@ -88,7 +85,6 @@ export function namesGroupOfAFolderInsideTheMovedOne({
   readonly placements: readonly FilePlacement[];
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly folderPaths: ReadonlyMap<string, string>;
-  readonly crateRoot: string;
   readonly sourceRoot: string;
   readonly levelTake: boolean;
 },): AllowLineAnswer | typeof NOT_A_LINE_OF_THIS_BRANCH {
@@ -174,7 +170,6 @@ export function namesGroupOfAFolderInsideTheMovedOne({
         target,
         folder: oneGroup,
         newSourceText,
-        crateRoot,
         folderPaths,
         sourceRoot,
       },);
@@ -213,8 +208,6 @@ export function namesGroupOfAFolderInsideTheMovedOne({
 
  @param newSourceText - every source file's text after the move
 
- @param crateRoot - the crate's root
-
  @param folderPaths - the path each target folder has after the move
 
  @param sourceRoot - the source root the crate's sources stand below
@@ -231,7 +224,6 @@ function filesNamingTheFolderAfterTheMove({
   target,
   folder,
   newSourceText,
-  crateRoot,
   folderPaths,
   sourceRoot,
 }: {
@@ -239,7 +231,6 @@ function filesNamingTheFolderAfterTheMove({
   readonly target: string;
   readonly folder: string;
   readonly newSourceText: ReadonlyMap<string, string>;
-  readonly crateRoot: string;
   readonly folderPaths: ReadonlyMap<string, string>;
   readonly sourceRoot: string;
 },): readonly string[] {
@@ -260,7 +251,7 @@ function filesNamingTheFolderAfterTheMove({
       },),
       folder: folder.startsWith(SOURCE_PREFIX,) ? folder.slice(SOURCE_PREFIX.length,) : folder,
       sourceRoot,
-      crateRoot,
+      sourcePaths: [...newSourceText.keys(),],
       folderPaths,
     },)) continue;
     files.push(standing,);

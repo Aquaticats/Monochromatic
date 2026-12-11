@@ -69,7 +69,6 @@ function withoutTheSrcPrefix(path: string,): string {
 
  @param modulePaths - the segments each target folder is named by after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the source root the crate's sources stand below
 
@@ -95,7 +94,7 @@ export function aMissingLinkTheMovedFolderUses({
   newSourceText,
   folderPaths,
   modulePaths,
-  crateRoot,
+
   sourceRoot,
   splitIndexes,
   levelTake,
@@ -147,7 +146,7 @@ export function aMissingLinkTheMovedFolderUses({
         folder,
         target,
         movedEnd: 'right',
-        crateRoot,
+
         splitIndexes,
         sourceRoot,
       },);
@@ -168,7 +167,6 @@ export function aMissingLinkTheMovedFolderUses({
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the source root the crate's sources stand below
 
@@ -193,7 +191,7 @@ export function aMissingLinkThatUsesTheMovedFolder({
   oldSourceText,
   newSourceText,
   folderPaths,
-  crateRoot,
+
   sourceRoot,
   splitIndexes,
   levelTake,
@@ -220,7 +218,6 @@ export function aMissingLinkThatUsesTheMovedFolder({
       newSourceText,
       target,
       folder,
-      crateRoot,
       folderPaths,
       sourceRoot,
     },)) return false;
@@ -258,7 +255,7 @@ export function aMissingLinkThatUsesTheMovedFolder({
       folder,
       target,
       movedEnd: 'left',
-      crateRoot,
+
       splitIndexes,
       sourceRoot,
     },);
@@ -284,7 +281,6 @@ export function aMissingLinkThatUsesTheMovedFolder({
 
  @param modulePaths - the segments each target folder is named by after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the source root the crate's sources stand below
 
@@ -308,7 +304,7 @@ export function aMissingLinkBesideTheMovedFolder({
   newSourceText,
   folderPaths,
   modulePaths,
-  crateRoot,
+
   sourceRoot,
   splitIndexes,
   levelTake,
@@ -375,7 +371,7 @@ export function aMissingLinkBesideTheMovedFolder({
       folder,
       target,
       movedEnd: 'left',
-      crateRoot,
+
       splitIndexes,
       sourceRoot,
     },);

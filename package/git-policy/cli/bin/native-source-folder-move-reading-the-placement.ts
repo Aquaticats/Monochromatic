@@ -212,7 +212,7 @@ export async function readPlacementWith({
     programCrate: layout.programCrate,
     sourceFolder: layout.sourceFolder,
   },);
-  refuseCollisions({
+  await refuseCollisions({
     crateRoot,
     answer,
   },);
@@ -223,7 +223,7 @@ export async function readPlacementWith({
     crateRoot,
     answer,
   },);
-  if (standing !== undefined) throw new SourceFolderMoveRefusal(standing,);
+  if (standing !== '') throw new SourceFolderMoveRefusal(standing,);
   return answer;
 }
 

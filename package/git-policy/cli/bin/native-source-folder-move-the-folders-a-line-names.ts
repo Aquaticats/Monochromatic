@@ -3,10 +3,8 @@
  folder becomes.
  */
 
-import {
-  existsSync,
-  statSync,
-  type Dirent,
+import type {
+  Dirent,
 } from 'node:fs';
 import {
   readdir,
@@ -107,7 +105,6 @@ export function modulePathOfFolder({
 
  @param name - the one name asked for
 
- @param crateRoot - the crate's root
 
  @param folderPaths - the path each target folder has after the move
 
@@ -121,26 +118,21 @@ export function modulePathOfFolder({
 function isFolderInside({
   folder,
   name,
-  crateRoot,
+  sourcePaths,
   folderPaths,
 }: {
   readonly folder: string;
   readonly name: string;
-  readonly crateRoot: string;
+  readonly sourcePaths: readonly string[];
   readonly folderPaths: ReadonlyMap<string, string>;
 },): boolean {
   /**
-   The folder the name spells under the folder, as the tree holds it now.
+   The folder the name spells under the folder, which a crate path reaches only where a source file of it stands.
    */
-  const below: string = join(
-    crateRoot,
-    'src',
-    folder,
-    name,
-  );
-  if (existsSync(below,)
-    && statSync(below,)
-      .isDirectory()) return true;
+  const below: string = `src/${folder}/${name}/`;
+  if (sourcePaths.some(function standsBelow(path): boolean {
+    return path.startsWith(below,);
+  },)) return true;
   /**
    The path the name stands at under the folder, which a target folder the move writes may give it.
    */
@@ -156,7 +148,6 @@ function isFolderInside({
  A folder's own `uses/` folder holds links and no source, so it names no module and is no folder inside. A folder that
  stands nowhere answers no name, which is what a move of a folder an earlier move already took away reads.
 
- @param crateRoot - the crate's root
  
  @param folder - the folder's path under `src/`
 
@@ -305,7 +296,7 @@ export function entryOf({
 
  @param sourceRoot - the source root the crate's sources stand below
 
- @param crateRoot - the crate's root
+ @param sourcePaths - every source file's path under the crate's root, which is how a folder inside the folder is read
 
  @param folderPaths - the path each target folder has after the move
 
@@ -313,21 +304,21 @@ export function entryOf({
 
  @example
  ```ts
- textNamesFolder({ text: 'use crate::invocation::action::Action;', folder: 'invocation', crateRoot }); // true
- textNamesFolder({ text: 'use crate::invocation::typed_network_command_relay::Relay;', folder: 'invocation', crateRoot }); // false
+ textNamesFolder({ text: 'use crate::invocation::action::Action;', folder: 'invocation', sourcePaths: ['src/invocation/action.rs'] }); // true
+ textNamesFolder({ text: 'use crate::invocation::typed_network_command_relay::Relay;', folder: 'invocation', sourcePaths: ['src/invocation/typed_network_command_relay/relay.rs'] }); // false
  ```
  */
 export function textNamesFolder({
   text,
   folder,
   sourceRoot,
-  crateRoot,
+  sourcePaths,
   folderPaths = new Map(),
 }: {
   readonly text: string;
   readonly folder: string;
   readonly sourceRoot: string;
-  readonly crateRoot: string;
+  readonly sourcePaths: readonly string[];
   readonly folderPaths?: ReadonlyMap<string, string>;
 },): boolean {
   if (folder === '') return false;
@@ -359,7 +350,7 @@ export function textNamesFolder({
     if (isFolderInside({
       folder,
       name,
-      crateRoot,
+      sourcePaths,
       folderPaths,
     },)) continue;
     return true;
@@ -378,8 +369,6 @@ export function textNamesFolder({
 
  @param folder - the folder's path under `src/`
 
- @param crateRoot - the crate's root
-
  @param folderPaths - the path each target folder has after the move
 
  @param sourceRoot - the source root the crate's sources stand below
@@ -388,7 +377,7 @@ export function textNamesFolder({
 
  @example
  ```ts
- targetUsesFolder({ placements, newSourceText, target: 'the_lock', folder: 'health/doctor_zfs_route', crateRoot, folderPaths });
+ targetUsesFolder({ placements, newSourceText, target: 'the_lock', folder: 'health/doctor_zfs_route', folderPaths });
  ```
  */
 export function targetUsesFolder({
@@ -396,7 +385,6 @@ export function targetUsesFolder({
   newSourceText,
   target,
   folder,
-  crateRoot,
   folderPaths,
   sourceRoot,
 }: {
@@ -404,27 +392,27 @@ export function targetUsesFolder({
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly target: string;
   readonly folder: string;
-  readonly crateRoot: string;
   readonly folderPaths: ReadonlyMap<string, string>;
   readonly sourceRoot: string;
 },): boolean {
-  return placements.some(function landsHereAndNames(placement): boolean {
-    if (placement.targetFolder !== target) return false;
+  for (const placement of placements) {
+    if (placement.targetFolder !== target) continue;
     /**
      The placement's own path as the tree holds it, which decides whether the file is one only tests compile.
      */
     const standing: string = `src/${placement.source}`;
-    return textNamesFolder({
+    if (textNamesFolder({
       text: productionTextOf({
         text: newSourceText.get(standing,) ?? '',
         path: standing,
       },),
       folder,
       sourceRoot,
-      crateRoot,
+      sourcePaths: [...newSourceText.keys(),],
       folderPaths,
-    },);
-  },);
+    },)) return true;
+  }
+  return false;
 }
 
 /**

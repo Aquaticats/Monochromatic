@@ -335,7 +335,7 @@ export async function filesLeavingWith({
     reportedTargetFolders: [],
   };
   if (refused.length === 0) {
-    refuseCollisions({
+    await refuseCollisions({
       crateRoot,
       answer,
     },);

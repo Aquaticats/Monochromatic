@@ -34,11 +34,12 @@ import {
   withoutLevel,
   folderAfterTheMove,
 } from './native-source-folder-move-the-path-of-each-move.ts';
-import type {
-  AddedAllowLine,
-  AllowLineAnswer,
-  AllowListReport,
-  MovedPath,
+import {
+  NO_ALLOW_LINE_ANSWER,
+  type AddedAllowLine,
+  type AllowLineAnswer,
+  type AllowListReport,
+  type MovedPath,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -199,7 +200,7 @@ export async function planAllowList({
       splitIndexes,
       levelTake,
     },);
-    if (next === undefined) {
+    if (next === NO_ALLOW_LINE_ANSWER) {
       kept.push(line,);
       continue;
     }

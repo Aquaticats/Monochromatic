@@ -34,7 +34,10 @@ import {
   rewrittenItemRows,
 } from './native-source-folder-move-the-published-name-list.ts';
 import { planIndexes, } from './native-source-folder-move-planning-the-indexes.ts';
-import { planOldTopDocs, } from './native-source-folder-move-the-top-docs-of-the-indexes-a-move-replaced.ts';
+import {
+  NO_OLD_TOP_DOCS_PAGE,
+  planOldTopDocs,
+} from './native-source-folder-move-the-top-docs-of-the-indexes-a-move-replaced.ts';
 import { levelMoves, } from './native-source-folder-move-the-files-a-move-rewrites.ts';
 import { modulePrefixOf, } from './native-source-folder-move-the-path-of-each-move.ts';
 import { linkMoves, } from './native-source-folder-move-the-link-moves-of-a-move.ts';
@@ -326,14 +329,14 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
    while no file of the folder stays: a page that named an index the tree still holds would say an index was retired that
    stands.
    */
-  const oldTopDocs: WritePlan['oldTopDocs'] = await planOldTopDocs({
+  const oldTopDocs = await planOldTopDocs({
     crateRoot,
     oldFolder: sourceFolder,
     splitIndexes: replacedIndexes,
     retiredIndexTopDocs: leavingFiles === undefined ? answer.retiredIndexTopDocs : [],
     message: options.message ?? '',
   },);
-  if (oldTopDocs !== undefined) texts.set(
+  if (oldTopDocs !== NO_OLD_TOP_DOCS_PAGE) texts.set(
     oldTopDocs.path,
     oldTopDocs.text,
   );
@@ -365,7 +368,7 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
       widened,
       widenedFields,
     },),
-    ...(oldTopDocs === undefined ? {} : { oldTopDocs, }),
+    ...(oldTopDocs === NO_OLD_TOP_DOCS_PAGE ? {} : { oldTopDocs, }),
     carried,
     rewrites,
     childFolders,

@@ -38,6 +38,7 @@ import {
   linkTargetAfterTheMove,
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
+  NO_FILE_AT_THE_PATH,
   SourceFolderMoveRefusal,
   type MoveOptions,
   type WritePlan,
@@ -48,18 +49,6 @@ import type {
 
 /**
  Writes every text the plan holds, renames every path it moved, and records what a stop must put back.
-
- @param options - the move's own words
-
- @param plan - everything the move writes, worked out before anything on disk changes
-
- @param undo - the record of what a stop must put back
-
- @param options - the move's own words
-
- @param plan - everything the move writes, worked out before anything on disk changes
-
- @param undo - the record of what a stop must put back
 
  @param options - the move's own words
 
@@ -223,7 +212,7 @@ export async function applyPlan({
       crateRoot,
       path,
     ), },);
-    if (before !== null) {
+    if (before !== NO_FILE_AT_THE_PATH) {
       /**
        The folder spellings this file writes two ways on disk, which no half rewrite may be written over.
        */
@@ -240,7 +229,7 @@ export async function applyPlan({
     }
     undo.write({
       path,
-      before,
+      ...(before === NO_FILE_AT_THE_PATH ? {} : { before, }),
     },);
     // oxlint-disable-next-line eslint/no-await-in-loop -- one file is written before the next is read
     await writeFile(
@@ -266,7 +255,7 @@ export async function applyPlan({
     ), },);
     undo.write({
       path: list.path,
-      before,
+      ...(before === NO_FILE_AT_THE_PATH ? {} : { before, }),
     },);
     // oxlint-disable-next-line eslint/no-await-in-loop -- one list is written before the next is read
     await writeFile(
@@ -291,7 +280,7 @@ export async function applyPlan({
     ), },);
     undo.write({
       path,
-      before,
+      ...(before === NO_FILE_AT_THE_PATH ? {} : { before, }),
     },);
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- one file goes before the next is read
@@ -409,7 +398,7 @@ export async function applyPlan({
  */
 export async function textOrNothing({ path, }: {
   readonly path: string;
-},): Promise<string | null> {
+},): Promise<string | typeof NO_FILE_AT_THE_PATH> {
   try {
     return await readFile(
       path,
@@ -417,7 +406,7 @@ export async function textOrNothing({ path, }: {
     );
   }
   catch (caught) {
-    if (isMissingPathError({ error: caught, },)) return null;
+    if (isMissingPathError({ error: caught, },)) return NO_FILE_AT_THE_PATH;
     throw caught;
   }
 }

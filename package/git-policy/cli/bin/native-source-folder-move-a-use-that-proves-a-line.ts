@@ -40,8 +40,6 @@ import type {
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
-
  @param splitIndexes - each index the folder's own index was split into
 
  @param sourceRoot - the crate's source root under `src/`
@@ -61,7 +59,6 @@ export function splitUseLine({
   oldSourceText,
   movedEnd,
   folderPaths,
-  crateRoot,
   splitIndexes,
   sourceRoot,
   levelTake,
@@ -71,7 +68,6 @@ export function splitUseLine({
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly movedEnd: 'left' | 'right';
   readonly folderPaths: ReadonlyMap<string, string>;
-  readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
   readonly levelTake: boolean;
@@ -118,7 +114,6 @@ export function splitUseLine({
       folder,
       target,
       movedEnd,
-      crateRoot,
       splitIndexes,
       sourceRoot,
     },);
@@ -167,8 +162,6 @@ export function splitUseLine({
 
  @param movedEnd - which end of the use the moved folder names
 
- @param crateRoot - the crate's root
-
  @param splitIndexes - each index the folder's own index was split into
 
  @param sourceRoot - the crate's source root under `src/`
@@ -188,7 +181,6 @@ export function useProof({
   folder,
   target,
   movedEnd,
-  crateRoot,
   splitIndexes,
   sourceRoot,
   belowOnly = false,
@@ -198,7 +190,6 @@ export function useProof({
   readonly folder: string;
   readonly target: string;
   readonly movedEnd: 'left' | 'right';
-  readonly crateRoot: string;
   readonly splitIndexes: readonly SplitIndexPlacement[];
   readonly sourceRoot: string;
   readonly belowOnly?: boolean;
@@ -314,7 +305,7 @@ export function useProof({
       text,
       folder,
       sourceRoot,
-      crateRoot,
+      sourcePaths: [...oldSourceText.keys(),],
     },)) continue;
     usedBy.push(standing,);
     stoodBefore.push(standing,);
@@ -340,15 +331,13 @@ export function useProof({
 
  @param groupPath - the file naming the shelf each target folder stands under
 
- @param crateRoot - the crate's root
-
  @param sourceRoot - the crate's source root under `src/`
 
  @returns the files that named the group, and the moved files they stand in
 
  @example
  ```ts
- const proof = namesGroupProof({ placements, oldSourceText, target: 'the_lock', groupPath: 'invocation', crateRoot });
+ const proof = namesGroupProof({ placements, oldSourceText, target: 'the_lock', groupPath: 'invocation' });
  ```
  */
 export function namesGroupProof({
@@ -356,14 +345,12 @@ export function namesGroupProof({
   oldSourceText,
   target,
   groupPath,
-  crateRoot,
   sourceRoot,
 }: {
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly target: string;
   readonly groupPath: string;
-  readonly crateRoot: string;
   readonly sourceRoot: string;
 },): {
   readonly usedBy: readonly string[];
@@ -394,7 +381,7 @@ export function namesGroupProof({
       text,
       folder: groupPath,
       sourceRoot,
-      crateRoot,
+      sourcePaths: [...oldSourceText.keys(),],
     },)) continue;
     usedBy.push(standing,);
     stoodBefore.push(standing,);

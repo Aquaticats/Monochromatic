@@ -20,9 +20,10 @@ import {
 import {
   lastSegment,
 } from './native-source-folder-move-the-path-of-each-move.ts';
-import type {
-  TargetFolderFile,
-  TargetBlock,
+import {
+  NO_FILE_AT_THE_PATH,
+  type TargetFolderFile,
+  type TargetBlock,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -139,7 +140,7 @@ export async function filesStandingBeside({
      The file's own text, and nothing when the folder no longer holds it.
      */
     const text = texts[at];
-    if ((text === null) || (text === undefined)) continue;
+    if ((text === NO_FILE_AT_THE_PATH) || (text === undefined)) continue;
     files.push({
       name,
       module: stripRustExtension({ name, },),
@@ -162,7 +163,7 @@ export async function filesStandingBeside({
  ```
  */
 export function namesOfBlock({ block, }: {
-  readonly block?: TargetBlock | undefined;
+  readonly block?: TargetBlock;
 },): readonly string[] {
   if (block === undefined) return [];
   return block.files
@@ -189,7 +190,7 @@ export function sentenceOfBlock({
   block,
   name,
 }: {
-  readonly block?: TargetBlock | undefined;
+  readonly block?: TargetBlock;
   readonly name: string;
 },): string {
   if (block === undefined) return '';

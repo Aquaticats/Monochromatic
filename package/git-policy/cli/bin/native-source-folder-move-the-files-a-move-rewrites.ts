@@ -225,22 +225,24 @@ export async function everyEntryUnder({
  Every file the rewrite reads: the crate's sources and ledgers, its two release documents, and the TypeScript and
  `mise.toml` paths of the folders that name sources.
 
- @param options - the move's options, which name the crate and the folders beside it
+ @param crateRoot - the crate's own root, which names every folder this reading walks
+
+ @param besideTheCrate - the folders beside the crate whose TypeScript and `mise.toml` name its sources
 
  @returns every file's absolute path, each once
 
  @example
  ```ts
- const paths = await filesToRewrite({ options });
+ const paths = await filesToRewrite({ crateRoot: '/repo/package/git-policy/cli' });
  ```
  */
-export async function filesToRewrite({ options, }: {
-  readonly options: MoveOptions;
+export async function filesToRewrite({
+  crateRoot,
+  besideTheCrate = [],
+}: {
+  readonly crateRoot: string;
+  readonly besideTheCrate?: readonly string[];
 },): Promise<readonly string[]> {
-  /**
-   The crate's own root, which every folder this reading walks stands under.
-   */
-  const { crateRoot, } = options;
   /**
    The crate's own sources and the two lists beside them, walked once.
    */
@@ -270,7 +272,7 @@ export async function filesToRewrite({ options, }: {
           folder,
         },);
       },),
-      ...(options.besideTheCrate ?? []).map(function filesOf(beside) {
+      ...besideTheCrate.map(function filesOf(beside) {
         return sourceFilesOf({ root: beside, },);
       },),
     ],)).flat(),

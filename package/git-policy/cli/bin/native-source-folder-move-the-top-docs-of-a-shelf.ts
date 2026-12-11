@@ -17,6 +17,7 @@ import {
 } from './native-source-folder-move-applying-a-move.ts';
 import {
   DOC_LINE_TEXT_LIMIT,
+  NO_FILE_AT_THE_PATH,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -274,7 +275,7 @@ export async function shelfTexts({
     /**
      The index's text once the move has written this shelf's child lines into it.
      */
-    const next: string = (standing === null) || (standing === undefined)
+    const next: string = (standing === NO_FILE_AT_THE_PATH) || (standing === undefined)
       ? aNewShelfIndexText({
         shelf: one.shelf,
         folders: one.folders,

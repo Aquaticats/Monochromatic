@@ -36,6 +36,7 @@ import {
   levelSentence,
 } from './native-source-folder-move-the-top-docs-of-a-shelf.ts';
 import {
+  NO_FILE_AT_THE_PATH,
   OLD_TOP_DOCS_PAGE,
   SourceFolderMoveRefusal,
   type PathRewrite,
@@ -154,7 +155,7 @@ export async function reexportsOfTheFilesLeaving({
     leaving.folder,
     'mod.rs',
   ), },);
-  if (text === null) return [];
+  if (text === NO_FILE_AT_THE_PATH) return [];
   /**
    Each name the old index re-exports of a module that leaves, with the module that carries it.
    */

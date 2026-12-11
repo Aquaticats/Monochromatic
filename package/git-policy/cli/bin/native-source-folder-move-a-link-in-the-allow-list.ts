@@ -17,9 +17,10 @@ import {
 import type {
   FilePlacement,
 } from './native-source-folder-placement.ts';
-import type {
-  AllowLineAnswer,
-  AllowLineContext,
+import {
+  NO_ALLOW_LINE_ANSWER,
+  type AllowLineAnswer,
+  type AllowLineContext,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -35,7 +36,6 @@ import type {
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the crate's source root under `src/`
 
@@ -60,13 +60,13 @@ export function aLinkOutOfTheMovedFolder({
   oldSourceText,
   newSourceText,
   folderPaths,
-  crateRoot,
+
   sourceRoot,
   splitIndexes,
   words,
   oldPath,
   second,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
   /**
    The folder the link stands for, as the line's own second word names it after `uses/`.
    */
@@ -108,7 +108,7 @@ export function aLinkOutOfTheMovedFolder({
       folder: entry,
       target,
       movedEnd: 'left',
-      crateRoot,
+
       splitIndexes,
       sourceRoot,
     },);
@@ -132,7 +132,6 @@ export function aLinkOutOfTheMovedFolder({
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the crate's source root under `src/`
 
@@ -157,13 +156,13 @@ export function aLinkIntoTheMovedFolder({
   links,
   oldSourceText,
   folderPaths,
-  crateRoot,
+
   sourceRoot,
   splitIndexes,
   words,
   second,
   eachTarget,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
     /**
      Each link the move renames, with the target folder it lands in.
      */
@@ -214,7 +213,7 @@ export function aLinkIntoTheMovedFolder({
       ),
       target: link.target,
       movedEnd: 'right',
-      crateRoot,
+
       splitIndexes,
       sourceRoot,
     },);
@@ -248,7 +247,7 @@ export function aGlobLineOfTheMovedFolder({
   words,
   oldPath,
   second,
-}: AllowLineContext,): AllowLineAnswer {
+}: AllowLineContext,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
   /**
    The glob's own file name, as the line writes it after the old folder's path.
    */
@@ -259,7 +258,7 @@ export function aGlobLineOfTheMovedFolder({
   const placement = placements.find(function isFile(entry): boolean {
     return lastSegment({ path: entry.source, },) === file;
   },);
-  if (placement === undefined) return undefined;
+  if (placement === undefined) return NO_ALLOW_LINE_ANSWER;
   return {
     lines: [[
       `glob`,

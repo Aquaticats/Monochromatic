@@ -19,8 +19,9 @@ import type {
 import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import { folderPathOfPlacement, } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 import { modulePathOfFolder, } from './native-source-folder-move-the-folders-a-line-names.ts';
-import type {
-  PathRewrite,
+import {
+  NO_FILE_AT_THE_PATH,
+  type PathRewrite,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -84,7 +85,7 @@ export async function declaredPairsOfThePlacedFiles({
       'src',
       declaringPath,
     ), });
-    if (declaring === null) continue;
+    if (declaring === NO_FILE_AT_THE_PATH) continue;
     /**
      The segments a user's path names the declaring file's own folder by.
      */

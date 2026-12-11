@@ -37,6 +37,7 @@ import type {
   TheMovePaths,
 } from './native-source-folder-move-the-paths-a-move-writes.ts';
 import {
+  NO_FILE_AT_THE_PATH,
   SourceFolderMoveRefusal,
   type MoveOptions,
   type RewrittenFile,
@@ -125,7 +126,10 @@ export async function theNewTextOfEveryFile({
   /**
    Every file the move reads and rewrites, each by its own absolute path.
    */
-  const read: readonly string[] = await filesToRewrite({ options, },);
+  const read: readonly string[] = await filesToRewrite({
+    crateRoot: options.crateRoot,
+    ...(options.besideTheCrate === undefined ? {} : { besideTheCrate: options.besideTheCrate, }),
+  },);
   /**
    The new text of every file, keyed by the path under the crate's root after the move.
    */
@@ -167,7 +171,7 @@ export async function theNewTextOfEveryFile({
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- one file's own text is read before the next file's
     const text = await textOrNothing({ path, },);
-    if (text === null) continue;
+    if (text === NO_FILE_AT_THE_PATH) continue;
     /**
      The file's own path under the crate's root before the move.
      */
@@ -293,14 +297,15 @@ export async function theNewTextOfEveryFile({
       },);
     }
     if (pathUnderCrate === crateRootFile) {
-      next = theCrateRootsTextOf({
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the crate root's own text is written once, after the files it names
+      next = await theCrateRootsTextOf({
         text: next,
         crateRoot,
         oldFolder,
         placements,
         group,
         theFolderGoes,
-        leavingFiles,
+        ...(leavingFiles === undefined ? {} : { leavingFiles, }),
       },);
     }
     if (next === text) {

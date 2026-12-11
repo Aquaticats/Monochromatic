@@ -55,6 +55,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import { anAllowListLineTheMoveCannotWrite, } from './native-source-folder-move-the-proof-of-an-allow-list-line.ts';
 import {
+  NO_ALLOW_LINE_ANSWER,
   type AllowLineAnswer,
   type AllowLineContext,
   type AllowLineOptions,
@@ -97,7 +98,7 @@ const WORDS_OF_A_TWO_ENDED_LINE = 4;
  const next = allowLine({ line, oldFolder, placements, links, oldSourceText, newSourceText, folderPaths, modulePaths, crateRoot, sourceRoot, group, splitIndexes, levelTake });
  ```
  */
-export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
+export function allowLine(options: AllowLineOptions,): AllowLineAnswer | typeof NO_ALLOW_LINE_ANSWER {
   /**
    The line and every reading its branches rewrite it by.
    */
@@ -127,7 +128,7 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
   if (!line.split(' ',)
     .some(function namesTheFolder(word): boolean {
       return (word === oldPath) || word.startsWith(`${oldPath}/`,);
-    },)) return undefined;
+    },)) return NO_ALLOW_LINE_ANSWER;
   /**
    The line's own words, which each branch reads its kind and its ends from.
    */
@@ -197,7 +198,6 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
       oldSourceText,
       movedEnd: 'right',
       folderPaths,
-      crateRoot,
       splitIndexes,
       sourceRoot,
       levelTake,
@@ -218,7 +218,6 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
       oldSourceText,
       movedEnd: 'left',
       folderPaths,
-      crateRoot,
       splitIndexes,
       sourceRoot,
       levelTake,
@@ -235,7 +234,6 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
       placements,
       newSourceText,
       folderPaths,
-      crateRoot,
       sourceRoot,
       levelTake,
     },);
@@ -251,15 +249,15 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     /**
      The answer the group line's nested-folder branch reads.
      */
-    const answer: AllowLineAnswer = aNamesGroupLineThatNamesTheMovedFolder(context,);
-    if (answer !== undefined) return answer;
+    const answer = aNamesGroupLineThatNamesTheMovedFolder(context,);
+    if (answer !== NO_ALLOW_LINE_ANSWER) return answer;
   }
   if ((words[0] === 'summary-missing') && (second === oldPath)) {
     /**
      The answer the summary line's branch reads, and nothing when it names no entry the group's summary owes.
      */
-    const answer: AllowLineAnswer = aSummaryMissingLineThatNamesTheMovedFolder(context,);
-    if (answer !== undefined) return answer;
+    const answer = aSummaryMissingLineThatNamesTheMovedFolder(context,);
+    if (answer !== NO_ALLOW_LINE_ANSWER) return answer;
   }
   if ((words[0] === 'summary-missing') && (words[2] === oldPath)) {
     return summaryMissingLines({
@@ -292,8 +290,8 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer {
     /**
      The answer a line whose two ends are folders inside the moved one reads.
      */
-    const answer: AllowLineAnswer = aTwoEndedLineWithANestedEnd(context,);
-    if (answer !== undefined) return answer;
+    const answer = aTwoEndedLineWithANestedEnd(context,);
+    if (answer !== NO_ALLOW_LINE_ANSWER) return answer;
   }
   throw new SourceFolderMoveRefusal(
     anAllowListLineTheMoveCannotWrite({

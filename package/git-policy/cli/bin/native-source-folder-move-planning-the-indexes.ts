@@ -55,6 +55,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
   type IndexReport,
+  NO_FILE_AT_THE_PATH,
   SourceFolderMoveRefusal,
   type TargetFolderFile,
   type TargetBlock,
@@ -219,7 +220,7 @@ export async function planIndexes({
     /**
      The files the standing index lists that still stand beside it, which the list of a merged index must name too.
      */
-    const beside: readonly TargetFolderFile[] = standing === null
+    const beside: readonly TargetFolderFile[] = standing === NO_FILE_AT_THE_PATH
       ? []
       // oxlint-disable-next-line eslint/no-await-in-loop -- the files beside a standing index are read before it is written
       : await filesStandingBeside({
@@ -231,7 +232,7 @@ export async function planIndexes({
     /**
      The entry lines the standing index already carries, and the ones the split carries, each keyed by its file.
      */
-    const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing ?? '', },);
+    const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing === NO_FILE_AT_THE_PATH ? '' : standing, },);
     /**
      The entry lines the new index's own text carries, keyed by the file each names.
      */
@@ -256,7 +257,7 @@ export async function planIndexes({
       return [entryLine({
         name,
         sentence: sentenceOfBlock({
-          block,
+          ...(block === undefined ? {} : { block, }),
           name,
         },),
       },),];
@@ -265,7 +266,7 @@ export async function planIndexes({
      The index the move writes: the splitting module's own text where the folder holds no index, and the standing index
      with the carried items after its own and the list of every file where it holds one.
      */
-    const written: string = standing === null
+    const written: string = standing === NO_FILE_AT_THE_PATH
       ? split.text
       : mergedIndex({
         standing: indexWithEntries({
@@ -280,9 +281,9 @@ export async function planIndexes({
     );
     reports.push({
       path,
-      blockOrder: namesOfBlock({ block, },),
+      blockOrder: namesOfBlock(block === undefined ? {} : { block, },),
       writtenOrder,
-      wroteList: standing !== null,
+      wroteList: standing !== NO_FILE_AT_THE_PATH,
       ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
       ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
     },);

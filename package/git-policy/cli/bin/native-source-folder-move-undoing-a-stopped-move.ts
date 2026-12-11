@@ -14,6 +14,9 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import { isMissingPathError, } from './native-gate-paths.ts';
 import {
   unstagePaths,
 } from './native-source-folder-move-committing-a-move.ts';
@@ -23,6 +26,50 @@ import type {
   UndoStep,
   UndoAnswer,
 } from './native-source-folder-move-types.ts';
+
+/**
+ Removes one path, and answers a path that is already gone as nothing left to do.
+
+ @param path - the path to remove
+
+ @example
+ ```ts
+ await removedOrGone({ path: '/repo/src/lib.rs' });
+ ```
+ */
+async function removedOrGone({ path, }: {
+  readonly path: string;
+},): Promise<void> {
+  try {
+    await unlink(path,);
+  }
+  catch (caught) {
+    if (!isMissingPathError({ error: caught, },)) throw caught;
+  }
+}
+
+/**
+ Removes one folder, and keeps it when it still holds something.
+
+ @param path - the folder to remove
+
+ @example
+ ```ts
+ await emptiedOrKept({ path: '/repo/src/native/old_folder' });
+ ```
+ */
+async function emptiedOrKept({ path, }: {
+  readonly path: string;
+},): Promise<void> {
+  try {
+    await rmdir(path,);
+  }
+  catch (caught) {
+    // A folder a stop keeps is one that still holds a file, which is the answer of a folder the move emptied only when no
+    // file of it was left: the answer is read for the sentence a person reads and the stop goes on either way.
+    caughtValueText(caught,);
+  }
+}
 
 /**
  Every write one move makes, recorded in the order it makes them, so a stop puts back exactly those paths.
@@ -40,7 +87,9 @@ export class UndoLog {
   /**
    Records a rename the move made.
 
-   @param step - the file's old path and its new one
+   @param from - the path the file stood at
+
+   @param to - the path the file stands at now
    */
   public rename({
     from,
@@ -58,29 +107,40 @@ export class UndoLog {
   }
 
   /**
-   Records a text the move wrote, with what the path held before.
+   Records a text the move wrote, with what the path held before, or that the move created the path.
 
-   @param step - the path and the text it held, or nothing when the move created it
+   @param path - the path the move wrote
+
+   @param before - the text the path held before the write, which is absent when the move created it
    */
   public write({
     path,
     before,
   }: {
     readonly path: string;
-    readonly before: string | null
+    readonly before?: string
   },): void {
     this.#steps
-      .push({
-        kind: 'write',
-        path,
-        before,
-      },);
+      .push(before === undefined
+        ? {
+          kind: 'write-created',
+          path,
+        }
+        : {
+          kind: 'write',
+          path,
+          before,
+        },);
   }
 
   /**
    Records a link the move made under a new name.
 
-   @param step - the link's old path, its new one and the folder it pointed at
+   @param from - the path the link stood at
+
+   @param to - the path the link stands at now
+
+   @param target - the folder the link pointed at before the move
    */
   public link({
     from,
@@ -142,7 +202,9 @@ export class UndoLog {
   /**
    Records a `uses/` link the move removed, with the target it held.
 
-   @param step - the link's path under the crate's root and the target the link spelled
+   @param path - the link's path under the crate's root
+
+   @param target - the target the link spelled
    */
   public linkRemoved({
     path,
@@ -162,7 +224,13 @@ export class UndoLog {
   /**
    Puts back every path the move wrote, in the reverse of the order it wrote them, and unstages what Git holds.
 
-   @param options - the crate's root, the move's options, the commit the move started from and every path it wrote
+   @param crateRoot - the crate's root
+
+   @param options - the move's own words
+
+   @param startCommit - the commit the move started from
+
+   @param written - every path the move wrote
 
    @returns every path the stop put back, and what Git answered for the index
 
@@ -188,20 +256,21 @@ export class UndoLog {
     const paths: string[] = [];
     for (const step of [...this.#steps,].reverse()) {
       if (step.kind === 'write') {
-        if (step.before === null) await unlink(join(
-          crateRoot,
-          step.path,
-        ),)
-          .catch(function gone(): void {
-            return undefined;
-          },);
-        else await writeFile(
+        await writeFile(
           join(
             crateRoot,
             step.path,
           ),
           step.before,
         );
+        paths.push(step.path,);
+        continue;
+      }
+      if (step.kind === 'write-created') {
+        await removedOrGone({ path: join(
+          crateRoot,
+          step.path,
+        ), },);
         paths.push(step.path,);
         continue;
       }
@@ -220,23 +289,17 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'link') {
-        await unlink(join(
+        await removedOrGone({ path: join(
           crateRoot,
           step.to,
-        ),)
-          .catch(function gone(): void {
-            return undefined;
-          },);
+        ), },);
         /**
          The old path, which a link that became two links has already put back once.
          */
-        await unlink(join(
+        await removedOrGone({ path: join(
           crateRoot,
           step.from,
-        ),)
-          .catch(function gone(): void {
-            return undefined;
-          },);
+        ), },);
         await mkdir(
           dirname(join(
             crateRoot,
@@ -256,23 +319,17 @@ export class UndoLog {
         continue;
       }
       if (step.kind === 'folder-made') {
-        await rmdir(join(
+        await emptiedOrKept({ path: join(
           crateRoot,
           step.path,
-        ),)
-          .catch(function stillHolds(): void {
-            return undefined;
-          },);
+        ), },);
         continue;
       }
       if (step.kind === 'link-made') {
-        await unlink(join(
+        await removedOrGone({ path: join(
           crateRoot,
           step.path,
-        ),)
-          .catch(function gone(): void {
-            return undefined;
-          },);
+        ), },);
         paths.push(step.path,);
         continue;
       }
@@ -317,7 +374,7 @@ export class UndoLog {
 /**
  Every path one plan writes, under the crate's root, in the order the move touches them.
 
- @param options - the plan
+ @param plan - the plan's own words, which name every path the move writes
 
  @returns both ends of each rename, each rewritten text, and the two lists
 

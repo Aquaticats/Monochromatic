@@ -48,7 +48,6 @@ const WORDS_BEFORE_THE_KEPT_WORDS = 3;
 
  @param folderPaths - the path each target folder has after the move
 
- @param crateRoot - the crate's root
 
  @param sourceRoot - the source root the crate's sources stand below
 
@@ -71,7 +70,7 @@ export function summaryMissingLines({
   placements,
   oldSourceText,
   folderPaths,
-  crateRoot,
+
   sourceRoot,
   groupRecord,
   splitIndexes,
@@ -125,7 +124,7 @@ export function summaryMissingLines({
       folder: groupFolder,
       target,
       movedEnd: 'right',
-      crateRoot,
+
       splitIndexes,
       sourceRoot,
       belowOnly: true,

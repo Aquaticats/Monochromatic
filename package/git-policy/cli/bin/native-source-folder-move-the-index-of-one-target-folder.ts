@@ -44,6 +44,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
   type IndexReport,
+  NO_FILE_AT_THE_PATH,
   type TargetBlock,
   type TargetFolderFile,
   SourceFolderMoveRefusal,
@@ -192,24 +193,26 @@ export async function theIndexOfOneTargetFolder({
      held before any move. A file that already stands at its own target holds itself, and no merge is made of it.
      */
   const standing = indexMoved.source === indexMoved.target
-    ? null
+    ? NO_FILE_AT_THE_PATH
     : await textOrNothing({ path: join(
       crateRoot,
       path,
     ), },);
-  if ((standing !== null) || (otherIndexes.length > 0)) {
+  if ((standing !== NO_FILE_AT_THE_PATH) || (otherIndexes.length > 0)) {
       /**
        The index the folder's top doc and list are read from: the index that already stands, and otherwise the base
        index's own text, which one move of a parent folder and a child folder writes for the first time.
        */
-    const base: string = standing ?? await readFile(
-      join(
-        crateRoot,
-        'src',
-        indexMoved.source,
-      ),
-      'utf8',
-    );
+    const base: string = standing === NO_FILE_AT_THE_PATH
+      ? await readFile(
+        join(
+          crateRoot,
+          'src',
+          indexMoved.source,
+        ),
+        'utf8',
+      )
+      : standing;
       /**
        Every index this merge replaces, read as one index for the one target folder it lands in: an index that already
        stands is replaced by the merge, and an index this move carries is replaced by the folder's one index.
@@ -313,7 +316,7 @@ export async function theIndexOfOneTargetFolder({
       return [entryLine({
         name,
         sentence: sentenceOfBlock({
-          block,
+          ...(block === undefined ? {} : { block, }),
           name,
         },),
       },),];
@@ -394,7 +397,7 @@ export async function theIndexOfOneTargetFolder({
     text: indexWithList({
       text,
       order: writtenOrder,
-      block,
+      ...(block === undefined ? {} : { block, }),
     },),
     merged: [],
   };

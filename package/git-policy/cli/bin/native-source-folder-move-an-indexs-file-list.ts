@@ -251,7 +251,7 @@ export function indexWithList({
 }: {
   readonly text: string;
   readonly order: readonly string[];
-  readonly block: TargetBlock | undefined;
+  readonly block?: TargetBlock;
 },): string {
   return indexWithEntries({
     text,

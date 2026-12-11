@@ -5,9 +5,7 @@
  @module
  */
 
-import {
-  existsSync,
-} from 'node:fs';
+import { pathKindOf, } from './native-gate-paths.ts';
 import {
   dirname,
   join,
@@ -50,7 +48,7 @@ import type {
  const text = theCrateRootsTextOf({ text, crateRoot, oldFolder, placements, group, theFolderGoes, leavingFiles });
  ```
  */
-export function theCrateRootsTextOf({
+export async function theCrateRootsTextOf({
   text,
   crateRoot,
   oldFolder,
@@ -65,8 +63,8 @@ export function theCrateRootsTextOf({
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
   readonly theFolderGoes: boolean;
-  readonly leavingFiles: TheFilesLeaving | undefined;
-},): string {
+  readonly leavingFiles?: TheFilesLeaving;
+},): Promise<string> {
   if (theFolderGoes) {
     return crateRootText({
       text,
@@ -75,17 +73,27 @@ export function theCrateRootsTextOf({
       group,
     },);
   }
+  /**
+   Each placement whose folder the move leaves with no file of its own there.
+   */
+  const leaving = await Promise.all(placements.map(async function leavesOne(placement) {
+    if (leavingFiles === undefined) return false;
+    if (!leavingFiles.sources
+      .includes(placement.source,)) return false;
+    /**
+     What stands at the folder the placement's target lands in.
+     */
+    const kind = await pathKindOf({ path: join(
+      crateRoot,
+      'src',
+      dirname(placement.target,),
+    ), },);
+    return kind !== 'folder';
+  },),);
   return crateRootDeclaring({
     text,
-    placements: placements.filter(function leaves(placement): boolean {
-      if (leavingFiles === undefined) return false;
-      return leavingFiles.sources
-        .includes(placement.source,)
-        && (!existsSync(join(
-          crateRoot,
-          'src',
-          dirname(placement.target,),
-        ),));
+    placements: placements.filter(function leaves(_placement, position): boolean {
+      return leaving[position] === true;
     },),
     group,
   },);

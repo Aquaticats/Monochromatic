@@ -13,6 +13,7 @@ import {
   textOrNothing,
 } from './native-source-folder-move-applying-a-move.ts';
 import {
+  NO_FILE_AT_THE_PATH,
   SourceFolderMoveRefusal,
   type MoveOptions,
   type WritePlan,
@@ -107,13 +108,17 @@ export async function formatRewrittenRust({
     .toSorted();
   if (files.length === 0) return files;
   for (const path of files) {
+    /**
+     The file's text as it stands, or the sentinel of one the move created.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each file's own text is read before it is formatted
+    const before = await textOrNothing({ path: join(
+      options.crateRoot,
+      path,
+    ), },);
     undo.write({
       path,
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each file's own text is read before it is formatted
-      before: await textOrNothing({ path: join(
-        options.crateRoot,
-        path,
-      ), },),
+      ...(before === NO_FILE_AT_THE_PATH ? {} : { before, }),
     },);
   }
   /**

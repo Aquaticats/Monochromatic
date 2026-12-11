@@ -53,6 +53,7 @@ import {
 } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 import {
   type IndexReport,
+  NO_FILE_AT_THE_PATH,
   SourceFolderMoveRefusal,
   type TargetFolderFile,
   type TargetBlock,
@@ -133,7 +134,7 @@ export async function theIndexesOfTheFilesLeaving({
     crateRoot,
     oldIndexPath,
   ), },);
-  if (oldText === null) return {
+  if (oldText === NO_FILE_AT_THE_PATH) return {
     reports: [],
     texts: new Map(),
   };
@@ -217,7 +218,7 @@ export async function theIndexesOfTheFilesLeaving({
       crateRoot,
       path,
     ), },);
-    if (standing === null) {
+    if (standing === NO_FILE_AT_THE_PATH) {
       /**
        The folder's own index, as a folder's first move writes one: the group file's sentence, the linter's marker, the
        entries of the files that land here, and the `mod` lines and `pub use` items they carry.
@@ -258,7 +259,7 @@ export async function theIndexesOfTheFilesLeaving({
       );
       reports.push({
         path,
-        blockOrder: namesOfBlock({ block, },),
+        blockOrder: namesOfBlock(block === undefined ? {} : { block, },),
         writtenOrder: dependencyOrder({ files, },),
         wroteList: true,
         ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
@@ -299,7 +300,7 @@ export async function theIndexesOfTheFilesLeaving({
       return [entryLine({
         name,
         sentence: sentenceOfBlock({
-          block,
+          ...(block === undefined ? {} : { block, }),
           name,
         },),
       },),];
@@ -330,7 +331,7 @@ export async function theIndexesOfTheFilesLeaving({
     );
     reports.push({
       path,
-      blockOrder: namesOfBlock({ block, },),
+      blockOrder: namesOfBlock(block === undefined ? {} : { block, },),
       writtenOrder,
       wroteList: true,
       ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
