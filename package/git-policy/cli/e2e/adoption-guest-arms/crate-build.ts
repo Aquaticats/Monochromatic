@@ -82,7 +82,7 @@ export async function buildInGuest({
   suite = 'adoption',
 }: {
   readonly chosen: GuestFacts;
-  readonly suite?: keyof typeof builds;
+  readonly suite?: 'adoption' | 'add' | 'batch';
 },): Promise<void> {
   /**
    Select the output locations together so a rerun never clears the other suite's tree.
