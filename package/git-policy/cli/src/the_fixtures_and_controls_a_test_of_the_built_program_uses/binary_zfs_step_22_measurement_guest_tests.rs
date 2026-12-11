@@ -64,6 +64,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
@@ -220,28 +221,33 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
 }
 
 /// What:
-///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
-///  its status and both streams.
+///  `fn output_of_the_started_child(child: Child, group: libc::pid_t) -> Output` waits for a child this file started
+///  itself and answers its status and both streams.
 /// Why:
 ///  the add is watched while it runs,
 ///  so its wait cannot be the one `output_of_within_bound` makes;
 ///  this wait drains both pipes on threads of its own,
 ///  bounds the wait by `COMMAND_CEILING`,
 ///  and at the bound ends the child and says so rather than waiting for ever.
-///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
+///  `group` is the process group `spawn_owned` made the add lead,
+///  which is the add's own process number,
+///  so a round that reaches the ceiling ends with what the add started.
 ///  `refuse_a_second_ending` is the crate's own reading of the answer,
 ///  so a round that reached the ceiling is a
 ///  named failure instead of a measurement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// const answer = waitUnderBound(child, group, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
 /// answer.refuseASecondEnding(); return answer.output;
 /// ```
-fn output_of_the_started_child(child: Child) -> Output {
+fn output_of_the_started_child(
+    child: Child,
+    group: libc::pid_t,
+) -> Output {
     let answer: Answer = wait_under_bound(
         child,
-        None,
+        Some(group),
         LineBound {
             kept: COMMAND_CEILING,
             stated: None,
@@ -670,7 +676,9 @@ impl Fixture {
             command_line.env(key, value);
         }
         command_line.stdout(Stdio::piped()).stderr(Stdio::piped());
-        let child: Child = command_line.spawn().expect("the wrapper starts");
+        // What: the wrapper's add, started in a group of its own and ended with this test thread however the arm ends.
+        // Why:  a round left running would keep cloning and mounting on the guest's pool while the next one measures.
+        let child: Child = spawn_owned(&mut command_line).expect("the wrapper starts");
         let mut phases: Vec<(&'static str, u128)> = Vec::new();
         let mut attach_made: bool = false;
         while started.elapsed() < ADD_WAIT {
@@ -742,8 +750,11 @@ impl Fixture {
         }
         // What: the add's own status and streams, from the bounded wait for a child this arm started.
         // Why:  `Child::wait_with_output` waits with no end, and a round that hung would give the measurement no
-        //  number at all.
-        let output: Output = output_of_the_started_child(child);
+        //  number at all; the group is the add's own number, which `spawn_owned` made it lead, so a round that reaches
+        //  the ceiling ends with what the add started.
+        let group: libc::pid_t =
+            libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
+        let output: Output = output_of_the_started_child(child, group);
         for &word in PHASES {
             if phases.iter().any(|(already, _at)| return *already == word) {
                 continue;
@@ -1460,14 +1471,16 @@ fn unmount_arm(fixture: &Fixture) {
             mounted_at_path(slot.as_path()),
             "round {round}: the held clone stood at its slot"
         );
-        let holder: Child = Command::new("/bin/sleep")
+        // What: the holder, started in a group of its own and ended with this test thread however the arm ends.
+        // Why:  a holder the arm's own signal never reached would keep the mount busy past the round that made it.
+        let mut holder_command: Command = Command::new("/bin/sleep");
+        holder_command
             .arg("600")
             .current_dir(slot.as_path())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("the holder starts");
+            .stderr(Stdio::null());
+        let holder: Child = spawn_owned(&mut holder_command).expect("the holder starts");
         std::thread::sleep(Duration::from_millis(200));
         let refused: Instant = Instant::now();
         // What: the unmount of a held mount, built as the command the bounded wait takes.
@@ -1530,14 +1543,17 @@ fn unmount_arm(fixture: &Fixture) {
         attached.said
     );
     let slot: PathBuf = fixture.slot(name);
-    let mut stubborn: Child = Command::new("/bin/sh")
+    // What: the stubborn holder, started in a group of its own and ended with this test thread however the arm ends.
+    // Why:  a holder no signal but `SIGKILL` ends must still go when the arm does.
+    let mut stubborn_command: Command = Command::new("/bin/sh");
+    stubborn_command
         .args(["-c", "trap '' TERM; exec sleep 600"])
         .current_dir(slot.as_path())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the stubborn holder starts");
+        .stderr(Stdio::null());
+    let mut stubborn: Child =
+        spawn_owned(&mut stubborn_command).expect("the stubborn holder starts");
     std::thread::sleep(Duration::from_millis(200));
     // What: the polite signal to the stubborn holder, built as the command the bounded wait takes.
     // Why:  a `kill` that never answered would hold the guest run.

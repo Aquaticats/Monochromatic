@@ -43,6 +43,7 @@ use crate::support_observation_bound::{
     exited_without_reaping,
     output_of_the_wait,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
@@ -342,7 +343,9 @@ impl Fixture {
             command_line.env(key, value);
         }
         command_line.stdout(Stdio::piped()).stderr(Stdio::piped());
-        let child: Child = command_line.spawn().expect("the wrapper starts");
+        // What: the wrapper's add, started in a group of its own and ended with this test thread however the arm ends.
+        // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next one.
+        let child: Child = spawn_owned(&mut command_line).expect("the wrapper starts");
         let pid: libc::pid_t =
             libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
         let mut attach_made: bool = false;
@@ -384,8 +387,10 @@ impl Fixture {
         }
         // What: `output_of_the_wait` waits for the add under `ADD_WAIT` and drains both its pipes.
         // Why:  the add's output is what this arm reports, and `wait_with_output` waits with no bound of its own;
-        //       the loop above only watches for the mount's moment, so the add is waited for here.
-        let output: Output = output_of_the_wait(child, ADD_WAIT);
+        //       the loop above only watches for the mount's moment, so the add is waited for here,
+        //       and the group is the add's own number, which `spawn_owned` made it lead,
+        //       so an add that reaches the bound ends with what it started.
+        let output: Output = output_of_the_wait(child, pid, ADD_WAIT);
         return AddRound {
             elapsed: started.elapsed(),
             status: output.status.code(),
