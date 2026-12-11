@@ -53,6 +53,48 @@ fn restored(
     return (private.to_path_buf(), clone_root.to_path_buf());
 }
 
+/// What:
+///  Replace either index with a link to the same bytes.
+/// Why:
+///  A reader that follows the link accepts a file that can change outside the clone.
+///  The caller must learn which of the two names stopped being a plain file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const path of [seed, pending]) { replaceWithLink(path); expectRefusalNaming(path); putBack(path); }
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_link_to_an_identical_index_cannot_stand_in_for_either_file() {
+    let root = fixture("fill-post-restore-linked-index");
+    let repo = repository_without_automatic_maintenance(root.as_path(), "source");
+    tracked(repo.as_path(), "file", b"original\n");
+    commit_all(repo.as_path(), "source");
+    let seed = repo.join(".git").join(INDEX_NAME);
+    let bytes = std::fs::read(&seed).expect("Git wrote an index");
+    let (registration, clone_root) = restored(
+        (repo.as_path(), root.join("registration").as_path()),
+        (&bytes, &bytes),
+    );
+    let paths = (registration.as_path(), clone_root.as_path());
+    assert_eq!(check_the_written_paths(paths, HASH_LENGTH), Ok(0));
+    for name in [seed, registration.join(PENDING_INDEX_NAME)] {
+        // Keep the original under another name so the link would read an unchanged index.
+        let other = root.join("same-content");
+        std::fs::rename(&name, &other).expect("set aside the index");
+        std::os::unix::fs::symlink(&other, &name).expect("point at the original");
+        let refusal = check_the_written_paths(paths, HASH_LENGTH)
+            .expect_err("a link is not the file written by the restore");
+        assert!(
+            refusal.contains(name.to_string_lossy().as_ref()),
+            "{refusal}"
+        );
+        std::fs::remove_file(&name).expect("remove the link");
+        std::fs::rename(&other, &name).expect("put the original index back");
+    }
+    remove(root.as_path());
+}
+
 /// An untouched restored tree passes,
 /// a path another session writes after Git recorded it is refused,
 /// with its name and the field that moved,
