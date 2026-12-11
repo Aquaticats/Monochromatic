@@ -15,10 +15,24 @@ import {
   type TargetBlock,
 } from './native-source-folder-move-types.ts';
 
+//region The page's own tokens
+
+/**
+ The opening a block's job sentence stands behind, which the page closes in parentheses.
+ */
+const JOB_SENTENCE_OPENS = '(new folder of this round: ';
+
+/**
+ The opening of a block's `uses/` row, which names every folder the block's files use.
+ */
+const USES_ROW_OPENS = 'uses/ -> ';
+
+//endregion The page's own tokens
+
 /**
  Each index a split answered, as a reader of the report meets it: both ends of the path under the crate's root.
 
- @param options - the indexes a split answered, whose own paths stand under `src/`
+ @param splitIndexes - the indexes a split answered, whose own paths stand under `src/`
 
  @returns each index with its old path and its new one under the crate's root
 
@@ -45,7 +59,9 @@ export function reportedIndexes({ splitIndexes, }: {
  `noUncheckedIndexedAccess` reads every index as possibly absent, and a line the caller's own bound already proved is
  there is taken through this one place rather than a `!` (`AGENTS.md`, rule `PP5`).
 
- @param options - the lines and the position asked for
+ @param lines - the text's own lines
+
+ @param position - the position asked for
 
  @returns the line at that position
 
@@ -63,6 +79,9 @@ export function lineOf({
   readonly lines: readonly string[];
   readonly position: number;
 },): string {
+  /**
+   The line at the position asked for, and nothing when the text holds none.
+   */
   const line = lines[position];
   if (line === undefined) {
     throw new SourceFolderMoveRefusal(`a text the mover read holds no line ${String(position,)}`);
@@ -73,7 +92,9 @@ export function lineOf({
 /**
  One word of a line the caller cut, or a throw naming the line it cut.
 
- @param options - the words and the position asked for
+ @param words - the line's own words
+
+ @param position - the position asked for
 
  @returns the word at that position
 
@@ -91,6 +112,9 @@ export function wordOf({
   readonly words: readonly string[];
   readonly position: number;
 },): string {
+  /**
+   The word at the position asked for, and nothing when the line holds none.
+   */
   const word = words[position];
   if (word === undefined) {
     throw new SourceFolderMoveRefusal(`the line '${words.join(' ',)}' holds no word ${String(position,)}`);
@@ -101,7 +125,9 @@ export function wordOf({
 /**
  One placement of a list the caller has already proved is not empty.
 
- @param options - the placements and the position asked for
+ @param placements - the list's own placements
+
+ @param position - the position asked for
 
  @returns the placement at that position
 
@@ -119,6 +145,9 @@ function placementOf({
   readonly placements: readonly FilePlacement[];
   readonly position: number;
 },): FilePlacement {
+  /**
+   The placement at the position asked for, and nothing when the list holds none.
+   */
   const placement = placements[position];
   if (placement === undefined) {
     throw new SourceFolderMoveRefusal(`a placement list the mover read holds no entry ${String(position,)}`);
@@ -145,6 +174,9 @@ function placementOf({
 export async function readTargetBlocks({ path, }: {
   readonly path: string;
 },): Promise<ReadonlyMap<string, TargetBlock>> {
+  /**
+   The page's own lines, which every block's header and rows are read from.
+   */
   const lines: readonly string[] = (await readFile(
     path,
     'utf8',
@@ -154,13 +186,24 @@ export async function readTargetBlocks({ path, }: {
    */
   const blocks = new Map<string, TargetBlock>();
   for (let position = 0; position < lines.length; position += 1) {
-    const header: RegExpExecArray | null = /^ {2}(\S+)\/$/u.exec(lineOf({
+    /**
+     The block's header, read by the one pattern that names a folder the page indents twice.
+     */
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a block's header is two spaces, a name and a slash, which a scan would restate as three index checks; input: one line of the page; backtracking: one name class between fixed tokens, so no repetition can nest
+    const header = /^ {2}(?<name>\S+)\/$/u.exec(lineOf({
       lines,
       position,
     },),);
     if (header === null) continue;
-    const name = header[1];
+    /**
+     The folder's own name, which the header's two spaces and slash spell.
+     */
+    const name = header.groups
+      ?.name;
     if (name === undefined) continue;
+    /**
+     The block's rows, each indented deeper than its header.
+     */
     const rows: string[] = [];
     for (let deeper = position + 1; deeper < lines.length; deeper += 1) {
       if (!lineOf({
@@ -199,11 +242,11 @@ function blockOf({ rows, }: {
   /**
    The folder's job sentence, as the page writes it in parentheses.
    */
-  let jobSentence: string | undefined;
+  let jobSentence: TargetBlock['jobSentence'] = undefined;
   /**
    The folders the `uses/` row names.
    */
-  let usesRow: readonly string[] | undefined;
+  let usesRow: TargetBlock['usesRow'] = undefined;
   /**
    The file rows, each with its explanation line.
    */
@@ -212,17 +255,31 @@ function blockOf({ rows, }: {
     sentence: string
   }[] = [];
   for (let position = 0; position < rows.length; position += 1) {
+    /**
+     The row's own text, without the page's indentation.
+     */
     const row: string = lineOf({
       lines: rows,
       position,
     },)
       .trim();
-    const sentence = /^\(new folder of this round: (.*)\)$/u.exec(row,)?.[1];
+    /**
+     The job sentence the row writes, and nothing when the row writes none.
+     */
+    const sentence = row.startsWith(JOB_SENTENCE_OPENS,) && row.endsWith(')',)
+      ? row.slice(
+        JOB_SENTENCE_OPENS.length,
+        -1,
+      )
+      : undefined;
     if (sentence !== undefined) {
       jobSentence = sentence;
       continue;
     }
-    const uses = /^uses\/ -> (.*)$/u.exec(row,)?.[1];
+    /**
+     The folders the row's `uses/` entry names, and nothing when the row writes none.
+     */
+    const uses = row.startsWith(USES_ROW_OPENS,) ? row.slice(USES_ROW_OPENS.length,) : undefined;
     if (uses !== undefined) {
       usesRow = uses.split(',',)
         .map(function trimmed(name): string {
@@ -230,9 +287,17 @@ function blockOf({ rows, }: {
         },);
       continue;
     }
-    const file: RegExpExecArray | null = /^(\S+\.rs) {2}<- /u.exec(row,);
+    /**
+     The file row, read by the one pattern that names a file the page gives a source.
+     */
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: a file row is a name ending in `.rs`, two spaces and an arrow, which a scan would restate as three index checks; input: one row of a block; backtracking: one name class between fixed tokens, so no repetition can nest
+    const file = /^(?<name>\S+\.rs) {2}<- /u.exec(row,);
     if (file === null) continue;
-    const fileName = file[1];
+    /**
+     The file's own name, which the row's two spaces and arrow follow.
+     */
+    const fileName = file.groups
+      ?.name;
     if (fileName === undefined) continue;
     files.push({
       name: fileName,
@@ -241,9 +306,13 @@ function blockOf({ rows, }: {
         ?? '',
     },);
   }
-  return {
+  /**
+   The block the page's rows write.
+   */
+  const block: TargetBlock = {
     jobSentence,
     usesRow,
     files,
   };
+  return block;
 }
