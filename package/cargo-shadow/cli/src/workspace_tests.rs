@@ -86,3 +86,62 @@ fn a_directory_with_no_manifest_above_it_has_no_cargo_root() {
         None
     );
 }
+
+/// What:
+/// A package in a folder that the ancestor workspace's `exclude` list names is its own workspace root,
+/// so cargo resolves that package's own lockfile and not the workspace's.
+/// Why:
+/// `cargo metadata --no-deps` answers the excluded package's own folder as `workspace_root`
+/// (measured with cargo 1.102.0-nightly on 2026-12-11),
+/// and each entry is a path below the workspace root:
+/// `a`,
+/// `./a` and `a/` all name the same folder.
+#[test]
+fn a_package_the_ancestor_workspace_excludes_is_its_own_root() {
+    for exclude in ["a", "./a", "a/"] {
+        let root = scratch();
+        fs::create_dir_all(root.path().join("ws/a/src")).expect("dirs");
+        fs::write(
+            root.path().join("ws/Cargo.toml"),
+            format!("[workspace]\nmembers = []\nexclude = [\"{exclude}\"]\n"),
+        )
+        .expect("root");
+        fs::write(
+            root.path().join("ws/a/Cargo.toml"),
+            "[package]\nname = \"a\"\nversion = \"0.1.0\"\n",
+        )
+        .expect("package");
+
+        assert_eq!(
+            find_cargo_root(&root.path().join("ws/a/src")),
+            Some(root.path().join("ws/a")),
+            "the workspace manifest spelled the folder {exclude}"
+        );
+    }
+}
+
+/// What:
+/// An `exclude` entry that names another folder leaves a member of the same workspace where cargo puts it.
+/// Why:
+/// A walk that answered the nearest manifest whenever a workspace states any `exclude` at all
+/// would resolve the wrong lockfile for every member of that workspace.
+#[test]
+fn an_exclude_that_names_another_folder_keeps_the_member_in_the_workspace() {
+    let root = scratch();
+    fs::create_dir_all(root.path().join("ws/a/src")).expect("dirs");
+    fs::write(
+        root.path().join("ws/Cargo.toml"),
+        "[workspace]\nmembers = [\"a\"]\nexclude = [\"b\"]\n",
+    )
+    .expect("root");
+    fs::write(
+        root.path().join("ws/a/Cargo.toml"),
+        "[package]\nname = \"a\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("member");
+
+    assert_eq!(
+        find_cargo_root(&root.path().join("ws/a/src")),
+        Some(root.path().join("ws"))
+    );
+}

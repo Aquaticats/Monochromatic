@@ -21,6 +21,7 @@ use crate::cargo_run::{
 };
 use crate::constants::{
     CATALOG_MARKER,
+    CATALOG_ROOT_CRATE_DIR,
     WARNING_LEAD,
 };
 use crate::git_base::{
@@ -47,6 +48,9 @@ const REGISTRY: &str = "registry+https://github.com/rust-lang/crates.io-index";
 const SATISFIED: &str = "# satisfied\nversion = 4\n";
 const STALE: &str = "# stale\nversion = 4\n";
 const CRATE_DIR: &str = "package/x/y";
+/// The folder of the member crate of the fixtures whose catalog root holds a workspace:
+/// one folder below the catalog root.
+const MEMBER_DIR: &str = "a";
 /// The catalog every fixture repository states:
 /// the release-age and trust policy this step reads.
 const CATALOG: &str = "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 0\n\n[catalog]\n";
@@ -56,6 +60,13 @@ const MANIFEST: &str = "[package]\nname = \"y\"\nversion = \"0.1.0\"\n\n[workspa
 /// The manifest of the crate whose folder IS the catalog root.
 const MANIFEST_AT_THE_CATALOG_ROOT: &str =
     "[package]\nname = \"rooted\"\nversion = \"0.1.0\"\n\n[workspace]\n";
+/// The manifest of the member crate of every workspace fixture:
+/// a package that declares no workspace of its own,
+/// so only the workspace manifest decides what it belongs to.
+const MANIFEST_OF_THE_MEMBER: &str = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n";
+/// The lockfile of the workspace at the catalog root,
+/// kept apart from a member's own so a control can tell which one the step read.
+const WORKSPACE_LOCK: &str = "# satisfied at the catalog root\nversion = 4\n";
 
 /// A fake cargo:
 /// `update --locked` passes on a lock starting `# satisfied`;
@@ -364,9 +375,8 @@ fn a_refused_new_version_fails_the_step_and_restores_the_lock() {
 /// `Cargo.toml` and `Cargo.lock` in one folder.
 /// Why:
 /// `find_cargo_root` answers that folder itself for a crate there,
-/// so the relative crate dir is the empty text,
-/// and `relative_crate_dir` has no crate dir to answer:
-/// the layout the install step skips.
+/// so the crate dir is the catalog root's own,
+/// and the step must read the manifest and the lockfile that folder holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -377,6 +387,80 @@ fn repository_at_the_catalog_root(lock: &str) -> tempfile::TempDir {
     fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
     fs::write(root.path().join("Cargo.toml"), MANIFEST_AT_THE_CATALOG_ROOT).expect("manifest");
     fs::write(root.path().join("Cargo.lock"), lock).expect("lock");
+    return root;
+}
+
+/// A catalog repository whose crate at the catalog root holds no `Cargo.lock` yet,
+/// which the README answers with a step that does nothing.
+/// Why:
+/// The step reads a lockfile only when there is one,
+/// and a crate at the catalog root must not be told anything else about it.
+fn repository_at_the_catalog_root_without_a_lock_yet() -> tempfile::TempDir {
+    let root = scratch();
+    fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
+    fs::write(root.path().join("Cargo.toml"), MANIFEST_AT_THE_CATALOG_ROOT).expect("manifest");
+    return root;
+}
+
+/// The manifest of a crate at the catalog root that holds the member crate in its own workspace.
+fn manifest_of_a_workspace_at_the_catalog_root() -> String {
+    return format!(
+        "[package]\nname = \"rooted\"\nversion = \"0.1.0\"\n\n[workspace]\nmembers = [\"{MEMBER_DIR}\"]\n"
+    );
+}
+
+/// The manifest of a workspace at the catalog root that holds no crate of its own.
+fn manifest_of_a_virtual_workspace_at_the_catalog_root() -> String {
+    return format!("[workspace]\nmembers = [\"{MEMBER_DIR}\"]\n");
+}
+
+/// The manifest of a crate at the catalog root whose workspace keeps the member crate out of itself.
+fn manifest_of_a_workspace_that_excludes_the_member() -> String {
+    return format!(
+        "[package]\nname = \"rooted\"\nversion = \"0.1.0\"\n\n[workspace]\nmembers = []\nexclude = [\"{MEMBER_DIR}\"]\n"
+    );
+}
+
+/// A catalog repository whose catalog root holds a workspace manifest and the one lockfile of that workspace,
+/// with the member crate one folder below it that holds no lockfile of its own.
+/// Why:
+/// Cargo resolves one lockfile for a member and the workspace above it,
+/// so a step that read another one would hold a file cargo never reads to the policy.
+fn repository_with_a_workspace_at_the_catalog_root(
+    workspace_manifest: &str,
+    workspace_lock: &str,
+) -> tempfile::TempDir {
+    let root = scratch();
+    fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
+    fs::write(root.path().join("Cargo.toml"), workspace_manifest).expect("the workspace manifest");
+    fs::write(root.path().join("Cargo.lock"), workspace_lock).expect("the workspace lockfile");
+    fs::create_dir_all(root.path().join(MEMBER_DIR)).expect("the member folder");
+    fs::write(
+        root.path().join(MEMBER_DIR).join("Cargo.toml"),
+        MANIFEST_OF_THE_MEMBER,
+    )
+    .expect("the member manifest");
+    return root;
+}
+
+/// A catalog repository whose crate at the catalog root declares a workspace that keeps the member crate out of itself,
+/// and the member crate holds its own manifest and its own lockfile.
+/// Why:
+/// Cargo answers the excluded crate's own folder as its workspace root,
+/// so its own lockfile is the one a command in it resolves.
+fn repository_with_a_crate_the_workspace_excludes(
+    workspace_lock: &str,
+    member_lock: &str,
+) -> tempfile::TempDir {
+    let root = repository_with_a_workspace_at_the_catalog_root(
+        &manifest_of_a_workspace_that_excludes_the_member(),
+        workspace_lock,
+    );
+    fs::write(
+        root.path().join(MEMBER_DIR).join("Cargo.lock"),
+        member_lock,
+    )
+    .expect("the member's own lockfile");
     return root;
 }
 
@@ -488,6 +572,16 @@ fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
             "a catalog repository whose workspace is not below it",
         );
 
+        // A crate whose folder is the catalog root and which holds no lockfile yet:
+        // the README's "it does nothing", and nothing about the catalog root is said either.
+        let without_a_lock: tempfile::TempDir = repository_at_the_catalog_root_without_a_lock_yet();
+        let without_a_lock_outcome: StepOutcome =
+            step(without_a_lock.path(), false, &runner, &registry());
+        assert_a_quiet_skip(
+            &without_a_lock_outcome,
+            "a crate at the catalog root without a lockfile",
+        );
+
         assert!(
             runner.commands.borrow().is_empty(),
             "a skipped step started cargo: {:?}",
@@ -502,60 +596,185 @@ fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
     );
 }
 
-/// A crate whose folder is the catalog root is skipped by the install step,
-/// and the shim says so before the user's command runs:
-/// this step checks no dependency of that crate.
+/// A crate whose folder is the catalog root is held to the catalog policy:
+/// the release its stale lockfile resolves to is refused,
+/// the refusal stops the command,
+/// the lockfile is restored,
+/// and no line says the step checks nothing.
 /// Why:
-/// The step reads a crate only when its folder stands below the catalog root,
-/// so it checked nothing here,
-/// and a command that resolves dependencies ran with no policy check and no line.
-/// The words of the line are taken from the function that builds it,
-/// never typed a second time,
-/// and the child reads them off the process's own standard error,
-/// which is the channel a person meets that line on.
+/// This is the state the skip left unchecked:
+/// a command that resolves dependencies in that layout ran with no policy check at all,
+/// and a released dependency was locked and downloaded.
+/// The child reads the process's own standard error,
+/// where the old line was written.
 #[test]
-fn a_crate_at_the_catalog_root_is_not_skipped_without_a_line() {
+fn a_crate_at_the_catalog_root_is_held_to_the_catalog_policy() {
     if is_the_child() {
-        let root = repository_at_the_catalog_root(SATISFIED);
-        let runner: FakeCargo = cargo(SATISFIED);
-        let outcome: StepOutcome = step(root.path(), false, &runner, &registry());
-        assert_eq!(
-            outcome,
-            StepOutcome::SkippedWithALine(line_for_a_crate_at_the_catalog_root()),
-            "a crate at the catalog root is skipped with another outcome than the line that says so: {outcome:?}"
-        );
-        assert_eq!(
-            preflight_of(outcome),
-            None,
-            "the skip changed or stopped the user's command; it says a line and the command runs as typed"
-        );
+        let root = repository_at_the_catalog_root(STALE);
+        let runner: FakeCargo = cargo(&refused_lock());
+        let outcome: StepOutcome = step(root.path(), false, &runner, &downgrading_registry());
+        match outcome {
+            StepOutcome::Refused(message) => assert!(message.contains("dep@1.0.1"), "{message}"),
+            other => panic!(
+                "a crate whose folder is the catalog root was not held to the catalog policy: {other:?}"
+            ),
+        }
         assert!(
-            runner.commands.borrow().is_empty(),
-            "the step started cargo for a crate at the catalog root: {:?}",
-            runner.commands.borrow()
+            !runner.commands.borrow().is_empty(),
+            "the step checked a crate whose folder is the catalog root without starting cargo"
+        );
+        assert_eq!(
+            fs::read_to_string(root.path().join("Cargo.lock")).expect("lock"),
+            STALE,
+            "the refusal restored another lockfile than the one the step read"
         );
         return;
     }
     let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
-    let line: String = line_for_a_crate_at_the_catalog_root();
     assert!(
-        heard
-            .lines()
-            .any(|said| return said == format!("{WARNING_LEAD}{line}")),
-        "the shim printed no line for a crate at the catalog root: {heard:?}"
+        !heard.contains("checks no dependency"),
+        "the shim still says the install step checks no dependency of a crate at the catalog root: {heard:?}"
     );
-    // The words the state demands of that line, each of them a fact about this layout and not a copy of the sentence.
-    assert!(
-        !line.contains("not below the catalog repository"),
-        "the line says the workspace is not below the catalog repository, which is false of a crate whose folder IS the catalog root: {line}"
+}
+
+/// A crate whose folder is the catalog root has its stale lockfile brought in line,
+/// and the pass it records answers the next call without cargo.
+/// Why:
+/// The stamp, the remembered pass and the journal are all filed under the crate dir,
+/// so a crate dir the step writes under and cannot read back would check the same crate on every call.
+#[test]
+fn a_crate_at_the_catalog_root_has_its_stale_lockfile_updated_and_then_costs_no_cargo() {
+    let root = repository_at_the_catalog_root(STALE);
+    let runner: FakeCargo = cargo(SATISFIED);
+
+    let outcome: StepOutcome = step(root.path(), false, &runner, &registry());
+
+    assert_eq!(
+        outcome,
+        StepOutcome::Updated {
+            crate_dir: CATALOG_ROOT_CRATE_DIR.to_string(),
+            added: Vec::new()
+        }
     );
-    assert!(
-        line.contains(&format!("({})", crate_root_spelled_for_a_person(""))),
-        "the line does not name the crate root as a person would: {line}"
+    assert_eq!(
+        fs::read_to_string(root.path().join("Cargo.lock")).expect("lock"),
+        SATISFIED
     );
-    assert!(
-        line.contains("cargo update"),
-        "the line does not name the route that does check this layout: {line}"
+    assert_eq!(
+        step(root.path(), false, &runner, &registry()),
+        StepOutcome::FastPath,
+        "the crate dir this pass was recorded under is not the one the next call reads"
+    );
+}
+
+/// A member of a workspace whose root is the catalog root is checked through that workspace's one lockfile,
+/// which is the file cargo resolves for it.
+/// Why:
+/// The member holds no lockfile of its own,
+/// so a step that answered a crate dir of the member would find no lockfile and check nothing.
+#[test]
+fn a_member_is_checked_through_the_workspace_lockfile_at_the_catalog_root() {
+    let manifest: String = manifest_of_a_workspace_at_the_catalog_root();
+    for from_the_member in [true, false] {
+        let root = repository_with_a_workspace_at_the_catalog_root(&manifest, STALE);
+        let start: PathBuf = if from_the_member {
+            root.path().join(MEMBER_DIR)
+        } else {
+            root.path().to_path_buf()
+        };
+        let runner: FakeCargo = cargo(SATISFIED);
+
+        let outcome: StepOutcome = step(&start, false, &runner, &registry());
+
+        assert_eq!(
+            outcome,
+            StepOutcome::Updated {
+                crate_dir: CATALOG_ROOT_CRATE_DIR.to_string(),
+                added: Vec::new()
+            },
+            "started in {}",
+            start.display()
+        );
+        assert_eq!(
+            fs::read_to_string(root.path().join("Cargo.lock")).expect("the workspace lockfile"),
+            SATISFIED,
+            "started in {}",
+            start.display()
+        );
+        assert!(
+            !root.path().join(MEMBER_DIR).join("Cargo.lock").exists(),
+            "the step took the member's own lockfile, which cargo does not resolve for a member"
+        );
+    }
+}
+
+/// A workspace at the catalog root that holds no crate of its own is checked through its one lockfile,
+/// both from the root and from a member.
+/// Why:
+/// Cargo resolves that lockfile in both places,
+/// and a step that skipped it would leave every dependency of every member unchecked.
+#[test]
+fn a_virtual_workspace_at_the_catalog_root_is_checked_through_its_lockfile() {
+    let manifest: String = manifest_of_a_virtual_workspace_at_the_catalog_root();
+    for from_the_member in [true, false] {
+        let root = repository_with_a_workspace_at_the_catalog_root(&manifest, STALE);
+        let start: PathBuf = if from_the_member {
+            root.path().join(MEMBER_DIR)
+        } else {
+            root.path().to_path_buf()
+        };
+        let runner: FakeCargo = cargo(SATISFIED);
+
+        let outcome: StepOutcome = step(&start, false, &runner, &registry());
+
+        assert_eq!(
+            outcome,
+            StepOutcome::Updated {
+                crate_dir: CATALOG_ROOT_CRATE_DIR.to_string(),
+                added: Vec::new()
+            },
+            "started in {}",
+            start.display()
+        );
+        assert_eq!(
+            fs::read_to_string(root.path().join("Cargo.lock")).expect("the workspace lockfile"),
+            SATISFIED,
+            "started in {}",
+            start.display()
+        );
+    }
+}
+
+/// A crate that the workspace at the catalog root excludes is its own workspace to cargo,
+/// so the step reads that crate's own lockfile and not the root's.
+/// Why:
+/// Cargo answers that crate's folder as its workspace root,
+/// and the root's lockfile is a file no command in that crate resolves;
+/// a step that read the root's would hold one file to the policy and leave the resolved one unchecked.
+#[test]
+fn a_crate_the_workspace_at_the_catalog_root_excludes_is_checked_through_its_own_lockfile() {
+    let root = repository_with_a_crate_the_workspace_excludes(WORKSPACE_LOCK, STALE);
+    let runner: FakeCargo = cargo(SATISFIED);
+
+    let outcome: StepOutcome = step(&root.path().join(MEMBER_DIR), false, &runner, &registry());
+
+    assert_eq!(
+        outcome,
+        StepOutcome::Updated {
+            crate_dir: MEMBER_DIR.to_string(),
+            added: Vec::new()
+        },
+        "the step answered about another crate root than the one cargo resolves there"
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join(MEMBER_DIR).join("Cargo.lock"))
+            .expect("the crate's own lockfile"),
+        SATISFIED
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join("Cargo.lock")).expect("the workspace lockfile"),
+        WORKSPACE_LOCK,
+        "the step read or wrote the lockfile of the workspace this crate is not in"
     );
 }
 
