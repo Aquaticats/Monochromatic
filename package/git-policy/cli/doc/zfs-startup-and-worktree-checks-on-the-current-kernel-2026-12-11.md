@@ -14,7 +14,9 @@ Codex read the workstation's kernel release and `/sys/module/zfs/version`.
 The user-space package and the running kernel module have different releases.
 An unprivileged `zfs version` could not read the workstation's module through the device.
 The module's own version file and `modinfo` agreed.
-In the disposable guest, before creating any pool, the same commands as root gave these answers.
+In the disposable guest,
+before creating any pool,
+the same commands as root gave these answers.
 
 ```text
 # Guest log before the file-backed pool was created
