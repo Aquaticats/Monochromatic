@@ -393,14 +393,18 @@ fn doctor_cleanup_selects_its_image_among_other_pools() {
     let listed: String =
         format!("first\n\t/first.img\nfixture\n\t{FIXTURE}/pool.img\nlast\n\t/last.img\n");
     assert!(fixture_pool_is_imported(&listed, "fixture"));
-    assert!(!fixture_pool_is_imported(&listed, "missing"));
-    assert!(!fixture_pool_is_imported(&listed, "fix"));
+    assert!(!fixture_pool_is_imported("first\n\t/first.img\n", "missing"));
+    assert!(!fixture_pool_is_imported("fixture\n\t/other.img\n", "fix"));
     assert!(!fixture_pool_is_imported("", "fixture"));
 }
 
 /// A pool name alone cannot authorize destroying a different image or an extra device.
 #[test]
 fn doctor_cleanup_refuses_another_device_or_an_incomplete_listing() {
+    let renamed: String = format!("another\n\t{FIXTURE}/pool.img\n");
+    assert!(std::panic::catch_unwind(|| {
+        fixture_pool_is_imported(&renamed, "fixture");
+    }).is_err());
     for devices in [
         String::new(),
         String::from("\t/other.img\n"),
@@ -433,13 +437,19 @@ fn fixture_pool_is_imported(
         !requested.is_empty() && !requested.starts_with('-') && !requested.contains(char::is_whitespace),
         "the guest needs a single pool name, received {requested:?}"
     );
+    let image: String = format!("\t{FIXTURE}/pool.img");
     let mut rows = listing.lines();
     if !rows.any(|name| {
         return name == requested;
     }) {
+        assert!(
+            !listing.lines().any(|row| {
+                return row.trim_start() == image.trim_start();
+            }),
+            "the doctor fixture's image belongs to another pool"
+        );
         return false;
     }
-    let image: String = format!("\t{FIXTURE}/pool.img");
     assert_eq!(
         rows.next(),
         Some(image.as_str()),
@@ -484,6 +494,11 @@ fn clear_what_a_killed_arm_left(requested: &str) {
         if let Some(point) = fields.next() {
             let path: PathBuf = PathBuf::from(point.replace("\\040", " "));
             if path.starts_with(FIXTURE) {
+                let filesystem = line.split_once(" - ").expect("the mount's filesystem").1;
+                assert!(
+                    imported && filesystem.starts_with(&format!("zfs {requested}/")),
+                    "the mount at {path:?} does not belong to {requested}: {filesystem}"
+                );
                 under.push(path);
             }
         }
@@ -496,8 +511,14 @@ fn clear_what_a_killed_arm_left(requested: &str) {
     if imported {
         run("zpool", &["destroy", "-f", requested]);
     }
-    if Path::new(FIXTURE).try_exists().expect("the fixture can be checked") {
-        std::fs::remove_dir_all(FIXTURE).expect("the unmounted fixture can be cleared");
+    if let Ok(metadata) = std::fs::symlink_metadata(FIXTURE) {
+        assert!(metadata.is_dir(), "the fixture must be a directory");
+        // Only a verified import proves the old image belongs to us.
+        if imported {
+            std::fs::remove_dir_all(FIXTURE).expect("the unmounted fixture can be cleared");
+        } else {
+            std::fs::remove_dir(FIXTURE).expect("an unrecognised fixture directory must be empty");
+        }
     }
 }
 
