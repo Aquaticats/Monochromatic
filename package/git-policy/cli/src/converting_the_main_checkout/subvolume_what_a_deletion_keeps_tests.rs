@@ -9,7 +9,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Two folders,
 /// one named as the tree about to be deleted and one as the tree that is kept,
@@ -235,5 +238,110 @@ fn a_directory_that_cannot_be_listed_is_moved_whole_or_left_where_it_stands() {
         std::fs::read(below).expect("the bytes below the directory stand somewhere"),
         b"unreachable\n"
     );
+    remove(parent.as_path());
+}
+
+/// A rename that answers as the kernel does between two names in different subvolumes.
+fn rename_across_subvolumes(
+    _from: &Path,
+    _to: &Path,
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from_raw_os_error(libc::EXDEV));
+}
+
+/// What:
+///  A file a rename cannot carry out of the tree that is deleted,
+///  because the two names sit in different subvolumes,
+///  is copied into the folder and taken out of that tree.
+/// Why:
+///   A btrfs subvolume and the directory above it are two names on one filesystem,
+/// and the kernel refuses a rename between them with `EXDEV`.
+/// The stand-in platform never shows it,
+/// and the real-Btrfs arm of issue 6420's controls met it as a rollback that refused and kept nothing.
+#[test]
+fn a_file_a_rename_cannot_carry_across_subvolumes_is_copied_into_the_folder() {
+    let (parent, deleted, _kept, folder) = trees("deletion-keeps-exdev-file");
+    std::fs::write(deleted.join("README.md"), b"written in the checkout\n").expect("deleted file");
+    let mut found = KeptFromTheDeletion {
+        entries: Vec::new(),
+        left: Vec::new(),
+    };
+    move_into_the_folder_with(
+        deleted.as_path(),
+        folder.as_path(),
+        Path::new("README.md"),
+        &mut found,
+        &rename_across_subvolumes,
+    );
+    assert_eq!(found.entries, vec![PathBuf::from("README.md")]);
+    assert!(found.left.is_empty(), "{:?}", found.left);
+    assert_eq!(
+        std::fs::read(folder.join("README.md")).expect("the kept bytes"),
+        b"written in the checkout\n"
+    );
+    assert!(
+        std::fs::symlink_metadata(deleted.join("README.md")).is_err(),
+        "the source went with the keep"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  A symbolic link a rename cannot carry across subvolumes is copied as a link,
+///  pointing where it pointed.
+/// Why:
+///   A copy that followed the link would keep the target's bytes as a file,
+/// and a person reading the folder would get something the tree never held.
+#[test]
+fn a_symbolic_link_a_rename_cannot_carry_is_copied_as_a_link() {
+    let (parent, deleted, _kept, folder) = trees("deletion-keeps-exdev-link");
+    std::fs::write(deleted.join("src.rs"), b"fn main() {}\n").expect("the target");
+    std::os::unix::fs::symlink("src.rs", deleted.join("link")).expect("the link");
+    let mut found = KeptFromTheDeletion {
+        entries: Vec::new(),
+        left: Vec::new(),
+    };
+    move_into_the_folder_with(
+        deleted.as_path(),
+        folder.as_path(),
+        Path::new("link"),
+        &mut found,
+        &rename_across_subvolumes,
+    );
+    assert_eq!(found.entries, vec![PathBuf::from("link")]);
+    assert_eq!(
+        std::fs::read_link(folder.join("link")).expect("the kept link"),
+        PathBuf::from("src.rs")
+    );
+    assert!(
+        std::fs::symlink_metadata(deleted.join("link")).is_err(),
+        "the source went with the keep"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  A directory a rename cannot carry across subvolumes is named as one that could not be kept.
+/// Why:
+///   A directory is judged by its children and is never copied as one entry,
+/// and naming it keeps the deletion from running over bytes nobody has copied.
+#[test]
+fn a_directory_a_rename_cannot_carry_across_subvolumes_is_left_where_it_stands() {
+    let (parent, deleted, _kept, folder) = trees("deletion-keeps-exdev-directory");
+    std::fs::create_dir_all(deleted.join("closed")).expect("the directory");
+    let mut found = KeptFromTheDeletion {
+        entries: Vec::new(),
+        left: Vec::new(),
+    };
+    move_into_the_folder_with(
+        deleted.as_path(),
+        folder.as_path(),
+        Path::new("closed"),
+        &mut found,
+        &rename_across_subvolumes,
+    );
+    assert_eq!(found.left, vec![PathBuf::from("closed")]);
+    assert!(found.entries.is_empty(), "{:?}", found.entries);
+    assert!(deleted.join("closed").exists(), "the directory stands");
     remove(parent.as_path());
 }
