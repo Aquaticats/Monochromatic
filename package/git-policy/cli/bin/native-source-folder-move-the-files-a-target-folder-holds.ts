@@ -3,6 +3,10 @@
  writes.
  */
 
+import { isATestFile, } from './native-source-folder-move-the-files-a-move-rewrites.ts';
+import { lineOf, } from './native-source-folder-move-reading-the-target-blocks.ts';
+
+
 import {
   dirname,
   join,
@@ -258,4 +262,79 @@ export function mergedIndex({
    */
   const head: string = withoutTrailingNewlines({ text: standing, },);
   return `${head}\n\n${carried.join('\n',)}\n`;
+}
+
+/**
+ Every file one `#[cfg(test)]` declaration mounts, keyed by the folder the mounting file stands in and the file's name.
+
+ A sidecar a production file mounts under `#[cfg(test)]` is no module of the folder: the layout rules read production
+ code only, so the module tree holds no such file and an index that lists it names a file the rule does not read.
+
+ @param options - every source file's text after the move, keyed by the path it stood at
+
+ @returns each mounted file's `folder/name`, the folder being the mounting file's own folder before the move
+
+ @example
+ ```ts
+ testOnlyNamesOf({ texts }); // Set { 'src/native/source_folder/odd_guest_tests.rs' }
+ ```
+ */
+export function testOnlyNamesOf({ texts, }: {
+  readonly texts: ReadonlyMap<string, string>;
+},): ReadonlySet<string> {
+  /**
+   Each file a test-only declaration mounts.
+   */
+  const names = new Set<string>();
+  for (const [path, text] of texts) {
+    if ((!path.endsWith('.rs',)) || isATestFile({ path, },)) continue;
+    /**
+     The file's lines, which the gate and the declaration stand in.
+     */
+    const lines: readonly string[] = text.split('\n',);
+    for (let at = 0; at < lines.length; at += 1) {
+      if (lineOf({
+        lines,
+        position: at,
+      },)
+        .trim()
+        !== '#[cfg(test)]') continue;
+      /**
+       The file the gate mounts, by its `#[path]` value or by the module name a `mod` line gives.
+       */
+      let mounted = '';
+      for (let next = at + 1; (next < lines.length) && (next <= (at
+        + 3)); next += 1) {
+        /**
+         The line under the gate, without the spaces in front of it.
+         */
+        const line: string = lineOf({
+          lines,
+          position: next,
+        },)
+          .trim();
+        /**
+         The `#[path]` value the gate writes, which is the file's own name relative to the mounting file.
+         */
+        const pathAttribute = /^#\[path = "([^"]+)"\]$/u.exec(line,)?.[1];
+        if (pathAttribute !== undefined) {
+          mounted = pathAttribute.split('/',)
+            .at(-1,)
+            ?? '';
+          continue;
+        }
+        /**
+         The module a `mod` line declares, which is its own file beside the mounting file.
+         */
+        const module = /^(?:pub(?:\([^)]*\))?\s+)?mod ([a-z0-9_]+);$/u.exec(line,)?.[1];
+        if (module !== undefined) {
+          if (mounted === '') mounted = `${module}.rs`;
+          break;
+        }
+        if (!line.startsWith('#[',)) break;
+      }
+      if (mounted !== '') names.add(`${dirname(path,)}/${mounted}`,);
+    }
+  }
+  return names;
 }

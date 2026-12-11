@@ -18,7 +18,7 @@ import {
   type MoveOptions,
   type WritePlan,
 } from './native-source-folder-move-types.ts';
-import {
+import type {
   UndoLog,
 } from './native-source-folder-move-undoing-a-stopped-move.ts';
 

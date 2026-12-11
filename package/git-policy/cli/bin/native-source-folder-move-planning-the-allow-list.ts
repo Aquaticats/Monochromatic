@@ -189,7 +189,7 @@ export async function planAllowList({
       /**
        The link's own new path, when this move renames it.
        */
-      const renamed: MovedPath | undefined = links.find(function fromThatPath(link): boolean {
+      const renamed = links.find(function fromThatPath(link): boolean {
         return link.from === path;
       },);
       if (renamed !== undefined) return renamed.to;

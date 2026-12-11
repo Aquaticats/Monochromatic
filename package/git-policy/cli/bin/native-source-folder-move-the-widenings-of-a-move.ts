@@ -151,7 +151,7 @@ export async function wideningsOf({
     /**
      The file's own text, and nothing when the reading holds none.
      */
-    const text: string | undefined = sources.get(`src/${placement.source}`,);
+    const text = sources.get(`src/${placement.source}`,);
     if (text === undefined) continue;
     const one = widenedTextOf({
       text,

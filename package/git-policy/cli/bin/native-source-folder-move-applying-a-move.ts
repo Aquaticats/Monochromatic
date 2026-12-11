@@ -36,7 +36,7 @@ import {
   type MoveOptions,
   type WritePlan,
 } from './native-source-folder-move-types.ts';
-import {
+import type {
   UndoLog,
 } from './native-source-folder-move-undoing-a-stopped-move.ts';
 
@@ -102,13 +102,13 @@ export async function applyPlan({
       dirname(to,),
       { recursive: true, },
     );
-    const target: string | undefined = linkTargets.get(moved.from,);
+    const target = linkTargets.get(moved.from,);
     /**
      The link's new target, resolved from the path the link pointed at and written again from the place the link now
      stands: a link whose target is the folder this move splits takes the folder its own new name spells, and every other
      target keeps its folder with the source root's level taken off it.
      */
-    const newTarget: string | undefined = target === undefined
+    const newTarget = target === undefined
       ? undefined
       : linkTargetAfterTheMove({
         oldTarget: resolve(

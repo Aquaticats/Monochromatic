@@ -162,7 +162,7 @@ export async function filesLeavingWith({
     programCrate: layout.programCrate,
     sourceFolder: layout.sourceFolder,
   },);
-  const standing: string | undefined = await aRetiredIndexWhoseChildStillStands({
+  const standing = await aRetiredIndexWhoseChildStillStands({
     crateRoot,
     answer: placed,
   },);
@@ -181,7 +181,7 @@ export async function filesLeavingWith({
       .filter(function sentElsewhere(file): boolean {
         if (file.path === `${folder}/mod.rs`) return false;
         if (dirname(file.path,) !== folder) return false;
-        const own: FilePlacement | undefined = placed.placements
+        const own = placed.placements
           .find(function isThis(placement): boolean {
             return placement.source === file.path;
           },);
@@ -191,7 +191,7 @@ export async function filesLeavingWith({
         return file.path;
       },)
     : files.flatMap(function withItsSidecars(path): readonly string[] {
-      const subject: SourceFile | undefined = read.files
+      const subject = read.files
         .find(function isSubject(file): boolean {
           return file.path === path;
         },);
@@ -215,7 +215,7 @@ export async function filesLeavingWith({
   /**
    The folder's own index, and nothing when the folder holds none.
    */
-  const indexFile: SourceFile | undefined = read.files
+  const indexFile = read.files
     .find(function isTheIndex(file): boolean {
       return file.path === `${folder}/mod.rs`;
     },);
@@ -253,7 +253,7 @@ export async function filesLeavingWith({
         return one.source === placement.source;
       },);
       if (goes) return placement;
-      const file: SourceFile | undefined = read.files
+      const file = read.files
         .find(function isThis(path): boolean {
           return path.path === placement.source;
         },);

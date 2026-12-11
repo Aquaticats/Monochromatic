@@ -63,7 +63,7 @@ export function lineOf({
   readonly lines: readonly string[];
   readonly position: number;
 },): string {
-  const line: string | undefined = lines[position];
+  const line = lines[position];
   if (line === undefined) {
     throw new SourceFolderMoveRefusal(`a text the mover read holds no line ${String(position,)}`);
   }
@@ -91,7 +91,7 @@ export function wordOf({
   readonly words: readonly string[];
   readonly position: number;
 },): string {
-  const word: string | undefined = words[position];
+  const word = words[position];
   if (word === undefined) {
     throw new SourceFolderMoveRefusal(`the line '${words.join(' ',)}' holds no word ${String(position,)}`);
   }
@@ -119,7 +119,7 @@ function placementOf({
   readonly placements: readonly FilePlacement[];
   readonly position: number;
 },): FilePlacement {
-  const placement: FilePlacement | undefined = placements[position];
+  const placement = placements[position];
   if (placement === undefined) {
     throw new SourceFolderMoveRefusal(`a placement list the mover read holds no entry ${String(position,)}`);
   }
@@ -159,7 +159,7 @@ export async function readTargetBlocks({ path, }: {
       position,
     },),);
     if (header === null) continue;
-    const name: string | undefined = header[1];
+    const name = header[1];
     if (name === undefined) continue;
     const rows: string[] = [];
     for (let deeper = position + 1; deeper < lines.length; deeper += 1) {
@@ -217,12 +217,12 @@ function blockOf({ rows, }: {
       position,
     },)
       .trim();
-    const sentence: string | undefined = /^\(new folder of this round: (.*)\)$/u.exec(row,)?.[1];
+    const sentence = /^\(new folder of this round: (.*)\)$/u.exec(row,)?.[1];
     if (sentence !== undefined) {
       jobSentence = sentence;
       continue;
     }
-    const uses: string | undefined = /^uses\/ -> (.*)$/u.exec(row,)?.[1];
+    const uses = /^uses\/ -> (.*)$/u.exec(row,)?.[1];
     if (uses !== undefined) {
       usesRow = uses.split(',',)
         .map(function trimmed(name): string {
@@ -232,7 +232,7 @@ function blockOf({ rows, }: {
     }
     const file: RegExpExecArray | null = /^(\S+\.rs) {2}<- /u.exec(row,);
     if (file === null) continue;
-    const fileName: string | undefined = file[1];
+    const fileName = file[1];
     if (fileName === undefined) continue;
     files.push({
       name: fileName,

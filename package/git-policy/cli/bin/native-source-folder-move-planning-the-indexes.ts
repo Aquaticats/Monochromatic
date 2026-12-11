@@ -39,11 +39,15 @@ import {
   namesOfBlock,
   sentenceOfBlock,
   mergedIndex,
+  testOnlyNamesOf,
 } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 import {
   theIndexesOfTheFilesLeaving,
-  testOnlyNamesOf,
 } from './native-source-folder-move-the-indexes-of-a-split-folder.ts';
+import {
+  type OneTargetsIndex,
+  theIndexOfOneTargetFolder,
+} from './native-source-folder-move-the-index-of-one-target-folder.ts';
 import {
   targetsOf,
   lastSegment,
@@ -135,237 +139,24 @@ export async function planIndexes({
     };
   }
   for (const target of targetsOf({ placements, },)) {
-    /**
-     Every index this move lands in the target folder, which is one index for a folder of one target and can be two when
-     the move's walk reads a folder inside the moved one, as a parent folder and its child folder are.
-     */
-    const indexesHere: readonly FilePlacement[] = placements.filter(function isIndex(placement): boolean {
-      return (placement.targetFolder === target)
-        && placement.target
-          .endsWith('/mod.rs',);
-    },);
-    if (indexesHere.length === 0) continue;
-    /**
-     The index the folder's index is read from: the one whose source folder is the target folder's own, and otherwise the
-     shallowest, so the order the walk found them in decides nothing.
-     */
-    const indexMoved: FilePlacement = [...indexesHere,].toSorted(function baseFirst(
-      left,
-      right
-    ): number {
-      /**
-       Whether each index's source folder is the target folder's own name.
-       */
-      const leftIsTheFolder: boolean = lastSegment({ path: dirname(left.source,), },) === target;
-      const rightIsTheFolder: boolean = lastSegment({ path: dirname(right.source,), },) === target;
-      if (leftIsTheFolder !== rightIsTheFolder) return leftIsTheFolder ? -1 : 1;
-      return left.source
-        .length
-        - right.source
-          .length;
-    },)[0] ?? indexesHere[0] as FilePlacement;
-    /**
-     Every other index the move lands here, whose `mod` lines and `use` items the folder's index carries after its own.
-     */
-    const otherIndexes: readonly FilePlacement[] = indexesHere.filter(function isAnother(placement): boolean {
-      return placement !== indexMoved;
-    },);
-    /**
-     The files of the target folder, each with the module it declares after the move.
-     */
-    const files: readonly TargetFolderFile[] = filesOfTargetFolder({
-      placements,
-      newSourceText,
+    const one = await theIndexOfOneTargetFolder({
       target,
+      placements,
+      blocks,
+      newSourceText,
+      crateRoot,
+      group,
+      data,
       testOnly,
     },);
-    const block: TargetBlock | undefined = blocks.get(target,);
-    const blockOrder: readonly string[] = block === undefined ? [] : block.files
-      .map(function nameOf(row): string {
-        return row.name;
-      },);
-    const path: string = `src/${indexMoved.target}`;
-    /**
-     The index the target folder already holds, read before anything moves: an earlier move's index, or an index the tree
-     held before any move. A file that already stands at its own target holds itself, and no merge is made of it.
-     */
-    const standing: string | null = indexMoved.source === indexMoved.target
-      ? null
-      : await textOrNothing({ path: join(
-        crateRoot,
-        path,
-      ), },);
-    if ((standing !== null) || (otherIndexes.length > 0)) {
-      /**
-       The index the folder's top doc and list are read from: the index that already stands, and otherwise the base
-       index's own text, which one move of a parent folder and a child folder writes for the first time.
-       */
-      const base: string = standing ?? await readFile(
-        join(
-          crateRoot,
-          'src',
-          indexMoved.source,
-        ),
-        'utf8',
-      );
-      /**
-       Every index this merge replaces, read as one index for the one target folder it lands in: an index that already
-       stands is replaced by the merge, and an index this move carries is replaced by the folder's one index.
-       */
-      const replacing: readonly FilePlacement[] = standing === null ? otherIndexes : [
-        indexMoved,
-        ...otherIndexes,
-      ];
-      const carried: SplitIndexPlacement[] = [];
-      for (const each of replacing) {
-        const split: ReturnType<typeof splitIndex> = splitIndex({
-          file: {
-            path: each.source,
-            module: each.module,
-            text: await readFile(
-              join(
-                crateRoot,
-                'src',
-                each.source,
-              ),
-              'utf8',
-            ),
-            sidecar: false,
-            testTarget: false,
-            declaredBy: [],
-          },
-          placements,
-          group,
-          data,
-        },);
-        if ('refusals' in split) throw new SourceFolderMoveRefusal(split.refusals
-          .join('\n',),);
-        /**
-         This folder's own index for the target folder, and nothing when the splitting module placed none there.
-         */
-        const one: SplitIndexPlacement | undefined = split.indexes
-          .find(function isHere(here): boolean {
-            return here.targetFolder === target;
-          },);
-        /**
-         An index whose every line belongs to a folder of the target folder itself contributes no line here: the folder's
-         own index is the target's, and a group folder's index is merged into it with nothing added.
-         */
-        if (one === undefined) continue;
-        carried.push(one,);
-      }
-      /**
-       The names this move writes into the folder, which a list entry the base index already holds names too.
-       */
-      const writing: ReadonlySet<string> = new Set(files.map(function nameOf(file): string {
-        return file.name;
-      },),);
-      /**
-       The files the base index lists that still stand beside it, which the merged list names too.
-       */
-      const beside: readonly TargetFolderFile[] = await filesStandingBeside({
-        crateRoot,
-        folderPath: dirname(path,),
-        listed: indexListOf({ text: base, },),
-        writing,
-      },);
-      /**
-       The list the merged index holds: the dependency order of every file the folder holds after the move, whichever
-       folder's move wrote it.
-       */
-      const writtenOrder: readonly string[] = dependencyOrder({ files: [
-        ...files,
-        ...beside,
-      ], },);
-      /**
-       The entry lines the base index already carries, and the ones every index this merge replaces carries.
-       */
-      const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: base, },);
-      const carriedEntries: ReadonlyMap<string, readonly string[]> = new Map(carried.flatMap(function entries(one): readonly (readonly [
-        string,
-        readonly string[]
-      ])[] {
-        return [...docEntriesOf({ text: one.text, },),];
-      },),);
-      const entries: readonly (readonly string[])[] = writtenOrder.map(function entry(name): readonly string[] {
-        const held: readonly string[] | undefined = own.get(name,)
-          ?? carriedEntries.get(name,);
-        if (held !== undefined) return held;
-        return [entryLine({
-          name,
-          sentence: sentenceOfBlock({
-            block,
-            name,
-          },),
-        },),];
-      },);
-      /**
-       The index the move writes: the standing index's top doc and list, with this folder's `mod` lines and `use` items
-       after its own.
-       */
-      texts.set(
-        path,
-        mergedIndex({
-          standing: indexWithEntries({
-            text: base,
-            entries,
-          },),
-          carried: carried.flatMap(function lines(one): readonly string[] {
-            return carriedLinesOf({ text: one.text, },);
-          },),
-        },),
-      );
-      reports.push({
-        path,
-        blockOrder,
-        writtenOrder,
-        wroteList: true,
-        jobSentence: block?.jobSentence,
-        usesRow: block?.usesRow,
-      },);
-      merged.push(...carried,);
-      continue;
-    }
-    const writtenOrder: readonly string[] = dependencyOrder({ files, },);
-    /**
-     The moved index's text as the move rewrote it: its own path rewrites stand there, and a text read from disk would
-     write the folder the index left in front of every path the rewrite already answered.
-     */
-    const text: string = newSourceText.get(`src/${indexMoved.source}`,)
-      ?? await readFile(
-        join(
-          crateRoot,
-          'src',
-          indexMoved.source,
-        ),
-        'utf8',
-      );
-    const listed: readonly string[] = indexListOf({ text, },);
-    const wrong: boolean = (listed.length !== writtenOrder.length)
-      || writtenOrder.some(function outOfOrder(
-        name,
-        position
-      ): boolean {
-        return listed[position] !== name;
-      },);
-    const report: IndexReport = {
-      path,
-      blockOrder,
-      writtenOrder,
-      wroteList: wrong,
-      jobSentence: block?.jobSentence,
-      usesRow: block?.usesRow,
-    };
-    reports.push(report,);
-    if (!wrong) continue;
-    texts.set(
-      path,
-      indexWithList({
-        text,
-        order: writtenOrder,
-        block,
-      },),
+    if (one === undefined) continue;
+    reports.push(one.report,);
+    if (one.text !== undefined) texts.set(
+      one.report
+        .path,
+      one.text,
     );
+    merged.push(...one.merged,);
   }
   for (const split of splitIndexes) {
     /**

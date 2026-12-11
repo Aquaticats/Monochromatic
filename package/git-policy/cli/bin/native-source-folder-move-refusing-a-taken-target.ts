@@ -155,7 +155,7 @@ export async function linksAlreadyAimed({
     /**
      The target the move would write at the standing link's own name, read as `applyPlan` reads it.
      */
-    const newTarget: string | undefined = linkTargetAfterTheMove({
+    const newTarget = linkTargetAfterTheMove({
       oldTarget: resolve(
         dirname(from,),
         await readlink(from,),

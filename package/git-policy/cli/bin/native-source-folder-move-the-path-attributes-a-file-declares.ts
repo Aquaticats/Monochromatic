@@ -93,15 +93,15 @@ export async function declaredPairsOfThePlacedFiles({
       /**
        The file the attribute names and the name the declaration gives it.
        */
-      const file: string | undefined = found.groups
+      const file = found.groups
         ?.file;
-      const name: string | undefined = found.groups
+      const name = found.groups
         ?.name;
       if ((file === undefined) || (name === undefined)) continue;
       /**
        The placement of the file the attribute names, which stands in the declaring file's own folder.
        */
-      const target: FilePlacement | undefined = placements.find(function isThatFile(one): boolean {
+      const target = placements.find(function isThatFile(one): boolean {
         return `src/${dirname(declaringPath,)}/${file}` === `src/${one.source}`;
       },);
       if ((target === undefined) || (target.module === name)) continue;

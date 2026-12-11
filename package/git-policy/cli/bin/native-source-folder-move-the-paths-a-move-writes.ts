@@ -65,21 +65,37 @@ import type {
  planning data, whether the source root's level goes, and the files a move of some files leaves standing.
  */
 export type PlanMoveOptions = {
-  /** The crate's root, the folder's path under `src/`, the data's files and whether the move is a dry run. */
+  /**
+   The crate's root, the folder's path under `src/`, the data's files and whether the move is a dry run.
+   */
   readonly options: MoveOptions;
-  /** Every file with the rule that placed it, every file nothing places, and each index a split answered. */
+  /**
+   Every file with the rule that placed it, every file nothing places, and each index a split answered.
+   */
   readonly answer: PlacementAnswer;
-  /** Each target folder's block of the target tree's file-by-file page, keyed by the folder. */
+  /**
+   Each target folder's block of the target tree's file-by-file page, keyed by the folder.
+   */
   readonly blocks: ReadonlyMap<string, TargetBlock>;
-  /** The crate's source root and its program crate, read from the planning data and the manifest. */
+  /**
+   The crate's source root and its program crate, read from the planning data and the manifest.
+   */
   readonly layout: SourceLayout;
-  /** The group record: the shelf each target folder stands under. */
+  /**
+   The group record: the shelf each target folder stands under.
+   */
   readonly group: TheGroupOfEachTargetFolder;
-  /** The planning data and the rows a round decided. */
+  /**
+   The planning data and the rows a round decided.
+   */
   readonly data: PlacementData;
-  /** Whether this move also takes the source root's own level. */
+  /**
+   Whether this move also takes the source root's own level.
+   */
   readonly levelTake: boolean;
-  /** The files a move of some files leaves in the folder, or nothing for a whole-folder move. */
+  /**
+   The files a move of some files leaves in the folder, or nothing for a whole-folder move.
+   */
   readonly leaving?: TheFilesLeaving;
 };
 
@@ -87,43 +103,81 @@ export type PlanMoveOptions = {
  Every path a move writes, worked out before the move reads or writes one file.
  */
 export type TheMovePaths = {
-  /** The crate's source root under `src/`, which every path here stands under. */
+  /**
+   The crate's source root under `src/`, which every path here stands under.
+   */
   readonly sourceRoot: string;
-  /** Whether this move also takes the source root's own level. */
+  /**
+   Whether this move also takes the source root's own level.
+   */
   readonly levelTake: boolean;
-  /** The group record, whose shelves the crate root's declarations are given to. */
+  /**
+   The group record, whose shelves the crate root's declarations are given to.
+   */
   readonly group: TheGroupOfEachTargetFolder;
-  /** The old folder's name, which is the last segment of its path under `src/`. */
+  /**
+   The old folder's name, which is the last segment of its path under `src/`.
+   */
   readonly oldFolder: string;
-  /** The files this move leaves in the folder, or nothing when the whole folder goes. */
+  /**
+   The files this move leaves in the folder, or nothing when the whole folder goes.
+   */
   readonly leavingFiles: TheFilesLeaving | undefined;
-  /** Whether this move carries the whole folder away. */
+  /**
+   Whether this move carries the whole folder away.
+   */
   readonly theFolderGoes: boolean;
-  /** Every placed file, with the target folder's level taken off its path when the level goes. */
+  /**
+   Every placed file, with the target folder's level taken off its path when the level goes.
+   */
   readonly placements: readonly FilePlacement[];
-  /** The paths this move renames, one for each placed file it carries. */
+  /**
+   The paths this move renames, one for each placed file it carries.
+   */
   readonly placementMoved: readonly MovedPath[];
-  /** The path pairs every line naming a moved file or the moved folder is rewritten by, longest old path first. */
+  /**
+   The path pairs every line naming a moved file or the moved folder is rewritten by, longest old path first.
+   */
   readonly paths: readonly PathRewrite[];
-  /** The rewrites a line naming an item through the old index's re-exports needs. */
+  /**
+   The rewrites a line naming an item through the old index's re-exports needs.
+   */
   readonly reexports: readonly PathRewrite[];
-  /** Each index the folder's own index was split into, with the target path this move writes it at. */
+  /**
+   Each index the folder's own index was split into, with the target path this move writes it at.
+   */
   readonly splitIndexes: readonly SplitIndexPlacement[];
-  /** Every path this move removes, which is the old index each split replaced. */
+  /**
+   Every path this move removes, which is the old index each split replaced.
+   */
   readonly removed: readonly string[];
-  /** Every folder this move carries away, which every file it writes is asked about before the write. */
+  /**
+   Every folder this move carries away, which every file it writes is asked about before the write.
+   */
   readonly carried: readonly CarriedFolder[];
-  /** The source folders standing inside the moved one, which a `crate::` path names instead of the folder itself. */
+  /**
+   The source folders standing inside the moved one, which a `crate::` path names instead of the folder itself.
+   */
   readonly childFolders: ReadonlySet<string>;
-  /** The folder-and-module pairs of every name a moved file's `#[path]` line declares. */
+  /**
+   The folder-and-module pairs of every name a moved file's `#[path]` line declares.
+   */
   readonly declaredPairs: readonly PathRewrite[];
-  /** The path each target folder has after the move. */
+  /**
+   The path each target folder has after the move.
+   */
   readonly folderPaths: ReadonlyMap<string, string>;
-  /** The segments each target folder is named by after the move, which a `crate::` path holds. */
+  /**
+   The segments each target folder is named by after the move, which a `crate::` path holds.
+   */
   readonly modulePaths: ReadonlyMap<string, string>;
-  /** The target folder of each placed file, keyed by its path under the crate's root. */
+  /**
+   The target folder of each placed file, keyed by its path under the crate's root.
+   */
   readonly folderOf: ReadonlyMap<string, string>;
-  /** The old path of each moved file, so its rewritten text is written at its new path. */
+  /**
+   The old path of each moved file, so its rewritten text is written at its new path.
+   */
   readonly newPathOf: ReadonlyMap<string, string>;
 };
 
@@ -160,7 +214,7 @@ export async function thePathsOfAMove({
    The files this move leaves in the folder, which is what a move keyed by the file answers and what a whole-folder move
    reads for itself: a folder already standing at one of its own target folders keeps the files whose rows name it there.
    */
-  const leavingFiles: TheFilesLeaving | undefined = leaving ?? theFilesAFolderKeeps({
+  const leavingFiles = leaving ?? theFilesAFolderKeeps({
     answer,
     sourceFolder,
   },);

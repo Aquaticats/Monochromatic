@@ -87,7 +87,7 @@ export function postMoveFolderGraph({
      otherwise keep the folder the move empties in the graph.
      */
     if (unlinked.has(path,)) continue;
-    const here: string | undefined = placed.get(path,);
+    const here = placed.get(path,);
     if (here !== undefined) {
       folderOfFile.set(
         path,
@@ -158,7 +158,7 @@ export function postMoveFolderGraph({
     /**
      The file's folder after the move, and nothing when the move gives it none.
      */
-    const here: string | undefined = folderOfFile.get(path,);
+    const here = folderOfFile.get(path,);
     if (here === undefined) continue;
     /**
      The file's text as the rules read it, which holds no test file and no item `#[cfg(test)]` gates.
@@ -182,7 +182,7 @@ export function postMoveFolderGraph({
           at,
         )
           .join('::',);
-        const folder: string | undefined = moduleFolders.get(candidate,);
+        const folder = moduleFolders.get(candidate,);
         if (folder === undefined) continue;
         there = folder;
         resolved = candidate;
@@ -210,7 +210,7 @@ export function postMoveFolderGraph({
       const below: string = segments.slice(resolved.split('::',)
         .length,)
         .join('::',);
-      const moved: string | undefined = below === '' ? undefined : moduleOfFile.get(`${resolved}::${below}`,);
+      const moved = below === '' ? undefined : moduleOfFile.get(`${resolved}::${below}`,);
       if ((moved !== undefined) && (!movedOf.has(key,))) movedOf.set(
         key,
         moved,
@@ -258,7 +258,7 @@ export function reachesBack({
     /**
      The folder this step leaves.
      */
-    const here: string | undefined = walk.pop();
+    const here = walk.pop();
     if (here === undefined) continue;
     for (const next of edges.get(here,) ?? new Set()) {
       if (next === from) return true;

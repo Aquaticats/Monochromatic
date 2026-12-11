@@ -110,7 +110,7 @@ export function levelSentence({
   readonly name: string;
   readonly group: TheGroupOfEachTargetFolder;
 },): string | undefined {
-  const shelf: string | undefined = group.shelves
+  const shelf = group.shelves
     .get(name,)
     ?.purpose;
   if (shelf !== undefined) return shelf;
@@ -154,7 +154,7 @@ export async function shelfTexts({
    */
   const children = new Map<string, Set<string>>();
   for (const placement of placements) {
-    const shelf: string | undefined = placement.shelf;
+    const shelf = placement.shelf;
     if (shelf === undefined) continue;
     const known: Set<string> = children.get(shelf,) ?? new Set();
     known.add(placement.targetFolder,);
@@ -171,7 +171,7 @@ export async function shelfTexts({
     /**
      The first placement of the shelf, whose target path gives the shelf's own folder.
      */
-    const placement: FilePlacement | undefined = placements.find(function thatShelf(entry): boolean {
+    const placement = placements.find(function thatShelf(entry): boolean {
       return entry.shelf === shelf;
     },);
     if (placement === undefined) continue;
@@ -188,7 +188,7 @@ export async function shelfTexts({
     /**
      The file as the move already rewrote it, or as it stands, or nothing when the shelf has no file yet.
      */
-    const before: string | undefined = texts.get(path,)
+    const before = texts.get(path,)
       ?? await textOrNothing({ path: join(
         crateRoot,
         path,
@@ -249,7 +249,7 @@ function shelfIndexText({
     ? []
     : before.split('\n',)
       .flatMap(function declared(line): readonly string[] {
-        const name: string | undefined = /^\s*pub mod ([a-z0-9_]+);$/u.exec(line,)?.[1];
+        const name = /^\s*pub mod ([a-z0-9_]+);$/u.exec(line,)?.[1];
         return name === undefined ? [] : [name,];
       },);
   /**
@@ -276,7 +276,7 @@ function shelfIndexText({
     /**
      The one-sentence doc a file the move creates opens with: the shelf's purpose, or a library folder's own sentence.
      */
-    const purpose: string | undefined = group.shelves
+    const purpose = group.shelves
       .get(shelf,)
       ?.purpose
       ?? `The folders of the library '${shelf}', which the split lifts later.`;

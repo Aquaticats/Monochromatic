@@ -23,13 +23,21 @@ import type {
  The maps a move reads a placed file's folders from.
  */
 export type TheFolderMaps = {
-  /** The path each target folder has after the move. */
+  /**
+   The path each target folder has after the move.
+   */
   readonly folderPaths: ReadonlyMap<string, string>;
-  /** The segments each target folder is named by after the move, which a `crate::` path holds. */
+  /**
+   The segments each target folder is named by after the move, which a `crate::` path holds.
+   */
   readonly modulePaths: ReadonlyMap<string, string>;
-  /** The target folder of each placed file, keyed by its path under the crate's root. */
+  /**
+   The target folder of each placed file, keyed by its path under the crate's root.
+   */
   readonly folderOf: ReadonlyMap<string, string>;
-  /** The old path of each moved file, so its rewritten text is written at its new path. */
+  /**
+   The old path of each moved file, so its rewritten text is written at its new path.
+   */
   readonly newPathOf: ReadonlyMap<string, string>;
 };
 

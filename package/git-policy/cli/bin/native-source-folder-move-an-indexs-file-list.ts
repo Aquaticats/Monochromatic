@@ -32,7 +32,7 @@ export function indexListOf({ text, }: {
   const names: string[] = [];
   for (const line of text.split('\n',)) {
     if (!line.startsWith('//!',)) break;
-    const name: string | undefined = /^\/\/! - `([^`]+)`/u.exec(line.trim(),)?.[1];
+    const name = /^\/\/! - `([^`]+)`/u.exec(line.trim(),)?.[1];
     if (name !== undefined) names.push(name,);
   }
   return names;
@@ -73,7 +73,7 @@ export function dependencyOrder({ files, }: {
       /**
        The sibling a `super::` path names, which is always a module of the file's own folder.
        */
-      const sibling: string | undefined = found[1];
+      const sibling = found[1];
       if (sibling !== undefined) named.add(sibling,);
       /**
        Every segment of a `crate::` path: the folder's own module is the segment that names a file of the folder, and a
@@ -102,7 +102,7 @@ export function dependencyOrder({ files, }: {
   while (left.some(function remains(module): boolean {
     return !written.includes(module,);
   },)) {
-    const ready: string | undefined = left.find(function usesOnlyWritten(module): boolean {
+    const ready = left.find(function usesOnlyWritten(module): boolean {
       if (written.includes(module,)) return false;
       const used: ReadonlySet<string> = uses.get(module,) ?? new Set();
       return [...used,].every(function already(usedModule): boolean {

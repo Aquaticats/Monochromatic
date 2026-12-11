@@ -122,7 +122,7 @@ export function rewritePaths({
      it stands at is rewritten to.
      */
     const own: readonly string[] | undefined = homes.get(sourceFolder,);
-    const only: string | undefined = (own?.length === 1) && (!own.includes('.',)) ? own[0] : undefined;
+    const only = (own?.length === 1) && (!own.includes('.',)) ? own[0] : undefined;
     if (only !== undefined) {
       /**
        The folder as a note names it without the crate's `src/` and without the source root's own level.

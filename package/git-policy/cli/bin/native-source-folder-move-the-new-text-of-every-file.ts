@@ -30,9 +30,9 @@ import {
   bracedUseRewritesOf,
   changedLines,
   includeRewritesOf,
-  pathAttributeRewritesOf,
   superRewritesOf,
 } from './native-source-folder-move-includes-and-path-attributes.ts';
+import { pathAttributeRewritesOf, } from './native-source-folder-move-the-path-attributes-of-a-file.ts';
 import { spellingsThatDisagree, } from './native-source-folder-move-a-file-that-writes-a-folder-twice.ts';
 import { rewriteText, } from './native-source-folder-move-rewriting-a-files-text.ts';
 import type {
@@ -50,17 +50,29 @@ import {
  Every text a move writes, and what each rewrite reports.
  */
 export type TheMoveTexts = {
-  /** Every file's new text, keyed by the path under the crate's root after the move. */
+  /**
+   Every file's new text, keyed by the path under the crate's root after the move.
+   */
   readonly texts: Map<string, string>;
-  /** Every file outside the moved folder whose text changed, with the lines that changed. */
+  /**
+   Every file outside the moved folder whose text changed, with the lines that changed.
+   */
   readonly rewritten: readonly RewrittenFile[];
-  /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
+  /**
+   Every item the move widened, each with the proof that a user reaches it from another target folder.
+   */
   readonly widened: readonly Widened[];
-  /** Every field the move widened, each with the type whose visibility it takes. */
+  /**
+   Every field the move widened, each with the type whose visibility it takes.
+   */
   readonly widenedFields: readonly WidenedField[];
-  /** Every source file's text after the move, keyed by the path under the crate's root before the move. */
+  /**
+   Every source file's text after the move, keyed by the path under the crate's root before the move.
+   */
   readonly newSourceText: ReadonlyMap<string, string>;
-  /** Every source file's text before the move, keyed by the path under the crate's root. */
+  /**
+   Every source file's text before the move, keyed by the path under the crate's root.
+   */
   readonly oldSourceText: ReadonlyMap<string, string>;
 };
 
@@ -148,7 +160,7 @@ export async function theNewTextOfEveryFile({
     /**
      The placement of this file, when this move places it, which a moved file is widened by.
      */
-    const placedHere: FilePlacement | undefined = placements.find(function isThis(placement): boolean {
+    const placedHere = placements.find(function isThis(placement): boolean {
       return `src/${placement.source}` === pathUnderCrate;
     },);
     /**

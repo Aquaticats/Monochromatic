@@ -51,48 +51,62 @@
  Every file this list names imports only the files the list names after it, and no two files import each other. The list
  runs from the module surface's own two commands down to the records and the options every one of them reads.
 
-1.  `native-source-folder-move-moving-named-files.ts`
-2.  `native-source-folder-move-moving-one-folder.ts`
+1.  `native-source-folder-move-moving-one-folder.ts`
+2.  `native-source-folder-move-moving-named-files.ts`
 3.  `native-source-folder-move-planning-the-move.ts`
-4.  `native-source-folder-move-making-the-move.ts`
-5.  `native-source-folder-move-formatting-the-rust-files-a-move-wrote.ts`
-6.  `native-source-folder-move-the-published-name-list.ts`
-7.  `native-source-folder-move-the-crate-root-and-its-reexports.ts`
-8.  `native-source-folder-move-the-top-docs-of-a-shelf.ts`
-9.  `native-source-folder-move-planning-the-indexes.ts`
-10. `native-source-folder-move-the-indexes-of-a-split-folder.ts`
-11. `native-source-folder-move-the-files-a-target-folder-holds.ts`
-12. `native-source-folder-move-applying-a-move.ts`
-13. `native-source-folder-move-undoing-a-stopped-move.ts`
-14. `native-source-folder-move-refusing-an-uncommitted-tree.ts`
-15. `native-source-folder-move-committing-a-move.ts`
-16. `native-source-folder-move-an-indexs-file-list.ts`
-17. `native-source-folder-move-planning-the-allow-list.ts`
-18. `native-source-folder-move-reconciling-the-allow-list.ts`
-19. `native-source-folder-move-the-allow-list-lines.ts`
-20. `native-source-folder-move-summary-missing-lines.ts`
-21. `native-source-folder-move-a-use-that-proves-a-line.ts`
-22. `native-source-folder-move-a-folder-named-in-the-allow-list.ts`
-23. `native-source-folder-move-the-allow-list-graph.ts`
-24. `native-source-folder-move-the-widenings-of-a-move.ts`
-25. `native-source-folder-move-rewriting-a-files-text.ts`
-26. `native-source-folder-move-a-file-that-writes-a-folder-twice.ts`
-27. `native-source-folder-move-the-spellings-a-file-writes.ts`
-28. `native-source-folder-move-the-folders-a-line-names.ts`
-29. `native-source-folder-move-the-link-moves-of-a-move.ts`
-30. `native-source-folder-move-the-links-of-a-move.ts`
-31. `native-source-folder-move-a-user-in-another-folder.ts`
-32. `native-source-folder-move-widening-the-visibility.ts`
-33. `native-source-folder-move-includes-and-path-attributes.ts`
-34. `native-source-folder-move-the-path-rewrites-of-a-move.ts`
-35. `native-source-folder-move-the-files-a-move-rewrites.ts`
-36. `native-source-folder-move-the-files-a-folder-leaves.ts`
-37. `native-source-folder-move-the-files-a-folder-keeps.ts`
-38. `native-source-folder-move-reading-the-placement.ts`
-39. `native-source-folder-move-refusing-a-taken-target.ts`
-40. `native-source-folder-move-the-path-of-each-move.ts`
-41. `native-source-folder-move-reading-the-target-blocks.ts`
-42. `native-source-folder-move-types.ts`
+4.  `native-source-folder-move-the-widenings-of-a-move.ts`
+5.  `native-source-folder-move-the-new-text-of-every-file.ts`
+6.  `native-source-folder-move-a-user-in-another-folder.ts`
+7.  `native-source-folder-move-widening-the-visibility.ts`
+8.  `native-source-folder-move-the-top-docs-of-the-indexes-a-move-replaced.ts`
+9.  `native-source-folder-move-the-paths-a-move-writes.ts`
+10. `native-source-folder-move-the-reexports-of-the-old-indexes.ts`
+11. `native-source-folder-move-the-published-name-list.ts`
+12. `native-source-folder-move-the-crate-roots-text-of-a-move.ts`
+13. `native-source-folder-move-the-crate-root-and-its-reexports.ts`
+14. `native-source-folder-move-the-top-docs-of-a-shelf.ts`
+15. `native-source-folder-move-the-path-attributes-a-file-declares.ts`
+16. `native-source-folder-move-planning-the-indexes.ts`
+17. `native-source-folder-move-the-indexes-of-a-split-folder.ts`
+18. `native-source-folder-move-the-index-of-one-target-folder.ts`
+19. `native-source-folder-move-the-files-a-target-folder-holds.ts`
+20. `native-source-folder-move-making-the-move.ts`
+21. `native-source-folder-move-formatting-the-rust-files-a-move-wrote.ts`
+22. `native-source-folder-move-applying-a-move.ts`
+23. `native-source-folder-move-undoing-a-stopped-move.ts`
+24. `native-source-folder-move-rewriting-a-files-text.ts`
+25. `native-source-folder-move-a-file-that-writes-a-folder-twice.ts`
+26. `native-source-folder-move-the-spellings-a-file-writes.ts`
+27. `native-source-folder-move-planning-the-allow-list.ts`
+28. `native-source-folder-move-the-allow-list-lines.ts`
+29. `native-source-folder-move-reconciling-the-allow-list.ts`
+30. `native-source-folder-move-a-two-ended-line-in-the-allow-list.ts`
+31. `native-source-folder-move-a-missing-link-in-the-allow-list.ts`
+32. `native-source-folder-move-a-link-in-the-allow-list.ts`
+33. `native-source-folder-move-the-proof-of-an-allow-list-line.ts`
+34. `native-source-folder-move-the-link-moves-of-a-move.ts`
+35. `native-source-folder-move-the-links-of-a-move.ts`
+36. `native-source-folder-move-the-folder-paths-of-a-move.ts`
+37. `native-source-folder-move-the-allow-list-graph.ts`
+38. `native-source-folder-move-a-group-line-in-the-allow-list.ts`
+39. `native-source-folder-move-summary-missing-lines.ts`
+40. `native-source-folder-move-a-use-that-proves-a-line.ts`
+41. `native-source-folder-move-a-folder-named-in-the-allow-list.ts`
+42. `native-source-folder-move-the-folders-a-line-names.ts`
+43. `native-source-folder-move-includes-and-path-attributes.ts`
+44. `native-source-folder-move-the-path-rewrites-of-a-move.ts`
+45. `native-source-folder-move-the-path-attributes-of-a-file.ts`
+46. `native-source-folder-move-the-files-a-move-rewrites.ts`
+47. `native-source-folder-move-the-files-a-folder-leaves.ts`
+48. `native-source-folder-move-refusing-an-uncommitted-tree.ts`
+49. `native-source-folder-move-reading-the-placement.ts`
+50. `native-source-folder-move-refusing-a-taken-target.ts`
+51. `native-source-folder-move-an-indexs-file-list.ts`
+52. `native-source-folder-move-reading-the-target-blocks.ts`
+53. `native-source-folder-move-committing-a-move.ts`
+54. `native-source-folder-move-types.ts`
+55. `native-source-folder-move-the-files-a-folder-keeps.ts`
+56. `native-source-folder-move-the-path-of-each-move.ts`
 
  @module
  */
@@ -112,8 +126,11 @@ export {
 export {
   changedLines,
   includeRewritesOf,
-  pathAttributeRewritesOf,
 } from './native-source-folder-move-includes-and-path-attributes.ts';
+
+export {
+  pathAttributeRewritesOf,
+} from './native-source-folder-move-the-path-attributes-of-a-file.ts';
 
 export {
   moveSourceFiles,

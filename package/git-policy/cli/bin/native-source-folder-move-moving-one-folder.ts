@@ -121,7 +121,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
      The files the folder keeps, which a dry run reads the same way the move does: a folder already standing at one of its
      own target folders keeps its own index, so the dry run reports no index removed and none a split writes.
      */
-    const keepsStanding: TheFilesLeaving | undefined = theFilesAFolderKeeps({
+    const keepsStanding = theFilesAFolderKeeps({
       answer,
       sourceFolder,
     },);

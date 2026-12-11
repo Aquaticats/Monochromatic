@@ -8,13 +8,14 @@ import type {
 import {
   wordOf,
 } from './native-source-folder-move-reading-the-target-blocks.ts';
+import type {
+  postMoveFolderGraph} from './native-source-folder-move-the-allow-list-graph.ts';
 import {
-  postMoveFolderGraph,
   reachesBack,
 } from './native-source-folder-move-the-allow-list-graph.ts';
 import {
   anAllowListLineTheMoveCannotWrite,
-} from './native-source-folder-move-the-allow-list-lines.ts';
+} from './native-source-folder-move-the-proof-of-an-allow-list-line.ts';
 import {
   withoutLevel,
   lastSegment,

@@ -305,7 +305,7 @@ export function textNamesFolder({
     /**
      The path segment that stands under the folder here.
      */
-    const name: string | undefined = found[1];
+    const name = found[1];
     if (name === undefined) continue;
     if (isFolderInside({
       folder,

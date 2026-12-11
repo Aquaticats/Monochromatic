@@ -23,11 +23,17 @@ import {
   type TheMovePaths,
   thePathsOfAMove,
 } from './native-source-folder-move-the-paths-a-move-writes.ts';
-import { linksAlreadyAimed, refuseTakenLinkNames, } from './native-source-folder-move-refusing-a-taken-target.ts';
+import {
+  linksAlreadyAimed,
+  refuseTakenLinkNames,
+} from './native-source-folder-move-refusing-a-taken-target.ts';
 import { planAllowList, } from './native-source-folder-move-planning-the-allow-list.ts';
-import { planItemList, rewrittenItemRows, } from './native-source-folder-move-the-published-name-list.ts';
+import {
+  planItemList,
+  rewrittenItemRows,
+} from './native-source-folder-move-the-published-name-list.ts';
 import { planIndexes, } from './native-source-folder-move-planning-the-indexes.ts';
-import { planOldTopDocs, } from './native-source-folder-move-the-crate-root-and-its-reexports.ts';
+import { planOldTopDocs, } from './native-source-folder-move-the-top-docs-of-the-indexes-a-move-replaced.ts';
 import { levelMoves, } from './native-source-folder-move-the-files-a-move-rewrites.ts';
 import { modulePrefixOf, } from './native-source-folder-move-the-path-of-each-move.ts';
 import { linkMoves, } from './native-source-folder-move-the-link-moves-of-a-move.ts';
@@ -56,11 +62,33 @@ import {
  ```
  */
 export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
-  const options = plan.options;
-  const { crateRoot, sourceFolder, } = options;
-  const { answer, blocks, data, group, levelTake, } = plan;
+  const {options} = plan;
+  const {
+    crateRoot,
+    sourceFolder,
+  } = options;
+  const {
+    answer,
+    blocks,
+    data,
+    group,
+    levelTake,
+  } = plan;
   const movePaths: TheMovePaths = await thePathsOfAMove(plan,);
-  const { sourceRoot, oldFolder, leavingFiles, placements, placementMoved, splitIndexes, removed, carried, childFolders, folderPaths, modulePaths, newPathOf, } = movePaths;
+  const {
+    sourceRoot,
+    oldFolder,
+    leavingFiles,
+    placements,
+    placementMoved,
+    splitIndexes,
+    removed,
+    carried,
+    childFolders,
+    folderPaths,
+    modulePaths,
+    newPathOf,
+  } = movePaths;
   /**
    The path pairs this move rewrites, which every file's rewrite and every refusal reads.
    */
@@ -69,7 +97,14 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
     options: plan.options,
     movePaths,
   },);
-  const { texts, rewritten, widened, widenedFields, newSourceText, oldSourceText, } = moveTexts;
+  const {
+    texts,
+    rewritten,
+    widened,
+    widenedFields,
+    newSourceText,
+    oldSourceText,
+  } = moveTexts;
   /**
    The `uses/` links the move renames, writes beside the ones a standing folder keeps, and removes.
    */
@@ -198,7 +233,7 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
    The planning data's own rows for single items, whose key names the module of a file this move renames: a row keyed
    `<module>::<item>` would otherwise name a module the tree no longer holds, which the next folder's reading refuses.
    */
-  const itemRows: string | undefined = await rewrittenItemRows({
+  const itemRows = await rewrittenItemRows({
     options,
     placements,
   },);

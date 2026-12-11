@@ -13,6 +13,9 @@ import type {
   RefusedFile,
   SplitIndexPlacement,
 } from './native-source-folder-placement.ts';
+import type {
+  TheGroupOfEachTargetFolder,
+} from './the-group-of-each-target-folder.ts';
 
 /**
  The two ends of one moved path, each relative to the crate's root.
@@ -748,3 +751,107 @@ export const THE_FILE_SUFFIXES_A_MOVE_READS = [
  The marker is `/// `, three slashes and the space the doc form needs, so the text a line carries is 116 characters.
  */
 export const DOC_LINE_TEXT_LIMIT = 116;
+
+/**
+ What one line of the folder rule's allow list is rewritten with: the line itself, the move's records, and the two readings of
+ the sources.
+ */
+export type AllowLineOptions = {
+  /**
+   The line as the list writes it, one of the words the rule reads.
+   */
+  readonly line: string;
+  /**
+   The old folder's name, which is the last segment of its path under \`src/\`.
+   */
+  readonly oldFolder: string;
+  /**
+   The source folder's path under \`src/\`, as in \`lock\`.
+   */
+  readonly sourceFolder: string;
+  /**
+   Every placed file, with the rule that placed it.
+   */
+  readonly placements: readonly FilePlacement[];
+  /**
+   Every \`uses/\` link the move renames.
+   */
+  readonly links: readonly MovedPath[];
+  /**
+   Every source file's text before the move, keyed by the path under the crate's root.
+   */
+  readonly oldSourceText: ReadonlyMap<string, string>;
+  /**
+   Every source file's text after the move, keyed by the path under the crate's root before the move.
+   */
+  readonly newSourceText: ReadonlyMap<string, string>;
+  /**
+   The path under \`src/\` each target folder has after the move.
+   */
+  readonly folderPaths: ReadonlyMap<string, string>;
+  /**
+   The segments each target folder is named by after the move.
+   */
+  readonly modulePaths: ReadonlyMap<string, string>;
+  /**
+   The crate's root, which is \`package/git-policy/cli\`.
+   */
+  readonly crateRoot: string;
+  /**
+   The crate's source root under \`src/\`.
+   */
+  readonly sourceRoot: string;
+  /**
+   The group record: the shelf each target folder stands under.
+   */
+  readonly group: TheGroupOfEachTargetFolder;
+  /**
+   Each index the folder's own index was split into.
+   */
+  readonly splitIndexes: readonly SplitIndexPlacement[];
+  /**
+   Whether this move also takes the source root's own level.
+   */
+  readonly levelTake: boolean;
+};
+
+/**
+ What one branch of the allow list's reading is handed: the line's own words, the old folder's path as the list spells it, and
+ the folders the move writes.
+ */
+export type AllowLineContext = AllowLineOptions & {
+  /**
+   The line's words, split on single spaces.
+   */
+  readonly words: readonly string[];
+  /**
+   The old folder's path as the allow list spells it, which is \`src/\` and the folder's path under \`src/\`.
+   */
+  readonly oldPath: string;
+  /**
+   The line's second word, which each kind of line reads as its folder or its file.
+   */
+  readonly second: string;
+  /**
+   The target folders this move writes, each once.
+   */
+  readonly eachTarget: readonly string[];
+  /**
+   The folders each target folder's moved files use after the move.
+   */
+  readonly usedByTarget: ReadonlyMap<string, ReadonlySet<string>>;
+};
+
+/**
+ The lines one allow-list line becomes, or nothing when no branch of its reading answers it.
+ */
+export type AllowLineAnswer = {
+  /**
+   The lines the list keeps.
+   */
+  readonly lines: readonly string[];
+  /**
+   Each line the fan-out adds, with the file pair that proves it.
+   */
+  readonly added: readonly AddedAllowLine[];
+} | undefined;

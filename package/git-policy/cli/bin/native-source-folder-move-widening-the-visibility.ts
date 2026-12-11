@@ -62,7 +62,7 @@ export function narrowItemsOf({ text, }: {
     /**
      The name the declaration writes, and nothing when the line declares no named item.
      */
-    const name: string | undefined = between.exec(rest,)
+    const name = between.exec(rest,)
       ?.groups
       ?.name
       ?? macro.exec(rest,)

@@ -127,12 +127,12 @@ export function foldersUsed({
     const text: string = newSourceText.get(`src/${placement.source}`,) ?? '';
     for (const found of text.matchAll(/(?<![A-Za-z0-9_])crate::([a-z_][a-z0-9_]*)(?:::|;)/gu)) {
       if (found[1] === oldFolder) continue;
-      const name: string | undefined = found[1];
+      const name = found[1];
       if (name !== undefined) used.get(placement.targetFolder,)
         ?.add(name,);
     }
     for (const found of text.matchAll(/(?<![A-Za-z0-9_])crate::[a-z_][a-z0-9_]*::([a-z_][a-z0-9_]*)(?:::|;)/gu)) {
-      const name: string | undefined = found[1];
+      const name = found[1];
       if (name !== undefined) used.get(placement.targetFolder,)
         ?.add(name,);
     }

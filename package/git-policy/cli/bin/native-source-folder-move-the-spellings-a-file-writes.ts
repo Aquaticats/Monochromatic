@@ -210,7 +210,7 @@ function quotedPathRunsIn({
       /**
        The segment the run climbs into the folder from, when it writes one.
        */
-      const root: string | undefined = segments[position - 1];
+      const root = segments[position - 1];
       if ((root !== undefined) && isARootOfAPath({
         segment: root,
         sourceRoot,
@@ -223,7 +223,7 @@ function quotedPathRunsIn({
       /**
        The last name of the path the run writes, which is the file when the run writes one.
        */
-      const last: string | undefined = after.at(-1,);
+      const last = after.at(-1,);
       return (last !== undefined) && isAFileName({ segment: last, },);
     },);
     if (!spellsAPath) continue;
@@ -278,7 +278,7 @@ function isAPlainPathName(segment: string,): boolean {
   /**
    The segment's first character, which no flag and no hidden name begins at.
    */
-  const first: string | undefined = segment[0];
+  const first = segment[0];
   if ((first === undefined) || (first === '-')
     || (first === '.')) return false;
   for (const character of segment) {

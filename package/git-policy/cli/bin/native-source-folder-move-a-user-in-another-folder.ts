@@ -70,7 +70,7 @@ function userInAnotherFolderOf({
     /**
      The file's own text, which the item's name is read from.
      */
-    const text: string | undefined = oldSourceText.get(path,);
+    const text = oldSourceText.get(path,);
     if ((text === undefined) || (!word.test(text,))) continue;
     /**
      The file's path under `src/`.
@@ -184,7 +184,7 @@ export function widenedTextOf({
     /**
      The rewritten line, with the narrow visibility widened and the item's own name left as it stands.
      */
-    const line: string | undefined = lines[at];
+    const line = lines[at];
     if (line === undefined) continue;
     lines[at] = line.replace(
       /pub\(\s*(?:super|crate|in\s+[^)]*)\)/u,
@@ -218,7 +218,7 @@ export function widenedTextOf({
       || (field.typeVisibility === 'pub');
     if (!typeIsWide) continue;
     const at: number = field.line - 1;
-    const line: string | undefined = lines[at];
+    const line = lines[at];
     if (line === undefined) continue;
     lines[at] = line.replace(
       /pub\(\s*(?:super|crate|in\s+[^)]*)\)/u,

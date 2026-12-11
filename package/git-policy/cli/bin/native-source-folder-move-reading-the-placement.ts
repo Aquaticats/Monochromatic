@@ -179,7 +179,7 @@ export async function readPlacementWith({
     crateRoot,
     answer,
   },);
-  const standing: string | undefined = await aRetiredIndexWhoseChildStillStands({
+  const standing = await aRetiredIndexWhoseChildStillStands({
     crateRoot,
     answer,
   },);

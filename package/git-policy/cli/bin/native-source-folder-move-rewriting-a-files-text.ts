@@ -223,7 +223,7 @@ export function rewriteText({
       to: path.to,
     },);
   }
-  const first: FilePlacement | undefined = placements[0];
+  const first = placements[0];
   if (theFolderGoes && (first !== undefined)
     && placements.every(function oneFolder(placement): boolean {
       return (placement.targetFolder === first.targetFolder) && (placement.shelf === first.shelf);
@@ -284,7 +284,7 @@ export async function sourceTextsOf({ crateRoot, }: {
   /**
    The tree already read for this crate's root, which a sweep of every folder reads once.
    */
-  const held: ReadonlyMap<string, string> | undefined = SOURCE_TEXTS.get(crateRoot,);
+  const held = SOURCE_TEXTS.get(crateRoot,);
   if (held !== undefined) return held;
   /**
    Every source file's text, keyed by its path under the crate's root.

@@ -127,7 +127,7 @@ export async function planItemList({
       /**
        The file module this segment names, and nothing when the segment names a folder.
        */
-      const placement: FilePlacement | undefined = placements.find(function isModule(entry): boolean {
+      const placement = placements.find(function isModule(entry): boolean {
         return entry.module === segments[at];
       },);
       if (placement === undefined) continue;
