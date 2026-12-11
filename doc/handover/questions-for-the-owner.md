@@ -58,36 +58,8 @@ The question waits here for the owner's review of the split's choices.
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
 asked to hold reviewing choices until a better time,
 and directed the session to keep advancing wrapper and shadow package work.
-Items below wait here for that review.
+Items below wait here for that review (answered items from 2026-12-11 moved to `doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
 
-- Veto open (`pnpm-shadow`,
-  merge `44cb90bb7f`,
-  Refs `#6758`):
-  updated `package/pnpm-shadow/cli/src/verb.rs` and `README.md` from `pnpm 12.16.1` to `12.28.0` and added `pipeline`
-  to `INSTALL_CLASS_VERBS`.
-  Reverting `pipeline` is a one-line change if unwanted.
-  Open adjacent question from the same check:
-  whether manifest-editing verbs (`pkg`,
-  `set-script`,
-  `patch-commit`) should warn or stay silent.
-- Held owner pick (`pnpm-shadow`,
-  issue `#6759`):
-  a `pnpm` script lacking a `#!` line currently runs through the shell via `exec()` on an ordinary verb,
-  while `--version` refuses with exit status `126` (`ENOEXEC`) via `status()`.
-  Awaits owner pick on whether both paths refuse or both fall back to the shell.
-- Held owner picks (`mpm-shadow`,
-  merge `90dc5a2239`,
-  Refs `#6935` and `#6919`):
-  `watchexec v2.9.0` published with zero release assets because its `mac-x86-64` build was cancelled in upstream run
-  `48280899149` (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`);
-  open choices are whether to wait for upstream,
-  pin `watchexec` to `2.8.0` meanwhile,
-  or allow `github:` lookups to fall back to an older release with assets.
-  Separately,
-  `doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md` records that `nodejs.org/dist` and
-  `unofficial-builds.nodejs.org` publish different bytes under the same `x64` musl filename;
-  open choice is whether `linux-x64-musl` may ever come from `nodejs.org` or stays exclusively on
-  `unofficial-builds.nodejs.org`.
 - Veto open and held filing choice (`oxlint 1.97.0` `**/uses` symlink walk,
   commits `444ecf75a0` and `74751dcba5`):
   `package/monorepo-task/core-exec/src/oxlint-wrapper.ts` now forwards `--ignore-pattern **/uses` beside the
