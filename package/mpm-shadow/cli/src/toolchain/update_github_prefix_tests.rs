@@ -9,9 +9,10 @@ use super::model::Declaration;
 use super::plan::parse_plan;
 use super::scope::ScopeKind;
 use super::update_github::{
-    PREFIX_SEARCH_PAGES,
+    RELEASE_SEARCH_PAGES,
     RELEASES_PER_PAGE,
     resolve_github,
+    resolve_github_with_its_warnings,
 };
 
 /// The prefix of the program the tests ask for.
@@ -35,6 +36,18 @@ fn listed(
     return format!(
         "{{\"tag_name\": \"{tag}\", \"draft\": {draft}, \"prerelease\": {prerelease}, \"assets\": [{{\"name\": \"{name}\", \"browser_download_url\": \"https://github.com/o/r/releases/download/{tag}/{name}\", \"digest\": \"sha256:{}\"}}]}}",
         sha256_hex(name.as_bytes())
+    );
+}
+
+/// One release object of the list that carries no file at all,
+/// which is the shape a release-plz release has between its creation and its upload job.
+fn listed_empty(
+    tag: &str,
+    draft: bool,
+    prerelease: bool,
+) -> String {
+    return format!(
+        "{{\"tag_name\": \"{tag}\", \"draft\": {draft}, \"prerelease\": {prerelease}, \"assets\": []}}"
     );
 }
 
@@ -117,6 +130,70 @@ fn an_alpha_release_that_github_does_not_flag_as_a_prerelease_beats_the_older_st
             .version,
         "2.1.0",
         "the same alpha flagged as a prerelease is skipped"
+    );
+}
+
+/// What:
+/// An unpinned lookup whose plan entry names a `tagPrefix` and whose highest-version release carries no file at all
+/// answers with the next lower version of that same program which does,
+/// and one warning names the release it walked past.
+/// Why:
+/// The prefix search keeps the highest version rather than the first match,
+/// because the list is ordered by creation;
+/// the fallback has to keep the same rule,
+/// or a backport released after a newer line would become the answer.
+/// The releases are stand-ins the fake network serves and stand for no real repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const list = [listed('other-v9.0.0'), listedEmpty('tool-v2.2.0'), listed('tool-v2.1.0'), listed('tool-v2.0.0'), listed('tool-v1.9.9')];
+/// const { resolution, warnings } = resolveGithubWithItsWarnings(ctx, declaration, 'o/r', undefined);
+/// expect(resolution.version).toBe('2.1.0');
+/// ```
+#[test]
+fn an_unpinned_prefixed_lookup_whose_highest_release_carries_no_asset_answers_with_the_next_lower_one()
+ {
+    let mut rig = Rig::new();
+    let declaration = prefixed(&mut rig);
+    // What: the highest version with no file, the two versions below it with one each,
+    //  and a backport of an older line released after both.
+    // Why: a fallback that took the first match in list order would answer with the backport.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const list = [listed('other-v9.0.0'), listedEmpty('tool-v2.2.0'), listed('tool-v2.1.0'), listed('tool-v2.0.0'), listed('tool-v1.9.9')];
+    // ```
+    let list: Vec<String> = vec![
+        listed("other-v9.0.0", false, false),
+        listed_empty("tool-v2.2.0", false, false),
+        listed("tool-v2.1.0", false, false),
+        listed("tool-v1.9.9", false, false),
+    ];
+    let url: String = page_url(1);
+    rig.http
+        .serve(&url, format!("[{}]", list.join(", ")).as_bytes());
+    let (resolution, warnings) =
+        resolve_github_with_its_warnings(&rig.context(), &declaration, "o/r", None)
+            .expect("the next lower version carries an archive");
+    assert_eq!(
+        resolution.version, "2.1.0",
+        "the highest version below the skipped one, not the backport released after it"
+    );
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(
+        warnings[0].contains("tool-v2.2.0 lists no release asset at all"),
+        "the warning names the release it walked past: {}",
+        warnings[0]
+    );
+    assert!(
+        warnings[0].contains("is tool-v2.1.0") && warnings[0].contains("version 2.1.0"),
+        "and the release and version it answered with: {}",
+        warnings[0]
+    );
+    assert_eq!(
+        rig.http.requests(),
+        vec![url.clone(), url],
+        "the prefix search reads the page, and the fallback reads it once more"
     );
 }
 
@@ -364,28 +441,28 @@ fn a_program_whose_name_extends_the_prefix_is_not_matched_and_the_tail_must_be_a
 fn a_search_that_reaches_its_cap_says_so_and_one_that_finds_a_release_does_not() {
     let mut rig = Rig::new();
     let declaration = prefixed(&mut rig);
-    for page in 1..=PREFIX_SEARCH_PAGES {
+    for page in 1..=RELEASE_SEARCH_PAGES {
         rig.http
             .serve(&page_url(page), full_page_of_other_releases().as_bytes());
     }
     let error = resolve_github(&rig.context(), &declaration, "o/r", None)
         .expect_err("ten full pages, none of the program");
     let cap = format!(
-        "stopped at its cap of {PREFIX_SEARCH_PAGES} pages ({} releases)",
-        PREFIX_SEARCH_PAGES as usize * RELEASES_PER_PAGE
+        "stopped at its cap of {RELEASE_SEARCH_PAGES} pages ({} releases)",
+        RELEASE_SEARCH_PAGES as usize * RELEASES_PER_PAGE
     );
     assert!(error.message().contains(&cap), "{error:?}");
     assert!(error.message().contains("\"tool-v\""), "{error:?}");
     assert_eq!(
         rig.http.requests().len(),
-        usize::try_from(PREFIX_SEARCH_PAGES).expect("the cap fits a length"),
+        usize::try_from(RELEASE_SEARCH_PAGES).expect("the cap fits a length"),
         "page 11 is never asked for"
     );
 
     // The same ten pages with a release of the program on the last one: found, and no cap is reported.
     let mut found = Rig::new();
     let found_declaration = prefixed(&mut found);
-    for page in 1..PREFIX_SEARCH_PAGES {
+    for page in 1..RELEASE_SEARCH_PAGES {
         found
             .http
             .serve(&page_url(page), full_page_of_other_releases().as_bytes());
@@ -395,7 +472,7 @@ fn a_search_that_reaches_its_cap_says_so_and_one_that_finds_a_release_does_not()
         last.push(listed(&format!("other-v2.0.{number}"), false, false));
     }
     found.http.serve(
-        &page_url(PREFIX_SEARCH_PAGES),
+        &page_url(RELEASE_SEARCH_PAGES),
         format!("[{}]", last.join(", ")).as_bytes(),
     );
     assert_eq!(

@@ -22,10 +22,13 @@ use super::update_android_conda::{
     resolve_conda,
 };
 use super::update_github::{
+    RELEASE_SEARCH_PAGES,
+    RELEASES_PER_PAGE,
     asset_digest,
     glob_matches,
     release_by_tag,
     resolve_github,
+    resolve_github_with_its_warnings,
 };
 use super::update_github_assets::pick_asset;
 use super::update_go_zig::{
@@ -94,6 +97,31 @@ fn release_json(
     tag: &str,
     names: &[&str],
 ) -> String {
+    return format!(
+        "{{\"tag_name\": \"{tag}\", \"assets\": [{}]}}",
+        assets_json(tag, names)
+    );
+}
+
+/// What:
+/// The `assets` array of a release object whose downloads sit under `tag`,
+/// each asset's digest being the SHA-256 of its own name.
+/// Why:
+/// Two release shapes are built from the same asset text:
+/// the release objects a resolver is answered with,
+/// through `release_json`,
+/// and the entries of a release list,
+/// which also spell the two flags the fallback skips on,
+/// through `a_listed_release`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const assetsJson = (tag: string, names: string[]): string => names.map((name) => `{"name": "${name}", "browser_download_url": "...", "digest": "sha256:${sha256Hex(name)}"}`).join(', ');
+/// ```
+fn assets_json(
+    tag: &str,
+    names: &[&str],
+) -> String {
     let mut assets: Vec<String> = Vec::new();
     for name in names {
         assets.push(format!(
@@ -101,9 +129,39 @@ fn release_json(
             sha256_hex(name.as_bytes())
         ));
     }
+    return assets.join(", ");
+}
+
+/// What:
+/// One entry of a repository's release list:
+/// its tag,
+/// its `draft` and `prerelease` flags,
+/// and the asset names it carries.
+/// Why:
+/// The fallback for a newest release with no file walks the release list and has to skip a draft and a prerelease,
+/// which `release_json` cannot spell;
+/// a release published before its binaries is the same release object with an empty asset list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aListedRelease = (tag: string, draft: boolean, prerelease: boolean, names: string[]) => ({ tag_name: tag, draft, prerelease, assets: [] });
+/// ```
+fn a_listed_release(
+    tag: &str,
+    draft: bool,
+    prerelease: bool,
+    names: &[&str],
+) -> String {
     return format!(
-        "{{\"tag_name\": \"{tag}\", \"assets\": [{}]}}",
-        assets.join(", ")
+        "{{\"tag_name\": \"{tag}\", \"draft\": {draft}, \"prerelease\": {prerelease}, \"assets\": [{}]}}",
+        assets_json(tag, names)
+    );
+}
+
+/// The URL of one page of the release list a fallback reads.
+fn the_release_list_url(page: u32) -> String {
+    return format!(
+        "https://api.github.com/repos/o/r/releases?per_page={RELEASES_PER_PAGE}&page={page}"
     );
 }
 
@@ -1261,20 +1319,225 @@ fn a_release_with_no_linux_asset_or_a_malformed_repository_fails_with_a_diagnost
     assert!(resolve_github(&rig.context(), &declaration, "o", None).is_err());
     assert!(resolve_github(&rig.context(), &declaration, "o/r/x", None).is_err());
 }
-
-/// A release that carries no asset at all says that,
-/// so it reads as a release published before its binaries
-/// and not as one whose names this resolver cannot read.
+/// What:
+/// The fallback a lookup of an unpinned `github:` request takes when the newest release carries no file at all:
+/// the answer is the newest older release that carries an asset for a platform this resolver records,
+/// and one warning names the release it walked past and the version it answered with.
+/// Why:
+/// watchexec `v2.9.0` created its release before its binaries were attached and every night behind it held the tool
+/// (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`);
+/// the owner chose this fallback on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
+/// The two releases and the list are stand-ins the fake network serves and stand for no real repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serve('/releases/latest', release('v2.9.0', []));
+/// serve('/releases?per_page=100&page=1', [listed('v2.9.0', false, false, []), listed('v2.8.0', false, false, linuxNames)]);
+/// const { resolution, warnings } = resolveGithubWithItsWarnings(ctx, declaration, 'o/r', undefined);
+/// expect(resolution.version).toBe('2.8.0');
+/// expect(warnings[0]).toContain('v2.9.0 lists no release asset at all');
+/// ```
 #[test]
-fn a_release_that_lists_no_asset_at_all_says_so() {
+fn an_unpinned_lookup_whose_newest_release_lists_no_asset_answers_with_the_newest_older_one_that_has_them()
+ {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    // What: the newest release, published with no file at all, and the two Linux archives the older release carries.
+    // Why: that is the state a release-plz release has between its creation and its upload job.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const latest = 'https://api.github.com/repos/o/r/releases/latest';
+    // const names = ['tool-2.8.0-linux-x64.tar.gz', 'tool-2.8.0-linux-arm64.tar.gz'];
+    // ```
+    let latest: &str = "https://api.github.com/repos/o/r/releases/latest";
+    let names: [&str; 2] = [
+        "tool-2.8.0-linux-x64.tar.gz",
+        "tool-2.8.0-linux-arm64.tar.gz",
+    ];
+    rig.http
+        .serve(latest, release_json("v2.9.0", &[]).as_bytes());
+    let list: Vec<String> = vec![
+        a_listed_release("v2.9.0", false, false, &[]),
+        a_listed_release("v2.8.0", false, false, &names),
+    ];
+    let page: String = the_release_list_url(1);
+    rig.http
+        .serve(&page, format!("[{}]", list.join(", ")).as_bytes());
+    let (resolution, warnings) =
+        resolve_github_with_its_warnings(&rig.context(), &declaration, "o/r", None)
+            .expect("the older release carries the archives");
+    assert_eq!(resolution.version, "2.8.0");
+    assert_eq!(
+        platforms(&resolution.artifacts),
+        vec!["linux-arm64", "linux-x64"],
+        "the fallback's own release decides the rows, not the empty newest one"
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "linux-x64").url,
+        "https://github.com/o/r/releases/download/v2.8.0/tool-2.8.0-linux-x64.tar.gz"
+    );
+    assert_eq!(
+        warnings.len(),
+        1,
+        "one warning for the one fallback: {warnings:?}"
+    );
+    let warning: &str = &warnings[0];
+    assert!(
+        warning.starts_with("mpm-shadow: warning:"),
+        "the line says it is a warning and not a failure: {warning}"
+    );
+    assert!(
+        warning.contains("v2.9.0 lists no release asset at all"),
+        "it names the release it walked past and why: {warning}"
+    );
+    assert!(
+        warning.contains("is v2.8.0") && warning.contains("version 2.8.0"),
+        "it names the release and version it answered with: {warning}"
+    );
+    assert_eq!(
+        rig.http.requests(),
+        vec![latest.to_string(), page],
+        "the newest release, then one page of the list"
+    );
+}
+
+/// What:
+/// The fallback reads the release list the way the newest-release lookup does:
+/// a draft and a prerelease are not releases a lookup answers with,
+/// so neither is walked past for want of a file and neither is named in the warning.
+/// Why:
+/// A repository publishes drafts and prereleases beside its releases,
+/// and a fallback that counted one as a skipped release would tell a person to read about a release the plan never
+/// asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const list = [listed('v3.0.0', false, false, []), listed('v2.9.9', true, false, names), listed('v2.9.8', false, true, names), listed('v2.8.0', false, false, names)];
+/// expect(resolveGithubWithItsWarnings(...).resolution.version).toBe('2.8.0');
+/// ```
+#[test]
+fn the_fallback_walks_past_a_draft_and_a_prerelease_without_naming_them() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    let names: [&str; 1] = ["tool-linux-x64.tar.gz"];
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v3.0.0", &[]).as_bytes(),
+    );
+    let list: Vec<String> = vec![
+        a_listed_release("v3.0.0", false, false, &[]),
+        a_listed_release("v2.9.9", true, false, &names),
+        a_listed_release("v2.9.8", false, true, &names),
+        a_listed_release("v2.8.0", false, false, &names),
+    ];
+    let page: String = the_release_list_url(1);
+    rig.http
+        .serve(&page, format!("[{}]", list.join(", ")).as_bytes());
+    let (resolution, warnings) =
+        resolve_github_with_its_warnings(&rig.context(), &declaration, "o/r", None)
+            .expect("the newest release that is neither a draft nor a prerelease answers");
+    assert_eq!(resolution.version, "2.8.0");
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    for not_named in ["v2.9.9", "v2.9.8"] {
+        assert!(
+            !warnings[0].contains(not_named),
+            "a draft or a prerelease is not a release the lookup walked past for want of a file: {not_named} in {}",
+            warnings[0]
+        );
+    }
+}
+
+/// What:
+/// A release that carries files none of which names a platform this resolver records is walked past as well,
+/// and the warning says which of the two reasons it gave.
+/// Why:
+/// A publisher that attaches only Windows archives to one release and then publishes Linux ones is exactly the case a
+/// person has to be able to read off the warning;
+/// a warning saying only that the release was skipped would leave the reader to guess whether it had no file or the
+/// wrong ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const list = [listed('v2.9.0', false, false, []), listed('v2.8.0', false, false, ['tool-windows-x64.zip']), listed('v2.7.0', false, false, names)];
+/// expect(warnings[0]).toContain('v2.8.0 carries no asset for the platforms looked for');
+/// ```
+#[test]
+fn a_release_whose_assets_name_no_platform_this_resolver_records_is_walked_past_and_named_so() {
     let mut rig = Rig::new();
     let declaration = github_declaration(&mut rig, None);
     rig.http.serve(
         "https://api.github.com/repos/o/r/releases/latest",
         release_json("v2.9.0", &[]).as_bytes(),
     );
-    let error = resolve_github(&rig.context(), &declaration, "o/r", None)
-        .expect_err("a release with no asset has no Linux asset");
+    let list: Vec<String> = vec![
+        a_listed_release("v2.9.0", false, false, &[]),
+        a_listed_release("v2.8.0", false, false, &["tool-2.8.0-windows-x64.zip"]),
+        a_listed_release("v2.7.0", false, false, &["tool-2.7.0-linux-x64.tar.gz"]),
+    ];
+    let page: String = the_release_list_url(1);
+    rig.http
+        .serve(&page, format!("[{}]", list.join(", ")).as_bytes());
+    let (resolution, warnings) =
+        resolve_github_with_its_warnings(&rig.context(), &declaration, "o/r", None)
+            .expect("the oldest release names a Linux archive");
+    assert_eq!(resolution.version, "2.7.0");
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(
+        warnings[0].contains("v2.8.0 carries no asset for the platforms looked for"),
+        "the warning says which of the two reasons the release gave: {}",
+        warnings[0]
+    );
+    assert!(
+        warnings[0].contains("v2.9.0 lists no release asset at all"),
+        "and the empty newest release keeps its own reason: {}",
+        warnings[0]
+    );
+}
+
+/// What:
+/// A request that names a version is never answered with an older one:
+/// the pin fails with the sentence a release with no file has always given,
+/// and the release list the fallback would read is never asked for.
+/// Why:
+/// The owner's answer of 2026-12-11 keeps a pin pinned
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`);
+/// a pin that quietly moved to an older version would name a version nobody chose,
+/// and a step a refusal prints (write this tag into the request) would stop meaning what it says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const error = resolveGithub(ctx, declaration, 'o/r', '2.9.0');
+/// expect(error.message).toContain('github.com/o/r v2.9.0 lists no release asset at all');
+/// expect(http.requests).toEqual(['/releases/tags/2.9.0', '/releases/tags/v2.9.0']);
+/// ```
+#[test]
+fn a_pinned_release_that_lists_no_asset_at_all_says_so_and_the_pin_is_never_downgraded() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/tags/v2.9.0",
+        release_json("v2.9.0", &[]).as_bytes(),
+    );
+    // What: the release list the fallback would read, served so that a request for it would be answered rather than 404.
+    // Why: the control then proves the list was not asked for, and not that a request for it failed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // serve(listUrl, [listed('v2.8.0', false, false, ['tool-2.8.0-linux-x64.tar.gz'])]);
+    // ```
+    let page: String = the_release_list_url(1);
+    rig.http.serve(
+        &page,
+        format!(
+            "[{}]",
+            a_listed_release("v2.8.0", false, false, &["tool-2.8.0-linux-x64.tar.gz"])
+        )
+        .as_bytes(),
+    );
+    let error = resolve_github(&rig.context(), &declaration, "o/r", Some("2.9.0"))
+        .expect_err("a pin whose release carries no file fails");
     assert!(
         error
             .message()
@@ -1286,6 +1549,118 @@ fn a_release_that_lists_no_asset_at_all_says_so() {
             "platforms looked for: linux-arm64, linux-arm64-musl, linux-x64, linux-x64-musl"
         ),
         "{error:?}"
+    );
+    assert_eq!(
+        rig.http.requests(),
+        vec![
+            "https://api.github.com/repos/o/r/releases/tags/2.9.0".to_string(),
+            "https://api.github.com/repos/o/r/releases/tags/v2.9.0".to_string(),
+        ],
+        "the pin is asked for as written and with a v, and no release list is read"
+    );
+}
+
+/// What:
+/// When no release carries an asset for a platform this resolver records,
+/// the lookup fails naming every release it walked past,
+/// the newest first.
+/// Why:
+/// A fallback that failed with the sentence about one release would leave the rest of a repository's history unspoken;
+/// the answer a person needs is the whole run of empty releases,
+/// so the first release a publisher has to fix is the first one the sentence names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const list = [listed('v2.9.0', false, false, []), listed('v2.8.0', false, false, []), listed('v2.7.0', false, false, ['tool-windows-x64.zip'])];
+/// const error = resolveGithub(ctx, declaration, 'o/r', undefined);
+/// expect(error.message).toContain('has no release that carries an asset for the platforms looked for');
+/// ```
+#[test]
+fn when_no_release_carries_an_asset_the_failure_names_every_empty_release() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v2.9.0", &[]).as_bytes(),
+    );
+    let list: Vec<String> = vec![
+        a_listed_release("v2.9.0", false, false, &[]),
+        a_listed_release("v2.8.0", false, false, &[]),
+        a_listed_release("v2.7.0", false, false, &["tool-2.7.0-windows-x64.zip"]),
+    ];
+    let page: String = the_release_list_url(1);
+    rig.http
+        .serve(&page, format!("[{}]", list.join(", ")).as_bytes());
+    let error = resolve_github(&rig.context(), &declaration, "o/r", None)
+        .expect_err("no release in the list carries an archive");
+    assert!(
+        error.message().contains(
+            "github.com/o/r has no release that carries an asset for the platforms looked for"
+        ),
+        "the failure says the whole list was read: {error:?}"
+    );
+    for named in [
+        "v2.9.0 lists no release asset at all",
+        "v2.8.0 lists no release asset at all",
+        "v2.7.0 carries no asset for the platforms looked for",
+    ] {
+        assert!(
+            error.message().contains(named),
+            "every release walked past is named: {named} in {error:?}"
+        );
+    }
+    assert!(
+        !error.message().contains("cap"),
+        "a short page ended the search, so no cap is claimed: {error:?}"
+    );
+}
+
+/// What:
+/// A fallback that reads its whole page budget and still finds no release with an asset says so,
+/// because a release with files may sit on a page nobody read.
+/// Why:
+/// The prefix search states the same thing when its cap ends it,
+/// and a sentence that left it out would read as "this repository published nothing" when the truth is "nothing was
+/// found in the part that was read".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const page of pages(RELEASE_SEARCH_PAGES)) serve(page, fullPageOfEmptyReleases);
+/// expect(resolveGithub(...).message).toContain(`stopped at its cap of ${RELEASE_SEARCH_PAGES} pages`);
+/// ```
+#[test]
+fn a_fallback_that_reaches_its_cap_says_so() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v9.9.9", &[]).as_bytes(),
+    );
+    let mut entries: Vec<String> = Vec::new();
+    for number in 0..RELEASES_PER_PAGE {
+        entries.push(a_listed_release(
+            &format!("v1.0.{number}"),
+            false,
+            false,
+            &[],
+        ));
+    }
+    let full_page: String = format!("[{}]", entries.join(", "));
+    for page in 1..=RELEASE_SEARCH_PAGES {
+        rig.http
+            .serve(&the_release_list_url(page), full_page.as_bytes());
+    }
+    let error = resolve_github(&rig.context(), &declaration, "o/r", None)
+        .expect_err("a whole page budget of releases with no asset");
+    let cap: String = format!(
+        "stopped at its cap of {RELEASE_SEARCH_PAGES} pages ({} releases)",
+        RELEASE_SEARCH_PAGES as usize * RELEASES_PER_PAGE
+    );
+    assert!(error.message().contains(&cap), "{error:?}");
+    assert_eq!(
+        rig.http.requests().len(),
+        usize::try_from(RELEASE_SEARCH_PAGES).expect("the cap fits a length") + 1,
+        "the newest release, then every page of the budget"
     );
 }
 
@@ -1446,6 +1821,111 @@ fn a_pinned_version_whose_release_names_a_musl_build_gives_a_musl_platform_its_r
         "https://github.com/o/r/releases/download/v9.1.0/tool-9.1.0-linux-amd64.tar.gz",
         "the glibc key still prefers the build whose name says no musl"
     );
+}
+
+/// What:
+/// The test a control starts to run one lookup whose warning it reads,
+/// named the way the test binary's own filter names it.
+/// Why:
+/// The line has to be read off the process's own standard error,
+/// and the test binary is the only program that carries the fake network a lookup needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LOOKUP_WHOSE_WARNING_IS_READ = 'toolchain::update_resolve_tests::the_lookup_whose_warning_a_control_reads';
+/// ```
+const THE_LOOKUP_WHOSE_WARNING_IS_READ: &str =
+    "toolchain::update_resolve_tests::the_lookup_whose_warning_a_control_reads";
+
+/// What:
+/// The fallback's warning reaches standard error,
+/// not only the value `resolve_github_with_its_warnings` answers with.
+/// Why:
+/// The resolver hands its warnings to the crate's notice writer,
+/// and a control that read only the returned value would hold the text while the program could still say nothing;
+/// a person reading a nightly log learns about a fallback from this line and from nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = spawnSync(process.execPath, [testBinary, '--exact', THE_LOOKUP_WHOSE_WARNING_IS_READ, '--ignored', '--nocapture']).stderr.toString();
+/// expect(said).toContain('mpm-shadow: warning: github.com/o/r v2.9.0 lists no release asset at all');
+/// ```
+#[test]
+fn the_warning_naming_the_skipped_release_reaches_standard_error() {
+    // What: the test binary, started on the one lookup below.
+    // Why: the line is written by that process's own notice writer rather than by anything this one could read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync(process.execPath, [testBinary, '--exact', THE_LOOKUP_WHOSE_WARNING_IS_READ, '--ignored', '--test-threads=1', '--nocapture'], { encoding: 'utf8' });
+    // ```
+    let output: std::process::Output =
+        std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
+            .arg("--exact")
+            .arg(THE_LOOKUP_WHOSE_WARNING_IS_READ)
+            .arg("--ignored")
+            .arg("--test-threads=1")
+            // What: `--nocapture` keeps the harness from taking the child's standard error for its own report.
+            // Why: a captured line is printed only when the child fails, and this child is expected to succeed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // childArguments.push('--nocapture');
+            // ```
+            .arg("--nocapture")
+            .output()
+            .expect("start the lookup whose warning is read");
+    assert!(
+        output.status.success(),
+        "the lookup resolved every tool and said its warning: {output:?}"
+    );
+    let said: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        said.contains("mpm-shadow: warning: github.com/o/r v2.9.0 lists no release asset at all"),
+        "the line names the release it walked past: {said}"
+    );
+    assert!(
+        said.contains("is v2.8.0") && said.contains("version 2.8.0"),
+        "and the release and version it answered with: {said}"
+    );
+}
+
+/// What:
+/// The lookup the control above reads the warning of:
+/// one unpinned request whose newest release carries no file,
+/// with the older release that carries the Linux archives served beside it.
+/// Why:
+/// This test refuses rather than passes when the fallback did not answer with the older release,
+/// so the line the control reads is the line of a lookup that worked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the lookup whose warning a control reads', () => {
+///   expect(resolveGithub(ctx, declaration, 'o/r', undefined).version).toBe('2.8.0');
+/// });
+/// ```
+#[test]
+#[ignore = "a fixture a control starts: it runs one lookup and says its warning"]
+fn the_lookup_whose_warning_a_control_reads() {
+    let mut rig = Rig::new();
+    let declaration = github_declaration(&mut rig, None);
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v2.9.0", &[]).as_bytes(),
+    );
+    let page: String = the_release_list_url(1);
+    rig.http.serve(
+        &page,
+        format!(
+            "[{}, {}]",
+            a_listed_release("v2.9.0", false, false, &[]),
+            a_listed_release("v2.8.0", false, false, &["tool-2.8.0-linux-x64.tar.gz"])
+        )
+        .as_bytes(),
+    );
+    let resolution = resolve_github(&rig.context(), &declaration, "o/r", None)
+        .expect("the older release carries the archive");
+    assert_eq!(resolution.version, "2.8.0");
 }
 
 //endregion github

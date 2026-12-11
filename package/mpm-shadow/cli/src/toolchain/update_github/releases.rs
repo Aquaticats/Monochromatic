@@ -2,19 +2,23 @@
 //! The release objects of a GitHub repository,
 //! asked for at api.github.com:
 //! the latest release,
+//! one page of the release list,
 //! the release of one tag,
 //! one asset of a release by its name,
 //! and the SHA-256 a lock records for that asset.
 //! Why:
 //! Every request that returns a release object is built here,
 //! as is the one that fetches an asset's bytes,
-//! beside the tag rules that choose among a repository's releases (`tag_names`).
-//! The resolver above both of them reads release objects
+//! beside the tag rules that choose among a repository's releases (`tag_names`)
+//! and the fallback that walks past a release with no asset (`the_newest_older_release_with_assets`).
+//! The resolver above all three reads release objects
 //! and builds no request of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function apiHeaders(ctx: Context): [string, string][]
+//! export function aPageOfTheReleaseList(ctx: Context, repo: string, page: number): Release[]
+//! export function aDraftOrAPrerelease(release: Release): boolean
 //! export function releaseByTag(ctx: Context, repo: string, tag: string): Release
 //! export function findAsset(release: Release, name: string): Asset | undefined
 //! export function assetDigest(ctx: Context, asset: Asset, url: string): string
@@ -32,6 +36,12 @@ use super::super::update_resolve::{
     hash_download,
     text_at,
 };
+
+/// How many releases one page of the release list holds.
+pub(in crate::toolchain) const RELEASES_PER_PAGE: usize = 100;
+
+/// How many pages of the release list a search reads before it gives up.
+pub(in crate::toolchain) const RELEASE_SEARCH_PAGES: u32 = 10;
 
 /// The headers for api.github.com:
 /// JSON,
@@ -74,6 +84,61 @@ pub(super) fn latest_release(
             "{list_url}: the repository has no releases"
         ))),
     };
+}
+
+/// What:
+/// One page of the repository's releases,
+/// newest first,
+/// as api.github.com answers it.
+/// Why:
+/// Two searches walk this list:
+/// the tag rules that pick one program's highest version (`tag_names`)
+/// and the fallback for a newest release that carries no asset (`the_newest_older_release_with_assets`).
+/// Both stop at the same page bounds,
+/// so the request and its bounds live in this one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPageOfTheReleaseList(ctx: Context, repo: string, page: number): Release[]
+/// ```
+pub(super) fn a_page_of_the_release_list(
+    ctx: &Context,
+    repo: &str,
+    page: u32,
+) -> Result<Vec<Value>, ResolveError> {
+    let url: String = format!(
+        "https://api.github.com/repos/{repo}/releases?per_page={RELEASES_PER_PAGE}&page={page}"
+    );
+    let list: Value = get_json(ctx, &url, &api_headers(ctx))?;
+    return match list.as_array() {
+        Some(releases) => Ok(releases.clone()),
+        None => Err(ResolveError::Failed(format!(
+            "{url}: the answer is not a list of releases"
+        ))),
+    };
+}
+
+/// What:
+/// Whether `release` is a draft or a prerelease,
+/// which no lookup answers with unless nothing else is left.
+/// Why:
+/// Both searches over the release list skip these two kinds,
+/// and a rule stated twice would drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aDraftOrAPrerelease(release: Release): boolean
+/// ```
+pub(super) fn a_draft_or_a_prerelease(release: &Value) -> bool {
+    let draft: bool = release
+        .get("draft")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let prerelease: bool = release
+        .get("prerelease")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    return draft || prerelease;
 }
 
 /// The asset of `release` with exactly this name,
