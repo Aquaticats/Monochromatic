@@ -143,6 +143,10 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
 /// A settled creation from the main checkout runs Git,
 /// copies its ignored state,
 /// and keeps Git's status.
+/// That is the ladder an add takes when the ZFS clone route declines it,
+/// which this machine's checkout does
+/// (`add_route_run_tests.rs`,
+/// `this_machine_s_own_filesystem_keeps_the_ordinary_add`).
 #[cfg(unix)]
 #[test]
 fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
@@ -203,6 +207,83 @@ fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
     assert_eq!(failed, ForwardedRun::Ran(255));
     assert!(!root.join("again").exists());
     remove(root.as_path());
+}
+
+/// What:
+///  The file's code alone,
+///  its comment lines left out,
+///  joined into one text with no whitespace at all.
+/// Why:
+///  A control over where a call stands must not read the words a doc comment spends on it,
+///  and `rustfmt` breaks one call over other lines in this crate,
+///  which a comparison of positions would otherwise count as another call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const codeOnly = (text) => text.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('\n').split(/\s+/).join('')
+/// ```
+fn the_code_of_a_file(text: &str) -> String {
+    let mut code: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.trim_start().starts_with("//") {
+            continue;
+        }
+        code.push(line);
+    }
+    let joined: String = code.join("\n");
+    let words: Vec<&str> = joined.split_whitespace().collect();
+    return words.join("");
+}
+
+/// What:
+///  A route that answers a creating add ends the run,
+///  so the settled run,
+///  which builds the ladder and performs the separate ignored-file copy,
+///  is reached only by an add the route declines.
+/// Why:
+///  A clone-filled worktree already carries the checkout's ignored files in its own tree,
+///  and a second pass over them would copy what is there already.
+///  The skip a successful clone fill owes the person is this order and nothing else.
+///  The file is read rather than run because a served add needs a pool,
+///  a mount and root,
+///  which no host control can give it,
+///  and because the claim is about where the calls stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const code = theCodeOfAFile(read('worktree_copy_forward.rs'));
+/// const asked = code.indexOf('run_a_zfs_add(');
+/// const answered = code.indexOf('returnServedAnswer::with_the_name_open(finished)');
+/// const settled = code.indexOf('run_settled(');
+/// expect(asked).toBeLessThan(answered);
+/// expect(answered).toBeLessThan(settled);
+/// expect(code.split('run_settled(').length - 1).toBe(1);
+/// ```
+#[test]
+fn a_route_that_answers_ends_the_add_before_the_ladder_and_its_ignored_file_copy() {
+    let code: String = the_code_of_a_file(include_str!("worktree_copy_forward.rs"));
+    let asked: usize = code
+        .find("run_a_zfs_add(")
+        .expect("the served run asks the ZFS clone route first");
+    let answered: usize = code
+        .find("returnServedAnswer::with_the_name_open(finished)")
+        .expect("an answered route is the whole answer of the run");
+    let settled: usize = code
+        .find("run_settled(")
+        .expect("the settled run serves the add the route declines");
+    assert!(
+        asked < answered,
+        "the route is asked before its answer is returned, so the answer is the route's own"
+    );
+    assert!(
+        answered < settled,
+        "the answered route returns before the settled run, so the ladder's separate ignored-file copy never runs for a clone fill"
+    );
+    assert_eq!(
+        code.matches("run_settled(").count(),
+        1,
+        "the settled run starts in one place, which every add the route declines reaches and a clone fill never does"
+    );
 }
 
 /// A settled run whose repository cannot be asked about again ends as an engine failure with the reason.

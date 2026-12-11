@@ -1,6 +1,7 @@
 //! Controls for the route's gate through its entry point:
 //!  a main checkout on this test machine's own filesystem keeps the ordinary add,
 //!  a command that creates no worktree with a known plan is never the route's,
+//!  every add the route serves is repaired after its fill and is copied no ignored files,
 //!  a removal's plan that still names the clone refuses the record's first write
 //!  in the plan stop's own sentence,
 //!  and a checkout whose source the fill's own restore would refuse makes the
@@ -142,6 +143,73 @@ fn a_command_with_no_plan_is_never_the_route_s() {
         None
     );
     remove(root.as_path());
+}
+
+/// What:
+///  The file's code alone,
+///  its comment lines left out,
+///  joined into one text with no whitespace at all.
+/// Why:
+///  A control over where a call stands must not read the words a doc comment spends on it,
+///  and `rustfmt` breaks one call over other lines in this crate,
+///  which a comparison of positions would otherwise count as another call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const codeOnly = (text) => text.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('\n').split(/\s+/).join('')
+/// ```
+fn the_code_of_a_file(text: &str) -> String {
+    let mut code: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.trim_start().starts_with("//") {
+            continue;
+        }
+        code.push(line);
+    }
+    let joined: String = code.join("\n");
+    let words: Vec<&str> = joined.split_whitespace().collect();
+    return words.join("");
+}
+
+/// What:
+///  Every add the route serves is finished after its fill,
+///  and the route asks for no ignored-file copy of its own.
+/// Why:
+///  A clone's tree already carries the source's ignored files,
+///  so the add owes the package managers' repair,
+///  the trash's hand-over
+///  and the line about the watches,
+///  and no second pass over the ignored files
+///  (`SPEC.md`,
+///  "The clone route's repair and its watches,
+///  reached by the add's end").
+///  The file is read rather than run because a served add needs a pool,
+///  a claim and a record home this host cannot give it,
+///  and because the claim is about where the calls stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const code = theCodeOfAFile(read('add_route_run.rs'));
+/// expect(code.indexOf('step_fill(')).toBeLessThan(code.indexOf('finish_the_add('));
+/// expect(code).not.toContain('synchronize_after(');
+/// ```
+#[test]
+fn the_route_finishes_every_add_it_serves_after_the_fill() {
+    let code: String = the_code_of_a_file(include_str!("add_route_run.rs"));
+    let filled: usize = code
+        .find("step_fill(")
+        .expect("the route fills the clone it mounted");
+    let finished: usize = code
+        .find("finish_the_add(")
+        .expect("the route finishes the worktree it filled");
+    assert!(
+        filled < finished,
+        "the repair, the trash's hand-over and the line about the watches follow the fill, so a person reads them about the tree the clone left"
+    );
+    assert!(
+        !code.contains("synchronize_after("),
+        "the route copies no ignored files, because the clone's tree carries the source's own"
+    );
 }
 
 /// What:

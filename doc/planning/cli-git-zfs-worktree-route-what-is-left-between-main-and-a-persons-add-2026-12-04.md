@@ -64,6 +64,20 @@ and `package/git-policy/cli/README.md` line 4633 record as not built;
 and every paragraph below that says a piece is built and reached by no command
 is the survey's state at 2026-12-04T07:51:24-05:00.
 
+Note added 2026-12-11T12:37:28-05:00:
+the claim above that the separate ignored-file copy is not skipped after a clone fill is wrong,
+and so are the `SPEC.md` and `README.md` sentences it quotes,
+which both documents carried until this round corrected them.
+`run_served` asks `run_a_zfs_add` first and returns its answer
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward.rs`),
+so an add the route serves never reaches `run_settled`,
+the ladder it builds,
+or the `synchronize_after` copy that ladder performs;
+the forward's controls pin that order,
+and a control of the route pins that it still calls `finish_the_add` after the fill
+(`add_route_run_tests.rs`).
+An add the route declines still copies its ignored files, which is every add on a checkout the route does not serve.
+
 ## 1. The plan's 23 steps, one by one
 
 The plan is `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -372,7 +386,8 @@ and the add's finish calls the comparison
 `finish_the_add` at line 44,
 whose line 96 calls `the_line_about_the_watches`,
 merge `2c049fcbce`),
-while the skip of the separate ignored-file copy is still not built.
+while the skip of the separate ignored-file copy is still not built
+(the note added 2026-12-11T12:37:28-05:00 after this section states what is true instead).
 
 Half reached,
 half built and reached by nothing.
@@ -381,6 +396,12 @@ The repair at the add's end is the copy route's own and runs where the route ser
 The watch comparison is `package/git-policy/cli/src/native/worktree_clone_watch_rebinding/` and is
 called by no command;
 the skip of the separate ignored-file copy is not built at all.
+
+Note added 2026-12-11T12:37:28-05:00:
+both sentences above about the copy are wrong.
+An add the route serves never reaches the ladder's separate ignored-file copy,
+because `run_served` asks `run_a_zfs_add` first and returns its answer,
+and `SPEC.md` and `README.md` now say that instead of the sentences this section quotes.
 First carried by `monochromatic-git-policy-cli-v0.6.1-alpha.47` (`8bec27e461`).
 
 ### Step 22: The measurements that size waits and retention

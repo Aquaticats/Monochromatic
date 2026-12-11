@@ -7223,10 +7223,6 @@ So nothing in the code keeps an add off the route once the migration has mounted
 
 The code still leaves these undone,
 each named by the package's own records and none of them met by a run:
-the skip of the separate ignored-file copy after a successful clone fill,
-which `SPEC.md` and `README.md` record as not built,
-under the heading "The clone route's repair and its watches,
-reached by the add's end";
 the backup-coverage arm and Sanoid's comparison that no command calls,
 both of which `doctor` reaches and prints as unknown of the checks,
 `health/doctor_zfs_route/backup_coverage_checks.rs:48` to `:52`,
@@ -7248,6 +7244,13 @@ under its heading "The add that registers a ZFS clone before it fills the slot",
 in its sentence "That decline is the interim until plan step 16's settle lands".
 Nobody has met the last three and nothing is lost by them,
 so no round is briefed for them.
+
+Note added 2026-12-11T12:37:28-05:00:
+the skip of the separate ignored-file copy after a successful clone fill left this list,
+because it is not a gap: `run_served` asks `run_a_zfs_add` first and returns its answer,
+so an add the route serves never reaches the ladder's copy,
+and `SPEC.md` and `README.md` said otherwise until this round corrected them.
+The forward's controls pin that order and the route's own pin that `finish_the_add` still runs after the fill.
 
 Met by a run since,
 as of 2026-12-05T01:31:50-05:00:

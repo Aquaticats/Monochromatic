@@ -9570,8 +9570,21 @@ The end of that add then asks whether the slot still names the directory object 
   it prints one line saying so instead.
   Neither changes the add's status or its records:
   a line said to a person is the wrapper's whole part of that repair.
-- The skip of the separate ignored-file copy after a successful clone fill is not built:
-  every rung still copies the ignored files.
+- The separate ignored-file copy never runs for an add the route serves.
+  `run_served` asks `run_a_zfs_add` before it builds a ladder.
+  That order is in
+  `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward.rs`,
+  and an answered route ends the run there.
+  So the copy the ladder performs,
+  `synchronize_after`,
+  runs only for an add this route declines.
+  Nothing copies the ignored files into a clone because the clone's tree already carries them:
+  its dataset is a copy on write of the checkout's,
+  taken at the origin snapshot the add recorded.
+  The package repair and the line about the watches still run for every add the route serves,
+  from the same end:
+  `run_the_route` calls `finish_the_add` after the fill
+  (`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs`).
 
 ### The descriptor mount of a ZFS worktree clone
 
