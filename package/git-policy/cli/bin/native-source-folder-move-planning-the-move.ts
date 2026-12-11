@@ -365,7 +365,7 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
       widened,
       widenedFields,
     },),
-    oldTopDocs,
+    ...(oldTopDocs === undefined ? {} : { oldTopDocs, }),
     carried,
     rewrites,
     childFolders,

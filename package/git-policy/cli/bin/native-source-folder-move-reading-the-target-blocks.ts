@@ -310,8 +310,8 @@ function blockOf({ rows, }: {
    The block the page's rows write.
    */
   const block: TargetBlock = {
-    jobSentence,
-    usesRow,
+    ...(jobSentence === undefined ? {} : { jobSentence, }),
+    ...(usesRow === undefined ? {} : { usesRow, }),
     files,
   };
   return block;
