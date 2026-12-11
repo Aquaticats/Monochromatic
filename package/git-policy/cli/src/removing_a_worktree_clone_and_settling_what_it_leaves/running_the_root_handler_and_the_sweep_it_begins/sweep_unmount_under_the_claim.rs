@@ -261,7 +261,8 @@ fn answer_unmount_under_the_claim(
     // ```ts
     // const preflight = ThePreflightTheUnmountTurnMakes.live();
     // ```
-    let preflight: ThePreflightTheUnmountTurnMakes<'static> = ThePreflightTheUnmountTurnMakes::live();
+    let preflight: ThePreflightTheUnmountTurnMakes<'static> =
+        ThePreflightTheUnmountTurnMakes::live();
     let turn = UnmountRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
