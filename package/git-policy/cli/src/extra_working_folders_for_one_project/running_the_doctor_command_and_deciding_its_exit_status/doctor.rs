@@ -122,11 +122,12 @@ pub fn doctor_action(
     context: &GitContext,
     cwd: &Path,
 ) -> Finished {
-    // What:     the two sections a synchronous caller prints, which are none.
+    // What:     the sections a synchronous caller prints, which are none.
     // Why:      This face is the one a caller that is still synchronous uses, and it prints no host section of its own.
     let sections: TheDoctorsSections<'_> = TheDoctorsSections {
         filesystem: &no_filesystem_section,
         route: &no_route_section,
+        owed_index_records: &no_owed_index_records_section,
     };
     return match run_on_runtime(doctor_action_with_sections(context, cwd, None, sections)) {
         Ok(action) => action,
