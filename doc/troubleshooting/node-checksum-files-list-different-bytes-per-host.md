@@ -106,6 +106,21 @@ today the row is there,
 and this repository's lock moved to `26.15.0`,
 whose four rows all resolve.
 
+## The publisher assignment (issue 6919)
+
+The owner chose (`2026-12-11T11:27:44-05:00`,
+`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`):
+`linux-x64-musl` resolves from `nodejs.org/dist` alone,
+and `linux-arm64-musl` from `unofficial-builds.nodejs.org` alone,
+each taking both its URL and its digest from that host's file
+(`node_archive_is_unofficial`,
+`resolve_node`).
+The tradeoff the `Read each row against its own publisher's file` workaround used to state as open
+is therefore settled:
+a release whose official file carries an `x64` musl build locks the official archive,
+and one whose unofficial file lacks the `arm64` musl build holds the tool,
+because each platform has exactly one publisher and the other file is never a substitute.
+
 ## Verification
 
 - `mpm-shadow` 0.2.7-alpha.43 (this worktree),
@@ -116,19 +131,18 @@ whose four rows all resolve.
   and by `jq` over `https://unofficial-builds.nodejs.org/download/release/index.json`.
 - The pairing defect,
   as a unit control with a table-driven fake network
-  (`package/mpm-shadow/cli/src/toolchain/update_resolve_tests.rs`,
-  `a_musl_archive_is_never_locked_with_the_other_publisher_s_digest`).
-  Its state is the lagging file:
-  the official file lists an `x64` musl build and the unofficial file lists the
-  `arm64` musl build alone.
-  Before the change the resolver answered with a `linux-x64-musl` row whose URL is the unofficial archive and
-  whose digest is `e7a83be2447ecdc18851d000dbc1f95ed69bafdd20d96780bad60822fc06df60`,
-  the official file's row for that name;
-  after it the lookup fails naming the unofficial file.
+  (`package/mpm-shadow/cli/src/toolchain/update_resolve_tests.rs`).
+  Before the change the resolver answered a `linux-x64-musl` row whose URL was the unofficial archive,
+  with the digest `e7a83be2447ecdc18851d000dbc1f95ed69bafdd20d96780bad60822fc06df60`:
+  the official file's row for that name.
+  The publisher assignment that replaced that answer,
+  and the controls measuring it,
+  are recorded under the heading `The publisher assignment (issue 6919)` in this record.
 - The two refusal shapes,
   each with its own control:
   a file that was read and lacks the archive
-  (`a_missing_node_checksum_row_names_the_file_that_was_read`),
+  (`a_missing_node_musl_x64_row_in_the_official_file_names_it_and_takes_no_unofficial_row`,
+  `a_missing_node_musl_arm64_row_in_the_unofficial_file_names_it`),
   a file that could not be read
   (`a_node_checksum_file_that_could_not_be_read_says_the_archive_is_not_known_to_be_listed`),
   both unreadable
@@ -136,19 +150,48 @@ whose four rows all resolve.
 - The rows this repository's lock holds for `26.15.0` carry the unofficial digests
   (`toolchain.lock.json`,
   `node.artifacts["linux-x64-musl"]`),
-  which is the pairing the two files support today.
+  which is the pairing the two files supported before the publisher assignment.
+  That row stays installable,
+  because its URL and its digest name one archive,
+  and the next `update` rewrites it from the official file.
+
+## Verification of the publisher assignment
+
+- `mpm-shadow` 0.2.7-alpha.43 (this worktree),
+  2026-12-11.
+- The controls ran red before the resolver moved,
+  with the three that name the official host as `linux-x64-musl`'s publisher
+  failing on the unofficial URL the old lookup answered
+  (`node_musl_x64_archive_takes_both_url_and_digest_from_the_official_host`,
+  `node_follows_the_latest_stable_release_and_builds_the_four_rows_from_the_version_alone`,
+  `a_missing_node_musl_x64_row_in_the_official_file_names_it_and_takes_no_unofficial_row`,
+  the last one resolving where it should refuse).
+  The same run passed the other six tests,
+  whose state the change does not move,
+  including `node_musl_arm64_archive_takes_both_url_and_digest_from_the_unofficial_host`,
+  which `linux-arm64-musl` already had.
+- The ten tests a `node` filter selects all passed after it,
+  including `the_lock_row_written_for_the_node_musl_x64_archive_names_the_official_host`
+  (`update_tests.rs`),
+  which reads the row `update` writes rather than the resolver's answer alone.
+- The gate,
+  run on 2026-12-11 in this worktree:
+  `mise run //package/mpm-shadow/cli:lint`,
+  `lint:clippy`,
+  `format:rust -- --check`,
+  and `test` over the whole crate.
 
 ## Verified workarounds
 
 ### Read each row against its own publisher's file
 
-`package/mpm-shadow/cli/src/toolchain/update_rust_node.rs` now reads each file into a `ChecksumFile`
-(NODE_GLIBC_HOST,
-NODE_MUSL_HOST,
+`package/mpm-shadow/cli/src/toolchain/update_rust_node.rs` reads each file into a `ChecksumFile`
+(NODE_OFFICIAL_HOST,
+NODE_UNOFFICIAL_MUSL_HOST,
 `ChecksumFile`,
 `ChecksumFile::read`,
 `resolve_node`),
-looks the archive name up in the file of the host the row's URL names,
+looks the archive name up in the file of the host that serves the row's platform,
 and builds the URL from that same file:
 
 ```rust
@@ -159,15 +202,6 @@ and builds the URL from that same file:
 A file that was read and lacks the archive fails the lookup naming the file and the archive,
 and a file that could not be read fails it saying whether the archive is listed is unknown,
 naming the reason.
-
-Tradeoffs:
-a musl row is still never taken from the official file,
-so a release whose official file carries an `x64` musl build while the unofficial file lacks it holds the tool
-instead of locking the official archive.
-Taking the other publisher's archive there is a policy choice for the owner,
-not a defect:
-the two archives are different builds,
-and which one a `musl` machine should get is not a fact the names decide.
 
 ### Wait for the unofficial builds to publish the platform
 

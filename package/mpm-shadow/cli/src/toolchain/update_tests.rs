@@ -807,6 +807,14 @@ const NODE_PLAN: &str = r#"{
 const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str = "the SHASUMS256.txt of Node.js 26.14.0 at https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt has no row for node-v26.14.0-linux-arm64-musl.tar.gz";
 
 /// What:
+/// The bytes the official Node.js file's `linux-x64-musl` row describes,
+/// which are not the unofficial archive's bytes under that same file name.
+/// Why:
+/// The two hosts publish different builds under one name,
+/// so a test that reads the digest it means to see distinguishes them.
+const OFFICIAL_MUSL_X64: &str = "official-x64-musl";
+
+/// What:
 /// One Node.js release as the network answers it:
 /// `https://nodejs.org/dist/index.json` listing `version` as the newest stable release,
 /// and that release's two `SHASUMS256.txt` files,
@@ -814,7 +822,9 @@ const THE_ROW_THE_NIGHT_COULD_NOT_FIND: &str = "the SHASUMS256.txt of Node.js 26
 /// two spaces and the file name;
 /// `update_rust_node.rs`,
 /// `parse_shasums`),
-/// with the unofficial musl arm64 row left out unless `keep_musl_arm64` is set.
+/// the official file listing both glibc archives and its own `x64` musl build,
+/// and the unofficial file listing both musl builds with digests of its own,
+/// its `arm64` one left out unless `keep_musl_arm64` is set.
 /// Why:
 /// The withheld row is the state issue 6917 met four nights in a row:
 /// Node.js 26.14.0 published three of the four archives the plan names,
@@ -842,6 +852,15 @@ fn serve_node_release(
             "{}  node-v{version}-linux-{arch}.tar.gz\n",
             sha256_hex(format!("official-{arch}").as_bytes())
         ));
+    }
+    // The official host serves the `x64` musl build,
+    // and the unofficial file lists that same file name with other bytes,
+    // so a row that swapped them would never verify.
+    official.push_str(&format!(
+        "{}  node-v{version}-linux-x64-musl.tar.gz\n",
+        sha256_hex(OFFICIAL_MUSL_X64.as_bytes())
+    ));
+    for arch in ["x64", "arm64"] {
         if arch == "arm64" && !keep_musl_arm64 {
             continue;
         }
@@ -879,6 +898,30 @@ fn node_scope_with_a_lock() -> (tempfile::TempDir, Scope, EnvMap) {
         .expect("the first update");
     assert!(report.wrote);
     return (directory, scope, env);
+}
+
+/// What:
+/// The row `update` writes for `linux-x64-musl` names the official archive,
+/// with the digest the official file lists for it.
+/// Why:
+/// The owner made that host this platform's publisher
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`),
+/// and the unofficial file lists the same file name with other bytes.
+#[test]
+fn the_lock_row_written_for_the_node_musl_x64_archive_names_the_official_host() {
+    let (_directory, scope, _env) = node_scope_with_a_lock();
+    let lock = read_lock(&scope);
+    let node = lock.tool("node").expect("node is locked");
+    let row = node
+        .artifacts
+        .iter()
+        .find(|(platform, _)| return platform == "linux-x64-musl")
+        .expect("a linux-x64-musl row");
+    assert_eq!(
+        row.1.url,
+        "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz"
+    );
+    assert_eq!(row.1.sha256, sha256_hex(OFFICIAL_MUSL_X64.as_bytes()));
 }
 
 /// The text of one tool's row,

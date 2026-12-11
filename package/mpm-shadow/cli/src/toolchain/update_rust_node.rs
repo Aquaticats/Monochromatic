@@ -176,11 +176,35 @@ fn is_stable_tag(tag: &str) -> bool {
     return true;
 }
 
+/// What:
 /// The host of the official Node.js builds,
-/// whose checksum file lists the glibc archives.
-const NODE_GLIBC_HOST: &str = "https://nodejs.org/dist";
-/// The host of the unofficial Node.js musl builds.
-const NODE_MUSL_HOST: &str = "https://unofficial-builds.nodejs.org/download/release";
+/// which serves the two glibc archives and the `x64` musl archive.
+/// Why:
+/// The owner assigned each musl platform one publisher
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`),
+/// and this host is `linux-x64-musl`'s.
+const NODE_OFFICIAL_HOST: &str = "https://nodejs.org/dist";
+/// What:
+/// The host of the unofficial Node.js builds,
+/// which serves the `arm64` musl archive.
+/// Why:
+/// The official host publishes no `arm64` musl build,
+/// so this host is `linux-arm64-musl`'s only publisher.
+const NODE_UNOFFICIAL_MUSL_HOST: &str = "https://unofficial-builds.nodejs.org/download/release";
+
+/// What:
+/// Whether the unofficial host is the one publisher of `platform`'s Node.js archive.
+/// Why:
+/// `linux-arm64-musl` is the only platform the official host does not serve,
+/// so a row the official file lacks is never taken from the unofficial one or the reverse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nodeArchiveIsUnofficial(platform: string): boolean
+/// ```
+fn node_archive_is_unofficial(platform: &str) -> bool {
+    return is_musl(platform) && is_arm64(platform);
+}
 
 /// What:
 /// One publisher's `SHASUMS256.txt` for one Node.js release:
@@ -249,12 +273,12 @@ fn newest_node_version(ctx: &Context) -> Result<String, ResolveError> {
 
 /// What:
 /// The newest stable Node.js release (or the wanted one) and its archives for the four Linux platforms:
-/// official builds for glibc,
-/// the unofficial musl builds for musl,
+/// the official host's builds for glibc and for `x64` musl,
+/// the unofficial host's build for `arm64` musl,
 /// each row carrying the digest from the checksum file of the host its URL names.
 /// Why:
 /// Nothing is guessed:
-/// an archive a read checksum file does not list fails the lookup,
+/// an archive the checksum file of its platform's publisher does not list fails the lookup,
 /// naming that file and the archive,
 /// and a checksum file that could not be read fails it saying whether the archive is listed is unknown.
 ///
@@ -271,17 +295,20 @@ pub fn resolve_node(
         None => newest_node_version(ctx)?,
     };
     let files: [ChecksumFile; 2] = [
-        ChecksumFile::read(ctx, NODE_GLIBC_HOST, &version),
-        ChecksumFile::read(ctx, NODE_MUSL_HOST, &version),
+        ChecksumFile::read(ctx, NODE_OFFICIAL_HOST, &version),
+        ChecksumFile::read(ctx, NODE_UNOFFICIAL_MUSL_HOST, &version),
     ];
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
     for platform in LINUX_PLATFORMS {
         let arch: &str = if is_arm64(platform) { "arm64" } else { "x64" };
-        let musl: bool = is_musl(platform);
-        let index: usize = if musl { 1 } else { 0 };
+        let index: usize = if node_archive_is_unofficial(platform) {
+            1
+        } else {
+            0
+        };
         let file: &ChecksumFile = &files[index];
         let other: &ChecksumFile = &files[1 - index];
-        let suffix: &str = if musl { "-musl" } else { "" };
+        let suffix: &str = if is_musl(platform) { "-musl" } else { "" };
         let name: String = format!("node-v{version}-linux-{arch}{suffix}.tar.gz");
         let digest: &String = match &file.rows {
             Ok(rows) => match rows.get(&name) {

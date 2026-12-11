@@ -617,15 +617,18 @@ or a Java major line such as `21`).
   and takes the version the request names instead of reading the index.
 - The four Linux rows come from two publishers,
   and each row's digest is read from the checksum file of the host its URL names:
-  `https://nodejs.org/dist/v<version>/` for `linux-x64` and `linux-arm64`,
-  and `https://unofficial-builds.nodejs.org/download/release/v<version>/` for the two `musl` platforms.
+  `https://nodejs.org/dist/v<version>/` for `linux-x64`,
+  `linux-arm64` and `linux-x64-musl`,
+  and `https://unofficial-builds.nodejs.org/download/release/v<version>/` for `linux-arm64-musl`
+  (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
   A row's archive is `node-v<version>-linux-<x64|arm64>[-musl].tar.gz`.
 - The two files list different bytes under one file name
   (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`),
-  so a `musl` row never carries the official file's digest
-  or a `glibc` row the unofficial file's:
-  the name is looked up in the file of the host the row's URL names,
+  so a row never carries the other publisher's digest:
+  the name is looked up in the file of the host that serves the row,
   and the URL is built from that same file.
+  A platform has one publisher,
+  so a row the file of that publisher lacks is never taken from the other file.
 - An archive a read checksum file does not list fails the lookup naming that file and the archive.
   A file that could not be read fails it saying whether the archive is listed is unknown,
   and naming the reason the fetch gave,
