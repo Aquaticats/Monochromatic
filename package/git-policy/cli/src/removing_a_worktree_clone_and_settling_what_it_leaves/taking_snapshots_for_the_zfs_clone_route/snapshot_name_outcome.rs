@@ -1,9 +1,11 @@
 //! What:
 //!  What one snapshot destruction request proves for one submitted name.
 //! Why:
-//!  In OpenZFS 2.4.4 the checks precede every deletion. In 2.4.5 each name has
+//!  In OpenZFS 2.4.4 the checks precede every deletion.
+//!  In 2.4.5 each name has
 //!  its own sync task and the loop returns at the first error
-//!  (`module/zfs/dsl_destroy.c`, `dsl_destroy_snapshots_nvl`).
+//!  (`module/zfs/dsl_destroy.c`,
+//!  `dsl_destroy_snapshots_nvl`).
 //!  Both can return exactly the same error list for different live inventories.
 //!  Only the removal plan's live identity check can record an object as intact.
 //!

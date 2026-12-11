@@ -93,8 +93,10 @@ pub enum SnapshotOutcome {
     Destroyed,
     /// The kernel's per-name result carried an error for this snapshot.
     Refused,
-    /// A fresh read found the recorded identity. Older plans also used this word
-    /// for names omitted from an error list, so a retry proves every survivor again.
+    /// A fresh read found the recorded identity.
+    /// Older plans also used this word
+    /// for names omitted from an error list,
+    /// so a retry proves every survivor again.
     Intact,
     /// The request's outcome cannot be attributed to this particular snapshot.
     Unknown,

@@ -10,7 +10,8 @@
 //! and a failure with no per-name list at all.
 //!  A complete list of errors says nothing about any other name.
 //!  OpenZFS 2.4.5 can destroy a prefix before reporting the first failure.
-//!  A shortened list can also omit failures, so keep its completeness separately.
+//!  A shortened list can also omit failures,
+//!  so keep its completeness separately.
 //!  A reply that contradicts the request,
 //! or a success that names a failure,
 //!  settles nothing.
@@ -65,7 +66,8 @@ pub const MORE_ERRORS_KEY: &str = "N_MORE_ERRORS";
 /// What:
 ///  Read one request's answer as the outcome of every name it submitted.
 /// Why:
-///  A success covers the full set. A refusal proves only its named errors.
+///  A success covers the full set.
+///  A refusal proves only its named errors.
 ///  A fresh inventory must settle every name the failure did not account for.
 pub fn outcome_of_answer(
     pool: &str,

@@ -148,7 +148,9 @@ fn an_entered(
 }
 
 /// The same per-name refusal can describe both an untouched batch and a deletion
-/// before the held name. File it, then use the same plan reader and live checks as a retry.
+/// before the held name.
+/// File it,
+/// then use the same plan reader and live checks as a retry.
 #[test]
 fn a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity() {
     let fixture =

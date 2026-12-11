@@ -6,13 +6,17 @@ The next release containing the upstream change has not been tested here.
 
 ## Symptom
 
-Send the ordered names `s1`, `s2`, `s3`, `s4` from one clone in one
+Send the ordered names `s1`,
+`s2`,
+`s3`,
+`s4` from one clone in one
 `ZFS_IOC_DESTROY_SNAPS` request without `defer`.
 Only `s2` has a user hold.
 Both kernels returned `EBUSY` and named only `s2` in the error list.
 
 - Linux `6.8.0-136-generic` with `2.4.4-1` retained all four snapshots.
-- Linux `7.3.8-1-cachyos` with `2.4.5-1` retained `s2`, `s3` and `s4`.
+- Linux `7.3.8-1-cachyos` with `2.4.5-1` retained `s2`,
+`s3` and `s4`.
   The pool history recorded the hold in transaction group 32 and deletion of `s1` in group 33.
   The wrapper test expecting every snapshot to survive failed.
 

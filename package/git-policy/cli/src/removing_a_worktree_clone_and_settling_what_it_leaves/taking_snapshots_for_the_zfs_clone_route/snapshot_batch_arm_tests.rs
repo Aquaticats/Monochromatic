@@ -213,7 +213,8 @@ impl Guest {
     }
 
     /// An interrupted hold can only be found by asking about a snapshot.
-    /// Confirm the fixture origin, release only this arm's tag and let another
+    /// Confirm the fixture origin,
+    /// release only this arm's tag and let another
     /// hold or a child dataset stop cleanup at the precise failing operation.
     fn clear(
         &self,
