@@ -52,6 +52,17 @@ which answered 0 for all nine:
 - `bc9a0f00bd`,
   the `lint:oxlint` run that cleared 2,226 warnings and 1,070 errors.
 
+`main` moved after the run:
+five commits stand past the gated commit
+ (`git rev-list --count ce58775a3e..main` answers 5),
+the last of them `70ffa2481c`,
+whose committer time is `2026-12-11T00:57:29-05:00`,
+and one of them changes this crate's tests:
+`39bd4bd00e`,
+which asserts the commands the forced removal's guest arms print.
+So this page's green covers the gated commit's tree and no other,
+and it says nothing about the crate as `main` stands now.
+
 ## The two refusals of the previous run, mended
 
 The gate of 2026-12-10 before these fixes refused two checks
