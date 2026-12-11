@@ -14,7 +14,8 @@ The file name's timestamp is that first commit's:
 `git log --format=%cI -1 2d53522769` names it,
 and the round that moved the trigger to every removal is
 `doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
-"The owner's answer of 2026-12-07: root scans at every removal".
+"The owner's answer of 2026-12-07:
+root scans at every removal".
 The design it serves is `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`
 ("The preflight",
 its step list's third step,

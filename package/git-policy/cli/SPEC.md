@@ -8057,7 +8057,8 @@ before its first mount call,
 and files the scan's own text beside the receipt under the request's nonce,
 which is the owner's answer of 2026-12-07
 (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
-"The owner's answer of 2026-12-07: root scans at every removal"),
+"The owner's answer of 2026-12-07:
+root scans at every removal"),
 so a removal's report,
 `doctor`,
 and the refusal of a destroy whose scan file is missing work for every removal.
