@@ -54,7 +54,7 @@ import {
 import {
   type IndexReport,
   NO_FILE_AT_THE_PATH,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type TargetFolderFile,
   type TargetBlock,
 } from './native-source-folder-move-types.ts';
@@ -87,7 +87,7 @@ import {
 
  @returns one report for each index the move writes, and each index's new text
 
- @throws SourceFolderMoveRefusal when a target folder receives no `mod` line, or is a folder no record gives a sentence for
+ @throws SourceFolderMoveRefusalError when a target folder receives no `mod` line, or is a folder no record gives a sentence for
 
  @example
  ```ts
@@ -240,7 +240,7 @@ export async function theIndexesOfTheFilesLeaving({
           return report.targetFolder === target;
         },)
         ?.message;
-      if (reported !== undefined) throw new SourceFolderMoveRefusal(reported,);
+      if (reported !== undefined) throw new SourceFolderMoveRefusalError(reported,);
       /**
        The one index the splitting module answered for this target folder.
        */
@@ -249,7 +249,7 @@ export async function theIndexesOfTheFilesLeaving({
           return index.targetFolder === target;
         },);
       if (one === undefined) {
-        throw new SourceFolderMoveRefusal(
+        throw new SourceFolderMoveRefusalError(
           `the file ${indexPlacement.source} lands in the target folder '${target}', and the index read from '${leaving.folder}/mod.rs' placed no line there`,
         );
       }

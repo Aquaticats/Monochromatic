@@ -39,7 +39,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
   NO_FILE_AT_THE_PATH,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   type WritePlan,
 } from './native-source-folder-move-types.ts';
@@ -225,7 +225,7 @@ export async function applyPlan({
         sourceRoot: plan.sourceRoot,
         childFolders: plan.childFolders,
       },);
-      if (disagreements.length > 0) throw new SourceFolderMoveRefusal(disagreements.join(' ',),);
+      if (disagreements.length > 0) throw new SourceFolderMoveRefusalError(disagreements.join(' ',),);
     }
     undo.write({
       path,

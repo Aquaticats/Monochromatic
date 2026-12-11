@@ -4,7 +4,7 @@
 
 import {
   mkdir,
-  rename,
+  rename as renamePath,
   rmdir,
   symlink,
   unlink,
@@ -78,11 +78,76 @@ async function emptiedOrKept({ path, }: {
  every path the move writes was proved to hold no uncommitted change before the first write, so those bytes are the
  starting commit's. Git is asked only for the index, which a refused stage can leave holding paths.
  */
-export class UndoLog {
+export type UndoLog = {
+  /**
+   Records a rename the move made.
+   */
+  readonly rename: (step: {
+    readonly from: string;
+    readonly to: string
+  }) => void;
+  /**
+   Records a text the move wrote, with what the path held before, or that the move created the path.
+   */
+  readonly write: (step: {
+    readonly path: string;
+    readonly before?: string
+  }) => void;
+  /**
+   Records a link the move made under a new name.
+   */
+  readonly link: (step: {
+    readonly from: string;
+    readonly to: string;
+    readonly target: string
+  }) => void;
+  /**
+   Records a folder the move made.
+   */
+  readonly folderMade: (step: { readonly path: string }) => void;
+  /**
+   Records a folder the move emptied and removed.
+   */
+  readonly folderRemoved: (step: { readonly path: string }) => void;
+  /**
+   Records a `uses/` link the move wrote where no link stood.
+   */
+  readonly linkMade: (step: { readonly path: string }) => void;
+  /**
+   Records a `uses/` link the move removed, with the target it held.
+   */
+  readonly linkRemoved: (step: {
+    readonly path: string;
+    readonly target: string
+  }) => void;
+  /**
+   Puts back every path the move wrote, in the reverse of the order it wrote them, and unstages what Git holds.
+   */
+  readonly undoAll: (step: {
+    readonly crateRoot: string;
+    readonly options: MoveOptions;
+    readonly startCommit: string;
+    readonly written: readonly string[]
+  }) => Promise<UndoAnswer>;
+};
+
+/**
+ Makes the record of every write one move makes, which a stop after the first write puts back to the commit it started
+ from.
+
+ @returns the record, its steps held by the closure and no field of it writable
+
+ @example
+ ```ts
+ const undo = undoLog();
+ undo.folderMade({ path: 'src/native/target_folder' });
+ ```
+ */
+export function undoLog(): UndoLog {
   /**
    The steps the move made, in the order it made them.
    */
-  readonly #steps: UndoStep[] = [];
+  const steps: UndoStep[] = [];
 
   /**
    Records a rename the move made.
@@ -91,14 +156,14 @@ export class UndoLog {
 
    @param to - the path the file stands at now
    */
-  public rename({
+  function rename({
     from,
     to,
   }: {
     readonly from: string;
     readonly to: string
   },): void {
-    this.#steps
+    steps
       .push({
         kind: 'rename',
         from,
@@ -113,14 +178,14 @@ export class UndoLog {
 
    @param before - the text the path held before the write, which is absent when the move created it
    */
-  public write({
+  function write({
     path,
     before,
   }: {
     readonly path: string;
     readonly before?: string
   },): void {
-    this.#steps
+    steps
       .push(before === undefined
         ? {
           kind: 'write-created',
@@ -142,7 +207,7 @@ export class UndoLog {
 
    @param target - the folder the link pointed at before the move
    */
-  public link({
+  function link({
     from,
     to,
     target,
@@ -151,7 +216,7 @@ export class UndoLog {
     readonly to: string;
     readonly target: string
   },): void {
-    this.#steps
+    steps
       .push({
         kind: 'link',
         from,
@@ -165,8 +230,8 @@ export class UndoLog {
 
    @param path - the folder's path under the crate's root
    */
-  public folderMade({ path, }: { readonly path: string; },): void {
-    this.#steps
+  function folderMade({ path, }: { readonly path: string; },): void {
+    steps
       .push({
         kind: 'folder-made',
         path,
@@ -178,8 +243,8 @@ export class UndoLog {
 
    @param path - the folder's path under the crate's root
    */
-  public folderRemoved({ path, }: { readonly path: string; },): void {
-    this.#steps
+  function folderRemoved({ path, }: { readonly path: string; },): void {
+    steps
       .push({
         kind: 'folder-removed',
         path,
@@ -191,8 +256,8 @@ export class UndoLog {
 
    @param path - the link's path under the crate's root
    */
-  public linkMade({ path, }: { readonly path: string; },): void {
-    this.#steps
+  function linkMade({ path, }: { readonly path: string; },): void {
+    steps
       .push({
         kind: 'link-made',
         path,
@@ -206,14 +271,14 @@ export class UndoLog {
 
    @param target - the target the link spelled
    */
-  public linkRemoved({
+  function linkRemoved({
     path,
     target,
   }: {
     readonly path: string;
     readonly target: string
   },): void {
-    this.#steps
+    steps
       .push({
         kind: 'link-removed',
         path,
@@ -239,7 +304,7 @@ export class UndoLog {
  const putBack = await undo.undoAll({ crateRoot, options, startCommit, written });
  ```
    */
-  public async undoAll({
+  async function undoAll({
     crateRoot,
     options,
     startCommit,
@@ -254,7 +319,7 @@ export class UndoLog {
      The paths the stop put back, in the order it put them back.
      */
     const paths: string[] = [];
-    for (const step of [...this.#steps,].toReversed()) {
+    for (const step of [...steps,].toReversed()) {
       if (step.kind === 'write') {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
         await writeFile(
@@ -278,7 +343,7 @@ export class UndoLog {
       }
       if (step.kind === 'rename') {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the steps are put back in the order the move made them, one before the next
-        await rename(
+        await renamePath(
           join(
             crateRoot,
             step.to,
@@ -381,6 +446,17 @@ export class UndoLog {
       },),
     };
   }
+
+  return Object.freeze({
+    rename,
+    write,
+    link,
+    folderMade,
+    folderRemoved,
+    linkMade,
+    linkRemoved,
+    undoAll,
+  },);
 }
 
 /**

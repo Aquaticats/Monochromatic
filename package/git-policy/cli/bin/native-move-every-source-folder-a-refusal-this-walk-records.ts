@@ -9,7 +9,7 @@
  @module
  */
 import { PlacementDataError, } from './native-source-folder-placement.ts';
-import { SourceFolderMoveRefusal, } from './native-source-folder-move.ts';
+import { SourceFolderMoveRefusalError, } from './native-source-folder-move.ts';
 
 /**
  One caught value read for the refusal this command records.
@@ -46,7 +46,7 @@ export type TheCaughtRefusal =
 export function refusalOf({ error, }: {
   readonly error: unknown;
 },): TheCaughtRefusal {
-  if ((error instanceof SourceFolderMoveRefusal) || (error instanceof PlacementDataError)) {
+  if ((error instanceof SourceFolderMoveRefusalError) || (error instanceof PlacementDataError)) {
     return {
       kind: 'refused',
       message: error.message,

@@ -59,7 +59,7 @@ import {
   type AllowLineAnswer,
   type AllowLineContext,
   type AllowLineOptions,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 //region The words of an allow-list line
@@ -91,7 +91,7 @@ const WORDS_OF_A_TWO_ENDED_LINE = 4;
  @returns the lines it becomes, with the added ones and their proofs, or nothing when it names neither the folder nor a
  file of it
 
- @throws SourceFolderMoveRefusal when the line names the folder in a shape the tool does not rewrite
+ @throws SourceFolderMoveRefusalError when the line names the folder in a shape the tool does not rewrite
 
  @example
  ```ts
@@ -293,7 +293,7 @@ export function allowLine(options: AllowLineOptions,): AllowLineAnswer | typeof 
     const answer = aTwoEndedLineWithANestedEnd(context,);
     if (answer !== NO_ALLOW_LINE_ANSWER) return answer;
   }
-  throw new SourceFolderMoveRefusal(
+  throw new SourceFolderMoveRefusalError(
     anAllowListLineTheMoveCannotWrite({
       line,
       word: oldPath,

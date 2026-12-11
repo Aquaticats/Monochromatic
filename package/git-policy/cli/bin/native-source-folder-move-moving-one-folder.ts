@@ -46,7 +46,7 @@ import {
 import {
   type MovedPath,
   type MoveReport,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   type TargetBlock,
   type WritePlan,
@@ -61,7 +61,7 @@ import {
 
  @throws PlacementDataError when the planning data cannot be read
  
- @throws SourceFolderMoveRefusal when the move refuses, naming the file or the line it refused
+ @throws SourceFolderMoveRefusalError when the move refuses, naming the file or the line it refused
 
  @example
  ```ts
@@ -178,7 +178,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   if (answer.refused
     .length
     > 0) {
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       answer.refused
         .map(function sentence(refused): string {
           return refused.message;
@@ -230,7 +230,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   if ((options.message === undefined) || (options.message
     .trim()
     === '')) {
-    throw new SourceFolderMoveRefusal('A real move owes the commit message the folder\'s commit is made with, and none was given',);
+    throw new SourceFolderMoveRefusalError('A real move owes the commit message the folder\'s commit is made with, and none was given',);
   }
   /**
    Everything this move writes, worked out before anything on disk changes.

@@ -38,7 +38,7 @@ import type {
 } from './native-source-folder-move-the-paths-a-move-writes.ts';
 import {
   NO_FILE_AT_THE_PATH,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   type RewrittenFile,
   type Widened,
@@ -84,7 +84,7 @@ export type TheMoveTexts = {
 
  @returns every file's new text, the files it rewrote, the items and fields it widened, and every source file's old text
 
- @throws SourceFolderMoveRefusal when a file writes one carried folder two ways
+ @throws SourceFolderMoveRefusalError when a file writes one carried folder two ways
 
  @example
  ```ts
@@ -340,7 +340,7 @@ export async function theNewTextOfEveryFile({
       sourceRoot,
       childFolders,
     },);
-    if (disagreements.length > 0) throw new SourceFolderMoveRefusal(disagreements.join(' ',),);
+    if (disagreements.length > 0) throw new SourceFolderMoveRefusalError(disagreements.join(' ',),);
     texts.set(
       writtenAt,
       next,

@@ -44,7 +44,7 @@ import { linkMoves, } from './native-source-folder-move-the-link-moves-of-a-move
 import { shelfTexts, } from './native-source-folder-move-the-top-docs-of-a-shelf.ts';
 import { wideningSummaryOf, } from './native-source-folder-move-the-widenings-of-a-move.ts';
 import {
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type IndexReport,
   type MadeLink,
   type MovedPath,
@@ -58,7 +58,7 @@ import {
 
  @returns every path the move renames, writes and removes, each file's new text, and what the move reports
 
- @throws SourceFolderMoveRefusal when an allow-list line would name a use no file pair of the tree proves
+ @throws SourceFolderMoveRefusalError when an allow-list line would name a use no file pair of the tree proves
 
  @example
  ```ts
@@ -237,7 +237,7 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
             'DBG unproven',
             JSON.stringify(entry,),
           );
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `'${allowList.path}' would gain a line for a use no file pair of the tree proves: ${allowList.report
         .added
         .map(function named(line): string {

@@ -38,7 +38,7 @@ import {
 import {
   NO_FILE_AT_THE_PATH,
   OLD_TOP_DOCS_PAGE,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type PathRewrite,
 } from './native-source-folder-move-types.ts';
 

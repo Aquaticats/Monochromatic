@@ -27,7 +27,7 @@ import {
   PlacementDataError,
   type PlacementData as TheMoversData,
 } from './native-source-folder-placement.ts';
-import { SourceFolderMoveRefusal, } from './native-source-folder-move.ts';
+import { SourceFolderMoveRefusalError, } from './native-source-folder-move.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { oneLine, } from './the-crate-split-rounds-left-lines.ts';
 import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
@@ -340,7 +340,7 @@ async function theMoversReadingOrNothing({
      */
     const problem: string = error instanceof PlacementDataError
       ? error.message
-      : error instanceof SourceFolderMoveRefusal
+      : error instanceof SourceFolderMoveRefusalError
         ? error.message
         : oneLine({ text: caughtValueText(error,), },);
     return { problem, };

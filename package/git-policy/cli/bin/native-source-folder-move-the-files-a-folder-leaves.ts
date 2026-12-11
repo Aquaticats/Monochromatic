@@ -42,7 +42,7 @@ import {
   lastSegment,
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -67,7 +67,7 @@ import {
 
  @throws PlacementDataError when the planning data or the folder cannot be read
  
- @throws SourceFolderMoveRefusal when a file that leaves is placed nowhere, when the folder would be emptied and its index
+ @throws SourceFolderMoveRefusalError when a file that leaves is placed nowhere, when the folder would be emptied and its index
  split, or when two files would end at one target name
 
  @example
@@ -139,7 +139,7 @@ export async function readFilesLeaving({
 
  @throws PlacementDataError when the folder cannot be read
  
- @throws SourceFolderMoveRefusal when a file that leaves is placed nowhere, when the folder would be emptied and its index
+ @throws SourceFolderMoveRefusalError when a file that leaves is placed nowhere, when the folder would be emptied and its index
  split, or when two files would end at one target name
 
  @example
@@ -199,7 +199,7 @@ export async function filesLeavingWith({
     crateRoot,
     answer: placed,
   },);
-  if (standing !== '') throw new SourceFolderMoveRefusal(standing,);
+  if (standing !== '') throw new SourceFolderMoveRefusalError(standing,);
   /**
    Every file of the folder whose own row sends it to another folder.
 
@@ -239,7 +239,7 @@ export async function filesLeavingWith({
           return file.path === path;
         },);
       if (subject === undefined) {
-        throw new SourceFolderMoveRefusal(
+        throw new SourceFolderMoveRefusalError(
           `the source file '${path}' is not in this crate: '${join(
             crateRoot,
             'src',
@@ -275,7 +275,7 @@ export async function filesLeavingWith({
     .some(function isTheIndex(placement): boolean {
       return placement.source === indexFile?.path;
     },))) {
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `every file of '${folder}' would leave it, and the folder's own index is one the data splits across target folders: a folder whose index splits is moved as a folder`,
     );
   }

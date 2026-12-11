@@ -11,7 +11,7 @@ import type {
   SplitIndexPlacement,
 } from './native-source-folder-placement.ts';
 import {
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type TargetBlock,
 } from './native-source-folder-move-types.ts';
 
@@ -65,7 +65,7 @@ export function reportedIndexes({ splitIndexes, }: {
 
  @returns the line at that position
 
- @throws SourceFolderMoveRefusal when the text holds no line at that position
+ @throws SourceFolderMoveRefusalError when the text holds no line at that position
 
  @example
  ```ts
@@ -84,7 +84,7 @@ export function lineOf({
    */
   const line = lines[position];
   if (line === undefined) {
-    throw new SourceFolderMoveRefusal(`a text the mover read holds no line ${String(position,)}`);
+    throw new SourceFolderMoveRefusalError(`a text the mover read holds no line ${String(position,)}`);
   }
   return line;
 }
@@ -98,7 +98,7 @@ export function lineOf({
 
  @returns the word at that position
 
- @throws SourceFolderMoveRefusal when the line holds no word at that position
+ @throws SourceFolderMoveRefusalError when the line holds no word at that position
 
  @example
  ```ts
@@ -117,7 +117,7 @@ export function wordOf({
    */
   const word = words[position];
   if (word === undefined) {
-    throw new SourceFolderMoveRefusal(`the line '${words.join(' ',)}' holds no word ${String(position,)}`);
+    throw new SourceFolderMoveRefusalError(`the line '${words.join(' ',)}' holds no word ${String(position,)}`);
   }
   return word;
 }
@@ -131,7 +131,7 @@ export function wordOf({
 
  @returns the placement at that position
 
- @throws SourceFolderMoveRefusal when the list holds no placement at that position
+ @throws SourceFolderMoveRefusalError when the list holds no placement at that position
 
  @example
  ```ts
@@ -150,7 +150,7 @@ function placementOf({
    */
   const placement = placements[position];
   if (placement === undefined) {
-    throw new SourceFolderMoveRefusal(`a placement list the mover read holds no entry ${String(position,)}`);
+    throw new SourceFolderMoveRefusalError(`a placement list the mover read holds no entry ${String(position,)}`);
   }
   return placement;
 }

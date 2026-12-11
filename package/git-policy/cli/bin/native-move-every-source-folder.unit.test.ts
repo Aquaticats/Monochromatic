@@ -330,12 +330,12 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
       '#!/usr/bin/env node',
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
-      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
-      'if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { process.stdout.write(JSON.stringify({ type: \'finding\', policyId: \'require-root\', code: \'require-root/not-at-root\', message: \'not at the root of the git repository\' }) + \'\\n\'); process.exit(1); }',
-      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      String.raw`fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + '\n');`,
+      String.raw`if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { process.stdout.write(JSON.stringify({ type: 'finding', policyId: 'require-root', code: 'require-root/not-at-root', message: 'not at the root of the git repository' }) + '\n'); process.exit(1); }`,
+      String.raw`if (process.argv[2] === 'rev-parse') process.stdout.write('0123456789abcdef0123456789abcdef01234567\n');`,
       'if (process.argv[2] === \'status\' && process.env.FIXTURE_GIT_TREE_STATUS) process.stdout.write(process.env.FIXTURE_GIT_TREE_STATUS);',
       ...refuseTheIndex
-        ? ['if (process.argv[2] === \'add\' || process.argv[2] === \'commit\') { process.stderr.write(\'fatal: the fixture refuses its index\\n\'); process.exit(128); }',]
+        ? [String.raw`if (process.argv[2] === 'add' || process.argv[2] === 'commit') { process.stderr.write('fatal: the fixture refuses its index\n'); process.exit(128); }`,]
         : [],
       'process.exit(0);',
       '',
@@ -426,15 +426,16 @@ async function treeOf({ root, }: {
   /**
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log.
    */
-  const files: Map<string, string> = new Map();
+  const files = new Map<string, string>();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
       path,
     );
-    if (name === 'git.jsonl' || name.startsWith('stand-in/',)) continue;
+    if ((name === 'git.jsonl') || name.startsWith('stand-in/',)) continue;
     files.set(
       name,
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
       await readFile(
         path,
         'utf8',
@@ -540,14 +541,16 @@ await describe({
         /**
          Every file of the tree, which the fixture's stand-in `rev-parse` answers, so the move lands on a tree of its own.
          */
-        const bytes: ReadonlyMap<string, string> = new Map(await Promise.all([...before.keys(),].filter(function isFile(name): boolean {
-          return before.get(name,) !== undefined;
-        },).map(async function read(path): Promise<[string, string]> {
-          return [
-            path,
-            before.get(path,) ?? '',
-          ];
-        },),),);
+        const bytes: ReadonlyMap<string, string> = new Map(
+          await Promise.all([...before.keys(),].filter(function isFile(name): boolean {
+            return before.get(name,) !== undefined;
+          },).map(async function read(path): Promise<[string, string]> {
+            return [
+              path,
+              before.get(path,) ?? '',
+            ];
+          },),),
+        );
         const result = await runCommand({
           fixture,
           words: [],
@@ -558,6 +561,7 @@ await describe({
         expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder), 0 unnamed',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
         for (const [path, text] of bytes) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           expect(await readFile(
             join(
               fixture.root,
@@ -799,12 +803,14 @@ await describe({
           ),
           'utf8',
         ),).toContain('//! The second module of the fixture.',);
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'second_target',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'second_target',
+          ),),
+        ).toBe(false,);
       },
     },),
 
@@ -955,13 +961,13 @@ await describe({
           ),
           'dir',
         );
-        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, readonly { readonly target: string; readonly files: number; }[]>; }; } = JSON.parse(await readFile(
+        const data = JSON.parse(await readFile(
           join(
             fixture.root,
             'data.json',
           ),
           'utf8',
-        ),);
+        ),) as { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, readonly { readonly target: string; readonly files: number; }[]>; }; };
         data.after_the_reformat.placements.nested_module = ['cli', 'second_target', 'nested_module',];
         data.after_the_reformat.folder_placement = {
           ...data.after_the_reformat.folder_placement,
@@ -972,7 +978,7 @@ await describe({
             fixture.root,
             'data.json',
           ),
-          `${JSON.stringify(data, null, 2,)}` + '\n',
+          `${JSON.stringify(data, null, 2,)  }\n`,
         );
         const run = await runCommand({
           fixture,
@@ -987,13 +993,15 @@ await describe({
         /**
          The nested folder's file, which the parent's walk moved, and the folder itself, which stands with its link only.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'second_target',
-          'nested_module.rs',
-        ),),).toBe(true,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'second_target',
+            'nested_module.rs',
+          ),),
+        ).toBe(true,);
       },
     },),
 

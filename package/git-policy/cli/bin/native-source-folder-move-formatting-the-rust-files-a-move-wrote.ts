@@ -14,7 +14,7 @@ import {
 } from './native-source-folder-move-applying-a-move.ts';
 import {
   NO_FILE_AT_THE_PATH,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   type WritePlan,
 } from './native-source-folder-move-types.ts';
@@ -63,7 +63,7 @@ const OUTPUT_TAIL_LINES = 20;
 
  @returns every Rust file the formatter was given, in code unit order
 
- @throws SourceFolderMoveRefusal when the formatter exits nonzero, naming it and the last lines it wrote
+ @throws SourceFolderMoveRefusalError when the formatter exits nonzero, naming it and the last lines it wrote
 
  @example
  ```ts
@@ -147,7 +147,7 @@ export async function formatRewrittenRust({
     );
   }
   catch (caught) {
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `the formatter '${command}' exited ${String(exitCodeOf({ caught, },),)} after the move wrote its files and before the check command:\n${printedTailOf({ caught, },)}`,
     );
   }

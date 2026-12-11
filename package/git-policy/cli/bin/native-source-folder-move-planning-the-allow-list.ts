@@ -80,7 +80,7 @@ import {
 
  @returns the file's new text and what the move did to it
 
- @throws SourceFolderMoveRefusal when a line naming the moved folder is a shape the tool does not rewrite
+ @throws SourceFolderMoveRefusalError when a line naming the moved folder is a shape the tool does not rewrite
 
  @example
  ```ts

@@ -35,7 +35,7 @@ import {
   aRetiredIndexWhoseChildStillStands,
 } from './native-source-folder-move-refusing-a-taken-target.ts';
 import {
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -60,7 +60,7 @@ import {
 
  @throws PlacementDataError when the planning data cannot be read
  
- @throws SourceFolderMoveRefusal when two files would end at one target name, or a target path already holds a file
+ @throws SourceFolderMoveRefusalError when two files would end at one target name, or a target path already holds a file
 
  @example
  ```ts
@@ -154,7 +154,7 @@ export function readGroup({
 
  @throws PlacementDataError when the planning data cannot be read
  
- @throws SourceFolderMoveRefusal when two files would end at one target name, or a target path already holds a file
+ @throws SourceFolderMoveRefusalError when two files would end at one target name, or a target path already holds a file
 
  @example
  ```ts
@@ -223,7 +223,7 @@ export async function readPlacementWith({
     crateRoot,
     answer,
   },);
-  if (standing !== '') throw new SourceFolderMoveRefusal(standing,);
+  if (standing !== '') throw new SourceFolderMoveRefusalError(standing,);
   return answer;
 }
 
@@ -279,7 +279,7 @@ async function sourceFilesOf({ crateRoot, }: {
 
  @param sourceRoot - the crate's source root under `src/`
 
- @throws SourceFolderMoveRefusal when a single-item row names an item no file of its module declares, naming each row and
+ @throws SourceFolderMoveRefusalError when a single-item row names an item no file of its module declares, naming each row and
  the file it looked in
 
  @example
@@ -369,7 +369,7 @@ export async function refuseRowsThatPlaceNothing({
     }
   }
   if (findings.length === 0) return;
-  throw new SourceFolderMoveRefusal(findings.join('\n',),);
+  throw new SourceFolderMoveRefusalError(findings.join('\n',),);
 }
 
 /**

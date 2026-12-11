@@ -40,7 +40,7 @@ import type { FilePlacement, } from './native-source-folder-placement.ts';
 import {
   type AddedAllowLine,
   type MoveReport,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   dependencyOrder,
   includeRewritesOf,
   moveSourceFolder,
@@ -380,6 +380,7 @@ path = "src/native/main.rs"
     { recursive: true, },
   );
   for (const module of ['grouped_module', 'lifted_module', 'folded_module',]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
     await writeFile(
       join(
         root,
@@ -1008,8 +1009,8 @@ path = "src/native/main.rs"
       '#!/usr/bin/env node',
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
-      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
-      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      String.raw`fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + '\n');`,
+      String.raw`if (process.argv[2] === 'rev-parse') process.stdout.write('0123456789abcdef0123456789abcdef01234567\n');`,
       'if (process.argv[2] === \'status\') { const words = process.argv.slice(2).join(\' \'); const variable = words.includes(\'layout-allow-list/file-rule.txt\') ? \'FIXTURE_GIT_TREE_STATUS\' : \'FIXTURE_GIT_STATUS\'; if (process.env[variable]) process.stdout.write(process.env[variable]); }',
       'if (process.argv[2] === \'ls-tree\') process.stdout.write(process.env.FIXTURE_GIT_LS_TREE ?? \'\');',
       'process.exit(0);',
@@ -1169,15 +1170,16 @@ async function treeOf({ root, }: {
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log: the log grows with every
    call the move makes, and a tree a control compares must hold the files a move writes and nothing else.
    */
-  const files: Map<string, string> = new Map();
+  const files = new Map<string, string>();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
       path,
     );
-    if (name === 'git.jsonl' || name.startsWith('stand-in/',)) continue;
+    if ((name === 'git.jsonl') || name.startsWith('stand-in/',)) continue;
     files.set(
       name,
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
       await readFile(
         path,
         'utf8',
@@ -1351,10 +1353,12 @@ path = "src/native/lib.rs"
       'native',
       path,
     );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
     await mkdir(
       dirname(file,),
       { recursive: true, },
     );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
     await writeFile(
       file,
       text,
@@ -1439,8 +1443,8 @@ path = "src/native/lib.rs"
       '#!/usr/bin/env node',
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
-      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
-      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      String.raw`fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + '\n');`,
+      String.raw`if (process.argv[2] === 'rev-parse') process.stdout.write('0123456789abcdef0123456789abcdef01234567\n');`,
       'if (process.argv[2] === \'status\') { if (process.env.FIXTURE_GIT_STATUS) process.stdout.write(process.env.FIXTURE_GIT_STATUS); }',
       'if (process.argv[2] === \'ls-tree\') process.stdout.write(process.env.FIXTURE_GIT_LS_TREE ?? \'\');',
       'process.exit(0);',
@@ -1725,9 +1729,10 @@ async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlac
         new_target_folders: {},
         rows_whose_file_is_gone: [],
       },
-    }, null, 2,)}` + '\n',
+    }, null, 2,)  }\n`,
   );
   for (const [folder, module,] of [['first_source', 'first_source_module',], ['second_source', 'second_source_module',],] as const) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
     await mkdir(
       join(
         fixture.root,
@@ -1737,6 +1742,7 @@ async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlac
       ),
       { recursive: true, },
     );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
     await writeFile(
       join(
         fixture.root,
@@ -1759,7 +1765,7 @@ async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlac
         '',
         `pub mod ${module};`,
         '',
-        ...secondIndexNamesNothingPlaced && folder === 'second_source'
+        ...secondIndexNamesNothingPlaced && (folder === 'second_source')
           ? ['pub mod a_module_nothing_places;', '']
           : [],
       ].join('\n',),
@@ -2389,7 +2395,7 @@ path = "src/main.rs"
 }
 
 await describe({
-  name: 'moveSourceFolder',
+  name: moveSourceFolder.name,
   children: [
     //region A dry run
 
@@ -2454,7 +2460,7 @@ await describe({
         /**
          The index's own report, which is the one target folder's.
          */
-        const index = report.index[0];
+        const [index,] = report.index;
         expect(index?.path,).toBe('src/native/target_folder/mod.rs',);
         expect(index?.blockOrder,).toEqual(['first_module.rs', 'second_module.rs',],);
         expect(index?.writtenOrder,).toEqual(['second_module.rs', 'first_module.rs',],);
@@ -2591,22 +2597,26 @@ await describe({
          The renamed link's own target, which names the folder it stands for now: a link moved under a new name but
          pointing at the old one dangles, and every source scan of the crate refuses a link it cannot resolve.
          */
-        expect(await readlink(join(
-          fixture.root,
-          'src',
-          'native',
-          'reader_folder',
-          'uses',
-          'target_folder',
-        ),),).toBe('../../target_folder',);
-        expect(await readlink(join(
-          fixture.root,
-          'src',
-          'native',
-          'target_folder',
-          'uses',
-          'testing',
-        ),),).toBe('../../testing',);
+        expect(
+          await readlink(join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'uses',
+            'target_folder',
+          ),),
+        ).toBe('../../target_folder',);
+        expect(
+          await readlink(join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'uses',
+            'testing',
+          ),),
+        ).toBe('../../testing',);
         /**
          The two lists: the allow list's key renamed, and the published-name key renamed in place.
          */
@@ -2818,7 +2828,7 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('\'native/split_folder/lonely_module.rs\' has no placement',);
         expect(await readFile(
           join(
@@ -2841,14 +2851,14 @@ await describe({
         /**
          The data as it stands, with one single-item row added for an item the module it names does not declare.
          */
-        const data: Record<string, unknown> = JSON.parse(await readFile(
+        const data = JSON.parse(await readFile(
           fixture.dataPath,
           'utf8',
-        ),);
-        data['items'] = { 'first_module::an_item_that_left': 'target_folder', };
+        ),) as Record<string, unknown>;
+        data.items = { 'first_module::an_item_that_left': 'target_folder', };
         await writeFile(
           fixture.dataPath,
-          `${JSON.stringify(data, null, 2,)}` + '\n',
+          `${JSON.stringify(data, null, 2,)  }\n`,
         );
         let refused: unknown;
         try {
@@ -2862,7 +2872,7 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toBe('\'first_module::an_item_that_left\' names \'an_item_that_left\' in the module \'first_module\', and \'src/native/source_folder/first_module.rs\' declares no such item: the row places nothing',);
       },
     },),
@@ -2901,7 +2911,7 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toBe('\'native/target_folder/first_module.rs\' already holds a file: the target of \'native/source_folder/first_module.rs\' is not empty',);
         expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
       },
@@ -2939,7 +2949,7 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('would both end at \'native/target_one/alpha.rs\'',);
         expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
       },
@@ -2985,20 +2995,22 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('\'bin/two_spellings_of_one_path.ts\'',);
         expect((refused as Error).message,).toContain('a run\'s \'source_folder\'',);
         expect((refused as Error).message,).toContain('src/native/target_folder/',);
         /**
          The tree as it stood: the folder is where it was, and no commit was made.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'source_folder',
-          'first_module.rs',
-        ),),).toBe(true,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'first_module.rs',
+          ),),
+        ).toBe(true,);
         expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
       },
     },),
@@ -3042,20 +3054,22 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('\'bin/one_path_in_a_row_and_a_sentence.ts\'',);
         expect((refused as Error).message,).toContain('\'src/native/source_folder/first_module.rs\'',);
         expect((refused as Error).message,).toContain('\'src/source_folder/first_module.rs\'',);
         /**
          The tree as it stood: the folder is where it was, and no commit was made.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'source_folder',
-          'first_module.rs',
-        ),),).toBe(true,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'source_folder',
+            'first_module.rs',
+          ),),
+        ).toBe(true,);
         expect(await gitCalls({ log: fixture.gitLog, },),).toEqual([],);
       },
     },),
@@ -3657,31 +3671,33 @@ await describe({
         /**
          What each of those paths held, keyed by its own path under the fixture.
          */
-        const bytes: ReadonlyMap<string, string> = new Map(await Promise.all(moved.map(async function read(path): Promise<[string, string]> {
-          return [
-            path,
-            await readFile(
-              join(
-                fixture.root,
-                path,
+        const bytes: ReadonlyMap<string, string> = new Map(
+          await Promise.all(moved.map(async function read(path): Promise<[string, string]> {
+            return [
+              path,
+              await readFile(
+                join(
+                  fixture.root,
+                  path,
+                ),
+                'utf8',
               ),
-              'utf8',
-            ),
-          ];
-        },),),);
+            ];
+          },),),
+        );
         let refused: unknown;
         try {
           await moveSourceFolder(moveOptions({
             fixture,
             sourceFolder: 'native/source_folder',
             message: 'refactor(cli): a move whose check fails',
-            checkCommand: 'printf "the fixture check failed\\n" >&2; exit 7',
+            checkCommand: String.raw`printf "the fixture check failed\n" >&2; exit 7`,
           },),);
         }
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('the check command',);
         expect((refused as Error).message,).toContain('exited 7 before the commit',);
         /**
@@ -3694,6 +3710,7 @@ await describe({
          */
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
         for (const [path, text] of bytes) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           expect(await readFile(
             join(
               fixture.root,
@@ -3702,12 +3719,14 @@ await describe({
             'utf8',
           ),).toBe(text,);
         }
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'target_folder',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+          ),),
+        ).toBe(false,);
         /**
          The stand-in's calls: no commit, and a walk of the index that put back nothing it never staged.
          */
@@ -3744,7 +3763,7 @@ await describe({
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('hold an uncommitted change',);
         expect((refused as Error).message,).toContain('src/native/lib.rs',);
         /**
@@ -3914,13 +3933,15 @@ await describe({
         /**
          The old index, which the same commit removes.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'split_folder',
-          'mod.rs',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'mod.rs',
+          ),),
+        ).toBe(false,);
         expect(report.removed,).toEqual(['src/native/split_folder/mod.rs',],);
         /**
          The page the old index's top doc is kept on, which holds its `What:`/`Why:` paragraph and names the commit.
@@ -4058,7 +4079,7 @@ await describe({
             sourceFolder: 'native/split_folder',
             message: 'refactor(cli): the fixture\'s split folder moves whole',
           },),);
-          formatted = report.formatted;
+          ({ formatted, } = report);
         }
         catch (error) {
           refusal = (error as Error).message;
@@ -4124,10 +4145,12 @@ await describe({
          Every path the formatter was given stands on disk: a path the same move removed is never handed to it.
          */
         for (const path of formatted) {
-          expect(existsSync(join(
-            fixture.root,
-            path,
-          ),),).toBe(true,);
+          expect(
+            existsSync(join(
+              fixture.root,
+              path,
+            ),),
+          ).toBe(true,);
         }
         expect(formatted,).toContain('src/target_two/mod.rs',);
         expect(formatted,).not.toContain('src/target_two/leaving_module.rs',);
@@ -4143,12 +4166,14 @@ await describe({
           ),
           'utf8',
         ),).toContain('pub mod leaving_module;',);
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'target_two',
-          'leaving_module.rs',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'target_two',
+            'leaving_module.rs',
+          ),),
+        ).toBe(false,);
       },
     },),
 
@@ -5595,7 +5620,7 @@ mod tests {
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('The index of \'native/second_source\' holds',);
         expect((refused as Error).message,).toContain('a_module_nothing_places');
       },
@@ -5609,14 +5634,14 @@ mod tests {
          A row that sends one file of the split folder to the other target folder than its own folder's files, so the
          `#[path]` line of the file that declares it names a sibling that is no longer beside it.
          */
-        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, unknown>; new_target_folders: Record<string, unknown>; rows_whose_file_is_gone: readonly unknown[]; }; } = JSON.parse(await readFile(
+        const data = JSON.parse(await readFile(
           fixture.dataPath,
           'utf8',
-        ),);
+        ),) as { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, unknown>; new_target_folders: Record<string, unknown>; rows_whose_file_is_gone: readonly unknown[]; }; };
         data.after_the_reformat.placements.an_arm = ['cli', 'target_one', 'an_arm',];
         await writeFile(
           fixture.dataPath,
-          `${JSON.stringify(data, null, 2,)}` + '\n',
+          `${JSON.stringify(data, null, 2,)  }\n`,
         );
         await writeFile(
           join(
@@ -5829,8 +5854,8 @@ mod tests {
          */
         expect(moved,).toContain('pub(crate) fn a_name_another_folder_has_its_own() {}',);
         expect(report.widened.some(function isTheNameOnly(one): boolean {
-          return one.item === 'a_name_another_folder_has_its_own'
-            && one.usedBy === 'src/native/reader_folder/reader_five.rs';
+          return (one.item === 'a_name_another_folder_has_its_own')
+            && (one.usedBy === 'src/native/reader_folder/reader_five.rs');
         },),).toBe(true,);
         /**
          The restricted field, which takes the visibility its type ends with, and the counts the run prints.
@@ -5926,7 +5951,7 @@ mod tests {
         catch (error) {
           refused = error;
         }
-        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refused as Error).message,).toContain('The index of \'native/split_folder\' holds the line',);
         expect((refused as Error).message,).toContain('it names no placed module: pub mod a_module_no_row_places;',);
         expect((refused as Error).message,).toContain('holds the line 35 that this reading cannot split',);
@@ -6067,11 +6092,13 @@ mod tests {
         /**
          The folder the level took, which holds nothing once every entry has moved.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+          ),),
+        ).toBe(false,);
         /**
          The commit, which names both ends of the move, the manifest and the shelf's index.
          */
@@ -6159,6 +6186,7 @@ mod tests {
           { recursive: true, },
         );
         for (const file of ['first_module.rs', 'second_module.rs', 'mod.rs',]) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await writeFile(
             join(
               fixture.root,
@@ -6167,6 +6195,7 @@ mod tests {
               'target_folder',
               file,
             ),
+            // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
             await readFile(join(
               fixture.root,
               'src',
@@ -6558,10 +6587,10 @@ mod tests {
         }
         expect(refusal,).toBe(
           '\'layout-allow-list/folder-rule.txt\' holds the line '
-          + '\'names-group src/native/parent_folder src/native/parent_folder/child_folder\', '
-          + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite: '
-          + 'no file pair of the tree proves the use the line records, so write the line by hand for the folder its use '
-          + 'lands in, or move the folder the line names as a folder of its own',
+            + '\'names-group src/native/parent_folder src/native/parent_folder/child_folder\', '
+            + 'which names \'src/native/parent_folder/child_folder\' in a shape this tool does not rewrite: '
+            + 'no file pair of the tree proves the use the line records, so write the line by hand for the folder its use '
+            + 'lands in, or move the folder the line names as a folder of its own',
         );
       },
     },),
@@ -6982,7 +7011,7 @@ mod tests {
         );
         expect(allowList.split('\n',).filter(function isASelfPair(line): boolean {
           const words: readonly string[] = line.split(' ',);
-          return (words[0] === 'uses' || words[0] === 'missing-link') && words.length > 3 && words[1] === words[3];
+          return ((words[0] === 'uses') || (words[0] === 'missing-link')) && (words.length > 3) && (words[1] === words[3]);
         },),).toEqual([],);
       },
     },),
@@ -7042,6 +7071,7 @@ mod tests {
             'uses',
             target,
           );
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           const held: string = await readlink(link,);
           expect(held,).toBe(`../../${target}`,);
           expect(resolve(
@@ -7130,22 +7160,26 @@ mod tests {
         /**
          The target folder's `uses/` folder, which holds no link named for the folder itself.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'target_folder',
-          'uses',
-          'target_folder',
-        ),),).toBe(false,);
-        expect(await readlink(join(
-          fixture.root,
-          'src',
-          'native',
-          'target_folder',
-          'uses',
-          'testing',
-        ),),).toBe('../../testing',);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'uses',
+            'target_folder',
+          ),),
+        ).toBe(false,);
+        expect(
+          await readlink(join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'uses',
+            'testing',
+          ),),
+        ).toBe('../../testing',);
       },
     },),
 
@@ -7232,14 +7266,16 @@ mod tests {
           'native',
           'split_folder',
         ),);
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'reader_folder',
-          'uses',
-          'target_one',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'uses',
+            'target_one',
+          ),),
+        ).toBe(false,);
       },
     },),
 
@@ -8057,13 +8093,15 @@ mod tests {
         expect(refusal,).toBe('',);
         expect(index,).toContain('pub mod child_module;',);
         expect(index,).not.toContain('pub mod child_folder;',);
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'parent_folder',
-          'mod.rs',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'parent_folder',
+            'mod.rs',
+          ),),
+        ).toBe(false,);
         /**
          The page that keeps the top doc of every index a move replaced, which holds the parent index's paragraph and the
          fence that describes the index file the move retires: no sentence of an old index is lost.
@@ -8194,17 +8232,21 @@ mod tests {
           ),
           'utf8',
         ),).toContain('pub mod child_folder;',);
-        expect(existsSync(join(
-          root,
-          'child_folder',
-          'child_module.rs',
-        ),),).toBe(true,);
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'target_folder',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            root,
+            'child_folder',
+            'child_module.rs',
+          ),),
+        ).toBe(true,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+          ),),
+        ).toBe(false,);
       },
     },),
 
@@ -8230,7 +8272,9 @@ mod tests {
           },
         ];
         for (const shape of shapes) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           const fixture = await makeFixture();
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await writeFile(
             fixture.dataPath,
             `${JSON.stringify({
@@ -8257,6 +8301,7 @@ mod tests {
             'native',
             'parent_folder',
           );
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await mkdir(
             join(
               root,
@@ -8264,6 +8309,7 @@ mod tests {
             ),
             { recursive: true, },
           );
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await writeFile(
             join(
               root,
@@ -8284,6 +8330,7 @@ mod tests {
               '',
             ].join('\n',),
           );
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await writeFile(
             join(
               root,
@@ -8304,6 +8351,7 @@ mod tests {
               '',
             ].join('\n',),
           );
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await writeFile(
             join(
               root,
@@ -8312,11 +8360,13 @@ mod tests {
             ),
             '//! The child folder\'s one module.\npub fn child() {}\n',
           );
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await moveSourceFolder(moveOptions({
             fixture,
             sourceFolder: 'native/parent_folder/child_folder',
             message: 'refactor(cli): the fixture child folder moves before its parent',
           },),);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           await moveSourceFolder(moveOptions({
             fixture,
             sourceFolder: 'native/parent_folder',
@@ -8326,6 +8376,7 @@ mod tests {
            The parent index's text where the move placed it, which still holds the line the reading cannot place: nothing
            the old index held is lost.
            */
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           expect(await readFile(
             join(
               fixture.root,
@@ -8405,7 +8456,7 @@ mod tests {
           return line.trim() === 'pub mod a_group_of_two_folders;';
         },);
         let start: number = declaration;
-        while (start > 0 && (allLines[start - 1] ?? '').startsWith('///',)) start -= 1;
+        while ((start > 0) && (allLines[start - 1] ?? '').startsWith('///',)) start -= 1;
         const docLines: readonly string[] = allLines.slice(start, declaration,);
         expect(docLines.length,).toBeGreaterThan(1,);
         for (const line of docLines) {
@@ -8582,6 +8633,7 @@ path = "src/native/source_folder/first_module_tests.rs"
           /**
            The page the move rewrote.
            */
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           const text: string = await readFile(
             join(
               fixture.root,
@@ -8592,12 +8644,14 @@ path = "src/native/source_folder/first_module_tests.rs"
           expect(text,).toContain('`src/native/target_folder/`',);
           expect(text,).not.toContain('src/native/parent_folder',);
         }
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'target_folder',
-        ),),).toBe(true,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+          ),),
+        ).toBe(true,);
       },
     },),
 
@@ -8629,6 +8683,7 @@ path = "src/native/source_folder/first_module_tests.rs"
           /**
            The page the move rewrote.
            */
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           const text: string = await readFile(
             join(
               fixture.root,
@@ -8640,12 +8695,14 @@ path = "src/native/source_folder/first_module_tests.rs"
           expect(text,).not.toContain('src/native/parent_folder',);
         }
         for (const target of ['target_one', 'target_two',]) {
-          expect(existsSync(join(
-            fixture.root,
-            'src',
-            'native',
-            target,
-          ),),).toBe(true,);
+          expect(
+            existsSync(join(
+              fixture.root,
+              'src',
+              'native',
+              target,
+            ),),
+          ).toBe(true,);
         }
       },
     },),

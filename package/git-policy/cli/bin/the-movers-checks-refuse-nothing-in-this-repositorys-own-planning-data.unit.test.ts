@@ -164,7 +164,7 @@ type TheReading = {
  @returns the folders the run visits, what their placements reached, the folders it never names and the counts of what
  the reading found
 
- @throws SourceFolderMoveRefusal when a row of the data places nothing, or two files would end at one target name
+ @throws SourceFolderMoveRefusalError when a row of the data places nothing, or two files would end at one target name
  @throws PlacementDataError when the data or a decided row is not the shape the mover reads
  @throws TheGroupOfEachTargetFolderError when the group file is not the shape the mover reads
  */

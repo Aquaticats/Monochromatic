@@ -20,7 +20,7 @@ import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import {
   NO_FILE_AT_THE_PATH,
   OLD_TOP_DOCS_PAGE,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -142,7 +142,7 @@ export async function planOldTopDocs({
     path,
   ), },);
   if (before === NO_FILE_AT_THE_PATH) {
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `this move replaces the index of '${oldFolder}', whose \`What:\`/\`Why:\` paragraph no new index carries, and the page that keeps it, '${path}', is not there: the move refuses rather than lose a sentence of the old index`,
     );
   }

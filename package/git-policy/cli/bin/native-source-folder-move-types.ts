@@ -299,7 +299,7 @@ export type MoveReport = {
 /**
  What the mover refuses on, which no later step of the same run mends.
  */
-export class SourceFolderMoveRefusal extends Error {
+export class SourceFolderMoveRefusalError extends Error {
   /**
    Names the file or the line the move refused, and what is wrong with it.
 
@@ -307,7 +307,7 @@ export class SourceFolderMoveRefusal extends Error {
    */
   public constructor(message: string,) {
     super(message,);
-    this.name = 'SourceFolderMoveRefusal';
+    this.name = 'SourceFolderMoveRefusalError';
   }
 }
 

@@ -56,7 +56,7 @@ import {
 import {
   type IndexReport,
   NO_FILE_AT_THE_PATH,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type TargetFolderFile,
   type TargetBlock,
 } from './native-source-folder-move-types.ts';

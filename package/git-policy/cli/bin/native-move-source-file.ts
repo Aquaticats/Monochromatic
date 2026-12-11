@@ -42,7 +42,7 @@ import {
 import {
   type MoveOptions,
   type MoveReport,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   moveSourceFiles,
   readLayout,
   refuseDirtyTree,
@@ -278,7 +278,7 @@ try {
   },)) process.exitCode = 1;
 }
 catch (error) {
-  if ((error instanceof SourceFolderMoveRefusal) || (error instanceof PlacementDataError)) {
+  if ((error instanceof SourceFolderMoveRefusalError) || (error instanceof PlacementDataError)) {
     console.error(`native-move-source-file: ${error.message}`,);
     process.exitCode = 1;
   }

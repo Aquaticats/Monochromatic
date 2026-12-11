@@ -21,7 +21,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
   type AddedAllowLine,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 //region The words of a two-ended line
@@ -62,7 +62,7 @@ const WORDS_OF_A_TWO_ENDED_LINE = 3;
 
  @param sourceRoot - the source root the crate's sources stand below
 
- @throws SourceFolderMoveRefusal when a line names a path under the moved folder that no file stands under after the move
+ @throws SourceFolderMoveRefusalError when a line names a path under the moved folder that no file stands under after the move
 
  @example
  ```ts
@@ -137,7 +137,7 @@ export function refuseLinesNamingAFolderTheMoveTookAway({
       if (standing.some(function underIt(path): boolean {
         return path.startsWith(`${word}/`,);
       },)) continue;
-      throw new SourceFolderMoveRefusal(
+      throw new SourceFolderMoveRefusalError(
         anAllowListLineTheMoveCannotWrite({
           line: stoodOn.get(line,) ?? line,
           word,

@@ -17,7 +17,7 @@ import {
   folderPathOfPlacement,
 } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 import {
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type PathRewrite,
 } from './native-source-folder-move-types.ts';
 
@@ -118,7 +118,7 @@ export function includeRewritesOf({
 
  @returns each braced item's own prefix with the folder that now carries its leaves
 
- @throws SourceFolderMoveRefusal when a braced item's leaves land in more than one folder, or one leaf is no placed module
+ @throws SourceFolderMoveRefusalError when a braced item's leaves land in more than one folder, or one leaf is no placed module
 
  @example
  ```ts
@@ -202,7 +202,7 @@ export function bracedUseRewritesOf({
      */
     if ((targets.size === 1) && targets.has(oldFolder,)) continue;
     if (targets.size !== 1) {
-      throw new SourceFolderMoveRefusal(
+      throw new SourceFolderMoveRefusalError(
         `'${source}' names the braced item '${prefix}${leaves.join(', ',)}}', whose leaves land in ${String(targets.size,)} folders (${[...targets,].join(', ')}): a braced item names one folder, so it is split by hand before this move`,
       );
     }

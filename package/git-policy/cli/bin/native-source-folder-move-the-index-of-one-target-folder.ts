@@ -47,7 +47,7 @@ import {
   NO_FILE_AT_THE_PATH,
   type TargetBlock,
   type TargetFolderFile,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -95,7 +95,7 @@ export type OneTargetsIndex = {
  @returns the folder's report, the text it owes and the indexes the merge replaced, or nothing when the move lands no index
  there
 
- @throws SourceFolderMoveRefusal when the splitting module cannot split an index the merge reads
+ @throws SourceFolderMoveRefusalError when the splitting module cannot split an index the merge reads
 
  @example
  ```ts
@@ -153,7 +153,7 @@ export async function theIndexOfOneTargetFolder({
       - right.source
         .length;
   },);
-  if (firstIndex === undefined) throw new SourceFolderMoveRefusal('the target folder\'s index is read from a file the walk found, and the early return above proves one stands',);
+  if (firstIndex === undefined) throw new SourceFolderMoveRefusalError('the target folder\'s index is read from a file the walk found, and the early return above proves one stands',);
   /**
    The index the folder's index is read from.
    */
@@ -250,7 +250,7 @@ export async function theIndexOfOneTargetFolder({
         group,
         data,
       },);
-      if ('refusals' in split) throw new SourceFolderMoveRefusal(split.refusals
+      if ('refusals' in split) throw new SourceFolderMoveRefusalError(split.refusals
         .join('\n',),);
         /**
          This folder's own index for the target folder, and nothing when the splitting module placed none there.

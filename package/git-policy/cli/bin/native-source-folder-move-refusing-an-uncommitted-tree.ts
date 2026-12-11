@@ -10,7 +10,7 @@ import {
   git,
 } from './native-source-folder-move-committing-a-move.ts';
 import {
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   PATHS_NAMED_IN_A_REFUSAL,
 } from './native-source-folder-move-types.ts';
@@ -30,7 +30,7 @@ import {
 
  @param sourceRoot - the crate's source root under `src/`
 
- @throws SourceFolderMoveRefusal when Git reports a path of that tree, naming the paths and how to put them back
+ @throws SourceFolderMoveRefusalError when Git reports a path of that tree, naming the paths and how to put them back
 
  @example
  ```ts
@@ -94,7 +94,7 @@ export async function refuseDirtyTree({
     0,
     PATHS_NAMED_IN_A_REFUSAL,
   );
-  throw new SourceFolderMoveRefusal(
+  throw new SourceFolderMoveRefusalError(
     [
       `the tree holds ${String(paths.length,)} paths with changes against HEAD, or files Git does not track,`,
       `under '${tree.join(', ',)}', and a move read from it may pass over a folder a kill left half moved:`,

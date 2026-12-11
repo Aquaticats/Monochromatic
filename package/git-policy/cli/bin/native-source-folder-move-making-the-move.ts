@@ -20,14 +20,15 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   NO_GIT_ANSWER,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   type WritePlan,
   type UndoAnswer,
 } from './native-source-folder-move-types.ts';
 import {
-  UndoLog,
+  type UndoLog,
   everyWrittenPath,
+  undoLog,
 } from './native-source-folder-move-undoing-a-stopped-move.ts';
 
 /**
@@ -42,7 +43,7 @@ import {
  @returns the commit the move started from, the Rust files it formatted, what its check answered, every path its commit
  names and the hash the wrapper answered
 
- @throws SourceFolderMoveRefusal when a path the move writes holds an uncommitted change, when a step refuses, or when the
+ @throws SourceFolderMoveRefusalError when a path the move writes holds an uncommitted change, when a step refuses, or when the
  check command fails, naming what it put back
 
  @example
@@ -94,7 +95,7 @@ export async function makeTheMove({
   /**
    What each write of the move must undo, recorded as the write is made.
    */
-  const undo: UndoLog = new UndoLog();
+  const undo: UndoLog = undoLog();
   try {
     await applyPlan({
       options,
@@ -166,7 +167,7 @@ export async function makeTheMove({
      stands beside the move's own.
      */
     const putBackOnce: readonly string[] = [...new Set(putBack.paths,),];
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `${caughtValueText(error,)}\nthe move stopped before its commit and put back ${String(putBackOnce.length,)} paths to ${startCommit}${putBackOnce.length === 0 ? ', and had written none' : `: ${putBackOnce.join(', ')}`}${putBack.index === NO_GIT_ANSWER ? '' : `; Git answered for the index: ${putBack.index}`}`,
     );
   }
@@ -189,7 +190,7 @@ export async function makeTheMove({
 
  @returns what the stop put back
 
- @throws SourceFolderMoveRefusal when putting a path back failed, naming the failure that stopped the move too
+ @throws SourceFolderMoveRefusalError when putting a path back failed, naming the failure that stopped the move too
 
  @example
  ```ts
@@ -220,7 +221,7 @@ async function pathsPutBack({
     },);
   }
   catch (undoFailure) {
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `${caughtValueText(stoppedBy,)}\nthe move stopped before its commit, and putting its paths back failed: ${caughtValueText(undoFailure,)}`,
     );
   }

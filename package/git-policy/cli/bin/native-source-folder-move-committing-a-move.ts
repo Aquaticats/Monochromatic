@@ -16,7 +16,7 @@ import {
 import {
   NO_GIT_ANSWER,
   type MovedPath,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type MoveOptions,
   type WritePlan,
 } from './native-source-folder-move-types.ts';
@@ -52,7 +52,7 @@ const OUTPUT_TAIL_LINES = 20;
 
  @param startCommit - the commit the move started from
 
- @throws SourceFolderMoveRefusal when Git reports a change in one of those paths, or when Git cannot report
+ @throws SourceFolderMoveRefusalError when Git reports a change in one of those paths, or when Git cannot report
 
  @example
  ```ts
@@ -92,7 +92,7 @@ export async function refuseUncommittedPaths({
     ],
   },);
   if (status === '') return;
-  throw new SourceFolderMoveRefusal(
+  throw new SourceFolderMoveRefusalError(
     `the move writes ${String(named.length,)} paths, and ${String(status.split('\n',)
       .length,)} of them hold an uncommitted change against ${startCommit}, so the move is refused before its first write:\n${status}`,
   );
@@ -377,7 +377,7 @@ export async function git({
 
  @returns the command and its exit status
 
- @throws SourceFolderMoveRefusal when the command exits nonzero, naming it and the last lines it wrote
+ @throws SourceFolderMoveRefusalError when the command exits nonzero, naming it and the last lines it wrote
 
  @example
  ```ts
@@ -412,7 +412,7 @@ export async function runCheck({
     };
   }
   catch (caught) {
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `the check command '${command}' exited ${String(exitCodeOf({ caught, },),)} before the commit:\n${printedTailOf({ caught, },)}`,
     );
   }

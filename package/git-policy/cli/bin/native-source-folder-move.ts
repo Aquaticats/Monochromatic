@@ -183,7 +183,7 @@ export {
   type MoveReport,
   type MovedPath,
   type RewrittenFile,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   type UndoAnswer,
   type Widened,
   type WidenedField,

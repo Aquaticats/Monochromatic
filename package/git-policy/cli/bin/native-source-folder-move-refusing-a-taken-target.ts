@@ -29,7 +29,7 @@ import {
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
   type MovedPath,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -42,7 +42,7 @@ import {
 
  @param answer - the answer the placement gave
 
- @throws SourceFolderMoveRefusal when two files would end at one target name, or a target path already holds a file
+ @throws SourceFolderMoveRefusalError when two files would end at one target name, or a target path already holds a file
 
  @example
  ```ts
@@ -80,7 +80,7 @@ export async function refuseCollisions({
     if (sources.every(function isAnIndex(source): boolean {
       return source.endsWith('/mod.rs',);
     },)) continue;
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `'${sources.join('\' and \'',)}' would both end at '${target}': the data places two source files at one target name`,
     );
   }
@@ -103,7 +103,7 @@ export async function refuseCollisions({
       'src',
       placement.target,
     ), },)) !== 'missing') {
-      throw new SourceFolderMoveRefusal(
+      throw new SourceFolderMoveRefusalError(
         `'${placement.target}' already holds a file: the target of '${placement.source}' is not empty`,
       );
     }
@@ -266,7 +266,7 @@ async function isAlreadyAimed({
 
  @param moved - every path the move renames
 
- @throws SourceFolderMoveRefusal naming the link and the path already standing at its new name
+ @throws SourceFolderMoveRefusalError naming the link and the path already standing at its new name
 
  @example
  ```ts
@@ -312,14 +312,14 @@ export async function refuseTakenLinkNames({
     if (path.to === path.from) continue;
     if (aLink[at] !== true) continue;
     if (taken.has(path.to,)) {
-      throw new SourceFolderMoveRefusal(
+      throw new SourceFolderMoveRefusalError(
         `two links of this move would be written at '${path.to}': the move refuses before its first write rather than lose one of them`,
       );
     }
     taken.add(path.to,);
     if (freed.has(path.to,)) continue;
     if (holdsAnEntry[at] !== true) continue;
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `'${path.to}' already holds a link or a file, and the move would write the link of '${path.from}' there: the move refuses before its first write rather than replace what stands`,
     );
   }
@@ -480,7 +480,7 @@ export async function aRetiredIndexWhoseChildStillStands({
 
  @returns the refusal's sentence, and an empty text when the child folder left with this move
 
- @throws SourceFolderMoveRefusal when a folder the child names cannot be read
+ @throws SourceFolderMoveRefusalError when a folder the child names cannot be read
 
  @example
  ```ts
@@ -582,7 +582,7 @@ async function aChildThatStillStands({
 
  @returns each file of the folder, and nothing when the folder stands nowhere
 
- @throws SourceFolderMoveRefusal when the folder is there and cannot be read
+ @throws SourceFolderMoveRefusalError when the folder is there and cannot be read
 
  @example
  ```ts
@@ -626,7 +626,7 @@ async function filesOfTheFolder({
      What the kernel answered, which the refusal names.
      */
     const answer: string = caughtValueText(error,);
-    throw new SourceFolderMoveRefusal(
+    throw new SourceFolderMoveRefusalError(
       `the move cannot read 'src/${folder}', where the index '${source}' declares the child folder '${children}': ${answer}, and a folder it cannot read may still hold the module that line declares, so nothing of this move is written`,
     );
   }
