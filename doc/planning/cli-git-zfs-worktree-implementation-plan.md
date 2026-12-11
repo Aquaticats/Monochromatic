@@ -2453,8 +2453,10 @@ Steps 3,
 4 and 5 of "Removal and recovery":
 step 15's check before the first snapshot delete;
 the full verified snapshot set in one `ZFS_IOC_DESTROY_SNAPS` request that omits the `defer` key,
-with the per-name error list kept;
-the skip for an empty set;
+with the per-name error list kept.
+After a refusal the wrapper records unreported names as `unknown`.
+The live retry check compares each surviving GUID, name and creation group.
+The remaining requirements include the skip for an empty set,
 the split by largest fitting prefix when the set exceeds the measured budget,
 with a fresh proof,
 fresh all-namespace verification from step 9's scan,

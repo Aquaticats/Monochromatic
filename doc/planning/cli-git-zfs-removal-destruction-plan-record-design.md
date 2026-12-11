@@ -550,7 +550,7 @@ so each can be checked alone.
   The snapshot destroy request takes names,
   "Snapshots that do not exist will be silently ignored"
   (`lib/libzfs_core/libzfs_core.c:440`),
-  destroys none when it refuses (lines 448 to 456),
+  destroys none when it refuses on the measured `2.4.4` build (lines 448 to 456),
   and a failure inside the kernel program returns the errno with no per-name list
   (`module/zfs/dsl_destroy.c:656 to 671`).
   A head destroy is refused while the clone still has its own snapshots
@@ -558,6 +558,12 @@ so each can be checked alone.
   the branch that answers `EBUSY` sits under the comment "Can't delete a head dataset if there are snapshots of it".
   So a head that is proven gone had no snapshot of its own left.
   Read at `zfs-2.4.4`.
+  Codex correction at `2026-12-11T17:17:01-05:00`, pending owner review.
+  The kernel in `zfs-2.4.5` processes a separate sync task per snapshot and stops at the first error
+  (`module/zfs/dsl_destroy.c:610` to `630`).
+  The current-kernel test lost the first name and got `EBUSY` for the next.
+  The guarantee in the userspace comment does not hold for that module.
+  The distinction concerns the batch, independently of the head check.
 - F5.
   A `ZFS_IOC_DESTROY_SNAPS` request runs as a sync task,
   and the sync task waits for its transaction group before it returns
@@ -1574,14 +1580,12 @@ and a name's lines only ever move forward through the numbers.
   or the head's proof covers it.
 - `refused` means the kernel's per-name result carried an error for this name,
   which the `errno` field keeps.
-- `intact` means the request returned non-zero and this name was not among the failures,
-  so the kernel's own guarantee that a refused request destroys none applies
-  (F4,
-  `lib/libzfs_core/libzfs_core.c:448 to 456`),
-  or a later read found the object still there.
-- `unknown` means the request's outcome cannot be attributed to names at all:
-  a program error with no per-name list (F4,
-  `module/zfs/dsl_destroy.c:656 to 671`).
+- `intact` means a live read found the recorded GUID with its expected name and creation group.
+  Older records also used this word for a name omitted from a refusal.
+  A retry checks both kinds against the live pool.
+- `unknown` means the request's answer does not prove this name's outcome.
+  This includes a failure with no per-name list and a failure listing only other names.
+  Even a complete list of returned errors cannot settle the unreported names.
 
 Only the head has a stored in-flight state.
 Its single request is recorded in the header before it is made,
@@ -1643,58 +1647,24 @@ tuple=snapshot 0 planned 17157080670377245572 18 - name=tank/wt/fix-flaky-test@w
 tuple=snapshot 0 planned 9332110456720018274 20 - name=tank/wt/fix-flaky-test@sanoid-hourly
 ```
 
-The first run submits both in one request.
-The kernel prechecks the whole request,
-and its answer destroys neither (F4):
-the per-name list names `@sanoid-hourly` with `EBUSY`,
-because a hold is what `EBUSY` names (`module/zfs/dsl_destroy.c:79 to :80`),
-while a dependent clone would answer `EEXIST` (`:85 to :86`).
-The write appends one line per name at that name's next attempt,
-so the record becomes four lines:
+The kernel reports `EBUSY` for the held `@sanoid-hourly`.
+The saved reply records `refused` with that error for the held name and `unknown` for `@worktree-own`.
+It makes no claim about the unreported name.
+A fresh inventory may settle both names before another request.
 
-```text
-attempts=4
-tuple=snapshot 0 planned 17157080670377245572 18 - name=tank/wt/fix-flaky-test@worktree-own
-tuple=snapshot 0 planned 9332110456720018274 20 - name=tank/wt/fix-flaky-test@sanoid-hourly
-tuple=snapshot 1 intact 17157080670377245572 18 - name=tank/wt/fix-flaky-test@worktree-own
-tuple=snapshot 1 refused 9332110456720018274 20 16 name=tank/wt/fix-flaky-test@sanoid-hourly
-```
+For the case where both names still exist,
+the read proves both identities intact.
+After the hold is released,
+a retry can submit both names again once it has proved both identities.
+A successful reply closes both histories as `destroyed`.
+If a non-held name was submitted before the held name and was already destroyed,
+the live inventory closes the absent identity as `destroyed`.
+Only the survivor can go into a later request.
 
-The removal prints the refusal and stops;
-the head is not attempted and the clone stands.
-
-The person releases the hold.
-The next run reads the plan,
-proves lineage again,
-settles by the absence rule (both names live with their recorded GUIDs,
-so their current states stay `intact` and `refused`,
-and nothing is written for them yet),
-and submits the remaining name,
-`@sanoid-hourly`,
-in one request.
-That request returns 0,
-and the absence rule then proves both gone;
-the write appends both names at their next attempt,
-so the same walk leaves four attempt lines of the two requests,
-two per request:
-
-```text
-attempts=6
-tuple=snapshot 0 planned 17157080670377245572 18 - name=tank/wt/fix-flaky-test@worktree-own
-tuple=snapshot 0 planned 9332110456720018274 20 - name=tank/wt/fix-flaky-test@sanoid-hourly
-tuple=snapshot 1 intact 17157080670377245572 18 - name=tank/wt/fix-flaky-test@worktree-own
-tuple=snapshot 1 refused 9332110456720018274 20 16 name=tank/wt/fix-flaky-test@sanoid-hourly
-tuple=snapshot 2 destroyed 17157080670377245572 18 - name=tank/wt/fix-flaky-test@worktree-own
-tuple=snapshot 2 destroyed 9332110456720018274 20 - name=tank/wt/fix-flaky-test@sanoid-hourly
-```
-
-Both names are `destroyed` by their highest-numbered lines,
-and a person reading the record sees that `@sanoid-hourly` was refused once and destroyed on the second attempt.
-The head follows in the header's own field,
-not in a line:
-`requested`,
-the destroy,
-`gone`.
+The check `a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity`
+publishes and reopens the refusal,
+then tests the two possible inventories against the same saved record.
+The related live test holds the second name to distinguish a partial deletion from an unchanged set.
 
 ### The absence rule, object by object
 
@@ -3329,7 +3299,7 @@ an outcome replaced only by newer evidence or a newer request.
 
 Example:
 the hold walk of section 4.
-After the refused batch the record would hold `refused` for `@sanoid-hourly` and `intact` for `@worktree-own`;
+After the refused batch the record would hold `refused` for `@sanoid-hourly` and `unknown` for `@worktree-own`,
 after the hold is released and the second request returns,
 it would hold `destroyed` for both,
 on the same two lines.
@@ -3350,11 +3320,11 @@ keyed by name and attempt number,
 decided.
 
 Example:
-the same walk of section 4 leaves four attempt lines from its two requests,
-two per request:
-`... 1 intact ...` and `... 1 refused ...` for the first,
-and `... 2 destroyed ...` twice for the second,
-over the two `... 0 planned ...` lines the plan's first write made.
+the refused request appends `unknown` for the unreported name
+and `refused` with the error for the held name.
+A fresh inventory appends its own evidence.
+If both survived,
+a successful retry closes both histories without losing the refusal.
 
 Pros:
 the whole history is readable,
@@ -4135,13 +4105,9 @@ Each item names the probe that would settle it and the step that owes it.
 - The absence rule's head-gone arm rests on F4's kernel rule and is unmeasured.
   No plan has ever been resumed,
   so the settle step inherits that limit.
-- The record cannot distinguish "the kernel destroyed nothing" from "the kernel destroyed nothing and a name was
-  missing",
-  because the request ignores missing names (F4);
-  a name that vanished between the enumeration and the request reads `intact` where it is gone,
-  and the next absence proof corrects it to `destroyed`.
-  That is one rewrite of the record,
-  not a wrong delete.
+- An error list does not distinguish a whole-set refusal from a deletion followed by a refusal.
+  A missing live identity can prove absence.
+  It cannot establish which caller caused that absence.
 - A record's key cannot be computed after the head is gone,
   so exactly one part of a removal depends on the folder's
   listing (Choice 9),

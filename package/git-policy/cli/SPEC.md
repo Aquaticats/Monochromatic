@@ -6671,6 +6671,9 @@ and the slot's per-slot claim is its first step and its last:
    split by the largest fitting prefix when it is over the budget,
    skipped when it is empty,
    with the kernel's per-name answer recorded line by line in the plan.
+   A refusal records `refused` with the reported error for each named failure.
+   An unreported name is `unknown` even when the error list fits the buffer.
+   OpenZFS can destroy part of a batch before reporting another name's failure.
    A fresh all-namespace holder scan and the deferred-origin check run before each chunk.
 9. The clone's remaining names settled by the live inventory:
    a name no live snapshot carries by GUID is `destroyed`,
