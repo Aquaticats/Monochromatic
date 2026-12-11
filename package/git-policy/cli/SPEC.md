@@ -9581,7 +9581,7 @@ The end of that add then asks whether the slot still names the directory object 
   Nothing copies the ignored files into a clone because the clone's tree already carries them:
   its dataset is a copy on write of the checkout's,
   taken at the origin snapshot the add recorded.
-  The repair and the watch comparison above still run for every add the route serves,
+  The package repair and the line about the watches still run for every add the route serves,
   from the same end:
   `run_the_route` calls `finish_the_add` after the fill
   (`src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs`).
