@@ -111,13 +111,26 @@ and retirement of every temporary ledger entry in `#6474` (`26864fbc6e`,
 `bad2baff2c`,
 `b844617e1b`;
 `package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt` holds only the single permanent exception `transaction_git_tests.rs`).
-A fresh post-all-merges whole rented gate (Round `865`) is queued on `main`.
+The post-all-merges whole rented gate (Round `865`,
+merged as `86b16aeb2d`,
+gating `5172327aec` on `fg-gate-1`,
+recorded in `package/git-policy/cli/doc/the-post-split-whole-rented-gate-after-all-merges-2026-12-11.md`) passed:
+`GATE-END=0` (4/4 PID-namespace controls,
+base image,
+compile including `borsh 1.9.0`,
+13,704 passed and 0 failed,
+Clippy `--deny warnings` exit 0),
+`test:unit` exit 0,
+`lint:types` exit 0,
+`lint:oxlint` 0 warnings and 0 errors,
+zero `#6898` `EACCES` lines,
+and `fg-gate-1` destroyed (`mvm list --backend ovh` empty).
 
 Two authorizations wait for the owner whenever convenient:
 
 - Whether to publish the five lifted crate names to crates.io (lifting `publish = false`),
   or keep them workspace-private.
-- When to dispatch crates.io releases for the publishable wrapper and shadow crates once Round `865` is green.
+- When to dispatch crates.io releases for the publishable wrapper and shadow crates.
 
 ## Veto open: whether a delivered owed index record is settled without a person (recorded 2026-12-10T19:05:00-05:00)
 
