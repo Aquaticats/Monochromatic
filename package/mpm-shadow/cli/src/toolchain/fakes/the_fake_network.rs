@@ -125,7 +125,7 @@ impl FakeHttp {
         url: &str,
     ) -> Option<Vec<u8>> {
         let mut once = self.once.borrow_mut();
-        if let Some(index) = once.iter().position(|(served, _)| served == url) {
+        if let Some(index) = once.iter().position(|(served, _)| return served == url) {
             return Some(once.remove(index).1);
         }
         for (served, body) in self.bodies.borrow().iter() {

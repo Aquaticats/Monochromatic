@@ -2178,5 +2178,8 @@ fn an_unprefixed_fallback_requires_the_selected_tag_in_the_list() {
         .expect_err("no release could be shown to follow v2.9.0");
     assert!(error.message().contains("v2.9.0"), "{error:?}");
     assert!(error.message().contains("could not establish"), "{error:?}");
-    assert!(!error.message().contains("no release that carries"), "{error:?}");
+    assert!(
+        !error.message().contains("no release that carries"),
+        "{error:?}"
+    );
 }

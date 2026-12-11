@@ -176,7 +176,10 @@ pub(super) fn newest_older_release_with_assets(
     // The two requests can see different lists. The selected tag fixes the starting position for an ordinary
     // lookup. A prefixed lookup orders releases by version instead, so even a backport listed first can answer.
     let mut reached_selected_tag = false;
-    let ceiling = tag_prefix.and_then(|prefix| version_after_prefix(release_with_no_asset, prefix));
+    let ceiling = match tag_prefix {
+        Some(prefix) => version_after_prefix(release_with_no_asset, prefix),
+        None => None,
+    };
     for page in 1..=RELEASE_SEARCH_PAGES {
         let releases: Vec<Value> = a_page_of_the_release_list(ctx, repo, page)?;
         for release in &releases {
@@ -200,18 +203,18 @@ pub(super) fn newest_older_release_with_assets(
             // if (tagPrefix === undefined && !reachedSelectedTag) continue;
             // if (tagPrefix !== undefined && (version === undefined || compareVersions(version, ceiling) >= 0)) continue;
             // ```
-            let version_of_the_program: Option<&str> = match tag_prefix {
-                Some(prefix) => {
+            let version_of_the_program: Option<&str> = match (tag_prefix, ceiling) {
+                (Some(prefix), Some(limit)) => {
                     let Some(version) = version_after_prefix(tag, prefix) else {
                         continue;
                     };
-                    if !ceiling.is_some_and(|limit| compare_versions(version, limit).is_lt()) {
+                    if !compare_versions(version, limit).is_lt() {
                         continue;
                     }
                     Some(version)
                 }
-                None if reached_selected_tag => None,
-                None => continue,
+                (None, _) if reached_selected_tag => None,
+                _ => continue,
             };
             if let Some(reason) = reason_it_cannot_answer(declaration, repo, tag, release) {
                 skipped.push(format!("{tag} {reason}"));
