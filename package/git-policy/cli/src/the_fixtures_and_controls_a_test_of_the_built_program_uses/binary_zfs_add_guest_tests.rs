@@ -257,9 +257,11 @@ const POWER_SLOT: &str = "power";
 /// once its own work is done.
 const CUT_VARIABLE: &str = "CLI_GIT_ZFS_ADD_CUT_POWER";
 
-/// The OpenZFS release the guest's own module must answer,
-/// as the driver's recipe pins it (`OPENZFS_RELEASE`).
+/// The release the Ubuntu guest driver builds and installs under `extra/`.
 const OPENZFS_RELEASE: &str = "2.4.4-1";
+
+/// The device fixture's explicit release selects a guest with its own preloaded module.
+const MODULE_RELEASE_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_MODULE_RELEASE";
 
 /// What the before halves keep on the guest's own root disk,
 /// which a reboot and a cut both keep.
@@ -921,16 +923,28 @@ impl Fixture {
     /// What:
     ///  Make the guest's own OpenZFS module the loaded one.
     /// Why:
-    ///  A boot loads nothing,
-    ///  and the first `zpool` or `zfs` command loads the distribution's own module through modprobe,
-    ///  which answers 2.2.2 here and which the wrapper's compatibility gate refuses,
-    ///  because only the module the driver built carries the type information at `/sys/kernel/btf/zfs`.
-    ///  So a loaded module whose release is not the pinned one is removed and the driver's own two are inserted.
+    ///  On Ubuntu the first pool command could autoload the distribution's module without the type
+    ///  information the wrapper reads. The driver installs its own modules for that guest.
+    ///  A guest with an explicit release loads its own module on each boot. Check it before any pool
+    ///  command and never try to replace it with files from the Ubuntu recipe.
     fn load_the_module(&self) {
         let loaded: String = std::fs::read_to_string("/sys/module/zfs/version")
             .unwrap_or_default()
             .trim()
             .to_string();
+        if let Some(expected) = std::env::var_os(MODULE_RELEASE_VARIABLE) {
+            assert!(!expected.is_empty(), "{MODULE_RELEASE_VARIABLE} is empty");
+            assert_eq!(
+                std::ffi::OsStr::new(&loaded),
+                expected,
+                "load the module selected by {MODULE_RELEASE_VARIABLE} before the guest test"
+            );
+            assert!(
+                Path::new("/sys/kernel/btf/zfs").is_file(),
+                "the guest's selected module must publish its type information at /sys/kernel/btf/zfs"
+            );
+            return;
+        }
         if loaded == OPENZFS_RELEASE {
             return;
         }
