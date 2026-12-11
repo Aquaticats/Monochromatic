@@ -28,7 +28,9 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'dry-run commit classification',
-    file: 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs',
+    // The guard moved to `deciding_what_a_wrapped_command_does_the_preparation.rs` when the wrapped command's preparation
+    // was split by role, and the test that notices it is the executable target's, which `--all-targets` runs.
+    file: 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does_the_preparation.rs',
     from: 'if region.dry_run {',
     to: 'if false {',
     failing: 'commit::a_dry_run_commits_nothing',
@@ -68,15 +70,15 @@ export const plantedEntryControls: readonly PlantedControl[] = [
     to: 'if let Some(scan) = &None::<HolderEvidence>',
     failing: 'waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::tests::classification_prefers_a_descriptor_then_the_pid_file',
   },
-  {
-    name: 'safe-integer bound on process start ticks',
-    file: 'src/process/process_start.rs',
-    // The bound is this file's own `SAFE_INTEGER_LIMIT` since `1bbd7678d6` gave the four process readers the standard
-    // library's trim and a parse, in place of naming `json_record::MAX_SAFE_INTEGER`.
-    from: 'if ticks > SAFE_INTEGER_LIMIT {',
-    to: 'if ticks > i64::MAX {',
-    failing: 'process::process_start::tests::a_start_tick_beyond_the_safe_integers_is_refused',
-  },
+  // The guard that refused a start tick past the safe integers left this crate with the program watch library, which
+  // stands as `package/starting-and-watching-programs/core-rust` (commit subject "refactor(git-policy-cli): the program
+  // watch library stands as package/starting-and-watching-programs/core-rust and the program names it"). It reads
+  // `if ticks > SAFE_INTEGER_LIMIT {` in
+  // `src/which_programs_are_running_and_since_when/when_a_process_started.rs` there, and the test that notices its removal
+  // is `when_a_process_started::tests::a_start_tick_beyond_the_safe_integers_is_refused` in that package's own suite.
+  // No control plants it here: a control edits a file of the crate the campaign runs nextest over
+  // (`native-planted-controls.ts`, `containerSource`), so a guard standing in another package could never be noticed.
+  // `doc/what-the-plants-lost-to-the-five-lifted-libraries-2026-12-10.md` records the loss.
   {
     name: 'the hooks-off start switches the event hooks on',
     file: 'src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs',
