@@ -1,18 +1,31 @@
 //! The unit tests of the check of every locked entry:
 //! what pnpm's install does to a lockfile unless `trustLockfile` is set.
 
-use std::cell::Cell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 use std::collections::{
     BTreeMap,
     BTreeSet,
 };
+use std::fs;
 
 use monochromatic_dependency_catalog::{
     Settings,
     TrustPolicy,
 };
 
-use crate::crates::LockSnapshot;
+use crate::constants::{
+    LOCKFILE_NAME,
+    MANIFEST_NAME,
+};
+use crate::crates::{
+    CATALOG_ROOT_CRATE_DIR,
+    LockSnapshot,
+    locked_crate_dirs,
+    read_locks,
+};
 use crate::git_base::LockBaseRead;
 use crate::http::RegistryError;
 use crate::policy::VersionRecord;
@@ -312,6 +325,79 @@ fn a_line_that_names_the_catalog_root_names_it() {
     assert!(
         !refused.contains("for the crate root ,"),
         "the refusal leaves the crate root blank: {refused}"
+    );
+}
+
+/// A lockfile whose crate's folder is the catalog root is discovered as `.`,
+/// read from the repository's top,
+/// and checked under the policy like any other:
+/// its versions are looked up,
+/// and the finding names the release the policy refuses.
+#[test]
+fn a_lockfile_of_a_crate_at_the_catalog_root_is_checked_under_the_policy() {
+    let root = scratch();
+    fs::write(
+        root.path().join(MANIFEST_NAME),
+        "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\n",
+    )
+    .expect("the root manifest");
+    fs::write(
+        root.path().join(LOCKFILE_NAME),
+        snapshot("1.0.1").source_text(),
+    )
+    .expect("the root lockfile");
+    let found: Vec<String> = locked_crate_dirs(root.path()).expect("the discovery reads the tree");
+    let snapshots: Vec<LockSnapshot> = read_locks(root.path(), &found).expect("the lockfiles read");
+    let registry: CountingRegistry = CountingRegistry {
+        lookups: Cell::new(0),
+    };
+
+    let problems = verify_locked_entries(root.path(), &snapshots, &settings(), &registry, 0)
+        .expect("verifies");
+
+    assert_eq!(found, vec![CATALOG_ROOT_CRATE_DIR.to_string()]);
+    assert_eq!(registry.lookups.get(), 1);
+    assert_eq!(problems.len(), 1);
+    assert!(
+        problems[0].contains("dep@1.0.1 has trust level 1"),
+        "{problems:?}"
+    );
+}
+
+/// The base lockfile of the crate at the catalog root is read for that crate root,
+/// which the reader is asked for as `.`,
+/// and the line that names a base nobody could read names it as `.` alone.
+#[test]
+fn the_base_lockfile_of_a_crate_at_the_catalog_root_is_read_for_the_catalog_root() {
+    // Typed binding: `at_the_root: LockSnapshot`.
+    let mut at_the_root: LockSnapshot = snapshot("1.0.1");
+    at_the_root.crate_dir = CATALOG_ROOT_CRATE_DIR.to_string();
+    // What: `asked` records every crate root the base reader is asked about.
+    // Why: the crate dir the discovery gives must be the one the reader receives.
+    let asked: RefCell<Vec<String>> = RefCell::new(Vec::new());
+
+    let refused: String = verify_added_since_base(
+        std::slice::from_ref(&at_the_root),
+        &|crate_dir| {
+            asked.borrow_mut().push(crate_dir.to_string());
+            return LockBaseRead::Unreadable;
+        },
+        &settings(),
+        &CountingRegistry {
+            lookups: Cell::new(0),
+        },
+        0,
+    )
+    .expect_err("a base whose lockfile nobody read refuses");
+
+    assert_eq!(asked.borrow().as_slice(), [CATALOG_ROOT_CRATE_DIR]);
+    assert!(
+        refused.contains("for the crate root ., so no version new since the base"),
+        "the refusal does not name the crate root of a crate whose folder is the catalog root: {refused}"
+    );
+    assert!(
+        !refused.contains("for the crate root ./,"),
+        "the refusal names the crate root with a prefix: {refused}"
     );
 }
 

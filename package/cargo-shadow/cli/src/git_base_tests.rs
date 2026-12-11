@@ -27,7 +27,9 @@ use std::process::Command;
 /// The control below names the bound it gives its stand-in program.
 use std::time::Duration;
 
-// Imports `crate::git_base::{LockBaseRead, git_lock_reader_at, git_lock_reader_within, resol...`.
+use crate::crates::CATALOG_ROOT_CRATE_DIR;
+// Imports `crate::git_base::{
+// LockBaseRead, git_lock_reader_at, git_lock_reader_within, resol...`.
 use crate::git_base::{
     LockBaseRead,
     git_lock_reader_at,
@@ -42,7 +44,10 @@ use crate::test_scratch::probe_test_in_a_child::{
 // Imports `crate::test_scratch::scratch`.
 use crate::test_scratch::scratch;
 // Imports `crate::constants::WARNING_LEAD`, the lead of every line this crate marks as a warning.
-use crate::constants::WARNING_LEAD;
+use crate::constants::{
+    LOCKFILE_NAME,
+    WARNING_LEAD,
+};
 
 /// The system git,
 /// not the `git` on PATH:
@@ -488,6 +493,39 @@ fn a_crate_at_the_catalog_root_reads_the_lockfile_its_base_holds() {
     assert!(
         matches!(&answer, LockBaseRead::Text(text) if text.starts_with("version = 4")),
         "the lockfile the base holds for the crate at the catalog root is not read as its own text: {answer:?}"
+    );
+}
+
+/// A crate whose folder is the catalog root is the repository's top itself,
+/// and the reader built for that top finds the lockfile the base holds there
+/// when it is asked for that crate root as `.`,
+/// which is the name the repository-wide discovery gives it.
+#[test]
+fn a_crate_at_the_catalog_root_is_read_under_the_name_the_discovery_gives_it() {
+    let (_root, work, _before, with) = repository_whose_crate_is_the_catalog_root();
+    let read = git_lock_reader_at(&work, &with);
+
+    let answer: LockBaseRead = read(CATALOG_ROOT_CRATE_DIR);
+
+    assert!(
+        matches!(&answer, LockBaseRead::Text(text) if text.starts_with("version = 4")),
+        "the lockfile the base holds for the crate at the catalog root is not read as its own text: {answer:?}"
+    );
+}
+
+/// The lockfile of a crate whose folder is the catalog root is spelled for `git` without a prefix,
+/// so neither Git call names a path outside the repository,
+/// while a crate below the top keeps its own folder in the path.
+#[test]
+fn the_lockfile_of_a_crate_at_the_catalog_root_is_spelled_for_git_without_a_prefix() {
+    assert_eq!(
+        super::lockfile_path_for_git(CATALOG_ROOT_CRATE_DIR),
+        LOCKFILE_NAME
+    );
+    assert_eq!(super::lockfile_path_for_git(""), LOCKFILE_NAME);
+    assert_eq!(
+        super::lockfile_path_for_git("package/g/one"),
+        "package/g/one/Cargo.lock"
     );
 }
 

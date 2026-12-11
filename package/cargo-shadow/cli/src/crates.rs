@@ -67,13 +67,25 @@ use std::path::Path;
 /// ```
 use crate::constants::{
     LOCKFILE_NAME,
+    MANIFEST_NAME,
     SKIPPED_DIRECTORIES,
 };
+
+/// What:
+/// `pub const CATALOG_ROOT_CRATE_DIR: &str = ".";` is the repo-relative path of a crate whose folder is the catalog root.
+/// Why:
+/// A person opens that folder as `.`,
+/// the commands run cargo there as `.`,
+/// and a crate dir that is the empty text would print a report line with no crate root in it.
+pub const CATALOG_ROOT_CRATE_DIR: &str = ".";
 
 /// How many directory levels under `package/` hold crate roots:
 /// `package/<category>/<name>` and
 /// `package/<category>/<name>/<sub>`,
 /// the same two globs file-enforcer's Rust catalog sync uses.
+/// A crate whose folder is the catalog root itself is depth 0,
+/// and `catalog_root_is_a_crate` decides that one,
+/// because it is the only crate root that needs a manifest beside its lockfile to count.
 const CRATE_ROOT_DEPTHS: [usize; 2] = [2, 3];
 
 /// The top directory of the first-party packages.
@@ -238,9 +250,31 @@ fn collect_at_depth(
 }
 
 /// What:
+/// `fn catalog_root_is_a_crate(root: &Path) -> bool` says whether the catalog root is itself a crate root:
+/// it holds a manifest and a lockfile.
+/// Why:
+/// A crate root is a lockfile and the manifests beside it,
+/// so a lockfile with no manifest in the same folder describes no crate of that folder,
+/// and the walk below checks depth,
+/// not a manifest,
+/// because a package crate's manifest may sit in a workspace root above it.
+/// A person opens that folder as `.`,
+/// and the commands run cargo there under the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const catalogRootIsACrate = (root: string): boolean => existsSync(join(root, MANIFEST_NAME)) && existsSync(join(root, LOCKFILE_NAME));
+/// ```
+fn catalog_root_is_a_crate(root: &Path) -> bool {
+    return root.join(MANIFEST_NAME).is_file() && root.join(LOCKFILE_NAME).is_file();
+}
+
+/// What:
 /// `pub fn locked_crate_dirs(root: &Path) -> io::Result<Vec<String>>` lists the repo-relative crate directories with a
 /// `Cargo.lock`,
-/// sorted.
+/// sorted:
+/// `.` when the catalog root itself is a crate root,
+/// then the folders exactly two and three levels below `package/`.
 /// Why:
 /// Same discovery as the update tool's and file-enforcer's globs;
 /// `target` and `node_modules` are never entered.
@@ -273,6 +307,10 @@ pub fn locked_crate_dirs(root: &Path) -> io::Result<Vec<String>> {
     // // TS has one type for this: T[] / Set / Map / number
     // ```
     let mut found: Vec<String> = Vec::new();
+    // The catalog root is read before the walk below, which names only folders under `package/`.
+    if catalog_root_is_a_crate(root) {
+        found.push(CATALOG_ROOT_CRATE_DIR.to_string());
+    }
     for depth in CRATE_ROOT_DEPTHS {
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&mut found`: lends the value without copying or giving it away.
@@ -332,3 +370,23 @@ pub fn restore_locks(
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     return Ok(());
 }
+
+/// What:
+/// `#[cfg(test)] mod crates_tests;` declares the tests in `src/crates_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the crate-root discovery:
+/// which folders of a catalog repository hold a crate root,
+/// and the lockfile snapshots taken of them."
+/// so the discovery and the snapshots are pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // crates_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "crates_tests.rs"]
+mod crates_tests;

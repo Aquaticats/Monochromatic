@@ -18,6 +18,11 @@ use crate::cargo_run::{
     CargoOutcome,
     CargoRunner,
 };
+use crate::constants::MANIFEST_NAME;
+use crate::crates::{
+    CATALOG_ROOT_CRATE_DIR,
+    locked_crate_dirs,
+};
 use crate::git_base::LockBaseRead;
 use crate::http::RegistryError;
 use crate::install::{
@@ -42,6 +47,10 @@ const SATISFIED: &str = "# satisfied\nversion = 4\n";
 
 /// The text of a lockfile the fake cargo calls stale.
 const STALE: &str = "# stale\nversion = 4\n";
+
+/// The manifest of the crate whose folder is the catalog root,
+/// which the discovery reads to tell that crate from a bare lockfile.
+const ROOT_MANIFEST: &str = "[package]\nname = \"at-the-root\"\nversion = \"0.0.0\"\n";
 
 fn settings() -> Settings {
     return Settings {
@@ -297,6 +306,30 @@ fn a_frozen_install_fails_naming_every_stale_root_and_writes_nothing() {
         "{:?}",
         cargo.commands
     );
+}
+
+/// A crate whose folder is the catalog root is discovered as `.` and checked by the install like a package crate:
+/// the stale one is named as `.`,
+/// and the lockfile at the repository's top is left byte for byte as it was.
+#[test]
+fn a_crate_whose_folder_is_the_catalog_root_is_discovered_and_checked_by_a_frozen_install() {
+    let (root, _named) = repository(&[
+        (CATALOG_ROOT_CRATE_DIR, STALE),
+        ("package/a/one", SATISFIED),
+    ]);
+    fs::write(root.path().join(MANIFEST_NAME), ROOT_MANIFEST).expect("the root manifest");
+    let dirs: Vec<String> = locked_crate_dirs(root.path()).expect("the discovery reads the tree");
+    let cargo: FakeCargo = cargo_that_writes(SATISFIED);
+
+    let result = run_install(root.path(), &dirs, &cargo, &empty_registry(), true, false);
+
+    assert_eq!(
+        result,
+        Err(InstallError::Stale {
+            stale_dirs: vec![CATALOG_ROOT_CRATE_DIR.to_string()]
+        })
+    );
+    assert_eq!(lock_text(root.path(), CATALOG_ROOT_CRATE_DIR), STALE);
 }
 
 #[test]
