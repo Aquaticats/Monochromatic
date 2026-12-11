@@ -223,6 +223,29 @@ a tool whose publisher renames its assets now locks an older version,
 so the warning names every release the fallback walked past together with the reason each gave:
 a silent fallback would let the nightly stop saying that anything is wrong.
 
+### When the list changes between requests on 2026-12-11T16:01:20-05:00
+
+Codex reproduced the ordering error with release responses in `mpm-shadow`'s test network.
+The controls in `update_resolve_tests.rs` and `update_github_prefix_tests.rs`
+at `fa72c41365` all failed on the previous resolver.
+For example a list starting with `v3.0.0` allowed that release to answer a fallback from an empty `v2.9.0`.
+The resolver treated every other tag as an older candidate.
+The live `watchexec` request demonstrated an empty release,
+while the changing list was a test case.
+
+In `package/mpm-shadow/cli/src/toolchain/update_github/the_newest_older_release_with_assets.rs`,
+`newest_older_release_with_assets` now starts an unprefixed search after the selected tag.
+An absent tag leaves the order unproved and fails the lookup.
+A prefixed search compares each candidate with the version from the first read,
+so a later upload cannot move the search past it.
+The tests also cover a qualifying backport listed before the selected tag.
+
+At `4777b81a4b`, all 1,612 tests that ran passed and 9 were skipped.
+The release binary's `outdated watchexec` warned about `v2.9.0`,
+selected `v2.8.0` and left both the temporary plan and lock unchanged by SHA-256.
+The repository's nightly update and the publisher's next upload are separate observations.
+This is Codex's unapproved verification record.
+
 ## What does not work
 
 - Reading `v2.9.0` as a library-only tag:

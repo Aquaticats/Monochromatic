@@ -492,28 +492,28 @@ or a Java major line such as `21`).
 - Two equally good assets are an error that names both.
   `options.asset` (a glob with `*`) settles it,
   for example `"asset": "harper-cli-*"` for a release that ships two programs.
-- A release that matches no platform at all fails the lookup,
-  and the sentence says whether the release carries no asset at all
-  or carries assets none of which names a platform:
-  the first is a release published before its binaries
-  (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`),
-  and the second is a release whose names this resolver cannot read.
-  The second sentence is the failure when the newest release is the one whose names this resolver cannot read:
-  the fallback below answers an empty newest release only.
-  The tool is held either way
-  (see "A tool whose lookup fails is held").
+- A release with files whose names match no recorded platform fails the lookup.
+  A release with no files can be waiting for its upload
+  (`doc/troubleshooting/watchexec-2.9.0-release-carries-no-assets.md`).
+  A pinned request fails in either case.
+  Only a floating request for an empty release can fall back.
+  See "A tool whose lookup fails is held" for the effect of a failed lookup.
 - A request that names no version (`@latest`) whose newest release carries no asset at all
   (`"assets": []`,
   which is what a publisher that creates its GitHub release before its binaries leaves)
   is answered by the newest older release that carries an asset for a platform this resolver records.
-  The release list (`100` per page,
-  newest first) is read until a short page or the tenth page;
-  a draft and a prerelease are skipped;
-  a `tagPrefix` is honoured and the highest version below the skipped one wins;
-  a release whose assets name no platform this resolver records is walked past by the same rule.
-  One warning on standard error names every release it walked past,
-  with the reason it gave,
-  and the release and version the lookup answered with:
+  The resolver reads up to ten pages of 100 releases,
+  stopping at a short page or when an unprefixed lookup finds an answer.
+  It ignores drafts and prereleases.
+  Without a `tagPrefix` it looks for the tag returned by `releases/latest`,
+  then takes the first suitable release after it in GitHub's list.
+  If that tag is missing it reports that it could not establish the order.
+  With a `tagPrefix` it takes the highest matching version strictly below the selected version,
+  even when that backport appears first in the list.
+  A release that appears between requests cannot lift that version limit.
+  The warning on standard error names each older candidate skipped for lack of a matching asset,
+  the empty release and the version used.
+  A lookup of `watchexec` produced this warning.
 
   ```text
   mpm-shadow: warning: github.com/watchexec/watchexec v2.9.0 lists no release asset at all; the newest older release that carries an asset for the platforms looked for is v2.8.0, so that is the release this lookup answers with (version 2.8.0)
