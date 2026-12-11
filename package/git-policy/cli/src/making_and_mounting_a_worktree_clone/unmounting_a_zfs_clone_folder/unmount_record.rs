@@ -173,7 +173,7 @@ pub(super) fn record_the_bind(
         identity,
         handle_type,
         handle,
-        nonce: String::from(request.nonce),
+        nonce: String::from(request.nonce.as_str()),
         namespace_device,
         namespace_inode,
         boot: String::from(request.boot),
