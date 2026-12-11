@@ -53,7 +53,8 @@ use std::path::{
 /// What:
 /// `use toml_edit::DocumentMut;` imports `DocumentMut` from the external crate `toml_edit` so this file can name it unqualified.
 /// Why:
-/// `DocumentMut` is used by `declares_workspace`.
+/// `DocumentMut` is used by `find_cargo_root`,
+/// `workspace_excludes`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,18 +63,21 @@ use std::path::{
 use toml_edit::DocumentMut;
 
 /// What:
-/// `use crate::constants::{CATALOG_MARKER, MANIFEST_NAME};` imports `CATALOG_MARKER`,
+/// `use crate::constants::{CATALOG_MARKER, CATALOG_ROOT_CRATE_DIR, MANIFEST_NAME};` imports `CATALOG_MARKER`,
+/// `CATALOG_ROOT_CRATE_DIR`,
 /// `MANIFEST_NAME` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `CATALOG_MARKER` is used by `find_catalog_root`;
+/// `CATALOG_ROOT_CRATE_DIR` is used by `relative_crate_dir`;
 /// `MANIFEST_NAME` is used by `find_cargo_root`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CATALOG_MARKER, MANIFEST_NAME } from 'crate/constants';
+/// import { CATALOG_MARKER, CATALOG_ROOT_CRATE_DIR, MANIFEST_NAME } from 'crate/constants';
 /// ```
 use crate::constants::{
     CATALOG_MARKER,
+    CATALOG_ROOT_CRATE_DIR,
     MANIFEST_NAME,
 };
 
@@ -96,38 +100,85 @@ pub fn find_catalog_root(start: &Path) -> Option<PathBuf> {
     return None;
 }
 
-/// Whether manifest text declares a `[workspace]` table.
-fn declares_workspace(text: &str) -> bool {
-    // What:     `match value { pattern => result, ... }` runs the arm whose pattern fits the value and binds the parts the pattern names. The compiler checks that every case is covered.
-    // Why:      It separates the success and failure (or present and absent) cases explicitly, with no fall-through.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // switch (kind) { case "a": ...; case "b": ...; }  // or a type-narrowing if/else
-    // ```
-    return match text.parse::<DocumentMut>() {
-        // What:     `Ok(value)` and `Err(error)` build the two variants of `Result<T, E>`, Rust's success-or-failure value (siblings: `Option<T>`, a value or nothing; a TS function that throws has no value form of this).
-        // Why:      Failure is returned as an ordinary value, so the caller must handle or forward it; nothing is thrown.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // Ok(value)  is  return value;
-        // // Err(error) is  throw error;   (the caller sees it as a returned value)
-        // ```
-        Ok(document) => document.contains_key("workspace"),
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(_) => false,
+/// Whether one workspace manifest keeps the package at `package_dir` out of itself.
+/// Why:
+/// Cargo reads `exclude` as the folders that stay out of a workspace,
+/// and a package in one of them is its own workspace with its own lockfile
+/// (`cargo metadata --no-deps` answers that package's folder as `workspace_root`,
+/// measured with cargo 1.102.0-nightly on 2026-12-11).
+fn workspace_excludes(
+    document: &DocumentMut,
+    workspace_dir: &Path,
+    package_dir: Option<&Path>,
+) -> bool {
+    let Some(crate_root): Option<&Path> = package_dir else {
+        return false;
     };
+    let Ok(relative): Result<&Path, _> = crate_root.strip_prefix(workspace_dir) else {
+        return false;
+    };
+    let crate_dir: String = relative.to_string_lossy().replace('\\', "/");
+    if crate_dir.is_empty() {
+        // The workspace's own manifest is not a package the workspace can exclude.
+        return false;
+    }
+    let Some(workspace) = document
+        .get("workspace")
+        .and_then(|table| return table.as_table_like())
+    else {
+        return false;
+    };
+    let Some(exclude) = workspace
+        .get("exclude")
+        .and_then(|list| return list.as_array())
+    else {
+        return false;
+    };
+    for entry in exclude.iter() {
+        let Some(named) = entry.as_str() else {
+            continue;
+        };
+        if same_folder(named, &crate_dir) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Whether one `exclude` entry names the same folder as one crate dir.
+/// Why:
+/// A folder has more than one spelling (`a`,
+/// `a/`,
+/// `./a`),
+/// and Cargo compares them as paths below the workspace root,
+/// so this does too.
+fn same_folder(
+    entry: &str,
+    crate_dir: &str,
+) -> bool {
+    return folder_spelling(entry) == folder_spelling(crate_dir);
+}
+
+/// One path below a workspace root as the folder it names,
+/// or as nothing when it names none.
+fn folder_spelling(path: &str) -> String {
+    let parts: Vec<&str> = path
+        .split('/')
+        .filter(|part| return !part.is_empty() && *part != ".")
+        .collect();
+    return parts.join("/");
 }
 
 /// What:
 /// `pub fn find_cargo_root(start: &Path) -> Option<PathBuf>` walks up from `start` to the nearest manifest that declares
-/// `[workspace]`;
+/// `[workspace]` and does not exclude the package the walk started below;
 /// with none,
 /// it is the nearest manifest of any kind.
 /// Why:
 /// Cargo's own rule:
-/// a package belongs to the closest ancestor workspace.
+/// a package belongs to the closest ancestor workspace that lists it,
+/// and a package in a folder that workspace's `exclude` list names is its own workspace,
+/// so a step that answered the excluding workspace would read a lockfile no command in that package resolves.
 /// In this repository every crate is its own
 /// workspace root,
 /// so the nearest manifest is nearly always the answer.
@@ -183,13 +234,61 @@ pub fn find_cargo_root(start: &Path) -> Option<PathBuf> {
             // `Some`: the present or the absent value of an `Option`.
             nearest = Some(directory.to_path_buf());
         }
-        // Borrow `&text`: lends the value without copying or giving it away.
-        if declares_workspace(&text) {
-            // `Some`: the present or the absent value of an `Option`.
-            return Some(directory.to_path_buf());
+        // `match`: picks the arm whose pattern fits the value.
+        // What:     `.parse::<DocumentMut>()` reads the manifest's text as a TOML document, and `Err` when it is not one.
+        // Why:      A manifest that does not parse is no workspace root, and the walk above it still answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let document: Document; try { document = parseToml(text); } catch { continue; }
+        // ```
+        let document: DocumentMut = match text.parse::<DocumentMut>() {
+            Ok(found) => found,
+            // A manifest this walk cannot read declares no workspace it can read.
+            Err(_) => continue,
+        };
+        if !document.contains_key("workspace") {
+            continue;
         }
+        // Borrow `&document`: lends the value without copying or giving it away.
+        // Borrow `&nearest`: lends the value without copying or giving it away.
+        if workspace_excludes(&document, directory, nearest.as_deref()) {
+            continue;
+        }
+        // `Some`: the present or the absent value of an `Option`.
+        return Some(directory.to_path_buf());
     }
     return nearest;
+}
+
+/// What:
+/// `pub fn relative_crate_dir(catalog_root: &Path, cargo_root: &Path) -> Option<String>` names one crate root by its folder
+/// below the catalog root,
+/// with forward slashes,
+/// and answers `None` when it does not stand inside that repository.
+/// Why:
+/// The crate dir is what the install,
+/// the journal and the remembered passes name one crate root by,
+/// and it is a folder a printed line can name and a file name can be built from:
+/// the crate root that IS the catalog root has an empty relative path,
+/// which would name no folder and would put a leading `/` in front of the lockfile's own name,
+/// so that one is spelled `.` instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function relativeCrateDir(catalogRoot: string, cargoRoot: string): string | undefined
+/// ```
+pub fn relative_crate_dir(
+    catalog_root: &Path,
+    cargo_root: &Path,
+) -> Option<String> {
+    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+    let relative: &Path = cargo_root.strip_prefix(catalog_root).ok()?;
+    let text: String = relative.to_string_lossy().replace('\\', "/");
+    if text.is_empty() {
+        return Some(CATALOG_ROOT_CRATE_DIR.to_string());
+    }
+    return Some(text);
 }
 
 /// What:

@@ -60,33 +60,24 @@ use crate::bounded_run::{
     output_within,
 };
 /// What:
-/// `use crate::constants::LOCKFILE_NAME;` imports the lockfile name every crate root carries.
-/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// `use crate::constants::{CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD};` imports the crate dir of the catalog
+/// root,
+/// the lockfile name every crate root carries,
+/// and the text every warning this crate prints begins with.
 /// Why:
 /// The reader looks for that file in each root,
-/// and the line it prints when Git does not answer begins with that lead.
+/// the line it prints when Git does not answer begins with that lead,
+/// and the catalog root's crate dir names that folder in both of its path answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LOCKFILE_NAME } from 'crate/constants';
-/// import { WARNING_LEAD } from 'crate/constants';
+/// import { CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD } from 'crate/constants';
 /// ```
 use crate::constants::{
+    CATALOG_ROOT_CRATE_DIR,
     LOCKFILE_NAME,
     WARNING_LEAD,
 };
-/// What:
-/// `use crate::crates::CATALOG_ROOT_CRATE_DIR;` imports the repo-relative path of a crate whose folder is
-/// the catalog root.
-/// Why:
-/// That crate root is spelled without a prefix for Git,
-/// and the name the discovery gives it is not the empty text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CATALOG_ROOT_CRATE_DIR } from 'crate/crates';
-/// ```
-use crate::crates::CATALOG_ROOT_CRATE_DIR;
 /// What:
 /// `use crate::git_refs::NativeEnvironment;` imports the description of where the user configuration lives and whether the environment forbids reading the files.
 /// Why:
@@ -179,13 +170,10 @@ pub fn resolve_trust_base(
 /// repository,
 /// which `git ls-tree` refuses.
 /// Gotcha:
-/// The catalog root reaches this call under two names:
-/// the empty text from the shim's own step,
-/// which reads a crate root's name off the folder it found the manifest in,
-/// and `.` from the repository-wide discovery (`CATALOG_ROOT_CRATE_DIR` in `src/crates.rs`),
-/// which is the name a person opens.
-/// Both are the catalog root itself and neither may carry a prefix,
-/// so a path that a person can read (`./Cargo.lock`) is not the name Git is given here.
+/// Discovery and the shim both pass `.` for the catalog root.
+/// An empty relative path also names that folder.
+/// Each spelling yields `Cargo.lock` for `git ls-tree`,
+/// and the caller adds the working directory prefix once for `git show`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,26 +194,22 @@ fn lockfile_path_for_git(crate_dir: &str) -> String {
 /// `.` when the crate root is the catalog root,
 /// and the crate dir itself when it is a folder below it.
 /// Why:
-/// The catalog root reaches this call under two names:
-/// the empty text,
-/// which the shim's own step reads off the folder it found the manifest in,
-/// and `.`,
-/// which the repository-wide discovery gives it.
-/// A sentence that printed the empty one as it stands names no folder at all
+/// An empty relative path also names the catalog root.
+/// Printing it as given would name no folder at all
 /// (`AGENTS.md` rule `DGT`).
 /// The two lines that print a crate root beside an unreadable base take this one spelling,
 /// so they keep one text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' ? '.' : crateDir;
+/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' || crateDir === '.' ? '.' : crateDir;
 /// ```
 pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str {
     // `.is_empty()`: says whether the text holds no characters at all.
-    if crate_dir.is_empty() {
+    if crate_dir.is_empty() || crate_dir == CATALOG_ROOT_CRATE_DIR {
         // What: `.` is the folder that holds `.git` and `rust-catalog.toml`, which is the crate root of this layout.
         // Why: a person can open that folder, where an empty place names nothing.
-        return ".";
+        return CATALOG_ROOT_CRATE_DIR;
     }
     return crate_dir;
 }
@@ -288,9 +272,7 @@ pub enum LockBaseRead {
 /// Both Git calls it makes read the lockfile's path from the folder they run in:
 /// the catalog root.
 /// So a catalog root below the top of the worktree still reads a lockfile the base holds,
-/// and the empty crate dir,
-/// which is the catalog root itself,
-/// is spelled without its prefix
+/// and both `.` and an empty crate dir name the root's own lockfile without a directory prefix
 /// (see `lockfile_path_for_git`).
 /// Why:
 /// The base is resolved once,

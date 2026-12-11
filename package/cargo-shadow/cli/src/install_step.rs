@@ -114,16 +114,6 @@ use crate::constants::{
     LOCKFILE_NAME,
 };
 /// What:
-/// `use crate::git_base::crate_root_spelled_for_a_person;` imports `crate_root_spelled_for_a_person` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `crate_root_spelled_for_a_person` is used by `line_for_a_crate_at_the_catalog_root`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { crate_root_spelled_for_a_person } from 'crate/git_base';
-/// ```
-use crate::git_base::crate_root_spelled_for_a_person;
-/// What:
 /// `use crate::install::{InstallError, InstallReport, InstallRequest, LockBaseFactory, VERIFY_ARGS, arguments_for, install_rust_lockfiles, verification_cached};` imports `InstallError`,
 /// `InstallReport`,
 /// `InstallRequest`,
@@ -195,19 +185,22 @@ use crate::stamp::{
     stamp_file,
 };
 /// What:
-/// `use crate::workspace::{find_cargo_root, find_catalog_root};` imports `find_cargo_root`,
-/// `find_catalog_root` from another module of this crate so this file can name them unqualified.
+/// `use crate::workspace::{find_cargo_root, find_catalog_root, relative_crate_dir};` imports `find_cargo_root`,
+/// `find_catalog_root`,
+/// `relative_crate_dir` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `find_cargo_root` is used by `run_install_step`;
-/// `find_catalog_root` is used by `run_install_step`.
+/// `find_catalog_root` is used by `run_install_step`;
+/// `relative_crate_dir` is used by `run_install_step`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { find_cargo_root, find_catalog_root } from 'crate/workspace';
+/// import { find_cargo_root, find_catalog_root, relative_crate_dir } from 'crate/workspace';
 /// ```
 use crate::workspace::{
     find_cargo_root,
     find_catalog_root,
+    relative_crate_dir,
 };
 
 /// What the install step did.
@@ -225,31 +218,11 @@ pub enum StepOutcome {
         /// borrowed).
         /// Why:
         /// The shadow ignores this skip silently,
-        /// but tests and logs can say why no install check ran;
-        /// a skip a person must read is `SkippedWithALine`.
+        /// but tests and logs can say why no install check ran.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
         /// { kind: 'skipped', reason: string }
-        /// ```
-        String,
-    ),
-    /// Nothing to do here,
-    /// and a line the shim prints before the user's command runs:
-    /// this step checked no dependency of the crate the command is for.
-    /// The command itself runs as the user typed it.
-    SkippedWithALine(
-        /// What:
-        /// The line to print,
-        /// as text (`String`,
-        /// owned).
-        /// Why:
-        /// `line_for_a_crate_at_the_catalog_root` builds it,
-        /// so a control asserts the line the program prints rather than a second copy of the words.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// { kind: 'skipped-with-a-line', line: string }
         /// ```
         String,
     ),
@@ -320,68 +293,6 @@ pub struct StepRequest<'a> {
     pub trust_base: &'a str,
 }
 
-/// The crate root relative to the repository,
-/// with forward slashes;
-/// `None` when it is not inside it.
-fn relative_crate_dir(
-    catalog_root: &Path,
-    cargo_root: &Path,
-) -> Option<String> {
-    // What:     `expr?` is the propagation operator: if `expr` is `Err` (or `None`) the whole function returns that failure at once, otherwise the success value is unwrapped and used.
-    // Why:      A failure stops the step at its source and reaches the caller as a returned value, with no `try`/`catch` in between.
-    // Gotcha:   `?` only works in a function whose own return type is a `Result` (or `Option`) of a compatible kind.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const value = await expr;   // throws to the caller on failure
-    // ```
-    // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
-    // Why:      Large values (lists, texts, paths) are passed without copying and the callee cannot keep them.
-    // Gotcha:   A borrow cannot outlive the value it points to; the compiler rejects code that would keep one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS passes objects by reference already; `&x` is just `x`, `&mut x` is `x` that the callee may mutate
-    // ```
-    // What:     `.ok()` turns a `Result` into an `Option` (dropping the error); `.ok_or(e)` turns an `Option` into a `Result` with the given error.
-    // Why:      The next step wants a value-or-nothing, or a value-or-error, not the other form.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { return compute(); } catch { return undefined; }
-    // ```
-    // What:     `let name: Type = value;` declares a variable with an explicit type, written after a colon, as in TS.
-    // Why:      The type is stated so the reader sees what the value is without tracing the right-hand side.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const name: Type = value;
-    // ```
-    let relative: &Path = cargo_root.strip_prefix(catalog_root).ok()?;
-    // Typed binding: `text: String`.
-    // What:     `String` is an owned, growable UTF-8 text; the sibling `&str` is a borrowed read-only view that owns nothing.
-    // Why:      A returned value or a stored field must own its text, so `String` and not `&str`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: string
-    // ```
-    let text: String = relative.to_string_lossy().replace('\\', "/");
-    if text.is_empty() {
-        // What:     `Some(value)` is the "present" variant of `Option<T>` and `None` is the "absent" one (siblings: `Result<T, E>`, which carries an error; a TS `T | undefined`).
-        // Why:      Absence is a value the caller must check; there is no `null`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // Some(value) is  value
-        // // None        is  undefined
-        // ```
-        return None;
-    }
-    // `Some`: the present or the absent value of an `Option`.
-    return Some(text);
-}
-
 /// Reads and validates `rust-catalog.toml`.
 fn read_catalog(catalog_root: &Path) -> Result<CatalogDocument, String> {
     // Typed binding: `path: PathBuf`.
@@ -431,13 +342,18 @@ fn read_catalog(catalog_root: &Path) -> Result<CatalogDocument, String> {
 
 /// Records the stamp after a pass:
 /// one `cargo metadata` call lists the manifests the lockfile was resolved from.
+/// Why:
+/// `cargo_root` is the folder the step read the lockfile in,
+/// so the stamp names the very path `is_fresh` is later given;
+/// a stamp built from the crate dir instead would record `./Cargo.lock`
+/// where the next call asks about `Cargo.lock`,
+/// and no pass would ever answer from it.
 fn write_stamp(
     request: &StepRequest,
     catalog_root: &Path,
     crate_dir: &str,
+    cargo_root: &Path,
 ) {
-    // Typed binding: `cargo_root: PathBuf`.
-    let cargo_root: PathBuf = catalog_root.join(crate_dir);
     // What:     `match value { pattern => result, ... }` runs the arm whose pattern fits the value and binds the parts the pattern names. The compiler checks that every case is covered.
     // Why:      It separates the success and failure (or present and absent) cases explicitly, with no fall-through.
     //
@@ -448,7 +364,7 @@ fn write_stamp(
     // Borrow `&cargo_root`: lends the value without copying or giving it away.
     let outcome = match request
         .runner
-        .run(&cargo_root, &arguments_for(&VERIFY_ARGS, request.offline))
+        .run(cargo_root, &arguments_for(&VERIFY_ARGS, request.offline))
     {
         // What:     `Ok(value)` and `Err(error)` build the two variants of `Result<T, E>`, Rust's success-or-failure value (siblings: `Option<T>`, a value or nothing; a TS function that throws has no value form of this).
         // Why:      Failure is returned as an ordinary value, so the caller must handle or forward it; nothing is thrown.
@@ -487,41 +403,14 @@ fn write_stamp(
 }
 
 /// What:
-/// `pub(crate) fn line_for_a_crate_at_the_catalog_root() -> String` is the line the shim prints when the install step skips
-/// a crate whose folder IS the catalog root:
-/// this step checks no dependency of that crate,
-/// why,
-/// and the route that does check it.
-/// Why:
-/// The step reads a crate only when its folder stands below the catalog root,
-/// so a command that resolves dependencies in that layout would otherwise run with no policy check and no line at all
-/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.41-of-2026-12-08.md`,
-/// N-1).
-/// The crate root is named the way `crate_root_spelled_for_a_person` names it,
-/// and the route that does check this layout is `cargo update`,
-/// which asks the base revision for this crate's lockfile since `119e56a607`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lineForACrateAtTheCatalogRoot = (): string => `the install step checks no dependency ...`;
-/// ```
-pub(crate) fn line_for_a_crate_at_the_catalog_root() -> String {
-    // What: the empty crate dir names the catalog root itself, and the helper spells it the way a person opens that
-    //       folder.
-    // Why: a sentence that printed the empty text would name no folder at all (`AGENTS.md` rule `DGT`).
-    let crate_root: &str = crate_root_spelled_for_a_person("");
-    // Macro `format!`: builds a `String` from a template.
-    return format!(
-        "the install step checks no dependency of the crate whose folder is the catalog root ({crate_root}), because it reads a crate only when that crate's folder stands below the catalog root; nothing this command resolves is held to the catalog policy, and `cargo update` does check that crate"
-    );
-}
-
-/// What:
 /// `pub fn run_install_step(request: &StepRequest) -> StepOutcome` runs the step for the workspace of `request.start_dir`.
 /// Why:
 /// Outside a catalog repository,
 /// or in a workspace without a lockfile,
 /// the step does nothing.
+/// The crate it reads is the one cargo resolves for the working directory:
+/// a crate whose folder is the catalog root is read like any other,
+/// through the crate dir `relative_crate_dir` answers for it.
 /// Otherwise a matching stamp
 /// answers at once;
 /// without one,
@@ -566,14 +455,8 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         // `None`: the present or the absent value of an `Option`.
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
         None => {
-            // A crate whose folder IS the catalog root: `find_cargo_root` answers that folder itself, and a relative path
-            // that is empty is no crate dir. The step reads a crate only when its folder stands below the root, so what
-            // it did here is check nothing, and it says so before the user's command runs rather than passing the skip
-            // off as a check.
-            if cargo_root == catalog_root {
-                return StepOutcome::SkippedWithALine(line_for_a_crate_at_the_catalog_root());
-            }
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+            // The workspace that holds the working directory stands above the catalog repository, so this step has no
+            // lockfile of the repository to read for it.
             return StepOutcome::Skipped(
                 "the Cargo workspace is not below the catalog repository".to_string(),
             );
@@ -697,7 +580,7 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         return StepOutcome::Refused(lines.join("\n"));
     }
     // Borrow `&catalog_root`: lends the value without copying or giving it away.
-    write_stamp(request, &catalog_root, &crate_dir);
+    write_stamp(request, &catalog_root, &crate_dir, &cargo_root);
     if finished.stale.is_empty() {
         return StepOutcome::Passed;
     }

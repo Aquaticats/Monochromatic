@@ -71,13 +71,8 @@ use crate::constants::{
     SKIPPED_DIRECTORIES,
 };
 
-/// What:
-/// `pub const CATALOG_ROOT_CRATE_DIR: &str = ".";` is the repo-relative path of a crate whose folder is the catalog root.
-/// Why:
-/// A person opens that folder as `.`,
-/// the commands run cargo there as `.`,
-/// and a crate dir that is the empty text would print a report line with no crate root in it.
-pub const CATALOG_ROOT_CRATE_DIR: &str = ".";
+/// Discovery and the shim use the same name for the catalog root in reports and lockfile paths.
+pub use crate::constants::CATALOG_ROOT_CRATE_DIR;
 
 /// How many directory levels under `package/` hold crate roots:
 /// `package/<category>/<name>` and

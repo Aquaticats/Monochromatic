@@ -51,6 +51,15 @@ pub const MANIFEST_NAME: &str = "Cargo.toml";
 /// The lockfile name in each crate root.
 pub const LOCKFILE_NAME: &str = "Cargo.lock";
 
+/// The crate dir of a crate whose folder is the catalog root:
+/// `.`,
+/// the folder a person opens the catalog root as.
+/// Why:
+/// That crate root's relative path is the empty text,
+/// and the crate dir is a folder a line names and the stamps and the journal are filed under,
+/// so the catalog root itself is spelled `.` and never as nothing and never with a leading `/`.
+pub const CATALOG_ROOT_CRATE_DIR: &str = ".";
+
 /// The file that pins the toolchains the repository builds with.
 pub const TOOLCHAIN_LOCK_NAME: &str = "toolchain.lock.json";
 
