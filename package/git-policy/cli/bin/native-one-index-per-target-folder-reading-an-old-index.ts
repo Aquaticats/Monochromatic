@@ -414,7 +414,8 @@ function entriesUnderNoMarker({
      */
     if (backtickedName({
       text: line.slice(ENTRY_PREFIX.length,),
-    },).endsWith('/',)) continue;
+    },)
+      .endsWith('/',)) continue;
     findings.push({
       line: position + 1,
       text: line,
@@ -472,7 +473,7 @@ function trimmedEnds({ lines, }: {
  folder that is no longer that index's own, and the page of replaced top docs keeps sentences rather than file names
  (`doc/planning/cli-git-source-layout-target-tree.md`, "No sentence of an old index is lost").
 
- @param options - the old index's whole text
+ @param text - the old index's whole text
 
  @returns its paragraph, note and fence, each whole, one blank line between any two, and empty when it holds none
 
@@ -488,7 +489,11 @@ export function theTopDocWithoutTheList({ text, }: {
    The index read into its top doc's parts, of which the list's entries are no part of this answer.
    */
   const parsed = parseOldIndex({ text, },);
-  return [parsed.paragraph, parsed.noteAfterTheList, parsed.fence,]
+  return [
+    parsed.paragraph,
+    parsed.noteAfterTheList,
+    parsed.fence,
+  ]
     .map(function partOf(lines): string {
       return lines.join('\n',);
     },)

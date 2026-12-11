@@ -61,7 +61,7 @@ export type DeclaredModulePlacement = {
 
    Absent where a caller hands no placement of the target folder, and the folder's own name is read as its path then.
    */
-  readonly modulePath?: string | undefined;
+  readonly modulePath?: string;
   /**
    Whether the name a `mod` line declares is a folder of the old index's own folder, whose files land in a target folder
    of that folder's own.
@@ -69,7 +69,7 @@ export type DeclaredModulePlacement = {
    A folder is declared by the shelf's index or by the crate root, which the same move writes, so the `mod` line that
    declared it is dropped rather than carried into a target folder's index.
    */
-  readonly aFolderOfItsOwn?: boolean | undefined;
+  readonly aFolderOfItsOwn?: boolean;
 };
 
 /**

@@ -350,12 +350,12 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
       '#!/usr/bin/env node',
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
-      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
-      'if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { process.stdout.write(JSON.stringify({ type: \'finding\', policyId: \'require-root\', code: \'require-root/not-at-root\', message: \'not at the root of the git repository\' }) + \'\\n\'); process.exit(1); }',
-      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      String.raw`fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + '\n');`,
+      String.raw`if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { process.stdout.write(JSON.stringify({ type: 'finding', policyId: 'require-root', code: 'require-root/not-at-root', message: 'not at the root of the git repository' }) + '\n'); process.exit(1); }`,
+      String.raw`if (process.argv[2] === 'rev-parse') process.stdout.write('0123456789abcdef0123456789abcdef01234567\n');`,
       'if (process.argv[2] === \'status\' && process.env.FIXTURE_GIT_TREE_STATUS) process.stdout.write(process.env.FIXTURE_GIT_TREE_STATUS);',
       ...refuseTheIndex
-        ? ['if (process.argv[2] === \'add\' || process.argv[2] === \'commit\') { process.stderr.write(\'fatal: the fixture refuses its index\\n\'); process.exit(128); }',]
+        ? [String.raw`if (process.argv[2] === 'add' || process.argv[2] === 'commit') { process.stderr.write('fatal: the fixture refuses its index\n'); process.exit(128); }`,]
         : [],
       'process.exit(0);',
       '',
@@ -451,19 +451,20 @@ async function makeFixtureOutsideARepository(): Promise<{
  */
 async function treeOf({ root, }: {
   readonly root: string;
-},): Promise<ReadonlyMap<string, string | undefined>> {
+},): Promise<ReadonlyMap<string, string>> {
   /**
    Each file's text, keyed by its path under the root, without the stand-in `git` and its log.
    */
-  const files: Map<string, string | undefined> = new Map();
+  const files = new Map<string, string>();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
       path,
     );
-    if (name === 'git.jsonl' || name.startsWith('stand-in/',)) continue;
+    if ((name === 'git.jsonl') || name.startsWith('stand-in/',)) continue;
     files.set(
       name,
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
       await readFile(
         path,
         'utf8',
@@ -543,7 +544,7 @@ await describe({
       name: 'lists every folder with its files, targets and refusals in a dry run, and writes nothing',
       fn: async () => {
         const fixture = await makeFixture();
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         const result = await runCommand({
           fixture,
           words: ['--dry-run',],
@@ -565,18 +566,20 @@ await describe({
         /**
          The whole tree before the sweep, and the bytes of every file in it.
          */
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         /**
          Every file of the tree, which the fixture's stand-in `rev-parse` answers, so the move lands on a tree of its own.
          */
-        const bytes: ReadonlyMap<string, string> = new Map(await Promise.all([...before.keys(),].filter(function isFile(name): boolean {
-          return before.get(name,) !== undefined;
-        },).map(async function read(path): Promise<[string, string]> {
-          return [
-            path,
-            before.get(path,) ?? '',
-          ];
-        },),),);
+        const bytes: ReadonlyMap<string, string> = new Map(
+          await Promise.all([...before.keys(),].filter(function isFile(name): boolean {
+            return before.get(name,) !== undefined;
+          },).map(async function read(path): Promise<[string, string]> {
+            return [
+              path,
+              before.get(path,) ?? '',
+            ];
+          },),),
+        );
         const result = await runCommand({
           fixture,
           words: [],
@@ -587,6 +590,7 @@ await describe({
         expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder), 0 unnamed',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
         for (const [path, text] of bytes) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
           expect(await readFile(
             join(
               fixture.root,
@@ -602,7 +606,7 @@ await describe({
           fixture.gitLog,
           'utf8',
         );
-        expect(calls.includes('[\"commit\"',),).toBe(false,);
+        expect(calls.includes('["commit"',),).toBe(false,);
       },
     },),
 
@@ -615,7 +619,7 @@ await describe({
          from HEAD, and the target folder the move had written.
          */
         const dirty: string = ' M src/native/first_folder/first_module.rs\n?? src/native/first_target/first_module.rs\n';
-        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
         const result = await runCommand({
           fixture,
           words: [],
@@ -638,7 +642,7 @@ await describe({
           fixture.gitLog,
           'utf8',
         );
-        expect(calls,).not.toContain('[\"commit\"',);
+        expect(calls,).not.toContain('["commit"',);
         expect(calls,).not.toContain('native/first_target',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
       },
@@ -814,7 +818,7 @@ await describe({
         );
         expect(calls,).not.toContain('native/second_folder',);
         expect(calls,).not.toContain('native/second_target',);
-        expect(calls,).not.toContain('[\"commit\"',);
+        expect(calls,).not.toContain('["commit"',);
         /**
          The tree: the folder that refused stands as it stood, and no target folder of the one after it exists.
          */
@@ -828,12 +832,14 @@ await describe({
           ),
           'utf8',
         ),).toContain('//! The second module of the fixture.',);
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'second_target',
-        ),),).toBe(false,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'second_target',
+          ),),
+        ).toBe(false,);
       },
     },),
 
@@ -984,13 +990,13 @@ await describe({
           ),
           'dir',
         );
-        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, readonly { readonly target: string; readonly files: number; }[]>; }; } = JSON.parse(await readFile(
+        const data = JSON.parse(await readFile(
           join(
             fixture.root,
             'data.json',
           ),
           'utf8',
-        ),);
+        ),) as { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, readonly { readonly target: string; readonly files: number; }[]>; }; };
         data.after_the_reformat.placements.nested_module = ['cli', 'second_target', 'nested_module',];
         data.after_the_reformat.folder_placement = {
           ...data.after_the_reformat.folder_placement,
@@ -1001,7 +1007,7 @@ await describe({
             fixture.root,
             'data.json',
           ),
-          `${JSON.stringify(data, null, 2,)}` + '\n',
+          `${JSON.stringify(data, null, 2,)  }\n`,
         );
         const run = await runCommand({
           fixture,
@@ -1016,13 +1022,15 @@ await describe({
         /**
          The nested folder's file, which the parent's walk moved, and the folder itself, which stands with its link only.
          */
-        expect(existsSync(join(
-          fixture.root,
-          'src',
-          'native',
-          'second_target',
-          'nested_module.rs',
-        ),),).toBe(true,);
+        expect(
+          existsSync(join(
+            fixture.root,
+            'src',
+            'native',
+            'second_target',
+            'nested_module.rs',
+          ),),
+        ).toBe(true,);
       },
     },),
 
@@ -1059,7 +1067,7 @@ await describe({
          The commits the two sweeps made, which are the first sweep's two and the second sweep's none.
          */
         expect(calls.split('\n',).filter(function isCommit(line): boolean {
-          return line.includes('[\"commit\"',);
+          return line.includes('["commit"',);
         },).length,).toBe(2,);
       },
     },),
@@ -1176,7 +1184,7 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
   readonly words: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
-  readonly startedIn?: string | undefined;
+  readonly startedIn?: string;
 },): Promise<{ readonly output: string; readonly status: number; }> {
   const { spawn, } = await import('node:child_process',);
   const { once, } = await import('node:events',);
@@ -1206,14 +1214,14 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
     },
   },);
   /**
-   What the command wrote to both of its streams.
+   Every chunk the command wrote to either of its streams, in the order the streams delivered them.
    */
-  let output = '';
+  const chunks: Buffer[] = [];
   child.stdout.on('data', function stdout(chunk: Buffer): void {
-    output += chunk.toString();
+    chunks.push(chunk,);
   },);
   child.stderr.on('data', function stderr(chunk: Buffer): void {
-    output += chunk.toString();
+    chunks.push(chunk,);
   },);
   /**
    The child's status, read at its `close`: `exit` fires before its streams have delivered the last lines a refusal writes, so a
@@ -1225,7 +1233,7 @@ async function runCommand({ fixture, words, environment = {}, startedIn, }: {
     },);
   },);
   return {
-    output,
+    output: Buffer.concat(chunks,).toString(),
     status,
   };
 }

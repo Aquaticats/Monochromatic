@@ -167,15 +167,15 @@ export async function roundSeven({
    the data's level and one level up is read without it, because the placing refuses that tree by name and this line says
    it in a sentence of its own.
    */
-  const placements: Placements = placementsIn(
+  const placements: Placements = placementsIn({
     data,
-    standingTwice.length === 0
-      ? placementTreeOf({
+    ...(standingTwice.length === 0
+      ? { tree: placementTreeOf({
         sources,
         sourceRoot,
-      },)
-      : undefined,
-  );
+      },), }
+      : {}),
+  },);
   /**
    Where each target folder of the plan's data stands after the move, and nothing when the file that names them could not
    be read.

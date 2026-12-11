@@ -372,7 +372,7 @@ await describe({
          */
         expect(topDoc.split('\n\n',).length,).toBe(3,);
         for (const line of topDoc.split('\n',)) {
-          expect(line === '' || line.startsWith('//!',),).toBe(true,);
+          expect((line === '') || line.startsWith('//!',),).toBe(true,);
         }
       },
     },),

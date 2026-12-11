@@ -15,11 +15,13 @@
  level leaves the crate later. Which level it is, and how the key spelling a file one level up is built, is
  `the-crate-split-rounds-left-level-a-data-path-carries.ts`; the split rule needs neither, because both of its readings of
  a folder ask the folder's own name.
+
+ The keys a row's folder is found by, and the path under `src` it stands at, are
+ `the-crate-split-rounds-left-placement-rules-the-folder-a-row-names.ts`, which this file re-exports them from.
  */
 import type {
   PlacementData,
   PlacementRow,
-  WhereEachTargetFolderStands,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import {
   keyOfStandingPath,
@@ -29,6 +31,17 @@ import {
   folderOf,
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
+import {
+  folderNameOf,
+  standingKeyOf,
+  wholeFolderAtOf,
+} from './the-crate-split-rounds-left-placement-rules-the-folder-a-row-names.ts';
+
+export {
+  folderNameOf,
+  standingKeyOf,
+  targetFolderUnderSource,
+} from './the-crate-split-rounds-left-placement-rules-the-folder-a-row-names.ts';
 
 /**
  The rule of the plan's data a file's placement came from, named so a line or a report can say which one answered.
@@ -37,12 +50,12 @@ import {
  */
 export type RowRule =
   | 'the planning row of its module'
-  | 'the planning row whose file stands where this one stands'
-  | `the split rule, joining ${string}`
-  | 'the one target of its source folder'
-  | 'the decided row at its path'
-  | 'the decided row whose file stands where this one stands'
-  | 'the one target of the folder the move already wrote, where the file stands';
+    | 'the planning row whose file stands where this one stands'
+    | `the split rule, joining ${string}`
+    | 'the one target of its source folder'
+    | 'the decided row at its path'
+    | 'the decided row whose file stands where this one stands'
+    | 'the one target of the folder the move already wrote, where the file stands';
 
 /**
  The rows of the plan's data read one way each file can stand at them, so one file's placement is a lookup rather than a
@@ -78,52 +91,6 @@ export type PlacementIndex = {
    */
   readonly level: string;
 };
-
-/**
- The own name of a folder, which a row names and which a file's path holds below the group above it.
-
- @param folder - the row's target folder, or the folder path a file stands in
-
- @returns the last segment of that path
-
- @example
- ```ts
- const name = folderNameOf('running_every_check_in_order/running_policies_and_settling_their_corrections');
- ```
- */
-export function folderNameOf(folder: string,): string {
-  return folder.split('/',)
-    .at(-1,)
-    ?? '';
-}
-
-/**
- The key a row's destination is found by, and the key a file's own place is looked up with.
-
- A row names a folder's own name and a file's name, and a file stands at `<group>/<folder>/<file>.rs` in the program or
- `<crate>/<folder>/<file>.rs` in a library, so the key is the folder's own name and the file's name and never the group
- above them.
-
- @param folder - the row's target folder, or the folder path a file stands in
-
- @param file - the row's file name, or a file's own name without the Rust ending
-
- @returns `<the folder's own name>/<file>`
-
- @example
- ```ts
- const key = standingKeyOf({ folder: 'running_policies', file: 'events_of_a_policy_pass' });
- ```
- */
-export function standingKeyOf({
-  folder,
-  file,
-}: {
-  readonly folder: string;
-  readonly file: string;
-},): string {
-  return `${folderNameOf(folder,)}/${file}`;
-}
 
 /**
  The place a file's own path gives, in the two segments a row's destination is written as.
@@ -213,7 +180,8 @@ export function placementIndexIn(data: PlacementData,): PlacementIndex {
    Each decided row, by the place its file stands at.
    */
   const decidedAt = new Map<string, PlacementRow>();
-  for (const row of data.decided.values()) {
+  for (const row of data.decided
+    .values()) {
     hold({
       at: standingKeyOf({
         folder: row.folder,
@@ -231,108 +199,6 @@ export function placementIndexIn(data: PlacementData,): PlacementIndex {
     wholeFolderAt: wholeFolderAtOf({ data, },),
     level: levelOfDataPaths({ data, },),
   };
-}
-
-/**
- The folder each source folder the data places whole puts its files in, by that folder's path under `src`.
-
- A source folder the data gives one target sends every file of it to that one folder, so a file standing in that folder
- is a file the move already wrote there: the folder's own path is the whole of what the data says about it. A source
- folder the data sends to several target folders stands for no one folder, and a target the file that names each shelf
- holds no row for has no path a reading can compare, so neither is held here.
-
- @param data - the plan's placement data, and where each of its target folders stands after the move
-
- @returns each whole folder's row, keyed by the folder's path under the crate's `src` folder, and no row at all when the
- file that names each shelf could not be read
-
- @example
- ```ts
- const folders = wholeFolderAtOf({ data });
- ```
- */
-function wholeFolderAtOf({ data, }: {
-  readonly data: PlacementData;
-},): ReadonlyMap<string, PlacementRow> {
-  /**
-   The folders found, by their paths under the crate's `src` folder.
-   */
-  const found = new Map<string, PlacementRow>();
-  /**
-   Where every target folder stands after the move, and nothing when the file that names each shelf could not be read.
-   */
-  const stands = data.stands;
-  if (stands === undefined) return found;
-  for (const targets of data.folderTargets.values()) {
-    if (targets.length !== 1) continue;
-    /**
-     The one target this source folder's files stand in, written `crate/folder`.
-     */
-    const target = targets[0];
-    if (target === undefined) continue;
-    /**
-     Where the crate and the folder meet, which a target written `crate/folder` puts at its first slash.
-     */
-    const slash = target.indexOf('/',);
-    if (slash <= 0) continue;
-    /**
-     The row the target names, whose file name is each file's own.
-     */
-    const row: PlacementRow = {
-      crate: target.slice(
-        0,
-        slash,
-      ),
-      folder: target.slice(slash + 1,),
-      file: '',
-    };
-    /**
-     The folder's path under `src`, which the file that names each shelf gives it.
-     */
-    const path: string | undefined = targetFolderUnderSource({
-      row,
-      stands,
-    },);
-    if ((path === undefined) || (path === '')) continue;
-    if (!found.has(path,)) found.set(path, row,);
-  }
-  return found;
-}
-
-/**
- The folder one row's target stands in, as a path under the crate's `src` folder.
-
- A folder of the program stands under its shelf, a one-folder entry stands under its own name, and a lifted library's
- folder stands under the folder its crate name is spelled as, though the group file's own row gives it its own name.
-
- @param row - the row whose target folder is read
-
- @param stands - where each target folder stands after the move
-
- @returns the folder's path under `src`, and nothing when the file that names its shelf holds no row for it
-
- @example
- ```ts
- const path = targetFolderUnderSource({ row: { crate: 'cli', folder: 'reading_a_command', file: '' }, stands });
- ```
- */
-function targetFolderUnderSource({ row, stands, }: {
-  readonly row: PlacementRow;
-  readonly stands: WhereEachTargetFolderStands;
-},): string | undefined {
-  /**
-   Where the row's target folder stands inside its crate.
-   */
-  const standing = stands.standingOf(row,);
-  if (standing.missing !== undefined) return undefined;
-  /**
-   The folder the crate name is spelled as, when the split lifts that crate, and nothing for the program.
-   */
-  const spelled: string | undefined = [...stands.crateOfSpelledFolder,].find(function namesTheCrate([, crate]): boolean {
-    return crate === row.crate;
-  },)?.[0];
-  if (spelled === undefined) return standing.folder;
-  return standing.folder === '' ? spelled : `${spelled}/${standing.folder}`;
 }
 
 /**
@@ -410,7 +276,7 @@ function splitFrom({
   readonly index: PlacementIndex;
   readonly module: string;
   readonly folder: string;
-  readonly standing: readonly string[] | undefined;
+  readonly standing?: readonly string[];
 },): {
   readonly name?: string;
   readonly row?: PlacementRow;
@@ -420,10 +286,12 @@ function splitFrom({
    places in it, and every module the plan knows when the reading is told no tree.
    */
   const names = standing === undefined
-    ? [...data.placements.keys(),]
+    ? [...data.placements
+      .keys(),]
     : [
       ...standing,
-      ...index.plannedInFolder.get(folderNameOf(folder,),)
+      ...index.plannedInFolder
+        .get(folderNameOf(folder,),)
         ?? [],
     ];
   /**
@@ -435,7 +303,8 @@ function splitFrom({
       continue;
     if (!module.startsWith(`${placed}_`,))
       continue;
-    if (!data.placements.has(placed,))
+    if (!data.placements
+      .has(placed,))
       continue;
     if (placed.length
       > longest.name
@@ -447,7 +316,8 @@ function splitFrom({
   /**
    The module it joined and that module's row.
    */
-  const row = data.placements.get(longest.name,);
+  const row = data.placements
+    .get(longest.name,);
   return row === undefined ? {} : {
     name: longest.name,
     row,
@@ -560,7 +430,7 @@ export function placementIn({
   readonly data: PlacementData;
   readonly index: PlacementIndex;
   readonly pathUnderSource: string;
-  readonly standing: readonly string[] | undefined;
+  readonly standing?: readonly string[];
 },): {
   readonly row?: PlacementRow;
   readonly rule?: RowRule;
@@ -607,13 +477,15 @@ export function placementIn({
     index,
     module,
     folder,
-    standing,
+    ...(standing === undefined ? {} : { standing, }),
   },);
   if ((split.row !== undefined) && (split.name !== undefined)) {
     return {
       row: {
-        crate: split.row.crate,
-        folder: split.row.folder,
+        crate: split.row
+          .crate,
+        folder: split.row
+          .folder,
         file: module,
       },
       rule: `the split rule, joining ${split.name}`,
@@ -669,7 +541,8 @@ export function placementIn({
    file of a folder the move already wrote stands where its source folder's one target sent it, and the data says that
    folder is the whole of where the source folder's files go.
    */
-  const whole = index.wholeFolderAt.get(place.folder,);
+  const whole = index.wholeFolderAt
+    .get(place.folder,);
   return whole === undefined ? {} : {
     row: {
       crate: whole.crate,

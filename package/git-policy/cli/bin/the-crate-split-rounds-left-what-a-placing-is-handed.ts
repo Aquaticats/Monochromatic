@@ -127,8 +127,14 @@ export type PlacementDataWithTheFacts = PlacementData & {
  The three files are the planning data, the rows under `layout-placement/decided/` and the group file, and the two names
  are the program crate's and the source root's.
 
- @param options - the crate's root, the planning data's file, the folder the decided rows stand in and the group file's
- path
+ @param crateRoot - the crate's root, which the manifest and the lifts file are read from
+
+ @param dataPath - the planning data's file
+
+ @param decidedPath - the folder the rows under `layout-placement/decided/` stand in
+
+ @param groupPath - the group file's path, which names each target folder's shelf and each lifted library's spelled
+ folder
 
  @returns the mover's own reading of the data, the decided rows and the group file when the tree holds one
 
@@ -167,7 +173,7 @@ export async function theMoversReadingOf({
 /**
  The group file's record, and nothing when the tree holds none.
 
- @param options - the group file's path
+ @param groupPath - the group file's path
 
  @returns the record, and nothing when no file stands there
 
@@ -188,8 +194,9 @@ async function theGroupOrNothing({ groupPath, }: {
     /**
      Whether no file stands at the path, which is the one answer this reading goes on without.
      */
-    const missing: boolean = (error instanceof Error) && (error.message
-      .includes('ENOENT',));
+    const missing: boolean = (Error.isError(error,))
+      && (error.message
+        .includes('ENOENT',));
     if (missing) return {};
     throw error;
   }
@@ -201,7 +208,9 @@ async function theGroupOrNothing({ groupPath, }: {
  A fixture tree of a reading's own holds the placement data and no manifest of the program, so it names no source root;
  the crate's own sources stand at `src/` and its rows name `cli`, which is the answer a tree with neither would give.
 
- @param options - the crate's root and the planning data's file
+ @param crateRoot - the crate's root, which the manifest is read from
+
+ @param dataPath - the planning data's file, which names the libraries the split lifts
 
  @returns the program crate's name and the source root's path under `src/`
 
@@ -239,8 +248,8 @@ async function theNamesOfTheMove({
     /**
      Whether no manifest stands in the tree at all, which is what a fixture of a reading's own holds.
      */
-    const noManifest: boolean = (error instanceof Error)
-      && ((error as { readonly code?: unknown; }).code === 'ENOENT');
+    const noManifest: boolean = (Error.isError(error,)) && ('code' in error)
+      && (error.code === 'ENOENT');
     if (noManifest) {
       return {
         programCrate: PROGRAM_CRATE,

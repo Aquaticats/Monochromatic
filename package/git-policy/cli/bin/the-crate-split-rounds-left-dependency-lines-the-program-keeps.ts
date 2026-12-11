@@ -317,13 +317,13 @@ async function filesOfTheTwoSides({
   /**
    The placing of one file of the crate, over the tree's own facts.
    */
-  const placements = placementsIn(
+  const placements = placementsIn({
     data,
-    placementTreeOf({
+    tree: placementTreeOf({
       sources,
       sourceRoot,
     },),
-  );
+  },);
   /**
    The files of the program found so far.
    */

@@ -222,6 +222,7 @@ async function makeFixture(): Promise<{
     'native/split_index_folder',
     'native/one_entry_split_folder',
   ]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
     await mkdir(
       join(
         root.path,
@@ -614,6 +615,7 @@ async function makeFixture(): Promise<{
    name a target the group file leaves out and a crate neither file names.
    */
   for (const folder of ['native/grouped_folder', 'native/refused_folder',]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
     await mkdir(
       join(
         root.path,
@@ -774,6 +776,7 @@ async function makeNestedFolderFixture({ nestedTargets, }: {
     }, null, 2,)}\n`,
   );
   for (const folderName of ['parent_folder', 'parent_folder/nested_folder',]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
     await mkdir(
       join(
         folder.path,
@@ -838,8 +841,49 @@ async function makeNestedFolderFixture({ nestedTargets, }: {
   };
 }
 
+/**
+ The planning data's own reading, which a control edits before the plan reads it again.
+
+ @param text - the data file's own text
+
+ @returns the data as the mover's own reader holds it
+
+ @example
+ ```ts
+ thePlanningDataOf('{"after_the_reformat":{"placements":{}}}\n');
+ ```
+ */
+function thePlanningDataOf(text: string,): {
+  after_the_reformat: { placements: Record<string, readonly string[]>; };
+} {
+  /**
+   The data the file's text holds, which `JSON.parse` answers as a value no reading has narrowed yet.
+   */
+  const read: unknown = JSON.parse(text,);
+  if (!isThePlanningData(read,)) throw new PlacementDataError(`the planning data '${text}' is not a planning data file`,);
+  return read;
+}
+
+/**
+ Whether one value is the planning data a control edits.
+
+ @param value - the value the data file's text was read as
+
+ @returns whether the value holds the placements each row names
+
+ @example
+ ```ts
+ isThePlanningData({ after_the_reformat: { placements: {} } }); // true
+ ```
+ */
+function isThePlanningData(value: unknown,): value is {
+  after_the_reformat: { placements: Record<string, readonly string[]>; };
+} {
+  return ((typeof value) === 'object') && (value !== null) && ('after_the_reformat' in value);
+}
+
 await describe({
-  name: 'placeSourceFiles',
+  name: placeSourceFiles.name,
   children: [
     //region The order the README gives
 
@@ -1141,13 +1185,13 @@ await describe({
          Each new index's text, which opens with its folder's own sentence and carries the line and the re-export that
          folder receives.
          */
-        const first = answer.splitIndexes[0];
+        const [first,] = answer.splitIndexes;
         expect(first?.text,).toContain('//! The second target folder of the fixture\'s split index.',);
         expect(first?.text,).toContain('pub mod split_beta;');
         expect(first?.text,).toContain('pub use split_beta::beta;');
         expect(first?.text,).not.toContain('pub mod split_alpha;');
         expect(first?.reexportedNames,).toEqual(['beta',],);
-        const second = answer.splitIndexes[1];
+        const [, second,] = answer.splitIndexes;
         expect(second?.text,).toContain('//! The first target folder of the fixture\'s split index.',);
         expect(second?.text,).toContain('pub mod split_alpha;');
         expect(second?.reexportedNames,).toEqual([],);
@@ -1454,14 +1498,17 @@ await describe({
           ),
           `${index}pub mod a_child;\n`,
         );
-        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; }; } = JSON.parse(await readFile(
+        /**
+         The planning data's own reading, which this control edits before the plan reads it again.
+         */
+        const data = thePlanningDataOf(await readFile(
           fixture.dataPath,
           'utf8',
         ),);
         data.after_the_reformat.placements.a_child_module = ['cli', 'other_target', 'a_child_module',];
         await writeFile(
           fixture.dataPath,
-          `${JSON.stringify(data, null, 2,)}` + '\n',
+          `${JSON.stringify(data, null, 2,)  }\n`,
         );
         const read = await readSourceFiles({
           crateRoot: fixture.root,
@@ -1553,7 +1600,7 @@ await describe({
               file: 'split_index_sidecar_tests',
               why: 'The fixture places this sidecar by a decided row alone, in a target folder the data gives the folder.',
             },
-          }, null, 2,)}` + '\n',
+          }, null, 2,)  }\n`,
         );
         const data = await readPlacementData({ path: fixture.dataPath, },);
         const decided = await readEveryDecidedRow({ path: fixture.decidedPath, },);
@@ -1798,8 +1845,8 @@ await describe({
         /**
          The shelf each of them takes, which the module path adds a segment for.
          */
-        const shelves: ReadonlyMap<string, string | undefined> = new Map(answer.placements.map(function pair(placement): [string, string | undefined] {
-          return [placement.module, placement.shelf,];
+        const shelves = new Map(answer.placements.map(function pair(placement) {
+          return [placement.module, placement.shelf,] as const;
         },),);
         expect(shelves.get('grouped_module',),).toBe('a_group_of_two_folders',);
         expect(shelves.get('lifted_module',),).toBe('a_lifted_crate',);
@@ -2195,6 +2242,7 @@ await describe({
           }, null, 2,)}\n`,
         );
         for (const name of ['decided_folder', 'one_target_folder',]) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture makes each folder before the next one is read
           await mkdir(
             join(
               folder.path,

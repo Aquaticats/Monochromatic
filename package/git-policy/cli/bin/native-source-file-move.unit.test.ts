@@ -38,7 +38,7 @@ import {
 
 import {
   type MoveReport,
-  SourceFolderMoveRefusal,
+  SourceFolderMoveRefusalError,
   moveSourceFiles,
   readFilesLeaving,
   readPlacement,
@@ -683,8 +683,8 @@ path = "src/native/main.rs"
       '#!/usr/bin/env node',
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
-      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
-      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      String.raw`fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + '\n');`,
+      String.raw`if (process.argv[2] === 'rev-parse') process.stdout.write('0123456789abcdef0123456789abcdef01234567\n');`,
       'process.exit(0);',
       '',
     ].join('\n',),
@@ -750,7 +750,7 @@ async function writeData({ dataPath, placements, }: {
 function fileMoveOptions({ fixture, sourceFolder, files, dryRun = false, message }: {
   readonly fixture: Awaited<ReturnType<typeof makeMovedTree>>;
   readonly sourceFolder: string;
-  readonly files?: readonly string[] | undefined;
+  readonly files?: readonly string[];
   readonly dryRun?: boolean;
   readonly message?: string;
 },) {
@@ -765,7 +765,7 @@ function fileMoveOptions({ fixture, sourceFolder, files, dryRun = false, message
     groupPath: fixture.groupPath,
     dryRun,
     message: message ?? `refactor(cli): the files of '${sourceFolder}' that its rows send elsewhere move`,
-    files,
+    ...(files === undefined ? {} : { files, }),
     gitEnvironment: fixture.gitEnvironment,
   };
 }
@@ -785,15 +785,16 @@ function fileMoveOptions({ fixture, sourceFolder, files, dryRun = false, message
 async function treeOf({ root, }: {
   readonly root: string;
 },): Promise<ReadonlyMap<string, string>> {
-  const files: Map<string, string> = new Map();
+  const files = new Map<string, string>();
   for (const path of await sourceTreeFiles({ root, },)) {
     const name: string = relative(
       root,
       path,
     );
-    if (name === 'git.jsonl' || name.startsWith('stand-in/')) continue;
+    if ((name === 'git.jsonl') || name.startsWith('stand-in/')) continue;
     files.set(
       name,
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the fixture writes each path before the next one is read
       await readFile(
         path,
         'utf8',
@@ -806,9 +807,11 @@ async function treeOf({ root, }: {
 /**
  The text one file of a fixture tree holds, and nothing when the tree does not hold it.
 
- @param options - the fixture's root and the file's path under the root
+ @param root - the fixture's root
 
- @returns the file's text, or nothing when it does not stand there
+ @param path - the file's path under the root
+
+ @returns the file's text, or the empty text when no file stands there
 
  @example
  ```ts
@@ -818,16 +821,17 @@ async function treeOf({ root, }: {
 async function textOf({ root, path, }: {
   readonly root: string;
   readonly path: string;
-},): Promise<string | undefined> {
-  if (!existsSync(join(
+},): Promise<string> {
+  /**
+   The file's whole path in the fixture tree, which a control reads without a refusal of its own.
+   */
+  const full: string = join(
     root,
     path,
-  ),)) return undefined;
+  );
+  if (!existsSync(full,)) return '';
   return readFile(
-    join(
-      root,
-      path,
-    ),
+    full,
     'utf8',
   );
 }
@@ -847,17 +851,43 @@ async function textOf({ root, path, }: {
 async function gitCalls({ log, }: {
   readonly log: string;
 },): Promise<readonly (readonly string[])[]> {
-  const text: string = await readFile(
-    log,
-    'utf8',
-  ).catch(function noCalls(): string {
-    return '';
-  },);
+  /**
+   The stand-in's records, or the empty text when no call wrote them.
+   */
+  const text: string = await theLogsText({ path: log, },);
   return text.split('\n',).filter(function isRecord(line): boolean {
     return line !== '';
   },).map(function parse(line): readonly string[] {
     return (JSON.parse(line,) as { readonly args: readonly string[]; }).args;
   },);
+}
+
+/**
+ One stand-in log's whole text, or the empty text when the stand-in wrote no log.
+
+ @param path - the log the stand-in appended its records to
+
+ @returns the log's text, which a move that called the stand-in never leaves empty
+
+ @example
+ ```ts
+ await theLogsText({ path: fixture.gitLog });
+ ```
+ */
+async function theLogsText({ path, }: {
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT'))
+      return '';
+    throw error;
+  }
 }
 
 /**
@@ -1023,7 +1053,7 @@ async function addANestedFolderAndTheLineThatNamesIt({ fixture, }: {
     fixture.groupPath,
     'utf8',
   ),) as { shelves: Record<string, unknown>; target_folders: Record<string, unknown>; libraries: Record<string, unknown>; };
-  group.shelves['other'] = { kind: 'entry', purpose: 'The fixture\'s folder that uses the nested folder.', children: ['other',], };
+  group.shelves.other = { kind: 'entry', purpose: 'The fixture\'s folder that uses the nested folder.', children: ['other',], };
   group.target_folders['cli/other'] = { crate: 'cli', folder: 'other', stands_under: 'other', why: 'The fixture keeps this folder as an entry of one folder.', what_it_holds: 'The fixture\'s folder that uses the nested folder through its own index.', };
   group.target_folders['cli/first_folder/inner'] = { crate: 'cli', folder: 'inner', stands_under: 'first_folder', why: 'The fixture keeps this child folder as an entry of the folder it stands under.', what_it_holds: 'The fixture\'s nested folder, which the move of the folder above it does not carry.', };
   await writeFile(
@@ -1048,7 +1078,7 @@ async function addANestedFolderAndTheLineThatNamesIt({ fixture, }: {
 }
 
 await describe({
-  name: 'moveSourceFiles',
+  name: moveSourceFiles.name,
   children: [
     it({
       name: 'answers what a folder-keyed move cannot carry: the folder a changed row names is not in the crate, and the file\'s own reading places it',
@@ -1057,7 +1087,7 @@ await describe({
         /**
          The folder-keyed reading of the folder the row used to name, which the move that changed the row left behind.
          */
-        let refusal: Error | undefined;
+        let refusal: unknown;
         try {
           await readPlacement({
             crateRoot: fixture.root,
@@ -1069,7 +1099,7 @@ await describe({
           },);
         }
         catch (error) {
-          refusal = error as Error;
+          refusal = error;
         }
         expect(refusal,).toBeInstanceOf(PlacementDataError,);
         expect((refusal as Error).message,).toContain('the source folder \'native/gone_folder\' is not in this crate',);
@@ -1112,13 +1142,19 @@ await describe({
         /**
          The file and the sidecar that follows it stand in the target folder now.
          */
-        expect(existsSync(join(fixture.root, 'src', 'native', 'second_folder', 'alpha.rs',)),).toBe(true,);
-        expect(existsSync(join(fixture.root, 'src', 'native', 'second_folder', 'alpha_tests.rs',)),).toBe(true,);
-        expect(existsSync(join(fixture.root, 'src', 'native', 'first_folder', 'alpha.rs',)),).toBe(false,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'second_folder', 'alpha.rs',)),
+        ).toBe(true,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'second_folder', 'alpha_tests.rs',)),
+        ).toBe(true,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'first_folder', 'alpha.rs',)),
+        ).toBe(false,);
         /**
          The folder the file left keeps its own top doc, its sibling's `mod` line and its own list, and loses the file's.
          */
-        const left: string = (await textOf({ root: fixture.root, path: 'src/native/first_folder/mod.rs', },)) ?? '';
+        const left: string = await textOf({ root: fixture.root, path: 'src/native/first_folder/mod.rs', },);
         expect(left,).toContain('//!  A moved tree whose one row changed after the folder was moved.',);
         expect(left,).toContain('pub mod beta;',);
         expect(left,).not.toContain('pub mod alpha;',);
@@ -1130,7 +1166,7 @@ await describe({
         /**
          The folder the file landed in declares it and lists it after its own file.
          */
-        const gained: string = (await textOf({ root: fixture.root, path: 'src/native/second_folder/mod.rs', },)) ?? '';
+        const gained: string = await textOf({ root: fixture.root, path: 'src/native/second_folder/mod.rs', },);
         expect(gained,).toContain('pub mod gamma;',);
         expect(gained,).toContain('pub mod alpha;',);
         expect(gained,).toContain('`alpha.rs`',);
@@ -1145,7 +1181,7 @@ await describe({
           },)
           .flatMap(function pathsOf(args): readonly string[] {
             const at: number = args.indexOf('--',);
-            return at === -1 ? [] : args.slice(at + 1,);
+            return at === (-1) ? [] : args.slice(at + 1,);
           },);
         expect(commit,).toContain('src/native/first_folder/alpha.rs',);
         expect(commit,).toContain('src/native/second_folder/alpha.rs',);
@@ -1172,7 +1208,7 @@ await describe({
          The folder a move has not made stands now, with an index a folder's first move writes: the group file's sentence,
          the linter's marker, the file's entry and its `mod` line.
          */
-        const created: string = (await textOf({ root: fixture.root, path: 'src/native/third_folder/mod.rs', },)) ?? '';
+        const created: string = await textOf({ root: fixture.root, path: 'src/native/third_folder/mod.rs', },);
         expect(created,).toContain('The fixture\'s folder no move has made yet',);
         expect(created,).toContain('Files in this folder,',);
         expect(created,).toContain('`delta.rs`',);
@@ -1180,17 +1216,21 @@ await describe({
         /**
          The file's `uses/` link stands in the new folder, pointing at the folder the file uses.
          */
-        expect(existsSync(join(fixture.root, 'src', 'native', 'third_folder', 'uses', 'testing',)),).toBe(true,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'third_folder', 'uses', 'testing',)),
+        ).toBe(true,);
         /**
          The crate root declares the new folder, because the folder's shelf is an entry of one folder.
          */
-        const root: string = (await textOf({ root: fixture.root, path: 'src/native/lib.rs', },)) ?? '';
+        const root: string = await textOf({ root: fixture.root, path: 'src/native/lib.rs', },);
         expect(root,).toContain('pub mod third_folder;',);
         expect(root,).toContain('pub mod first_folder;',);
         /**
          The folder the file left keeps the link its other file uses, and loses nothing else.
          */
-        expect(existsSync(join(fixture.root, 'src', 'native', 'first_folder', 'uses', 'testing',)),).toBe(true,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'first_folder', 'uses', 'testing',)),
+        ).toBe(true,);
       },
     }),
 
@@ -1209,19 +1249,23 @@ await describe({
           'src/native/last_folder/mod.rs -> src/native/second_folder/mod.rs',
           'src/native/last_folder/only_file.rs -> src/native/second_folder/only_file.rs',
         ],);
-        expect(existsSync(join(fixture.root, 'src', 'native', 'last_folder',)),).toBe(false,);
-        expect(existsSync(join(fixture.root, 'src', 'native', 'second_folder', 'only_file.rs',)),).toBe(true,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'last_folder',)),
+        ).toBe(false,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'second_folder', 'only_file.rs',)),
+        ).toBe(true,);
         /**
          The index the folder gave up is merged into the index that already stood, so the folder holds one index.
          */
-        const gained: string = (await textOf({ root: fixture.root, path: 'src/native/second_folder/mod.rs', },)) ?? '';
+        const gained: string = await textOf({ root: fixture.root, path: 'src/native/second_folder/mod.rs', },);
         expect(gained,).toContain('pub mod gamma;',);
         expect(gained,).toContain('pub mod only_file;',);
         expect(gained,).toContain('`only_file.rs`',);
         /**
          The crate root declares no folder that is gone.
          */
-        const root: string = (await textOf({ root: fixture.root, path: 'src/native/lib.rs', },)) ?? '';
+        const root: string = await textOf({ root: fixture.root, path: 'src/native/lib.rs', },);
         expect(root,).not.toContain('pub mod last_folder;',);
       },
     }),
@@ -1238,23 +1282,23 @@ await describe({
         /**
          The reader that names the module by its whole `crate::` path.
          */
-        const reader: string = (await textOf({ root: fixture.root, path: 'src/native/reader/reader.rs', },)) ?? '';
+        const reader: string = await textOf({ root: fixture.root, path: 'src/native/reader/reader.rs', },);
         expect(reader,).toContain('use crate::second_folder::alpha::Alpha;',);
         /**
          The reader that names it inside a braced `use` list: the item's folder follows the file.
          */
-        const braced: string = (await textOf({ root: fixture.root, path: 'src/native/reader/reader_braced.rs', },)) ?? '';
+        const braced: string = await textOf({ root: fixture.root, path: 'src/native/reader/reader_braced.rs', },);
         expect(braced,).toContain('use crate::second_folder::{',);
         expect(braced,).toContain('alpha::Alpha',);
         /**
          The sibling that stays names the file that left by a `crate::` path, because `super::` no longer resolves.
          */
-        const sibling: string = (await textOf({ root: fixture.root, path: 'src/native/first_folder/beta.rs', },)) ?? '';
+        const sibling: string = await textOf({ root: fixture.root, path: 'src/native/first_folder/beta.rs', },);
         expect(sibling,).toContain('use crate::second_folder::alpha::Alpha;',);
         /**
          The file that left names the sibling that stays by a `crate::` path.
          */
-        const moved: string = (await textOf({ root: fixture.root, path: 'src/native/second_folder/alpha.rs', },)) ?? '';
+        const moved: string = await textOf({ root: fixture.root, path: 'src/native/second_folder/alpha.rs', },);
         expect(moved,).toContain('crate::first_folder::beta::Beta',);
         /**
          The item the sibling declared to the folder alone is widened, because a file of the folder now names it from
@@ -1336,7 +1380,6 @@ await describe({
               targetModule: 'alpha',
               targetFolder: 'second_folder',
               modulePath: 'second_folder',
-              shelf: undefined,
               crate: 'cli',
               rule: 'the planning data\'s row for this module',
             },
@@ -1389,8 +1432,12 @@ await describe({
         expect(report.nothingToMove,).toBe(true,);
         expect(report.placements,).toEqual([],);
         expect(report.commit,).toBeUndefined();
-        expect(existsSync(join(fixture.root, 'src', 'native', 'shelf_parent', 'mod.rs',)),).toBe(true,);
-        expect(existsSync(join(fixture.root, 'src', 'native', 'shelf_parent', 'inner', 'mod.rs',)),).toBe(false,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'shelf_parent', 'mod.rs',)),
+        ).toBe(true,);
+        expect(
+          existsSync(join(fixture.root, 'src', 'native', 'shelf_parent', 'inner', 'mod.rs',)),
+        ).toBe(false,);
       },
     }),
 
@@ -1410,7 +1457,7 @@ await describe({
         expect(report.placements.map(function targetOf(placement): string {
           return `${placement.source} -> ${placement.target}`;
         },),).toEqual(['native/first_folder/delta.rs -> native/third_folder/delta.rs',],);
-        const moved: string = (await textOf({ root: fixture.root, path: 'src/native/third_folder/delta.rs', },)) ?? '';
+        const moved: string = await textOf({ root: fixture.root, path: 'src/native/third_folder/delta.rs', },);
         expect(moved,).toContain('the_name_one',);
         expect(moved,).toContain('the_name_two',);
       },
@@ -1428,7 +1475,7 @@ await describe({
           },
         },);
         const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
-        let refusal: Error | undefined;
+        let refusal: unknown;
         try {
           await moveSourceFiles(fileMoveOptions({
             fixture,
@@ -1437,9 +1484,9 @@ await describe({
           },),);
         }
         catch (error) {
-          refusal = error as Error;
+          refusal = error;
         }
-        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refusal as Error).message,).toContain('which layout-placement/the-group-of-each-target-folder.json does not hold as a target folder',);
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
       },
@@ -1473,7 +1520,7 @@ await describe({
           ].join('\n',),
         );
         const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
-        let refusal: Error | undefined;
+        let refusal: unknown;
         try {
           await moveSourceFiles(fileMoveOptions({
             fixture,
@@ -1482,9 +1529,9 @@ await describe({
           },),);
         }
         catch (error) {
-          refusal = error as Error;
+          refusal = error;
         }
-        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refusal as Error).message,).toContain('a braced item names one folder',);
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
       },
@@ -1533,10 +1580,10 @@ await describe({
          The line the refused shape writes stands as it stood, where both forms leave it: the nested folder's files
          stand where their rows name them, so the use the line records is the use it recorded.
          */
-        const allowList: string = (await textOf({
+        const allowList: string = await textOf({
           root: sweep.root,
           path: 'layout-allow-list/folder-rule.txt',
-        },)) ?? '';
+        },);
         expect(allowList,).toContain(A_LINE_NAMING_A_FOLDER_INSIDE_THE_MOVED_ONE,);
       },
     }),
@@ -1573,15 +1620,15 @@ await describe({
         /**
          The index of the folder the file left loses the file's `mod` line, and the published names follow the file.
          */
-        const left: string = (await textOf({
+        const left: string = await textOf({
           root: sweep.root,
           path: 'src/native/first_folder/inner/mod.rs',
-        },)) ?? '';
+        },);
         expect(left,).not.toContain('pub mod keep_inside;',);
-        const published: string = (await textOf({
+        const published: string = await textOf({
           root: sweep.root,
           path: 'src/native/source_guard/items_nameable_from_outside_release.txt',
-        },)) ?? '';
+        },);
         expect(published,).toContain('second_folder::keep_inside fn keep',);
         expect(published,).not.toContain('first_folder::inner::keep_inside',);
         /**
@@ -1623,7 +1670,7 @@ await describe({
           )}${A_LINE_NAMING_A_FOLDER_NO_FILE_STANDS_UNDER}\n`,
         );
         const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
-        let refusal: Error | undefined;
+        let refusal: unknown;
         try {
           await moveSourceFiles(fileMoveOptions({
             fixture,
@@ -1631,9 +1678,9 @@ await describe({
           },),);
         }
         catch (error) {
-          refusal = error as Error;
+          refusal = error;
         }
-        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect(refusal,).toBeInstanceOf(SourceFolderMoveRefusalError,);
         expect((refusal as Error).message,).toContain(A_LINE_NAMING_A_FOLDER_NO_FILE_STANDS_UNDER,);
         expect((refusal as Error).message,).toContain('write the line by hand for the folder its use lands in',);
         expect(await treeOf({ root: fixture.root, },),).toEqual(before,);

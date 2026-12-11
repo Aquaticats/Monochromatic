@@ -79,13 +79,13 @@ export async function librariesOf({
   /**
    The tree's facts about the crate, which the placing reads beside the data.
    */
-  const placements: Placements = placementsIn(
+  const placements: Placements = placementsIn({
     data,
-    placementTreeOf({
+    tree: placementTreeOf({
       sources,
       sourceRoot,
     },),
-  );
+  },);
   return {
     inLibraries: new Set(paths.filter(function inALiftedLibrary(path) {
       /**

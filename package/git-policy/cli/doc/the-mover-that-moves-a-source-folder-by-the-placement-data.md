@@ -247,6 +247,9 @@ Each red names its control and the failed assertion.
   `refuses a target that already holds a file, naming both paths` and
   `refuses two source files that would end at one target name` (both `expected undefined to be an instance of
   SourceFolderMoveRefusal`).
+  The class this page names `SourceFolderMoveRefusal` is `SourceFolderMoveRefusalError` from 2026-12-11,
+  renamed by round 852 so the repository's `unicorn(custom-error-definition)` reading accepts it;
+  the log keeps the name it printed.
 - `unit-test-move-red-with-the-index-list-reading-taken-out.log`:
   with the list reading broken as it was in the real move
   (it stopped at the marker's second line),
@@ -407,7 +410,8 @@ the section above.
   the mover runs the command it is given,
   from the crate's root,
   after writing and before committing,
-  and stops with `SourceFolderMoveRefusal` naming the command and its last lines when it exits nonzero.
+  and stops with `SourceFolderMoveRefusal` (`SourceFolderMoveRefusalError` from 2026-12-11,
+  round 852's rename) naming the command and its last lines when it exits nonzero.
   Its control fails
   by name on the code before that stop.
   The real move was given none,

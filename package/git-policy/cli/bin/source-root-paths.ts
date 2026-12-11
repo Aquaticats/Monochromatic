@@ -16,7 +16,9 @@
 /**
  The path of one file or folder under the crate's `src/`, with the source root in front of it.
 
- @param options - the source root's path under `src/`, empty when the sources stand at `src/` itself, and the path under it
+ @param sourceFolder - the source root's path under `src/`, empty when the sources stand at `src/` itself
+
+ @param path - the path under the source root
 
  @returns the path under `src/`
 
@@ -26,7 +28,10 @@
  underSourceRoot({ sourceFolder: '', path: 'the_lock/mod.rs' }); // 'the_lock/mod.rs'
  ```
  */
-export function underSourceRoot({ sourceFolder, path, }: {
+export function underSourceRoot({
+  sourceFolder,
+  path,
+}: {
   readonly sourceFolder: string;
   readonly path: string;
 },): string {

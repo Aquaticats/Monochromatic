@@ -224,7 +224,7 @@ async function programPathsOfTheLibrarysTestFiles({
   /**
    The placing of every file, in the order the placement guide gives.
    */
-  const placements: Placements = placementsIn(data, tree,);
+  const placements: Placements = placementsIn({ data, tree, },);
   /**
    The order the crates stand in for a use of one by another.
    */
@@ -462,10 +462,13 @@ async function placingsOfFilesNamed({
   /**
    The placing of every file, in the order the placement guide gives.
    */
-  const placements: Placements = placementsIn(data, placementTreeOf({
-    sources,
-    sourceRoot,
-  },),);
+  const placements: Placements = placementsIn({
+    data,
+    tree: placementTreeOf({
+      sources,
+      sourceRoot,
+    },),
+  },);
   /**
    The files the names reach, each with the file of the crate it is and the placing its row answers.
    */
