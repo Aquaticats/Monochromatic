@@ -1182,7 +1182,9 @@ fn check_the_account_reports(
             !doctor_said.contains("account companion:"),
             "doctor must not report a failed or skipped group drop after a pass: {doctor_said}"
         );
-        println!("the delegated account wrote and read back deny, and the companion and doctor reported no skip");
+        println!(
+            "the delegated account wrote and read back deny, and the companion and doctor reported no skip"
+        );
         return;
     }
     assert!(
@@ -1250,7 +1252,10 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         String::from_utf8_lossy(went_ahead.stdout.as_slice()),
         String::from_utf8_lossy(went_ahead.stderr.as_slice())
     );
-    assert!(went_ahead.status.success(), "the add as {ACCOUNT_NAME} failed: {companion}");
+    assert!(
+        went_ahead.status.success(),
+        "the add as {ACCOUNT_NAME} failed: {companion}"
+    );
     assert!(
         companion.contains("made the worktree as a ZFS clone"),
         "the managed add takes the clone route: {companion}"
