@@ -972,6 +972,16 @@ await describe({
           },
         },),
         it({
+          name: 'installs the formatter the source-move suites format the files a move wrote with',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain('--component rustfmt',);
+          },
+        },),
+        it({
           name: 'checks the install program against the digest the recipe checks it against',
           fn: async () => {
             /**

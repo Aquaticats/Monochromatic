@@ -545,9 +545,12 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `  /root/rustup-init --yes --profile minimal --default-toolchain ${pins.rust}`,
     '  rm --force /root/rustup-init',
     'fi',
-    // A dated nightly never moves, so this asks for the release already here and adds the one component the linting
-    // action needs where a machine was prepared before the component was part of the pin.
-    `rustup toolchain install ${pins.rust} --profile minimal --component clippy --no-self-update`,
+    // A dated nightly never moves, so this asks for the release already here and adds the components this crate's
+    // actions use where a machine was prepared before a component was part of the pin: `clippy` for the linting
+    // action, and `rustfmt` for the source-move suites, which format the files a move wrote and refuse the move when
+    // the formatter fails. Measured on `gr-check-1` on 2026-12-10: without `rustfmt`, seventy-two cases of
+    // `moveSourceFolder` refused with `'rustfmt' is not installed for the toolchain`.
+    `rustup toolchain install ${pins.rust} --profile minimal --component clippy --component rustfmt --no-self-update`,
     `rustup default ${pins.rust}`,
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then`,
     `  echo "RENTED-MACHINE: installing cargo-nextest ${pins.nextest}"`,
