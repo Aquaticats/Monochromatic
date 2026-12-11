@@ -641,7 +641,7 @@ fn a_record_named_for_a_different_batch_cannot_erase_the_original() {
 
 /// A revision expression can resolve without proving the branch or the landing in the record.
 #[test]
-fn a_revision_expression_cannot_stand_in_for_a_branch_or_a_landing() {
+fn a_revision_expression_cannot_stand_in_for_a_branch() {
     let world = world("owed-branch-expression");
     let earlier = world.root.join("moved");
     let mut owed = record_of(earlier.as_path(), world.head.as_str());
@@ -649,10 +649,74 @@ fn a_revision_expression_cannot_stand_in_for_a_branch_or_a_landing() {
     owed.reference = format!("{THE_BRANCH}^{{commit}}");
     let path = record_carried_into(world.git_dir.as_path(), &owed);
     still_owed(&world, path.as_path());
-    // HEAD resolves today but can move independently of the landing.
-    let moving = record_of(earlier.as_path(), "HEAD");
-    let path = record_carried_into(world.git_dir.as_path(), &moving);
+}
+
+/// A tag can point at the right commit without being a branch that received a landing.
+#[test]
+fn a_tag_at_the_landing_is_not_a_branch() {
+    let world = world("owed-tag");
+    git(world.repository.as_path(), &["tag", "release"]);
+    let mut owed = record_of(&world.root.join("moved"), &world.head);
+    owed.reference = String::from("refs/tags/release");
+    let path = record_carried_into(&world.git_dir, &owed);
     still_owed(&world, path.as_path());
+}
+
+/// `HEAD` resolves today but can move independently of the landing.
+#[test]
+fn a_moving_name_cannot_identify_the_landed_commit() {
+    let world = world("owed-moving-name");
+    let moving = record_of(&world.root.join("moved"), "HEAD");
+    let path = record_carried_into(&world.git_dir, &moving);
+    still_owed(&world, path.as_path());
+}
+
+/// What:
+///  A graft can give an unrelated commit the appearance of an ancestor.
+/// Why:
+///  The service must judge the history the repository can deliver to another checkout.
+///  The ordinary Git call proves this fixture actually changes the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git('replace', '--graft', tip, otherRoot); git('merge-base', '--is-ancestor', otherRoot, tip);
+/// expect(stillOwed(otherRoot)).toBe(true);
+/// ```
+#[test]
+fn a_replacement_cannot_supply_the_missing_ancestor() {
+    let world = world("owed-local-graft");
+    let repo = world.repository.as_path();
+    let other = git_text(
+        repo,
+        &[
+            "commit-tree",
+            "HEAD^{tree}",
+            "-m",
+            THE_SUBJECT_OF_THE_OTHER_BRANCH,
+        ],
+    );
+    git(repo, &["replace", "--graft", &world.head, &other]);
+    git(repo, &["merge-base", "--is-ancestor", &other, &world.head]);
+    let owed = record_of(&world.root.join("moved"), &other);
+    let path = record_carried_into(&world.git_dir, &owed);
+    still_owed(&world, path.as_path());
+}
+
+/// A later commit on the same branch still carries the landing as an ancestor.
+#[test]
+fn a_later_tip_keeps_the_landing_delivered() {
+    let world = world("owed-ancestor");
+    let repo = world.repository.as_path();
+    let owed = record_of(&world.root.join("moved"), &world.head);
+    let path = record_carried_into(&world.git_dir, &owed);
+    git(
+        repo,
+        &["commit", "--allow-empty", "--message", "after the landing"],
+    );
+    assert_ne!(git_text(repo, &["rev-parse", THE_BRANCH]), world.head);
+    let settled = settle_delivered_orphaned_records(&context_of(&world), &world.git_dir);
+    assert_eq!(settled.len(), 1, "{settled:?}");
+    assert!(!path.exists(), "the landing is part of the branch");
 }
 
 /// What:
