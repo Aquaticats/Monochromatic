@@ -12,6 +12,11 @@
 //! being removed,
 //! and a mismatch leaves what was moved in the trash for a person to look at:
 //! "never discard user data".
+//! A trash name records the identity the entry was judged at,
+//! so the sweep that finishes a stopped pass's claims repeats that check instead of trusting the directory:
+//! an entry whose name records no judgement,
+//! or whose identity is no longer the one its name records,
+//! is left where it is and named.
 //!
 //! A claimed entry may hold a directory its owner cannot write (`0500`,
 //! `0555`,
@@ -56,6 +61,7 @@ pub use self::claim_into_trash::{
     claim_into_trash,
     claim_into_trash_unless_a_file_system_left,
     item_of,
+    judged_identity_of_trash_name,
 };
 /// Re-exports the walk's byte reading and the deletion that ends a claim.
 pub use self::deletion_walk::{

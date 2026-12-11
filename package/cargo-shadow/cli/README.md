@@ -2540,7 +2540,20 @@ Six mechanisms
   The reader of fingerprint files is the one the owner allowed
   (`doc/decision/cargo-build-dir-host-cache.md`,
   amendment of 2026-11-07T22:19:43-05:00);
-  a layout it does not know is left untouched and reported.
+  a layout it does not know is left untouched and reported,
+  and a fingerprint whose `rustc` field cannot be read is a unit nothing is judged from:
+  it is left untouched and named in the pass's refusals,
+  so a profile directory of unreadable fingerprints does not read as one with nothing to do.
+  Every name of a build tree that reader opens is opened by the rule that never waits,
+  a name that is not a regular file is refused rather than opened,
+  and the read of a profile directory obeys the run's deadline:
+  a walk the deadline stopped is reported as a skip and nothing in that directory is judged,
+  because a list a walk did not finish is not the list of what the directory holds.
+  Both mechanisms of this pass read the same profile directories,
+  so the same skip or the same refusal is named once in the report rather than once per mechanism:
+  a real pass logged 48 lines of `left alone ... unknown layout` where 24 folders were meant,
+  and two notes are the same only when the whole line is,
+  so a distinct reason for one folder still appears.
 - C,
   verified-idle trees of the host build base.
   A tree goes only when its workspace is confirmed gone (ledger,
@@ -3454,6 +3467,21 @@ and an image whose tag moved is named as kept rather than as one the pass would 
 (Low 7 of the alpha.21 read).
 A pass whose list Podman could not be asked for says so in its summary and removes nothing of that kind,
 rather than counting nought as though it had looked.
+The removal loop stops at the run's deadline before it starts another removal,
+and the summary says so:
+a removal already begun is allowed to finish,
+because Podman is asked plainly and a call cut in the middle leaves its own storage part done,
+and the next run judges the rest again from Podman's own lists.
+Measured 2026-11-12 with a stand-in Podman that sleeps 20 s per `rmi` over five unused old images under `--deadline-minutes 1`:
+without the bound the removals started at 1.9,
+21.9,
+41.9,
+61.9 and 81.9 s,
+two of them after the 60 s deadline,
+and the run lasted 101.9 s;
+with it they started at 0.1,
+20.1 and 40.1 s,
+the run ended at 60.1 s and the cut line was printed.
 
 ### What a dry run says, and what it cannot
 
@@ -4122,6 +4150,9 @@ recorded in the log line of every removal:
   a busy lock,
   a waiter queued in `/proc/locks`,
   a file system that cannot lock and a directory with no lock file all skip it.
+  A lock file that is not a regular file is refused and never opened:
+  opening a pipe at that name waits for a writer nothing promises,
+  and the profile directory is skipped with a reason that names it.
   A profile directory is a directory holding one of those lock files or one of the five directories Cargo writes inside one
   (`build`,
   `deps`,
@@ -4179,19 +4210,29 @@ recorded in the log line of every removal:
   before it is moved into a trash directory on the same file system by an atomic rename that never replaces,
   and again just before it is deleted.
   A mismatch leaves the entry in the trash under the claim's name and this pass removes nothing more,
-  and the next pass's sweep deletes what stands there under a fresh identity read of its own
-  rather than under the judgement that claimed it,
-  which is what a swept entry has always been:
-  no lock,
-  no idle test and no process scan is made again for it.
-  The interval between the two reads is the one a swapped path has to fit in,
-  and the cost of the worst case is a rebuild.
-  The sweep's names are the claim's own shape,
-  asked of each of its three numbers,
-  and every entry it deletes and every entry it leaves is named
+  and the claim's name carries the identity the entry was judged at
+  (`<pid>-<nanoseconds>-<serial>-<device>-<inode>-<the entry's own name>`),
+  because the rename that moves the entry is the write:
+  the judgement travels with the entry in one atomic step and there is no record to create,
+  lose or clean up.
+  The next pass's sweep reads that identity out of the name and deletes only an entry that still has it,
+  by the same check before the unlink as any claim,
+  so what a pass refused is never swept away without being judged again,
+  and no lock,
+  no idle test and no process scan is made again for a swept entry.
+  An entry whose name records no identity,
+  which is a directory somebody made or a name an older version of this tool wrote,
+  is left where it is and named;
+  every entry the sweep deletes and every entry it leaves is named
   (Low 3 of the second-pass read of `0.1.5-alpha.22`;
   the sentence before it said a mismatch removes nothing,
-  while the sweep deletes it).
+  while the sweep deleted it).
+  The interval between the two reads is the one a swapped path has to fit in,
+  and the cost of the worst case is a rebuild.
+  The sweep runs before the pass decides whether it has anything of its own to remove,
+  so the claim a killed pass left in a quiet profile directory is finished and its disk freed rather than kept forever,
+  and it stops at the run's deadline with the rest of the trash left to the next pass,
+  reading the trash in sorted order so the point it stopped at is the same one on the next pass.
 - A directory inside the claimed entry that this user owns and may not write
   (`0500`,
   `0555`,

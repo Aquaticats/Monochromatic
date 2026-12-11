@@ -566,6 +566,42 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   volume,
   container,
   build folder or timer was touched while fixing this.
+- The safety and bound fixes of the pre-hold branch
+  `fix/cargo-shadow-lean-keeps-what-its-check-refused-and-never-waits-on-a-fifo`
+  (tip `335462b6fd`) are ported onto `main` in `f78ff589ef`
+  (round of 2026-12-11,
+  `package/cargo-shadow/cli`,
+  `Refs #6376`):
+  every name of a checkout,
+  a Cargo configuration,
+  a build lock,
+  a fingerprint and a toolchain pin is opened so a pipe at it cannot hold the pass;
+  a trash claim's name records the identity the entry was judged at,
+  so a refused entry and a hand-made directory in the trash are left and named;
+  the trash sweep runs before a pass decides whether it has anything of its own to remove;
+  the Podman removal loop,
+  the read of a profile directory and the trash sweep stop at the run's deadline;
+  and a note both mechanisms of the units pass write is named once.
+  Red-first controls and their red answers are in
+  `~/temp/agent/cargo-shadow-cli-issue-6376-lean-deadline-fifo-and-trash-safety-scratch/keep/report.md`
+  (that folder expires;
+  the findings below are this file's durable part).
+  **Proposed and not built:**
+  the tree pass's age-first ordering
+  (`e50b70ceaf`,
+  `02ea358690`,
+  `faeb63daca`),
+  which `main` lacks entirely:
+  `collect_idle_trees` judges the trees in the file system's listing order from a recorded index,
+  and on the branch's machine a 20-minute pass judged 10,805 of 55,881 trees without freeing anything,
+  while the ordered pass reached the two trees that would have gone within 610 s.
+  Also missing and proposed:
+  a deadline for the base listing
+  (`list_trees_with_the_folders_not_listed`,
+  55,881 trees before the first is judged),
+  for `profile_dirs_of` and for `scan_processes`.
+  The deletion walk still has none,
+  which the crate README records as the decision it is.
 
 ## Timer off until the moved checkouts are checked, recorded 2026-11-08T12:43:37-05:00
 

@@ -17,6 +17,8 @@
 
 /// The question whether a path's absence is one a removal may rest on.
 use crate::lean_mounts::confirmed_gone;
+/// The open that never waits and refuses what is not a regular file.
+use crate::lean_text::read_regular_text;
 /// Files and paths.
 use std::{
     fs,
@@ -30,6 +32,10 @@ use std::{
 /// `pub fn common_git_directory(checkout: &Path) -> Option<PathBuf>` is the Git directory all checkouts of the repository share.
 /// Why:
 /// The main checkout's `.git` directory holds the list of worktrees.
+/// The three records it reads are names in a checkout rather than names this tool writes,
+/// so each is opened by the rule that never waits:
+/// a pipe at one of them would hold the whole run before any deadline exists to cut it with.
+/// A record that cannot be read that way answers what an absent one answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,14 +46,14 @@ pub fn common_git_directory(checkout: &Path) -> Option<PathBuf> {
     if dot_git.is_dir() {
         return Some(dot_git);
     }
-    let text: String = fs::read_to_string(&dot_git).ok()?;
+    let text: String = read_regular_text(&dot_git).ok()?;
     let own: PathBuf = PathBuf::from(text.trim().strip_prefix("gitdir:")?.trim());
     let own_absolute: PathBuf = if own.is_absolute() {
         own
     } else {
         checkout.join(own)
     };
-    let common_text: String = fs::read_to_string(own_absolute.join("commondir")).ok()?;
+    let common_text: String = read_regular_text(&own_absolute.join("commondir")).ok()?;
     let common: PathBuf = PathBuf::from(common_text.trim());
     let joined: PathBuf = if common.is_absolute() {
         common
@@ -85,7 +91,7 @@ pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
         return checkouts;
     };
     for entry in entries.flatten() {
-        let Ok(text) = fs::read_to_string(entry.path().join("gitdir")) else {
+        let Ok(text) = read_regular_text(&entry.path().join("gitdir")) else {
             continue;
         };
         let dot_git: PathBuf = PathBuf::from(text.trim());

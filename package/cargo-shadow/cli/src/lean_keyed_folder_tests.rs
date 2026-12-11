@@ -192,3 +192,40 @@ fn a_dangling_link_at_the_ledgers_name_is_a_ledger_that_could_not_be_read() {
     fs::create_dir_all(&plain).expect("a folder with no record");
     assert_eq!(read_ledger_answer(&plain), Ledger::Absent);
 }
+
+/// What:
+/// `fn a_pipe_at_a_cargo_configuration_is_no_base_and_does_not_hold_the_run()` is the control that the person's Cargo
+/// configuration is opened by the rule that never waits.
+/// Why:
+/// The configuration is a file a person writes and a tool may have left a pipe at,
+/// and it is read before any deadline exists to cut the read with;
+/// a name that cannot be read that way is no configured base,
+/// which is what a missing configuration answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pipe at a cargo configuration is no base and does not hold the run', () => { ... });
+/// ```
+#[test]
+fn a_pipe_at_a_cargo_configuration_is_no_base_and_does_not_hold_the_run() {
+    let home = scratch();
+    // The control the red answer is read against: the same configuration as a regular file is a base.
+    let configuration: PathBuf = home.path().join("config.toml");
+    fs::write(
+        &configuration,
+        "[build]\nbuild-dir = \"/b/{workspace-path-hash}\"\n",
+    )
+    .expect("config");
+    assert_eq!(configured_base(home.path()), Some(PathBuf::from("/b")));
+    fs::remove_file(&configuration).expect("the regular configuration the fixture wrote");
+    crate::lean_test_support::make_pipe(&configuration);
+    let judged_home: PathBuf = home.path().to_path_buf();
+    let base: Option<PathBuf> = crate::lean_test_support::within(move || {
+        return configured_base(&judged_home);
+    });
+    assert_eq!(base, None, "a pipe is no configured base");
+    assert!(
+        configuration.exists(),
+        "what could not be read is left untouched"
+    );
+}

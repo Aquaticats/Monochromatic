@@ -91,4 +91,9 @@ pub struct PodmanOutcome {
     pub volumes_listed: bool,
     /// Failures.
     pub failures: Vec<String>,
+    /// Whether the run's deadline stopped the loop with judged images or volumes still to remove.
+    /// Why it is its own field:
+    /// a loop that stopped short is neither a failure nor a finished mechanism,
+    /// and the next run judges the rest again from Podman's own lists.
+    pub cut: bool,
 }

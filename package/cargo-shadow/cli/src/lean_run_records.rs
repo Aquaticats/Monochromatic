@@ -311,7 +311,7 @@ pub fn sweep_run_records(
     };
     let trash: PathBuf = directory.join(TRASH_DIRECTORY_NAME);
     if !dry_run {
-        let sweep = empty_trash(&trash);
+        let sweep = empty_trash(&trash, deadline);
         // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
         // Why: the lines are written once, in `lean_removal::emit_sweep`, so no one of the three passes goes silent.
         //

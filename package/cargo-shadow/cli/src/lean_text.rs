@@ -139,6 +139,37 @@ pub fn read_unlinked_small_text(
 }
 
 /// What:
+/// `pub fn read_regular_text(path: &Path) -> std::io::Result<String>` is all of a regular file at a path,
+/// opened so that nothing at the path can hold the caller,
+/// and a link at the path is followed.
+/// Why:
+/// The rule the readers here keep applies to every name these tools did not create themselves:
+/// the open never waits on a pipe,
+/// and the entry it opened must be a regular file.
+/// This is that rule for a caller that wants the whole file:
+/// a Git directory record,
+/// a toolchain pin and a Cargo configuration are short files,
+/// and a caller that cannot read one acts as it does on a missing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readRegularText = (path: string): string => readFileSync(path, { flag: 'r' }).toString();
+/// ```
+pub fn read_regular_text(path: &Path) -> io::Result<String> {
+    // What: `open_regular(path, true)` opens the path and follows a link, and answers a `File` only when what it reached is a
+    // regular file; `?` hands any other answer to the caller.
+    // Why: a pipe at a name someone else writes holds a plain read until a writer arrives, and a device never reaches its end.
+    let mut file: fs::File = open_regular(path, true)?;
+    // What: `text` is an empty growable UTF-8 buffer, which the read below fills.
+    // Why: the caller wants the whole file, so there is no bound to stop at here.
+    let mut text: String = String::new();
+    // What: `read_to_string(&mut text)` reads the file to its end, and `?` hands a failure to the caller.
+    // Why: the names this reads are records of a few lines, so their own end is the bound.
+    file.read_to_string(&mut text)?;
+    return Ok(text);
+}
+
+/// What:
 /// `pub fn read_unlinked_regular_file(path: &Path) -> std::io::Result<String>` is the whole text of the regular file at a path,
 /// and a symbolic link at the path fails instead of being followed.
 /// Why:
@@ -253,16 +284,21 @@ pub fn read_unlinked_small_bytes(
 }
 
 /// What:
-/// `fn open_regular(path: &Path, follow_links: bool) -> std::io::Result<fs::File>` is the open every reader here shares.
+/// `pub fn open_regular(path: &Path, follow_links: bool) -> std::io::Result<fs::File>` is the open every reader here shares,
+/// and the open a caller uses when it must hold a name rather than read it.
 /// Why:
 /// The readers differ in one flag and in how much they read,
 /// and the flags of the open are read in one place.
+/// A caller that takes a build lock on a name in a build tree opens it here too,
+/// so the one rule covers both:
+/// the open never waits for a writer,
+/// and what it opened must be a regular file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function openRegular(path: string, followLinks: boolean): number
 /// ```
-fn open_regular(
+pub fn open_regular(
     path: &Path,
     follow_links: bool,
 ) -> io::Result<fs::File> {

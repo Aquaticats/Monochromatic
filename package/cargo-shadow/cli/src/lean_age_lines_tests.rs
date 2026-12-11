@@ -418,9 +418,10 @@ fn the_reader_reads_the_floor_of_a_real_file() {
     let written: FileTimes = crate::lean_identity::file_times(&invoked_file).expect("its times");
     assert_eq!(written.modified, real_now - 9 * DAY, "{written:?}");
     assert!(written.changed > written.modified, "{written:?}");
-    let units = match read_profile(&profile) {
+    let units = match read_profile(&profile, &Deadline::after(Duration::from_secs(60))) {
         crate::lean_unit_reader::ProfileRead::Known(found) => found,
         crate::lean_unit_reader::ProfileRead::Unknown(why) => panic!("known layout: {why}"),
+        crate::lean_unit_reader::ProfileRead::Cut => panic!("the read had time to finish"),
     };
     let unit: &Unit = units.units.first().expect("one unit");
     // What: the read time is the later of the invoked file's modification time and its status-change time.
@@ -442,9 +443,10 @@ fn the_reader_reads_the_floor_of_a_real_file() {
 fn a_unit_note_names_the_file_and_the_age_of_the_deciding_time() {
     let root = scratch();
     let (profile, _paths) = one_old_unit(root.path());
-    let units = match read_profile(&profile) {
+    let units = match read_profile(&profile, &Deadline::after(Duration::from_secs(60))) {
         crate::lean_unit_reader::ProfileRead::Known(found) => found,
         crate::lean_unit_reader::ProfileRead::Unknown(why) => panic!("known layout: {why}"),
+        crate::lean_unit_reader::ProfileRead::Cut => panic!("the read had time to finish"),
     };
     let unit: &Unit = units.units.first().expect("one unit");
     let use_file = unit
@@ -485,9 +487,10 @@ fn the_plan_keeps_a_unit_the_bar_does_not_reach_and_says_nothing_about_it() {
             changed: NOW - DAY_SECONDS / 2,
         },
     );
-    let units = match read_profile(&profile) {
+    let units = match read_profile(&profile, &Deadline::after(Duration::from_secs(60))) {
         crate::lean_unit_reader::ProfileRead::Known(found) => found,
         crate::lean_unit_reader::ProfileRead::Unknown(why) => panic!("known layout: {why}"),
+        crate::lean_unit_reader::ProfileRead::Cut => panic!("the read had time to finish"),
     };
     let plan: Removals = AgeRule {
         recorded_since: Some(NOW - 2 * UNIT_AGE_BAR_SECONDS),

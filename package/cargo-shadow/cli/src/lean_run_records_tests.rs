@@ -496,8 +496,24 @@ fn the_records_pass_names_what_the_sweep_deleted_and_what_it_left() {
     let directory: PathBuf = root.path().join("verification");
     fs::create_dir_all(&directory).expect("the verification directory");
     let trash: PathBuf = directory.join(crate::lean_removal::TRASH_DIRECTORY_NAME);
-    let claimed: PathBuf = trash.join("4242-1712345678901234567-1-test-one");
-    fs::create_dir_all(&claimed).expect("a claim an earlier run left");
+    // What: the entry is a tree claimed the way the tools claim one, so its name carries the identity it was judged at.
+    // Why: a claim's name is what a later sweep reads its judgement from, so a bare directory name is an entry no sweep may
+    // delete, and a fixture that used one pinned the hole (the trash judgement of the lean pass).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = join(root.path(), 'test-one'); mkdirSync(source); writeFileSync(join(source, 'file'), 'claimed earlier');
+    // const claimed = claimIntoTrash(itemOf(source), trash, 1);
+    // ```
+    let source: PathBuf = root.path().join("test-one");
+    fs::create_dir_all(&source).expect("a tree to claim");
+    fs::write(source.join("file"), b"claimed earlier").expect("file");
+    let claimed: PathBuf = crate::lean_removal::claim_into_trash(
+        &crate::lean_removal::item_of(&source).expect("identity"),
+        &trash,
+        1,
+    )
+    .expect("the claim an earlier run did not finish");
     let foreign: PathBuf = trash.join("2026-11-28-notes");
     fs::create_dir_all(&foreign).expect("a note a person left");
     let mut log: Vec<String> = Vec::new();

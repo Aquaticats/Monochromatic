@@ -15,6 +15,7 @@ use std::{
         HashMap,
         HashSet,
     },
+    time::Duration,
 };
 
 use crate::lean_container_references::{
@@ -44,6 +45,20 @@ use crate::test_scratch::scratch;
 
 /// The grace period of these tests.
 const GRACE: i64 = 7 * DAY;
+
+/// What:
+/// `fn spare_time() -> Deadline` is a deadline no fixture of these tests comes near.
+/// Why:
+/// Every call of the cleanup takes the run's deadline,
+/// and the cases that are not about it want one the loop never meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const spareTime = (): Deadline => deadlineAfter(60_000);
+/// ```
+fn spare_time() -> Deadline {
+    return Deadline::after(Duration::from_secs(60));
+}
 
 /// A Podman that holds fixtures and records what it was asked to remove.
 struct Fake {
@@ -269,7 +284,15 @@ fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read
         created,
     }];
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(outcome.volumes, vec![String::from("0123abcd0123abcd")]);
     let line: &String = log
         .iter()
@@ -304,7 +327,15 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
         Some(String::from("bbb222")),
     )]);
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
     assert!(outcome.images.is_empty(), "{outcome:?}");
     assert!(
         fake.removal_calls.borrow().is_empty(),
@@ -338,6 +369,7 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
         GRACE,
         NOW,
         false,
+        &spare_time(),
         &mut second_log,
     );
     assert_eq!(removed.images, vec![String::from("aaa111")], "{removed:?}");
@@ -368,7 +400,15 @@ fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() 
         Some(String::from("bbb222")),
     )]);
     let mut log: Vec<String> = Vec::new();
-    let dry: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, true, &mut log);
+    let dry: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut log,
+    );
     assert!(dry.images.is_empty(), "{dry:?}");
     assert!(
         fake.inspect_calls.borrow().iter().any(|reference| {
@@ -404,6 +444,7 @@ fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() 
         GRACE,
         NOW,
         true,
+        &spare_time(),
         &mut second_log,
     );
     assert_eq!(would.images, vec![String::from("aaa111")], "{would:?}");
@@ -445,10 +486,26 @@ fn a_cleanup_removes_each_judged_image_logs_each_proof_and_a_dry_run_asks_for_no
         .collect();
     let fake: Fake = Fake::with_images(rows);
     let mut log: Vec<String> = Vec::new();
-    let dry: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, true, &mut log);
+    let dry: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(dry.images.len(), 60);
     assert!(fake.removal_calls.borrow().is_empty());
-    let real: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    let real: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(real.images.len(), 60);
     assert_eq!(fake.removal_calls.borrow().len(), 60);
     assert!(log.iter().any(|line| {
@@ -470,7 +527,15 @@ fn a_multi_tag_image_is_removed_through_every_tag_and_an_untagged_one_by_its_id(
     ];
     let fake: Fake = Fake::with_images(rows);
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(
         outcome.images,
         vec![String::from("aaa111"), String::from("bbb222")]
@@ -509,7 +574,15 @@ fn an_image_that_went_with_another_one_counts_as_gone_and_one_a_container_holds_
         String::from("Error: eee555: something this tool has no reading for"),
     );
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(
         outcome.gone_with_another,
         vec![String::from("ccc333")],
@@ -595,4 +668,166 @@ fn the_source_scan_reads_build_files_and_skips_dependency_and_documentation_dire
     .expect("finished");
     assert!(words.contains("localhost/x:current") && words.contains("x-cargo"));
     assert!(!words.contains("localhost/dependency:old") && !words.contains("localhost/doc:old"));
+}
+
+/// A cleanup with no time left removes nothing,
+/// judges nothing and says it was cut:
+/// the run's deadline is what bounds the mechanism,
+/// and one `podman rmi` per image is a call the run never promised to make.
+#[test]
+fn a_cleanup_with_no_time_left_removes_nothing_and_says_it_was_cut() {
+    let rows: Vec<Image> = (0..60)
+        .map(|index| {
+            return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+        })
+        .collect();
+    let fake: Fake = Fake::with_images(rows);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert!(outcome.cut, "{outcome:?}");
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(outcome.volumes.is_empty(), "{outcome:?}");
+    assert!(
+        fake.removal_calls.borrow().is_empty(),
+        "nothing was asked to be removed: {:?}",
+        fake.removal_calls.borrow()
+    );
+    // The control: the same fixture with time to spare removes every one of them and is not cut.
+    let spare: Fake = Fake::with_images(
+        (0..60)
+            .map(|index| {
+                return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+            })
+            .collect(),
+    );
+    let mut second_log: Vec<String> = Vec::new();
+    let finished: PodmanOutcome = clean_podman(
+        &spare,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut second_log,
+    );
+    assert!(!finished.cut, "{finished:?}");
+    assert_eq!(finished.images.len(), 60, "{finished:?}");
+}
+
+/// A dry run with no time left judges nothing and says it was cut:
+/// a promise the real pass could not keep is worse than no promise at all.
+#[test]
+fn a_dry_run_with_no_time_left_judges_nothing_and_says_it_was_cut() {
+    let fake: Fake = Fake::with_images(
+        (0..60)
+            .map(|index| {
+                return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+            })
+            .collect(),
+    );
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert!(outcome.cut, "{outcome:?}");
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(outcome.volumes.is_empty(), "{outcome:?}");
+}
+
+/// What:
+/// `struct Slow` is a Podman whose removals take long enough for the run's deadline to pass inside the loop.
+/// Why:
+/// A deadline an `Instant` holds cannot be moved by a test,
+/// so the only way to make the loop meet a passed deadline between two removals is a removal that takes time.
+/// The sleep is the fixture's own two milliseconds and is no load on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Slow extends Fake { removeImage(refs) { sleepSync(2); return super.removeImage(refs); } }
+/// ```
+struct Slow {
+    /// The Podman the removals are recorded by.
+    inner: Fake,
+    /// How long each removal takes.
+    per_removal: Duration,
+}
+
+impl PodmanApi for Slow {
+    fn images(&self) -> Result<Vec<Image>, String> {
+        return self.inner.images();
+    }
+    fn container_image_ids(&self) -> Result<Vec<String>, String> {
+        return self.inner.container_image_ids();
+    }
+    fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
+        return self.inner.dangling_volumes();
+    }
+    fn image_id_of(
+        &self,
+        reference: &str,
+    ) -> Result<Option<String>, String> {
+        return self.inner.image_id_of(reference);
+    }
+    fn remove_image(
+        &self,
+        references: &[String],
+    ) -> Result<(), String> {
+        std::thread::sleep(self.per_removal);
+        return self.inner.remove_image(references);
+    }
+    fn remove_volume(
+        &self,
+        name: &str,
+    ) -> Result<(), String> {
+        return self.inner.remove_volume(name);
+    }
+}
+
+/// A deadline that passes inside the loop stops it at the next removal:
+/// the removals already begun are allowed to finish,
+/// and the run ends near its own bound instead of one removal limit later.
+#[test]
+fn a_deadline_that_passes_inside_the_loop_stops_it_at_the_next_removal() {
+    let images: Vec<Image> = (0..12)
+        .map(|index| {
+            return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+        })
+        .collect();
+    let judged: usize = judge_images(&images, &[], &HashSet::new(), GRACE, NOW)
+        .0
+        .len();
+    let slow: Slow = Slow {
+        inner: Fake::with_images(images),
+        per_removal: Duration::from_millis(2),
+    };
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &slow,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &Deadline::after(Duration::from_millis(10)),
+        &mut log,
+    );
+    assert!(outcome.cut, "{outcome:?}");
+    let started: usize = slow.inner.removal_calls.borrow().len();
+    assert!(
+        started > 0 && started < judged,
+        "the loop stopped between two removals: {started} of {judged} started"
+    );
 }
