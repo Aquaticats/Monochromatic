@@ -37,6 +37,7 @@
 //! ```
 
 // The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
+use crate::support_program_names_and_time_bound::WRAPPER;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::BOOT_GATE_UNIT_PATH;
 use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::{
     check_outcome::CheckOutcome,
@@ -487,17 +488,14 @@ fn capture(path: &Path) -> CloneFolderIdentity {
 /// the ZED event's placeholder path and the configuration,
 /// with root's ownership and the modes the checks fix.
 fn install_the_handlers() {
-    let built: String = format!(
-        "{}/target/release/monochromatic-git-policy-cli",
-        env!("CARGO_MANIFEST_DIR")
-    );
     std::fs::create_dir_all(
         Path::new(EXECUTABLE_PATH)
             .parent()
             .expect("the install folder"),
     )
     .expect("the install folder");
-    std::fs::copy(built.as_str(), EXECUTABLE_PATH).expect("the one executable");
+    // Cargo names this build's wrapper even when the guest keeps the target outside the crate.
+    std::fs::copy(WRAPPER, EXECUTABLE_PATH).expect("the one executable");
     std::fs::set_permissions(EXECUTABLE_PATH, std::fs::Permissions::from_mode(0o755))
         .expect("the executable's mode");
     std::fs::create_dir_all(Path::new(ZEDLET_PATH).parent().expect("the zed.d folder"))
