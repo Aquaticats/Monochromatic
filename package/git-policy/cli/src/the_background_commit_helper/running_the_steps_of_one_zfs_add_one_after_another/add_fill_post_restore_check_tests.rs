@@ -140,12 +140,15 @@ fn the_compared_set_is_the_entries_the_restore_rewrote() {
     );
     // A private index the captured index already equals is a restore that wrote nothing, so nothing is compared.
     let quiet: Vec<u8> = captured.clone();
-    let (registration, clone_root): (PathBuf, PathBuf) = restored(
+    let (quiet_registration, quiet_clone): (PathBuf, PathBuf) = restored(
         (repo.as_path(), root.join("quiet-registration").as_path()),
         (quiet.as_slice(), captured.as_slice()),
     );
     assert_eq!(
-        check_the_written_paths((registration.as_path(), clone_root.as_path()), HASH_LENGTH),
+        check_the_written_paths(
+            (quiet_registration.as_path(), quiet_clone.as_path()),
+            HASH_LENGTH
+        ),
         Ok(0),
         "no write is nothing to compare"
     );
