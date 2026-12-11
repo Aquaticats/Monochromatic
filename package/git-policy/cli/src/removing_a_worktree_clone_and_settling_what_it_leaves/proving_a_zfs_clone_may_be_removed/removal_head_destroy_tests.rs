@@ -188,8 +188,13 @@ fn a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity() {
         .expect("a retry can read the filed states");
     let busy = saved.current_state(&held).expect("the held name");
     assert_eq!(busy.outcome, SnapshotOutcome::Refused);
-    assert_eq!(busy.errno, Some(u32::try_from(libc::EBUSY).expect("positive errno")));
-    let other = saved.current_state(&unreported).expect("the unreported name");
+    assert_eq!(
+        busy.errno,
+        Some(u32::try_from(libc::EBUSY).expect("positive errno"))
+    );
+    let other = saved
+        .current_state(&unreported)
+        .expect("the unreported name");
     assert_eq!(other.outcome, SnapshotOutcome::Unknown);
     assert_eq!(other.errno, None);
     let survivor = a_live(OWN_SNAPSHOT, OWN_GUID, OWN_CREATETXG);
@@ -203,7 +208,10 @@ fn a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity() {
     assert_eq!(destroyed, [unreported.clone()]);
     assert_eq!(the_names_not_destroyed(&partial), [held.clone()]);
     let mut whole = saved;
-    let live = [a_live(SANOID_SNAPSHOT, SANOID_GUID, SANOID_CREATETXG), survivor];
+    let live = [
+        a_live(SANOID_SNAPSHOT, SANOID_GUID, SANOID_CREATETXG),
+        survivor,
+    ];
     let gone = settle_the_recorded_names(&mut whole, &live, WhatBecameOfTheClone::Standing)
         .expect("both recorded identities survived");
     assert!(gone.is_empty());
