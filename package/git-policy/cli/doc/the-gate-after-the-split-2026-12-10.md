@@ -234,6 +234,8 @@ so their findings are the tree's and not the machine's:
   three tests,
   each refused with
   `SourceFolderMoveRefusal: 'deciding_what_one_git_command_does::run_process' names 'run_process' in the module 'deciding_what_one_git_command_does', and 'src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_one_git_command_does.rs' declares no such item: the row places nothing`,
+  and the class that message names is `SourceFolderMoveRefusalError` from 2026-12-11,
+  renamed by round 852 so the repository's `unicorn(custom-error-definition)` reading accepts it,
   and the machine's run names a second row in the same refusal,
   `real_git::search_path_for_real_git` in
   `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git.rs`.
