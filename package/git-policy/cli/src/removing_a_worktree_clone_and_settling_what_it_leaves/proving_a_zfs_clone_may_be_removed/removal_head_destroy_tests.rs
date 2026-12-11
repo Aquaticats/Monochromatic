@@ -44,6 +44,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     OWN_CREATETXG,
     OWN_GUID,
     OWN_SNAPSHOT,
+    POOL,
     SANOID_CREATETXG,
     SANOID_GUID,
     SANOID_SNAPSHOT,
@@ -67,7 +68,16 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     CloneAbsence,
     the_clone_absence,
 };
-use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_names_and_states::the_names_not_destroyed;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction::record_the_answer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_answer::outcome_of_answer;
+use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
+use monochromatic_zfs_request_to_openzfs_kernel_device::{
+    DatasetIdentity,
+    DeviceError,
+    Error,
+    Operation,
+};
 use std::cell::{
     Cell,
     RefCell,
@@ -135,6 +145,72 @@ fn an_entered(
     let folder: PlanFolder =
         PlanFolder::open_or_create(fixture.common()).expect("the plan folder opens");
     return (folder, entered.plan);
+}
+
+/// The same per-name refusal can describe both an untouched batch and a deletion
+/// before the held name. File it, then use the same plan reader and live checks as a retry.
+#[test]
+fn a_partial_batch_is_unknown_on_disk_until_a_retry_checks_each_identity() {
+    let fixture =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::RemovalFixture::healthy(
+            "held-in-the-middle",
+        );
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let (folder, mut plan) = an_entered(&fixture, &pool);
+    let held: String = format!("{CLONE}@{OWN_SNAPSHOT}");
+    let unreported: String = format!("{CLONE}@{SANOID_SNAPSHOT}");
+    let submitted = [unreported.clone(), held.clone()];
+    let outcome = outcome_of_answer(
+        POOL,
+        &submitted,
+        Err(DeviceError::Request {
+            source: Error::Elements {
+                operation: Operation::DestroySnaps,
+                target: POOL.to_string(),
+                errno: libc::EBUSY,
+                elements: vec![ElementError {
+                    name: held.clone(),
+                    errno: libc::EBUSY,
+                }],
+            },
+        }),
+    );
+    record_the_answer(
+        &mut plan,
+        folder.path(),
+        &outcome,
+        &fixture.recorded().slot,
+        WhatBecameOfTheClone::Standing,
+    )
+    .expect("the kernel named only the held snapshot");
+    folder.publish(&plan).expect("the refused request is filed");
+    let saved = read_the_plan(fixture.common(), fixture.recorded().clone_guid)
+        .expect("a retry can read the filed states");
+    let busy = saved.current_state(&held).expect("the held name");
+    assert_eq!(busy.outcome, SnapshotOutcome::Refused);
+    assert_eq!(busy.errno, Some(u32::try_from(libc::EBUSY).expect("positive errno")));
+    let other = saved.current_state(&unreported).expect("the unreported name");
+    assert_eq!(other.outcome, SnapshotOutcome::Unknown);
+    assert_eq!(other.errno, None);
+    let survivor = a_live(OWN_SNAPSHOT, OWN_GUID, OWN_CREATETXG);
+    let mut partial = saved.clone();
+    let destroyed = settle_the_recorded_names(
+        &mut partial,
+        std::slice::from_ref(&survivor),
+        WhatBecameOfTheClone::Standing,
+    )
+    .expect("only the held name survived");
+    assert_eq!(destroyed, [unreported.clone()]);
+    assert_eq!(the_names_not_destroyed(&partial), [held.clone()]);
+    let mut whole = saved;
+    let live = [a_live(SANOID_SNAPSHOT, SANOID_GUID, SANOID_CREATETXG), survivor];
+    let gone = settle_the_recorded_names(&mut whole, &live, WhatBecameOfTheClone::Standing)
+        .expect("both recorded identities survived");
+    assert!(gone.is_empty());
+    for name in submitted {
+        let line = whole.current_state(&name).expect("an identity was proved");
+        assert_eq!(line.outcome, SnapshotOutcome::Intact);
+    }
 }
 
 #[test]
