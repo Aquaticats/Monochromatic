@@ -1,5 +1,5 @@
 // Check the guest's own evidence rules with passing logs, incomplete logs and deliberate false positives.
-// Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-logs.check.ts.
+// Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts.
 
 import { strictEqual, } from 'node:assert/strict';
 import { spawn, } from 'node:child_process';
@@ -10,6 +10,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 
@@ -81,7 +82,7 @@ async function check({
   lines,
   expected,
 }: {
-  readonly role: 'checkout' | 'account';
+  readonly role: 'checkout' | 'account' | 'batch';
   readonly lines: readonly string[];
   readonly expected: number;
 },): Promise<void> {
@@ -106,7 +107,7 @@ async function check({
   /**
    The real guest uses the same shell and exits on the first missing row.
    */
-  const steps = checkAddLog(role,);
+  const steps = role === 'batch' ? checkBatchLog() : checkAddLog(role,);
   /**
    A command that cannot start must never count as an expected refusal.
    */
@@ -162,7 +163,44 @@ const badAccountResults: readonly (readonly string[])[] = [
   checkout,
 ];
 
+/**
+ The live snapshots can differ by kernel version. All three test outcomes and both measurements must be present.
+ */
+const batchPrefix = '        PASS [   0.20s] (1/3) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::';
+/**
+ Both hold outcomes can be valid. The missing GUEST variable makes a returning test print a separate SKIP line.
+ */
+const batch = [
+  `${batchPrefix}snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled`,
+  `${batchPrefix}snapshot_batch_arm_one_request_destroys_the_whole_set`,
+  `${batchPrefix}snapshot_batch_arm_a_budget_splits_the_set_across_requests`,
+  'MEASUREMENT snapshot-batch requests=3 names=6 budget-bytes=164 encoded-bytes=492',
+  'MEASUREMENT held-snapshot=held@s2 submitted=["held@s1", "held@s2"] live=["held@s2"] unreported=unknown',
+];
+
 await Promise.all([
+  check({
+    role: 'batch',
+    lines: batch,
+    expected: accepted,
+  },),
+  check({
+    role: 'batch',
+    lines: [
+      ...batch,
+      'SKIP removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_one_request_destroys_the_whole_set: MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST is unset',
+    ],
+    expected: refused,
+  },),
+  ...batch.map(function omitOne(missing,) {
+    return check({
+      role: 'batch',
+      lines: batch.filter(function keep(row,) {
+        return row !== missing;
+      },),
+      expected: refused,
+    },);
+  },),
   check({
     role: 'checkout',
     lines: checkout,
