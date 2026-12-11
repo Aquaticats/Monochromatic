@@ -6,7 +6,7 @@
 //! Why:
 //!  The owner answered that two forces delete a person's lock file and then run
 //!  the removal,
-//!  and that one force or none refuses it naming `git worktree unlock <slot>`
+//!  and that one force or none refuses it naming `git worktree unlock -- <slot>`
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "Two forces at a person's lock").
 //!  Git itself writes the lock,
@@ -79,7 +79,7 @@ const THE_TRACKED_FILE: &str = "a.txt";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(said).toContain(`git worktree unlock ${SLOT}`);
+/// expect(said).toContain(`git worktree unlock -- ${SLOT}`);
 /// ```
 #[test]
 fn zfs_removal_force_guest_a_persons_lock_arm() {
@@ -143,11 +143,11 @@ fn zfs_removal_force_guest_a_persons_lock_arm() {
             "the refusal reads the lock's own words: {said}"
         );
         assert!(
-            said.contains(&format!("git worktree unlock {SLOT}")),
+            said.contains(&format!("git worktree unlock -- {SLOT}")),
             "the refusal names the command that unlocks it: {said}"
         );
         assert!(
-            said.contains(&format!("git worktree remove --force --force {SLOT}")),
+            said.contains(&format!("git worktree remove --force --force -- {SLOT}")),
             "the refusal names the two forces that pass it: {said}"
         );
         assert_eq!(
@@ -242,7 +242,7 @@ fn zfs_removal_force_guest_a_modified_file_arm() {
         "the refusal is Git's own reading: {said}"
     );
     assert!(
-        said.contains(&format!("git worktree remove --force {SLOT}")),
+        said.contains(&format!("git worktree remove --force -- {SLOT}")),
         "the refusal names the one force that passes it: {said}"
     );
     assert!(arm.exists(arm.clone.as_str()), "the clone still stands");
@@ -514,7 +514,7 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
         "the refusal says what the worktree holds: {said}"
     );
     assert!(
-        said.contains(&format!("git worktree remove --force {SLOT}")),
+        said.contains(&format!("git worktree remove --force -- {SLOT}")),
         "the refusal names the one force that passes it: {said}"
     );
     assert!(arm.exists(arm.clone.as_str()), "the clone still stands");

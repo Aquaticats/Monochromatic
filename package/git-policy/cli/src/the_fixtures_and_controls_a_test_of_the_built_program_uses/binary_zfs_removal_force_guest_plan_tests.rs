@@ -87,7 +87,7 @@ fn zfs_removal_force_guest_a_plan_that_cannot_be_read_with_no_force_arm() {
         "the refusal names the settling command: {said}"
     );
     assert!(
-        said.contains(&format!("git worktree remove --force {SLOT}")),
+        said.contains(&format!("git worktree remove --force -- {SLOT}")),
         "the refusal names the one force that goes past it: {said}"
     );
     assert_eq!(
