@@ -156,11 +156,13 @@ export async function walkTheFolders({
     dataPath: options.data,
     decidedPath: options.decided,
     targetTreeFilesPath: options['target-tree-files'],
-    liftsPath: options.lifts,
-    groupPath: options.group,
+    ...(options.lifts === undefined ? {} : { liftsPath: options.lifts, }),
+    ...(options.group === undefined ? {} : { groupPath: options.group, }),
     besideTheCrate: options['beside-the-crate'],
     dryRun: options['dry-run'],
-    checkCommand: options['check-command'],
+    ...(options['check-command'] === undefined
+      ? {}
+      : { checkCommand: options['check-command'], }),
   };
   /**
    Whether this run writes nothing, which lists every folder and its refusal instead of stopping at the first.

@@ -168,12 +168,18 @@ try {
       .decided,
     targetTreeFilesPath: options.values['target-tree-files'],
     dryRun: options.values['dry-run'],
-    checkCommand: options.values['check-command'],
-    message,
-    liftsPath: options.values
-      .lifts,
-    groupPath: options.values
-      .group,
+    ...(options.values['check-command'] === undefined
+      ? {}
+      : { checkCommand: options.values['check-command'], }),
+    ...(message === undefined ? {} : { message, }),
+    ...(options.values
+      .lifts
+      === undefined ? {} : { liftsPath: options.values
+      .lifts, }),
+    ...(options.values
+      .group
+      === undefined ? {} : { groupPath: options.values
+      .group, }),
     besideTheCrate: options.values['beside-the-crate'],
   };
   /**

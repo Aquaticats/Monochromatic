@@ -275,8 +275,8 @@ export async function theIndexOfOneTargetFolder({
         blockOrder,
         writtenOrder,
         wroteList: true,
-        jobSentence: block?.jobSentence,
-        usesRow: block?.usesRow,
+        ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
+        ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
       },
       text: mergedIndex({
         standing: indexWithEntries({
@@ -317,8 +317,8 @@ export async function theIndexOfOneTargetFolder({
     blockOrder,
     writtenOrder,
     wroteList: wrong,
-    jobSentence: block?.jobSentence,
-    usesRow: block?.usesRow,
+    ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
+    ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
   };
   if (!wrong) return {
     report,

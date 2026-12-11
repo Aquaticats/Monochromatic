@@ -108,7 +108,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
   if (dryRun) {
     return {
       dryRun,
-      levelTake: undefined,
       nothingToMove,
       sourceFolder,
       targetFolders: answer.targetFolders,
@@ -122,8 +121,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
           };
         },),
       rewritten: [],
-      allowList: undefined,
-      itemList: undefined,
       index: [],
       reportedTargetFolders: answer.reportedTargetFolders,
       splitIndexes: [],
@@ -134,9 +131,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
         placements: leaving.everyPlacement,
         movedSources: new Set(leaving.sources,),
       },)),
-      startCommit: undefined,
-      check: undefined,
-      commit: undefined,
     };
   }
   if (answer.refused
@@ -153,7 +147,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
   if (nothingToMove) {
     return {
       dryRun,
-      levelTake: undefined,
       nothingToMove,
       sourceFolder,
       targetFolders: answer.targetFolders,
@@ -161,8 +154,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
       refused: [],
       moved: [],
       rewritten: [],
-      allowList: undefined,
-      itemList: undefined,
       index: [],
       reportedTargetFolders: [],
       splitIndexes: [],
@@ -175,9 +166,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
         outsideTests: 0,
         fields: 0,
       },
-      startCommit: undefined,
-      check: undefined,
-      commit: undefined,
     };
   }
   if ((options.message === undefined) || (options.message
@@ -214,7 +202,6 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
   },);
   return {
     dryRun,
-    levelTake: undefined,
     nothingToMove: false,
     sourceFolder,
     targetFolders: answer.targetFolders,
@@ -222,18 +209,19 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
     refused: answer.refused,
     moved: plan.moved,
     rewritten: plan.rewritten,
-    allowList: plan.allowList
-      ?.report,
-    itemList: plan.itemList === undefined
-      ? undefined
+    ...(plan.allowList === undefined ? {} : { allowList: plan.allowList.report, }),
+    ...(plan.itemList === undefined
+      ? {}
       : {
-        path: plan.itemList
-          .path,
-        lines: plan.itemList
-          .lines,
-        renamed: plan.itemList
-          .renamed,
-      },
+        itemList: {
+          path: plan.itemList
+            .path,
+          lines: plan.itemList
+            .lines,
+          renamed: plan.itemList
+            .renamed,
+        },
+      }),
     index: plan.index,
     reportedTargetFolders: answer.reportedTargetFolders,
     splitIndexes: [],
@@ -243,7 +231,7 @@ export async function moveSourceFiles(options: MoveOptions,): Promise<MoveReport
     widenedFields: plan.widenedFields,
     widening: plan.widening,
     startCommit: made.startCommit,
-    check: made.check,
+    ...(made.check === undefined ? {} : { check: made.check, }),
     commit: {
       message: options.message,
       paths: made.paths,

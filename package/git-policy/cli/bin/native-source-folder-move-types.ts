@@ -106,11 +106,6 @@ export type AllowListReport = {
 };
 
 /**
- One item a move widens from `pub(super)` or `pub(in ...)` to `pub(crate)`, with the user that reaches it from another
- target folder after the move.
- */
-
-/**
  One field a move widens, with the type whose visibility it takes.
  */
 export type WidenedField = {
@@ -128,6 +123,10 @@ export type WidenedField = {
   readonly type: string;
 };
 
+/**
+ One item a move widens from `pub(super)` or `pub(in ...)` to `pub(crate)`, with the user that reaches it from another
+ target folder after the move.
+ */
 export type Widened = {
   /**
    The declaring file's path under the crate's root before the move.
@@ -174,11 +173,11 @@ export type IndexReport = {
   /**
    The folder's job sentence, as the target tree's block gives it.
    */
-  readonly jobSentence: string | undefined;
+  readonly jobSentence?: string;
   /**
    The block's `uses/` row, or nothing when the block has none.
    */
-  readonly usesRow: readonly string[] | undefined;
+  readonly usesRow?: readonly string[];
 };
 
 /**
@@ -195,7 +194,7 @@ export type MoveReport = {
    A move that places a file under a shelf takes the level once, and every entry of the source root's folder moves up with
    it, so a person reading a dry run is told how many entries that is before anything moves.
    */
-  readonly levelTake: { readonly entries: number; } | undefined;
+  readonly levelTake?: { readonly entries: number; };
   /**
    Whether every file of the folder already stands at the whole path its row gives it, so nothing moved.
    */
@@ -227,15 +226,15 @@ export type MoveReport = {
   /**
    What the folder rule's allow list did.
    */
-  readonly allowList: AllowListReport | undefined;
+  readonly allowList?: AllowListReport;
   /**
    The published-name list's line count and the keys the move renamed in it.
    */
-  readonly itemList: {
+  readonly itemList?: {
     readonly path: string;
     readonly lines: number;
     readonly renamed: number
-  } | undefined;
+  };
   /**
    What each target folder's index carries.
    */
@@ -279,22 +278,22 @@ export type MoveReport = {
   /**
    The commit the move started from, which every path it writes is put back to when it stops.
    */
-  readonly startCommit: string | undefined;
+  readonly startCommit?: string;
   /**
    The check the move ran after writing and before committing, and its exit status.
    */
-  readonly check: {
+  readonly check?: {
     readonly command: string;
     readonly exitCode: number
-  } | undefined;
+  };
   /**
    The commit the move made, its message, its pathspecs and the hash the wrapper answered.
    */
-  readonly commit: {
+  readonly commit?: {
     readonly message: string;
     readonly paths: readonly string[];
     readonly hash: string
-  } | undefined;
+  };
 };
 
 /**
@@ -334,7 +333,7 @@ export type MoveOptions = {
    A move of some files leaves the rest of the folder standing where it is, so its index keeps its top doc, its links keep
    the folders its remaining files use, and a folder left with no file at all goes with its index.
    */
-  readonly files?: readonly string[] | undefined;
+  readonly files?: readonly string[];
   /**
    The planning data's file.
    */
@@ -354,27 +353,27 @@ export type MoveOptions = {
   /**
    The command to run after writing and before committing, or nothing to run none.
    */
-  readonly checkCommand?: string | undefined;
+  readonly checkCommand?: string;
   /**
    The commit message, which a real run owes and a dry run ignores.
    */
-  readonly message?: string | undefined;
+  readonly message?: string;
   /**
    The file naming the crates the split lifts and the ones that fold into the program.
    */
-  readonly liftsPath?: string | undefined;
+  readonly liftsPath?: string;
   /**
    The file naming the shelf each target folder stands under, which the move places a folder by.
    */
-  readonly groupPath?: string | undefined;
+  readonly groupPath?: string;
   /**
    Folders beside the crate whose TypeScript and `mise.toml` name source paths, each read for rewrites.
    */
-  readonly besideTheCrate?: readonly string[] | undefined;
+  readonly besideTheCrate?: readonly string[];
   /**
    The environment each `git` command of the move runs with, which a fixture names and a real move leaves alone.
    */
-  readonly gitEnvironment?: NodeJS.ProcessEnv | undefined;
+  readonly gitEnvironment?: NodeJS.ProcessEnv;
 };
 
 /**
@@ -402,11 +401,11 @@ export type TargetBlock = {
   /**
    The folder's job sentence, as the block's `(new folder of this round: ...)` line writes it.
    */
-  readonly jobSentence: string | undefined;
+  readonly jobSentence?: string;
   /**
    The folders the block's `uses/` row names, or nothing when the block has none.
    */
-  readonly usesRow: readonly string[] | undefined;
+  readonly usesRow?: readonly string[];
   /**
    The files the block lists, in the block's own order, each with the sentence its row carries.
    */
@@ -435,7 +434,7 @@ export type PathRewrite = {
    `src/merge/word_merge_corpus/` names a folder that stays when `merge/`'s own files leave, so rewriting it there
    writes a path nothing stands at.
    */
-  readonly aWholePath?: boolean | undefined;
+  readonly aWholePath?: boolean;
   /**
    Whether the new path is every target folder the folder's files stand in, which is a reader's sentence and no
    program's.
@@ -444,7 +443,7 @@ export type PathRewrite = {
    a ledger name a folder as a place, and a list of them is no path a program or a person can use, so each keeps the path
    it wrote.
    */
-  readonly aListOfEveryTargetFolder?: boolean | undefined;
+  readonly aListOfEveryTargetFolder?: boolean;
 };
 
 /**
@@ -519,20 +518,20 @@ export type WritePlan = {
   /**
    The allow list's new text and what it reports.
    */
-  readonly allowList: {
+  readonly allowList?: {
     readonly path: string;
     readonly text: string;
     readonly report: AllowListReport
-  } | undefined;
+  };
   /**
    The published-name list's new text and what it reports.
    */
-  readonly itemList: {
+  readonly itemList?: {
     readonly path: string;
     readonly text: string;
     readonly lines: number;
     readonly renamed: number
-  } | undefined;
+  };
   /**
    What each target folder's index carries.
    */
@@ -579,11 +578,11 @@ export type WritePlan = {
    The page the top docs of the indexes a split replaced are appended to, with its new text and what it reports, and
    nothing when this move replaces no index.
    */
-  readonly oldTopDocs: {
+  readonly oldTopDocs?: {
     readonly path: string;
     readonly text: string;
     readonly paragraphs: number
-  } | undefined;
+  };
   /**
    Every folder this move carries away, which every file it writes is asked about before the write: a file that names
    one of them two ways is refused rather than written half rewritten.
@@ -599,6 +598,15 @@ export type WritePlan = {
    */
   readonly childFolders: ReadonlySet<string>;
 };
+
+/**
+ The sentinel of a path that holds no text, which a caller narrows by identity instead of reading a nullish value.
+
+ A move re-reads a file before it writes it and records the text the file held, and a path the move creates holds none: the
+ absence is a value of this symbol rather than a `null`, so every step that meets it says what an absent text means
+ (`AGENTS.md`, rule `TY7`).
+ */
+export const NO_FILE_TEXT: unique symbol = Symbol('a path that holds no readable bytes');
 
 /**
  One step of a move that a stop must undo, recorded as the step is made.
@@ -628,9 +636,9 @@ export type UndoStep =
      */
       readonly path: string;
     /**
-     The text the path held before the write, or nothing when the move created it.
+     The text the path held before the write, or the sentinel `NO_FILE_TEXT` when the move created it.
      */
-      readonly before: string | null;
+      readonly before: string | typeof NO_FILE_TEXT;
     }
     | {
     /**
@@ -706,7 +714,7 @@ export type UndoAnswer = {
   /**
    What Git answered for the index, or nothing when nothing was staged.
    */
-  readonly index: string | undefined;
+  readonly index?: string;
 };
 
 /**
@@ -843,7 +851,16 @@ export type AllowLineContext = AllowLineOptions & {
 };
 
 /**
- The lines one allow-list line becomes, or nothing when no branch of its reading answers it.
+ The sentinel of a line that no branch of the allow list's reading answers, which its caller leaves as it stands.
+
+ Each branch of the reading is asked about one line, and a line none of them reads is a line the list keeps unchanged, so
+ the absence is a value of this symbol rather than a `null` or an `undefined` no branch has to repeat
+ (`AGENTS.md`, rule `TY7`).
+ */
+export const NO_ALLOW_LIST_ANSWER: unique symbol = Symbol('allow-list line that no branch rewrites');
+
+/**
+ The lines one allow-list line becomes, or the sentinel `NO_ALLOW_LIST_ANSWER` when no branch of its reading answers it.
  */
 export type AllowLineAnswer = {
   /**
@@ -854,4 +871,4 @@ export type AllowLineAnswer = {
    Each line the fan-out adds, with the file pair that proves it.
    */
   readonly added: readonly AddedAllowLine[];
-} | undefined;
+} | typeof NO_ALLOW_LIST_ANSWER;

@@ -751,7 +751,7 @@ function fileMoveOptions({ fixture, sourceFolder, files, dryRun = false, message
     groupPath: fixture.groupPath,
     dryRun,
     message: message ?? `refactor(cli): the files of '${sourceFolder}' that its rows send elsewhere move`,
-    files,
+    ...(files === undefined ? {} : { files, }),
     gitEnvironment: fixture.gitEnvironment,
   };
 }

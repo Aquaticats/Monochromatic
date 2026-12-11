@@ -214,8 +214,8 @@ export async function theIndexesOfTheFilesLeaving({
         blockOrder: namesOfBlock({ block, },),
         writtenOrder: dependencyOrder({ files, },),
         wroteList: true,
-        jobSentence: block?.jobSentence,
-        usesRow: block?.usesRow,
+        ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
+        ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
       },);
       continue;
     }
@@ -273,8 +273,8 @@ export async function theIndexesOfTheFilesLeaving({
       blockOrder: namesOfBlock({ block, },),
       writtenOrder,
       wroteList: true,
-      jobSentence: block?.jobSentence,
-      usesRow: block?.usesRow,
+      ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
+      ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
     },);
   }
   /**

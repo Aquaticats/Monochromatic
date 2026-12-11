@@ -1,11 +1,12 @@
 /**
  The plan written to disk: every folder made, every text written, every Rust file formatted with `rustfmt`, and every path
  put back when a step stops.
+
+ The siblings stand in dependency order: `native-source-folder-move-applying-a-move-the-folders-a-write-needs.ts` reads the
+ disk alone, and this file writes the plan with it. A path that holds no text answers the sentinel `NO_FILE_TEXT`, so the
+ absence is a case a caller narrows rather than a nullish value (`AGENTS.md`, the style card's `no-nullish-union`).
  */
 
-import {
-  existsSync,
-} from 'node:fs';
 import {
   mkdir,
   readFile,
@@ -22,6 +23,12 @@ import {
   relative,
   resolve,
 } from 'node:path';
+import { isMissingPathError, } from './native-gate-paths.ts';
+import {
+  answersWithOneOf,
+  foldersToMake,
+  isThere,
+} from './native-source-folder-move-applying-a-move-the-folders-a-write-needs.ts';
 import {
   spellingsThatDisagree,
 } from './native-source-folder-move-a-file-that-writes-a-folder-twice.ts';
@@ -32,6 +39,7 @@ import {
   linkTargetAfterTheMove,
 } from './native-source-folder-move-the-path-of-each-move.ts';
 import {
+  NO_FILE_TEXT,
   SourceFolderMoveRefusal,
   type MoveOptions,
   type WritePlan,
@@ -43,7 +51,11 @@ import type {
 /**
  Writes every text the plan holds, renames every path it moved, and records what a stop must put back.
 
- @param options - the move's options, the plan and the record of what to undo
+ @param plan - everything the move writes, which every step here takes from
+
+ @param options - the move's own words, which name the crate's root and the source folder
+
+ @param undo - the record of what a stop must put back
 
  @example
  ```ts
@@ -59,6 +71,9 @@ export async function applyPlan({
   readonly plan: WritePlan;
   readonly undo: UndoLog;
 },): Promise<void> {
+  /**
+   The move's own words, which name the crate's root.
+   */
   const { crateRoot, } = options;
   /**
    The target of each link the move carries, read before any link moves, because one folder's link is renamed once and
@@ -70,15 +85,21 @@ export async function applyPlan({
     try {
       linkTargets.set(
         moved.from,
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each link's target is read before any link moves
         await readlink(join(
           crateRoot,
           moved.from,
         ),),
       );
     }
-    catch (error) {
-      if (((error as { readonly code?: unknown; }).code !== 'EINVAL')
-        && ((error as { readonly code?: unknown; }).code !== 'ENOENT')) throw error;
+    catch (caught) {
+      if (!answersWithOneOf({
+        caught,
+        codes: [
+          'EINVAL',
+          'ENOENT',
+        ],
+      },)) throw caught;
     }
   }
   /**
@@ -86,22 +107,33 @@ export async function applyPlan({
    */
   const renamed = new Set<string>();
   for (const moved of plan.moved) {
+    /**
+     The path the moved file or link stood at.
+     */
     const from: string = join(
       crateRoot,
       moved.from,
     );
+    /**
+     The path the moved file or link stands at now.
+     */
     const to: string = join(
       crateRoot,
       moved.to,
     );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each folder a path needs is made before its own write
     for (const folder of await foldersToMake({
       crateRoot,
       path: moved.to,
     },)) undo.folderMade({ path: folder, },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a folder is made before the write that needs it
     await mkdir(
       dirname(to,),
       { recursive: true, },
     );
+    /**
+     The path the link pointed at before the move, and nothing when the moved path is no link.
+     */
     const target = linkTargets.get(moved.from,);
     /**
      The link's new target, resolved from the path the link pointed at and written again from the place the link now
@@ -128,6 +160,7 @@ export async function applyPlan({
         to: moved.to,
         target: target ?? '',
       },);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one link is written before the next target it serves
       await symlink(
         newTarget,
         to,
@@ -146,12 +179,15 @@ export async function applyPlan({
        link cannot be written over itself, so the standing one goes first and a stop puts it back through the undo record.
        */
       const inPlace: boolean = from === to;
+      // oxlint-disable-next-line eslint/no-await-in-loop -- a link standing at its own name goes before it is written
       if (inPlace) await unlink(from,);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the new link is written before the old one goes
       await symlink(
         newTarget,
         to,
         'dir',
       );
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the old link goes once the new one stands
       if (!inPlace) await unlink(from,);
       renamed.add(moved.from,);
       continue;
@@ -160,6 +196,7 @@ export async function applyPlan({
       from: moved.from,
       to: moved.to,
     },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one rename at a time, so each is recorded before it is made
     await rename(
       from,
       to,
@@ -171,11 +208,12 @@ export async function applyPlan({
      The file's own text as it stands now, read again: the plan was worked out over the whole tree, and a file that
      changed under it is not the file the rewrite was proved against.
      */
-    const before: string | null = await textOrNothing({ path: join(
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each file's own text is read before that file is written
+    const before = await textOrNothing({ path: join(
       crateRoot,
       path,
     ), },);
-    if (before !== null) {
+    if (before !== NO_FILE_TEXT) {
       /**
        The folder spellings this file writes two ways on disk, which no half rewrite may be written over.
        */
@@ -194,6 +232,7 @@ export async function applyPlan({
       path,
       before,
     },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one file is written before the next is read
     await writeFile(
       join(
         crateRoot,
@@ -207,13 +246,19 @@ export async function applyPlan({
     plan.itemList,
   ]) {
     if (list === undefined) continue;
+    /**
+     The list's own text as it stands now, or the sentinel when no list stood there.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each list's own text is read before that list is written
+    const before = await textOrNothing({ path: join(
+      crateRoot,
+      list.path,
+    ), },);
     undo.write({
       path: list.path,
-      before: await textOrNothing({ path: join(
-        crateRoot,
-        list.path,
-      ), },),
+      before,
     },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one list is written before the next is read
     await writeFile(
       join(
         crateRoot,
@@ -226,21 +271,30 @@ export async function applyPlan({
    The files the move removes, which is the old index each split replaced: a stop writes each one back.
    */
   for (const path of plan.removed) {
+    /**
+     The removed file's own text as it stands now, or the sentinel when it is gone already.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each removed file's text is read before it goes
+    const before = await textOrNothing({ path: join(
+      crateRoot,
+      path,
+    ), },);
     undo.write({
       path,
-      before: await textOrNothing({ path: join(
-        crateRoot,
-        path,
-      ), },),
+      before,
     },);
     try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one file goes before the next is read
       await unlink(join(
         crateRoot,
         path,
       ),);
     }
-    catch (error) {
-      if ((error as { readonly code?: unknown; }).code !== 'ENOENT') throw error;
+    catch (caught) {
+      if (!answersWithOneOf({
+        caught,
+        codes: ['ENOENT',],
+      },)) throw caught;
     }
   }
   /**
@@ -250,36 +304,53 @@ export async function applyPlan({
     sourceFolder: options.sourceFolder,
     moved: plan.moved,
   },)) {
-    if (!existsSync(join(
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each folder is looked at before it is removed
+    if (!await isThere({ path: join(
       crateRoot,
       folder,
-    ),)) continue;
+    ), },)) continue;
     undo.folderRemoved({ path: folder, },);
-    await rmdir(join(
-      crateRoot,
-      folder,
-    ),)
-      .catch(function stillHolds(): void {
-        return undefined;
-      },);
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one folder goes before the next is looked at
+      await rmdir(join(
+        crateRoot,
+        folder,
+      ),);
+    }
+    catch (caught) {
+      if (!answersWithOneOf({
+        caught,
+        codes: [
+          'ENOTEMPTY',
+          'EEXIST',
+          'ENOENT',
+        ],
+      },)) throw caught;
+    }
   }
   /**
    The links the move writes where no link stood, each pointing at the folder it names from the place it stands.
    */
   for (const made of plan.linksMade) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each folder a link needs is made before its own write
     for (const folder of await foldersToMake({
       crateRoot,
       path: made.path,
     },)) undo.folderMade({ path: folder, },);
+    /**
+     The link's own path under the crate's root.
+     */
     const at: string = join(
       crateRoot,
       made.path,
     );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a folder is made before the link that needs it
     await mkdir(
       dirname(at,),
       { recursive: true, },
     );
     undo.linkMade({ path: made.path, },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one link is written before the next is made
     await symlink(
       relative(
         dirname(at,),
@@ -297,24 +368,29 @@ export async function applyPlan({
    The links the move removes, because no file of the folder that keeps standing uses the folder any more.
    */
   for (const path of plan.removedLinks) {
+    /**
+     The link's own path under the crate's root.
+     */
     const at: string = join(
       crateRoot,
       path,
     );
     undo.linkRemoved({
       path,
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each link's target is read before the link goes
       target: await readlink(at,),
     },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one link goes before the next is read
     await unlink(at,);
   }
 }
 
 /**
- A file's text, or nothing when the file does not stand there.
+ A file's text, or the sentinel `NO_FILE_TEXT` when the file does not stand there.
 
- @param options - the file's absolute path
+ @param path - the file's absolute path
 
- @returns the file's text, or nothing when it does not exist
+ @returns the file's text, or the sentinel when it does not exist
 
  @example
  ```ts
@@ -323,47 +399,15 @@ export async function applyPlan({
  */
 export async function textOrNothing({ path, }: {
   readonly path: string;
-},): Promise<string | null> {
-  if (!existsSync(path,)) return null;
-  return readFile(
-    path,
-    'utf8',
-  );
-}
-
-/**
- The folders one written path needs, from the shallowest that does not exist down to its own folder, each under the
- crate's root.
-
- @param options - the crate's root and the path the move writes under it
-
- @returns each folder the write creates, shallowest first
-
- @example
- ```ts
- await foldersToMake({ crateRoot, path: 'src/native/the_lock/uses/testing' });
- ```
- */
-async function foldersToMake({
-  crateRoot,
-  path
-}: {
-  readonly crateRoot: string;
-  readonly path: string;
-},): Promise<readonly string[]> {
-  /**
-   The folders the write creates, shallowest first.
-   */
-  const made: string[] = [];
-  /**
-   The path's own folder, and each folder above it down to the crate's root.
-   */
-  const above: string[] = [];
-  for (let folder = dirname(path,); (folder !== '.') && (folder !== '/'); folder = dirname(folder,)) above.push(folder,);
-  for (const folder of above.reverse())
-    if (!existsSync(join(
-      crateRoot,
-      folder,
-    ),)) made.push(folder,);
-  return made;
+},): Promise<string | typeof NO_FILE_TEXT> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (caught) {
+    if (isMissingPathError({ error: caught, },)) return NO_FILE_TEXT;
+    throw caught;
+  }
 }

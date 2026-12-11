@@ -255,8 +255,8 @@ export async function planIndexes({
       blockOrder: namesOfBlock({ block, },),
       writtenOrder,
       wroteList: standing !== null,
-      jobSentence: block?.jobSentence,
-      usesRow: block?.usesRow,
+      ...(block?.jobSentence === undefined ? {} : { jobSentence: block.jobSentence, }),
+      ...(block?.usesRow === undefined ? {} : { usesRow: block.usesRow, }),
     },);
   }
   /**

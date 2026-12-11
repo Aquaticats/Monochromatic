@@ -27,8 +27,9 @@ import type {
 } from './native-source-folder-move-the-files-a-folder-keeps.ts';
 import { modulePathOfFolder, } from './native-source-folder-move-the-folders-a-line-names.ts';
 import { reexportsOfTheFilesLeaving, } from './native-source-folder-move-the-crate-root-and-its-reexports.ts';
-import type {
-  PathRewrite,
+import {
+  NO_FILE_TEXT,
+  type PathRewrite,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -82,12 +83,12 @@ export async function reexportsForTheMovedIndexes({
       /**
        The old index's own text, which a file already at its target needs no rewrite of.
        */
-      const stood: string | null = await textOrNothing({ path: join(
+      const stood = await textOrNothing({ path: join(
         crateRoot,
         'src',
         placement.source,
       ), },);
-      if (stood === null) continue;
+      if (stood === NO_FILE_TEXT) continue;
       /**
        The segments a user's path names the index's own folder by, before and after the move: the folder's path under the
        source root, which a `crate::` path never carries the source root's own level in.

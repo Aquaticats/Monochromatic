@@ -36,9 +36,10 @@ import {
   levelSentence,
 } from './native-source-folder-move-the-top-docs-of-a-shelf.ts';
 import {
+  NO_FILE_TEXT,
+  OLD_TOP_DOCS_PAGE,
   SourceFolderMoveRefusal,
   type PathRewrite,
-  OLD_TOP_DOCS_PAGE,
 } from './native-source-folder-move-types.ts';
 
 /**
@@ -126,13 +127,13 @@ export async function reexportsOfTheFilesLeaving({
   readonly leaving: TheFilesLeaving;
   readonly placements: readonly FilePlacement[];
 },): Promise<readonly PathRewrite[]> {
-  const text: string | null = await textOrNothing({ path: join(
+  const text = await textOrNothing({ path: join(
     crateRoot,
     'src',
     leaving.folder,
     'mod.rs',
   ), },);
-  if (text === null) return [];
+  if (text === NO_FILE_TEXT) return [];
   /**
    Each name the old index re-exports of a module that leaves, with the module that carries it.
    */

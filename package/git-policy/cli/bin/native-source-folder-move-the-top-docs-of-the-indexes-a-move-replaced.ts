@@ -18,6 +18,7 @@ import type {
 } from './native-source-folder-placement.ts';
 import { textOrNothing, } from './native-source-folder-move-applying-a-move.ts';
 import {
+  NO_FILE_TEXT,
   OLD_TOP_DOCS_PAGE,
   SourceFolderMoveRefusal,
 } from './native-source-folder-move-types.ts';
@@ -108,11 +109,11 @@ export async function planOldTopDocs({
   /**
    The page as it stands, which a move that replaces an index always holds already.
    */
-  const before: string | null = await textOrNothing({ path: join(
+  const before = await textOrNothing({ path: join(
     crateRoot,
     path,
   ), },);
-  if (before === null) {
+  if (before === NO_FILE_TEXT) {
     throw new SourceFolderMoveRefusal(
       `this move replaces the index of '${oldFolder}', whose \`What:\`/\`Why:\` paragraph no new index carries, and the page that keeps it, '${path}', is not there: the move refuses rather than lose a sentence of the old index`,
     );

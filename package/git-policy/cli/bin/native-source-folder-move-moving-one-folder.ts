@@ -101,7 +101,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   /**
    Whether this move takes the crate's source root's own level, and how many entries of that folder move with it.
    */
-  const levelTake: { readonly entries: number; } | undefined = (layout.sourceFolder !== '')
+  const levelTake = (layout.sourceFolder !== '')
     && answer.placements
       .some(function underAShelf(placement): boolean {
         return placement.shelf !== undefined;
@@ -127,7 +127,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     },);
     return {
       dryRun,
-      levelTake,
+      ...(levelTake === undefined ? {} : { levelTake, }),
       nothingToMove: false,
       sourceFolder,
       targetFolders: answer.targetFolders,
@@ -141,8 +141,6 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
           };
         },),
       rewritten: [],
-      allowList: undefined,
-      itemList: undefined,
       index: [],
       reportedTargetFolders: answer.reportedTargetFolders,
       splitIndexes: keepsStanding === undefined
@@ -159,9 +157,6 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
         crateRoot,
         placements: answer.placements,
       },)),
-      startCommit: undefined,
-      check: undefined,
-      commit: undefined,
     };
   }
   if (answer.refused
@@ -189,7 +184,6 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   if (nothingToMove) {
     return {
       dryRun,
-      levelTake: undefined,
       nothingToMove,
       sourceFolder,
       targetFolders: answer.targetFolders,
@@ -203,8 +197,6 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
           };
         },),
       rewritten: [],
-      allowList: undefined,
-      itemList: undefined,
       index: [],
       reportedTargetFolders: [],
       splitIndexes: [],
@@ -217,9 +209,6 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
         outsideTests: 0,
         fields: 0,
       },
-      startCommit: undefined,
-      check: undefined,
-      commit: undefined,
     };
   }
   if ((options.message === undefined) || (options.message
@@ -252,7 +241,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   },);
   return {
     dryRun,
-    levelTake,
+    ...(levelTake === undefined ? {} : { levelTake, }),
     nothingToMove: false,
     sourceFolder,
     targetFolders: answer.targetFolders,
@@ -260,18 +249,19 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     refused: answer.refused,
     moved: plan.moved,
     rewritten: plan.rewritten,
-    allowList: plan.allowList
-      ?.report,
-    itemList: plan.itemList === undefined
-      ? undefined
+    ...(plan.allowList === undefined ? {} : { allowList: plan.allowList.report, }),
+    ...(plan.itemList === undefined
+      ? {}
       : {
-        path: plan.itemList
-          .path,
-        lines: plan.itemList
-          .lines,
-        renamed: plan.itemList
-          .renamed,
-      },
+        itemList: {
+          path: plan.itemList
+            .path,
+          lines: plan.itemList
+            .lines,
+          renamed: plan.itemList
+            .renamed,
+        },
+      }),
     index: plan.index,
     reportedTargetFolders: answer.reportedTargetFolders,
     splitIndexes: reportedIndexes({ splitIndexes: plan.splitIndexes, },),
@@ -281,7 +271,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     widenedFields: plan.widenedFields,
     widening: plan.widening,
     startCommit: made.startCommit,
-    check: made.check,
+    ...(made.check === undefined ? {} : { check: made.check, }),
     commit: {
       message: options.message,
       paths: made.paths,

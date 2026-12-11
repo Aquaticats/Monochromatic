@@ -1216,8 +1216,8 @@ function moveOptions({ fixture, sourceFolder, dryRun = false, message, checkComm
     groupPath: fixture.groupPath,
     targetTreeFilesPath: fixture.targetTreePath,
     dryRun,
-    message,
-    checkCommand,
+    ...(message === undefined ? {} : { message, }),
+    ...(checkCommand === undefined ? {} : { checkCommand, }),
     gitEnvironment: fixture.gitEnvironment,
   };
 }
