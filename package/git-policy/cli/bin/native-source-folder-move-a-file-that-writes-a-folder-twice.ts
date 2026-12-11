@@ -34,8 +34,19 @@ import type {
  folder's or a target folder's own. A crate path counts only at the moved folder's own module chain, so the folder of the
  same name that a target folder's own name puts under another shelf is another folder.
 
- @param options - the file's path, its text before the rewrite and after it, the folders the move carries, the path pairs
- it rewrites, the crate's source root and the folders standing inside each folder the move carries
+ @param path - the file's path, for the refusal's own sentence
+
+ @param before - the file's text before the rewrite
+
+ @param after - the file's text after the rewrite
+
+ @param carried - the folders this move carries
+
+ @param rewrites - the path pairs the move rewrites
+
+ @param sourceRoot - the crate's source root
+
+ @param childFolders - the folders standing inside each folder the move carries
 
  @returns one sentence for each path the file writes two ways after the rewrite, naming the file and both spellings
 
@@ -108,6 +119,9 @@ export function spellingsThatDisagree({
       sourceRoot,
       childFolders,
     },);
+    /**
+     How many times the file writes each spelling after the rewrite.
+     */
     const now: ReadonlyMap<string, number> = spellingsOfAFolderIn({
       text: after,
       name: folder.from,
@@ -143,7 +157,13 @@ export function spellingsThatDisagree({
      */
     const rest: string = rewrite.from
       .slice('src/'.length,);
+    /**
+     The path's text with the source root's own level taken off.
+     */
     const withoutTheLevel: string = rest.startsWith(level,) ? rest.slice(level.length,) : rest;
+    /**
+     Each spelling of the same path this file stands with after the rewrite, the pair list's own spelling aside.
+     */
     const others: readonly string[] = [...new Set([
       `src/${withoutTheLevel}`,
       withoutTheLevel,
@@ -156,6 +176,7 @@ export function spellingsThatDisagree({
        another folder, and a path segment under a slash is a target folder's own name after this move, so neither is a
        spelling of this one.
        */
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the spelling is read from the move's own pairs, so the pattern is built at run time, and only two lookarounds spell where a spelling stands whole; input: one file's text after the rewrite; backtracking: one escaped literal between two fixed-width lookarounds, so no repetition can nest
       return new RegExp(
         `(?<![A-Za-z0-9_/.-])${escapeForRegExp({ text: spelling, },)}(?![A-Za-z0-9_*-])`,
         'u',
@@ -182,7 +203,11 @@ export function spellingsThatDisagree({
  item is written `<path> as <module>`, so the module's own name stays the name the file wrote and no line of a body
  changes.
 
- @param options - the text, the folder the move carries, and the placements
+ @param text - the file's own text
+
+ @param folder - the folder the move carries
+
+ @param placements - the files the move places
 
  @returns the text with each `use` item of a renamed module given the name the file wrote
 
@@ -215,6 +240,7 @@ export function useNamesKept({
       `${folder}::${placement.module}`,
       `super::${placement.module}`,
     ]) {
+      // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the module pair is read from the move's own placements, so the pattern is built at run time, and the item's `;` is what the name is written in front of; input: one file's text; backtracking: one escaped literal, one whitespace run and a fixed `;`, so no repetition can nest
       next = next.replaceAll(
         new RegExp(
           `(?<![A-Za-z0-9_])(${escapeForRegExp({ text: named, },)})(\\s*;)`,
@@ -235,7 +261,11 @@ export function useNamesKept({
  module answers. One of the two paths ends at a separator, whose next character may be any name; every other one ends at
  a name's last character, and no name character may follow it.
 
- @param options - the text, the old path and the path it stands for
+ @param text - the file's own text
+
+ @param from - the old path
+
+ @param to - the path the old path stands for
 
  @returns the text with every whole occurrence of the old path replaced
 
@@ -254,9 +284,13 @@ export function replaceWholePath({
   readonly to: string;
 },): string {
   /**
+   The old path's last character, which a separator or a name's own last character is.
+   */
+  const last: string = from.slice(-1,);
+  /**
    Whether the old path ends at a separator, after which any character may stand.
    */
-  const endsAtASeparator: boolean = /[:/."']$/u.test(from,);
+  const endsAtASeparator: boolean = (last !== '') && ':/."\''.includes(last,);
   /**
    Whether the old path is a module path that names no crate of its own, which a crate-rooted line writes in front of
    `crate::` as well as bare.
@@ -280,7 +314,14 @@ export function replaceWholePath({
    beginning of the module's own path, and the rewrite would write one `super::` in front of a `crate::` path.
    */
   const isAModuleBesideItsFile: boolean = from.startsWith('super::',) || from.startsWith('self::',);
+  /**
+   The lookbehind that keeps a name's own last characters from ending the old path early.
+   */
   const guardBefore: string = isAModulePath || isAModuleBesideItsFile ? '(?<![A-Za-z0-9_:])' : '(?<![A-Za-z0-9_])';
+  /**
+   The search that meets the old path only where it stands whole.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the old path is read from the move's own pairs, so the pattern is built at run time, and only a lookbehind spells where a name character stands before it; input: one file's text; backtracking: one escaped literal between a fixed-width lookbehind and one optional lookahead, so no repetition can nest
   const pattern: RegExp = new RegExp(
     `${guardBefore}${escapeForRegExp({ text: from, },)}${endsAtASeparator ? '' : '(?![A-Za-z0-9_])'}`,
     'gu',
@@ -289,6 +330,7 @@ export function replaceWholePath({
    The text whose crate-rooted form of the old path is written first, which a bare form may not reach again.
    */
   const rooted: string = isAModulePath
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why: the old path is read from the move's own pairs, so the pattern is built at run time, and only the crate's own front is written in front of it; input: one file's text; backtracking: two fixed literals and one escaped path, so no repetition can nest
     ? text.replaceAll(
       new RegExp(
         `crate::${escapeForRegExp({ text: from, },)}`,
@@ -309,13 +351,9 @@ export function replaceWholePath({
     pattern,
     function stand(
       match: string,
-      ...rest: unknown[]
+      at: number
     ): string {
-    /**
-     The position the match stands at.
-     */
-      const at = rest.at(-2,);
-      if (((typeof at) === 'number') && insideAQuotedLiteral({
+      if (insideAQuotedLiteral({
         text: rooted,
         at,
       },)) return match;
@@ -327,7 +365,9 @@ export function replaceWholePath({
 /**
  Whether one position of a text stands inside a double-quoted literal, which a folder's own path in a quoted value does.
 
- @param options - the text and the position
+ @param text - the text the position stands in
+
+ @param at - the position
 
  @returns whether an odd number of quotes stand before the position
 
@@ -344,9 +384,12 @@ function insideAQuotedLiteral({
   readonly at: number;
 },): boolean {
   /**
-   The quotes written before the position.
+   The text before the position, split at every quote it holds: an odd count of quotes leaves an even count of parts.
    */
-  let quotes = 0;
-  for (let position = 0; position < at; position += 1) if (text[position] === '"') quotes += 1;
-  return (quotes % 2) === 1;
+  const parts: readonly string[] = text.slice(
+    0,
+    at,
+  )
+    .split('"',);
+  return (parts.length % 2) === 0;
 }
