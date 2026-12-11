@@ -2407,53 +2407,38 @@ const step16Steps: Record<string, (checked: Options) => void> = {
   'zfs-batch-record': step16Record,
 };
 /**
- The steps that wait for the wrapper build must finish before the driver reports success.
+ Select every step through the same list.
+ The wrapper builds are asynchronous, so the caller must wait for the selected step before reporting success.
+ A Map also keeps inherited names such as constructor out of the command line.
  */
-const buildingSteps: ReadonlyMap<string, (checked: Options) => Promise<void>> = new Map([
-  [
-    'zfs-batch-arm',
-    step16,
-  ],
-  [
-    'zfs-add-arm',
-    step10Arms,
-  ],
-  [
-    'zfs-add',
-    step10,
-  ],
-]);
-/**
- Refuse a restart on a backend that cannot perform it before running any part of a combined step.
- */
-const buildAndRun = buildingSteps.get(chosen.step,);
+const commands: ReadonlyMap<string, (checked: Options) => void | Promise<void>> = new Map(Object.entries({
+  ...steps,
+  ...step4Steps,
+  ...gateSteps,
+  ...step7Steps,
+  ...step16Steps,
+  'zfs-add': step10,
+  'zfs-add-arm': step10Arms,
+  'zfs-batch-arm': step16,
+},),);
+
 refuseAStepThatNeedsAPowerCycle({
   backend: chosen.backend,
   step: chosen.step,
 },);
-if (buildAndRun !== undefined)
-  await buildAndRun(chosen,);
-else {
+
+/**
+ A refused step can neither dispatch a build nor touch the guest.
+ */
+const step = commands.get(chosen.step,);
+if (step === undefined) {
   /**
-   The remaining steps finish synchronously.
+   Keep the usage message in sync with the dispatch table.
    */
-  const step = steps[chosen.step] ?? step4Steps[chosen.step] ?? gateSteps[chosen.step] ?? step7Steps[chosen.step] ?? step16Steps[chosen.step];
-  if (step === undefined) {
-    /**
-     Include the build steps in the same help as the other steps.
-     */
-    const names = [
-      ...Object.keys(steps,),
-      ...Object.keys(step4Steps,),
-      ...Object.keys(gateSteps,),
-      ...Object.keys(step7Steps,),
-      ...Object.keys(step16Steps,),
-      ...buildingSteps.keys(),
-    ];
-    throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
-  }
-  step(chosen,);
+  const names = [...commands.keys(),];
+  throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
 }
+await step(chosen,);
 console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
 
 //endregion Entry point
