@@ -103,8 +103,14 @@ function optionsOf(): { readonly values: TheWordsThisCommandReads; } {
    */
   const parsed = parseArgs({
     options: {
-      'crate-root': { type: 'string', default: crateRoot, },
-      'repository-root': { type: 'string', default: repositoryRoot, },
+      'crate-root': {
+        type: 'string',
+        default: crateRoot,
+      },
+      'repository-root': {
+        type: 'string',
+        default: repositoryRoot,
+      },
       'data': {
         type: 'string',
         default: join(
@@ -133,10 +139,20 @@ function optionsOf(): { readonly values: TheWordsThisCommandReads; } {
       },
       'lifts': { type: 'string', },
       'group': { type: 'string', },
-      'beside-the-crate': { type: 'string', multiple: true, default: [], },
-      'dry-run': { type: 'boolean', default: false, },
+      'beside-the-crate': {
+        type: 'string',
+        multiple: true,
+        default: [],
+      },
+      'dry-run': {
+        type: 'boolean',
+        default: false,
+      },
       'check-command': { type: 'string', },
-      'message-prefix': { type: 'string', default: 'refactor', },
+      'message-prefix': {
+        type: 'string',
+        default: 'refactor',
+      },
     },
     allowPositionals: false,
   },);
@@ -148,14 +164,22 @@ function optionsOf(): { readonly values: TheWordsThisCommandReads; } {
     values: {
       'crate-root': parsed.values['crate-root'],
       'repository-root': parsed.values['repository-root'],
-      data: parsed.values.data,
-      decided: parsed.values.decided,
+      data: parsed.values
+        .data,
+      decided: parsed.values
+        .decided,
       'target-tree-files': parsed.values['target-tree-files'],
       'beside-the-crate': parsed.values['beside-the-crate'],
       'dry-run': parsed.values['dry-run'],
       'message-prefix': parsed.values['message-prefix'],
-      ...(parsed.values.lifts === undefined ? {} : { lifts: parsed.values.lifts, }),
-      ...(parsed.values.group === undefined ? {} : { group: parsed.values.group, }),
+      ...(parsed.values
+        .lifts
+        === undefined ? {} : { lifts: parsed.values
+          .lifts, }),
+      ...(parsed.values
+        .group
+        === undefined ? {} : { group: parsed.values
+          .group, }),
       ...(parsed.values['check-command'] === undefined
         ? {}
         : { 'check-command': parsed.values['check-command'], }),
@@ -216,7 +240,7 @@ type TheWordsThisCommandReads = {
 /**
  One folder this run attempts, with where its files go.
  */
-interface AttemptedFolder {
+type AttemptedFolder = {
   /**
    The folder's path under `src/`, as in `lock`.
    */
@@ -225,7 +249,7 @@ interface AttemptedFolder {
    What the move answered.
    */
   readonly report: MoveReport;
-}
+};
 
 /**
  Moves every folder, in the order the plan gives, and prints what it did.
@@ -242,7 +266,10 @@ async function main(): Promise<void> {
   /**
    The folders a dry run read and refused, with the sentence each refusal gave.
    */
-  const refusedFolders: { readonly folder: string; readonly message: string; }[] = [];
+  const refusedFolders: {
+    readonly folder: string;
+    readonly message: string
+  }[] = [];
   /**
    The folder that ended the run, if one did: the first whose placement or move refused, or whose check failed.
    */
@@ -253,25 +280,31 @@ async function main(): Promise<void> {
   try {
     const layout: SourceLayout = await readLayout({
       crateRoot: options.values['crate-root'],
-      dataPath: options.values.data,
-      liftsPath: options.values.lifts,
+      dataPath: options.values
+        .data,
+      liftsPath: options.values
+        .lifts,
     },);
-    const data = await readPlacementData({ path: options.values.data, },);
+    const data = await readPlacementData({ path: options.values
+      .data, },);
     /**
      The group file, which names the shelf each target folder stands under.
      */
     const group: TheGroupOfEachTargetFolder | undefined = await groupRecordOrNothing({
-      path: options.values['group'] ?? join(
-        options.values['crate-root'],
-        'layout-placement',
-        'the-group-of-each-target-folder.json',
-      ),
+      path: options.values
+        .group
+        ?? join(
+          options.values['crate-root'],
+          'layout-placement',
+          'the-group-of-each-target-folder.json',
+        ),
     },);
     /**
      The rows under `layout-placement/decided/`, which place a file the data's rows and rules leave unplaced, and whose
      target folders stand after the move like any other.
      */
-    const decided: ReadonlyMap<string, PlacementRow> = await readEveryDecidedRow({ path: options.values.decided, },);
+    const decided: ReadonlyMap<string, PlacementRow> = await readEveryDecidedRow({ path: options.values
+      .decided, },);
     /**
      Every folder a move may put a file in: each target the data names, each shelf, each library's own folder, and each
      target a decided row names.
@@ -283,7 +316,9 @@ async function main(): Promise<void> {
       decided,
     },);
     if (group === undefined) {
-      console.error(`native-move-every-source-folder: no group file stands at '${options.values['group'] ?? join(
+      console.error(`native-move-every-source-folder: no group file stands at '${options.values
+        .group
+        ?? join(
         options.values['crate-root'],
         'layout-placement',
         'the-group-of-each-target-folder.json',
@@ -304,8 +339,12 @@ async function main(): Promise<void> {
      The data's own folder keys, each as the folder it names stands in this tree: a key is a path under `src/` of the
      tree the data was written for, and a move that took the source root's own level left the folder one level up.
      */
-    const resolved: { readonly folders: readonly string[]; readonly missing: readonly string[]; } = resolvedSourceFolders({
-      keys: [...data.folderPlacement.keys(),],
+    const resolved: {
+      readonly folders: readonly string[];
+      readonly missing: readonly string[]
+    } = resolvedSourceFolders({
+      keys: [...data.folderPlacement
+        .keys(),],
       standing,
     },);
     /**
@@ -318,7 +357,8 @@ async function main(): Promise<void> {
         return dirname(key,);
       },),),],
       standing,
-    },).folders;
+    },)
+      .folders;
     const queued: readonly string[] = foldersPlaced({
       folders: resolved.folders,
       sourceFolders: [
@@ -355,7 +395,10 @@ async function main(): Promise<void> {
     /**
      The folders a second sweep meets already at their targets, which it does not move again.
      */
-    const already: { readonly folder: string; readonly files: number; }[] = [];
+    const already: {
+      readonly folder: string;
+      readonly files: number
+    }[] = [];
     const left: string[] = [...ordered,];
     /**
      The move each folder of this run is given, which is the one folder command's own.
@@ -363,11 +406,15 @@ async function main(): Promise<void> {
     const moveOptions: Omit<MoveOptions, 'sourceFolder'> = {
       crateRoot: options.values['crate-root'],
       repositoryRoot: options.values['repository-root'],
-      dataPath: options.values.data,
-      decidedPath: options.values.decided,
+      dataPath: options.values
+        .data,
+      decidedPath: options.values
+        .decided,
       targetTreeFilesPath: options.values['target-tree-files'],
-      liftsPath: options.values.lifts,
-      groupPath: options.values['group'],
+      liftsPath: options.values
+        .lifts,
+      groupPath: options.values
+        .group,
       besideTheCrate: options.values['beside-the-crate'],
       dryRun: options.values['dry-run'],
       checkCommand: options.values['check-command'],
@@ -379,7 +426,10 @@ async function main(): Promise<void> {
         folder,
       ),)) {
         missing.push(folder,);
-        left.splice(left.indexOf(folder,), 1,);
+        left.splice(
+          left.indexOf(folder,),
+          1,
+        );
         continue;
       }
       try {
@@ -401,17 +451,28 @@ async function main(): Promise<void> {
         const answer: PlacementAnswer = await readPlacement({
           crateRoot: options.values['crate-root'],
           sourceFolder: folder,
-          dataPath: options.values.data,
-          decidedPath: options.values.decided,
-          liftsPath: options.values.lifts,
-          groupPath: options.values['group'],
+          dataPath: options.values
+            .data,
+          decidedPath: options.values
+            .decided,
+          liftsPath: options.values
+            .lifts,
+          groupPath: options.values
+            .group,
         },);
-        if (alreadyAtItsTarget({ crateRoot: options.values['crate-root'], answer, },)) {
+        if (alreadyAtItsTarget({
+          crateRoot: options.values['crate-root'],
+          answer,
+        },)) {
           already.push({
             folder,
-            files: answer.placements.length,
+            files: answer.placements
+              .length,
           },);
-          left.splice(left.indexOf(folder,), 1,);
+          left.splice(
+            left.indexOf(folder,),
+            1,
+          );
           continue;
         }
         const report: MoveReport = await moveSourceFolder({
@@ -423,13 +484,16 @@ async function main(): Promise<void> {
           folder,
           report,
         },);
-        left.splice(left.indexOf(folder,), 1,);
+        left.splice(
+          left.indexOf(folder,),
+          1,
+        );
       }
       catch (error) {
         /**
          A refusal of the data or of the move is what this walk records or stops at; anything else is no refusal.
          */
-        if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
+        if ((error instanceof SourceFolderMoveRefusal) || (error instanceof PlacementDataError)) {
           /**
            The message the refusal gave, which the stop and the summary print.
            */
@@ -449,7 +513,10 @@ async function main(): Promise<void> {
             folder,
             message,
           },);
-          left.splice(left.indexOf(folder,), 1,);
+          left.splice(
+            left.indexOf(folder,),
+            1,
+          );
         }
         else throw error;
       }
@@ -487,7 +554,7 @@ async function main(): Promise<void> {
     process.exitCode = failed ? 1 : 0;
   }
   catch (error) {
-    if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
+    if ((error instanceof SourceFolderMoveRefusal) || (error instanceof PlacementDataError)) {
       console.error(`native-move-every-source-folder: ${error.message}`,);
       process.exitCode = 1;
       return;
@@ -517,30 +584,44 @@ if (import.meta.main) await main();
  alreadyAtItsTarget({ crateRoot, answer });
  ```
  */
-export function alreadyAtItsTarget({ crateRoot, answer, }: {
+export function alreadyAtItsTarget({
+  crateRoot,
+  answer,
+}: {
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
 },): boolean {
   // A folder whose sources are all gone: nothing of it is placed, nothing of it is refused, and its own index was neither
   // split nor removed, because no file of it stands to place.
-  if (answer.placements.length === 0) {
-    return answer.refused.length === 0
-      && answer.splitIndexes.length === 0
-      && answer.removedIndexes.length === 0;
+  if (answer.placements
+    .length
+    === 0) {
+    return (answer.refused
+      .length
+      === 0)
+      && (answer.splitIndexes
+        .length
+        === 0)
+      && (answer.removedIndexes
+        .length
+        === 0);
   }
-  if (answer.refused.length > 0) return false;
-  return answer.placements.every(function atTarget(placement): boolean {
-    if (placement.source === placement.target) return true;
-    return !existsSync(join(
-      crateRoot,
-      'src',
-      placement.source,
-    ),) && existsSync(join(
-      crateRoot,
-      'src',
-      placement.target,
-    ),);
-  },);
+  if (answer.refused
+    .length
+    > 0) return false;
+  return answer.placements
+    .every(function atTarget(placement): boolean {
+      if (placement.source === placement.target) return true;
+      return (!existsSync(join(
+        crateRoot,
+        'src',
+        placement.source,
+      ),)) && existsSync(join(
+        crateRoot,
+        'src',
+        placement.target,
+      ),);
+    },);
 }
 
 /**
@@ -572,22 +653,37 @@ function printSweep({
     readonly folder: string;
     readonly message: string;
   }[];
-  readonly refusedFolders?: readonly { readonly folder: string; readonly message: string; }[];
-  readonly already?: readonly { readonly folder: string; readonly files: number; }[];
+  readonly refusedFolders?: readonly {
+    readonly folder: string;
+    readonly message: string
+  }[];
+  readonly already?: readonly {
+    readonly folder: string;
+    readonly files: number
+  }[];
   readonly unnamed?: readonly string[];
   readonly dryRun: boolean;
 },): void {
   console.log(`native-move-every-source-folder: ${dryRun ? 'dry run of' : 'moved'} every folder the data places, in the order the plan's "Move order" gives`,);
   for (const attempt of attempted) {
     const report: MoveReport = attempt.report;
-    console.log(`${dryRun ? 'would move' : 'moved'} ${attempt.folder}: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`);
+    console.log(`${dryRun ? 'would move' : 'moved'} ${attempt.folder}: ${String(report.placements
+      .length,)} placed, ${String(report.refused
+        .length,)} refused`);
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
     for (const wide of report.widened) console.log(`  widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
-    console.log(`  widened ${String(report.widening.lines,)} lines, ${String(report.widening.outsideTests,)} of them outside tests`,);
-    console.log(`  widened fields: ${String(report.widening.fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
-    if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries move up with it`,);
-    if (report.commit !== undefined) console.log(`  committed ${report.commit.hash}: ${String(report.commit.paths.length,)} paths`,);
+    console.log(`  widened ${String(report.widening
+      .lines,)} lines, ${String(report.widening
+        .outsideTests,)} of them outside tests`,);
+    console.log(`  widened fields: ${String(report.widening
+      .fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
+    if (report.levelTake !== undefined) console.log(`  level take: the source root's own level goes, and ${String(report.levelTake
+      .entries,)} entries move up with it`,);
+    if (report.commit !== undefined) console.log(`  committed ${report.commit
+      .hash}: ${String(report.commit
+        .paths
+        .length,)} paths`,);
   }
   for (const atTarget of already) console.log(`already at its target: ${atTarget.folder} (${String(atTarget.files,)} files)`,);
   for (const folder of unnamed) console.log(`UNNAMED ${folder}: the order does not name this folder, and no move visits it`,);
@@ -606,11 +702,29 @@ function printSweep({
     `${String(unnamed.length,)} unnamed`,
   ];
   console.log(clauses.join(' ',),);
-  console.log(`placements: ${String(attempted.reduce(function placed(sum, attempt): number {
-    return sum + attempt.report.placements.length;
-  }, 0,),)} placed, ${String(attempted.reduce(function refused(sum, attempt): number {
-    return sum + attempt.report.refused.length;
-  }, 0,),)} refused`);
+  console.log(`placements: ${String(attempted.reduce(
+    function placed(
+      sum,
+      attempt
+    ): number {
+    return sum
+      + attempt.report
+        .placements
+        .length;
+  },
+    0,
+  ),)} placed, ${String(attempted.reduce(
+    function refused(
+      sum,
+      attempt
+    ): number {
+    return sum
+      + attempt.report
+        .refused
+        .length;
+  },
+    0,
+  ),)} refused`);
 }
 
 /**
@@ -630,7 +744,11 @@ function printSweep({
  const uses = await folderUses({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native', folders });
  ```
  */
-export async function folderUses({ crateRoot, sourceRoot, folders, }: {
+export async function folderUses({
+  crateRoot,
+  sourceRoot,
+  folders,
+}: {
   readonly crateRoot: string;
   readonly sourceRoot: string;
   readonly folders: readonly string[];
@@ -638,21 +756,27 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
   /**
    The folder each link name stands for, which is the one folder of that name at the source root when two share it.
    */
-  const byName: Map<string, string> = new Map();
+  const byName = new Map<string, string>();
   for (const folder of folders) {
     const name: string = folder.slice(folder.lastIndexOf('/',) + 1,);
     const known: string | undefined = byName.get(name,);
-    if (known === undefined || folder.split('/',).length < known.split('/',).length) byName.set(name, folder,);
+    if ((known === undefined) || (folder.split('/',)
+      .length
+      < known.split('/',)
+        .length)) byName.set(
+          name,
+          folder,
+        );
   }
   /**
    The folders each folder uses.
    */
-  const uses: Map<string, readonly string[]> = new Map();
+  const uses = new Map<string, readonly string[]>();
   for (const folder of folders) {
     /**
      The names this folder's `uses/` folder holds, and the group folder it stands under.
      */
-    const names: Set<string> = new Set();
+    const names = new Set<string>();
     const links: string = join(
       crateRoot,
       'src',
@@ -666,11 +790,12 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
       }
     }
     const folderPath: readonly string[] = folder.split('/',);
-    if (folderPath.length > 2 && folderPath[0] === sourceRoot) {
+    if ((folderPath.length > 2) && (folderPath[0] === sourceRoot)) {
       const group: string = folderPath.slice(
         0,
         -1,
-      ).join('/',);
+      )
+        .join('/',);
       if (folders.includes(group,)) names.add(group,);
     }
     names.delete(folder,);
@@ -699,18 +824,30 @@ export async function folderUses({ crateRoot, sourceRoot, folders, }: {
  resolvedSourceFolders({ keys: ['lock'], standing: ['lock'] }); // { folders: ['lock'], missing: [] }
  ```
  */
-export function resolvedSourceFolders({ keys, standing, }: {
+export function resolvedSourceFolders({
+  keys,
+  standing,
+}: {
   readonly keys: readonly string[];
   readonly standing: readonly string[];
-},): { readonly folders: readonly string[]; readonly missing: readonly string[]; } {
+},): {
+  readonly folders: readonly string[];
+  readonly missing: readonly string[]
+} {
   /**
    The folder each name stands for, which is the one with the fewest segments when two share a name.
    */
-  const byName: Map<string, string> = new Map();
+  const byName = new Map<string, string>();
   for (const folder of standing) {
     const name: string = folder.slice(folder.lastIndexOf('/',) + 1,);
     const known: string | undefined = byName.get(name,);
-    if (known === undefined || folder.split('/',).length < known.split('/',).length) byName.set(name, folder,);
+    if ((known === undefined) || (folder.split('/',)
+      .length
+      < known.split('/',)
+        .length)) byName.set(
+          name,
+          folder,
+        );
   }
   /**
    The folders found, and the keys nothing answers.
@@ -755,7 +892,8 @@ async function groupRecordOrNothing({ path, }: {
   }
   catch (error) {
     if ((error as { readonly code?: unknown; }).code === 'ENOENT') return undefined;
-    if ((error as Error).message.includes('ENOENT',)) return undefined;
+    if ((error as Error).message
+      .includes('ENOENT',)) return undefined;
     throw error;
   }
 }
@@ -777,25 +915,45 @@ async function groupRecordOrNothing({ path, }: {
  namedFolders({ data, group, sourceRoot: 'native', decided });
  ```
  */
-export function namedFolders({ data, group, sourceRoot, decided, }: {
-  readonly data: { readonly placements: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>; readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>; };
+export function namedFolders({
+  data,
+  group,
+  sourceRoot,
+  decided,
+}: {
+  readonly data: {
+    readonly placements: ReadonlyMap<string, {
+      readonly crate: string;
+      readonly folder: string
+    }>;
+    readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>
+  };
   readonly group: TheGroupOfEachTargetFolder | undefined;
   readonly sourceRoot: string;
-  readonly decided?: ReadonlyMap<string, { readonly crate: string; readonly folder: string; }>;
+  readonly decided?: ReadonlyMap<string, {
+    readonly crate: string;
+    readonly folder: string
+  }>;
 },): readonly string[] {
   /**
    The record, or an empty one when the tree holds no group file: a walk with none names each target as a folder of the
    source root, which is the naming the rounds before the shelf level used.
    */
-  const theGroup: TheGroupOfEachTargetFolder = group ?? { shelves: new Map(), libraries: new Map(), rows: new Map(), };
+  const theGroup: TheGroupOfEachTargetFolder = group ?? {
+    shelves: new Map(),
+    libraries: new Map(),
+    rows: new Map(),
+  };
   /**
    Each `crate/folder` the data names, which the group file gives a path.
    */
-  const targets: Set<string> = new Set();
-  for (const row of data.placements.values()) {
+  const targets = new Set<string>();
+  for (const row of data.placements
+    .values()) {
     if (row.folder !== '') targets.add(`${row.crate}/${row.folder}`,);
   }
-  for (const list of data.folderPlacement.values())
+  for (const list of data.folderPlacement
+    .values())
     for (const target of list) targets.add(target.target,);
   for (const row of decided?.values() ?? []) {
     if (row.folder !== '') targets.add(`${row.crate}/${row.folder}`,);
@@ -803,11 +961,14 @@ export function namedFolders({ data, group, sourceRoot, decided, }: {
   /**
    The paths those targets stand at, plus each shelf's own folder and each lifted library's own folder.
    */
-  const folders: Set<string> = new Set();
+  const folders = new Set<string>();
   for (const key of targets) {
     const slash: number = key.indexOf('/',);
     if (slash <= 0) continue;
-    const path: { readonly path: string; readonly missing: string | undefined; } = targetFolderPath({
+    const path: {
+      readonly path: string;
+      readonly missing: string | undefined
+    } = targetFolderPath({
       group: theGroup,
       crate: key.slice(
         0,
@@ -828,7 +989,8 @@ export function namedFolders({ data, group, sourceRoot, decided, }: {
       sourceFolder: sourceRoot,
       path: name,
     },),);
-  for (const library of theGroup.libraries.values())
+  for (const library of theGroup.libraries
+    .values())
     if (library.stands === 'lifted') folders.add(underSourceRoot({
       sourceFolder: sourceRoot,
       path: library.spelled_as,
@@ -840,7 +1002,9 @@ export function namedFolders({ data, group, sourceRoot, decided, }: {
  Every folder a move may put a file in: the ones the order visits, the data's target folders and its rows' folders.
 
  @param queued - the folders the order visits
+ 
  @param targets - the folders the data's own folder targets name
+ 
  @param rows - the folders the data's rows name
 
  @returns each named folder once, in code unit order
@@ -882,7 +1046,10 @@ export function foldersNamed({
  unnamedFolders({ standing: ['a', 'b'], named: ['a'] }); // ['b']
  ```
  */
-export function unnamedFolders({ standing, named, }: {
+export function unnamedFolders({
+  standing,
+  named,
+}: {
   readonly standing: readonly string[];
   readonly named: readonly string[];
 },): readonly string[] {
@@ -892,7 +1059,8 @@ export function unnamedFolders({ standing, named, }: {
   const visited: ReadonlySet<string> = new Set(named,);
   return standing.filter(function notNamed(folder): boolean {
     return !visited.has(folder,);
-  },).toSorted();
+  },)
+    .toSorted();
 }
 
 /**
@@ -900,6 +1068,7 @@ export function unnamedFolders({ standing, named, }: {
  those folders.
 
  @param crateRoot - the crate's root
+ 
  @param sourceRoot - the source root's path under `src/`
 
  @returns each folder's path under `src/`, in code unit order
@@ -937,26 +1106,33 @@ export async function foldersStanding({
     /**
      The folder's own entries.
      */
-    const children = await readdir(join(
-      root,
-      entry.name,
-    ), { withFileTypes: true, },);
+    const children = await readdir(
+      join(
+        root,
+        entry.name,
+      ),
+      { withFileTypes: true, },
+    );
     const deeper: readonly (readonly string[])[] = await Promise.all(children.filter(function isFolder(child): boolean {
       return child.isDirectory();
-    },).map(async function readDeeper(child): Promise<readonly string[]> {
+    },)
+      .map(async function readDeeper(child): Promise<readonly string[]> {
       /**
        The folder's own folder's entries.
        */
-      const inside = await readdir(join(
-        root,
-        entry.name,
-        child.name,
-      ), { withFileTypes: true, },);
-      return holdsRust({ entries: inside, },) ? [underSourceRoot({
-        sourceFolder: sourceRoot,
-        path: `${entry.name}/${child.name}`,
-      },),] : [];
-    },),);
+        const inside = await readdir(
+          join(
+            root,
+            entry.name,
+            child.name,
+          ),
+          { withFileTypes: true, },
+        );
+        return holdsRust({ entries: inside, },) ? [underSourceRoot({
+          sourceFolder: sourceRoot,
+          path: `${entry.name}/${child.name}`,
+        },),] : [];
+      },),);
     return [
       ...holdsRust({ entries: children, },) ? [underSourceRoot({
         sourceFolder: sourceRoot,
@@ -965,7 +1141,8 @@ export async function foldersStanding({
       ...deeper.flat(),
     ];
   },),);
-  return below.flat().toSorted();
+  return below.flat()
+    .toSorted();
 }
 
 /**
@@ -981,10 +1158,15 @@ export async function foldersStanding({
  ```
  */
 function holdsRust({ entries, }: {
-  readonly entries: readonly { readonly name: string; readonly isFile: () => boolean; }[];
+  readonly entries: readonly {
+    readonly name: string;
+    readonly isFile: () => boolean
+  }[];
 },): boolean {
   return entries.some(function isRust(entry): boolean {
-    return entry.isFile() && entry.name.endsWith('.rs',);
+    return entry.isFile()
+      && entry.name
+        .endsWith('.rs',);
   },);
 }
 
@@ -1006,7 +1188,11 @@ function holdsRust({ entries, }: {
  foldersPlaced({ folders: ['a'], sourceFolders: ['a', 'testing'], targetFolders: ['a_target'] });
  ```
  */
-export function foldersPlaced({ folders, sourceFolders, targetFolders = [], }: {
+export function foldersPlaced({
+  folders,
+  sourceFolders,
+  targetFolders = [],
+}: {
   readonly folders: readonly string[];
   readonly sourceFolders: readonly string[];
   readonly targetFolders?: readonly string[];
@@ -1017,9 +1203,12 @@ export function foldersPlaced({ folders, sourceFolders, targetFolders = [], }: {
    */
   const targets: ReadonlySet<string> = new Set(targetFolders,);
   const sources: ReadonlySet<string> = new Set(folders,);
-  return [...new Set([...folders, ...sourceFolders,],),]
+  return [...new Set([
+    ...folders,
+    ...sourceFolders,
+  ],),]
     .filter(function notOnlyATarget(folder): boolean {
-      return sources.has(folder,) || !targets.has(folder,);
+      return sources.has(folder,) || (!targets.has(folder,));
     },)
     .toSorted();
 }
@@ -1039,15 +1228,19 @@ export function foldersPlaced({ folders, sourceFolders, targetFolders = [], }: {
  rowFoldersOf({ data, sourceRoot: 'native' });
  ```
  */
-export function rowFoldersOf({ data, sourceRoot, }: {
+export function rowFoldersOf({
+  data,
+  sourceRoot,
+}: {
   readonly data: { readonly placements: ReadonlyMap<string, { readonly folder: string; }>; };
   readonly sourceRoot: string;
 },): readonly string[] {
   /**
    Each row's folder, as the crate's own path.
    */
-  const folders: Set<string> = new Set();
-  for (const row of data.placements.values()) folders.add(`${sourceRoot}/${row.folder}`,);
+  const folders = new Set<string>();
+  for (const row of data.placements
+    .values()) folders.add(`${sourceRoot}/${row.folder}`,);
   return [...folders,].toSorted();
 }
 
@@ -1063,18 +1256,24 @@ export function rowFoldersOf({ data, sourceRoot, }: {
  targetFoldersOf({ data, sourceRoot: 'native' });
  ```
  */
-export function targetFoldersOf({ data, sourceRoot, }: {
+export function targetFoldersOf({
+  data,
+  sourceRoot,
+}: {
   readonly data: { readonly folderPlacement: ReadonlyMap<string, readonly { readonly target: string; }[]>; };
   readonly sourceRoot: string;
 },): readonly string[] {
   /**
    Each target folder, as the crate's own path.
    */
-  const targets: Set<string> = new Set();
-  for (const list of data.folderPlacement.values())
+  const targets = new Set<string>();
+  for (const list of data.folderPlacement
+    .values())
     for (const target of list) {
-      const slash: number = target.target.indexOf('/',);
-      if (slash > 0) targets.add(`${sourceRoot}/${target.target.slice(slash + 1,)}`,);
+      const slash: number = target.target
+        .indexOf('/',);
+      if (slash > 0) targets.add(`${sourceRoot}/${target.target
+        .slice(slash + 1,)}`,);
     }
   return [...targets,].toSorted();
 }
@@ -1096,7 +1295,11 @@ export function targetFoldersOf({ data, sourceRoot, }: {
  await foldersHoldingPlacedRust({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native', placements });
  ```
  */
-export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placements, }: {
+export async function foldersHoldingPlacedRust({
+  crateRoot,
+  sourceRoot,
+  placements,
+}: {
   readonly crateRoot: string;
   readonly sourceRoot: string;
   readonly placements: ReadonlyMap<string, unknown>;
@@ -1115,20 +1318,25 @@ export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placemen
     { withFileTypes: true, },
   )) {
     if (!entry.isDirectory()) continue;
-    const children = await readdir(join(
-      root,
-      entry.name,
-    ), { withFileTypes: true, },);
+    const children = await readdir(
+      join(
+        root,
+        entry.name,
+      ),
+      { withFileTypes: true, },
+    );
     /**
      Whether a Rust file of this folder is a module the data places.
      */
     const placed: boolean = children.some(function isPlaced(child): boolean {
       return child.isFile()
-        && child.name.endsWith('.rs',)
-        && placements.has(child.name.slice(
+        && child.name
+          .endsWith('.rs',)
+        && placements.has(child.name
+          .slice(
           0,
           -'.rs'.length,
-        ),);
+          ),);
     },);
     if (placed) folders.push(underSourceRoot({
       sourceFolder: sourceRoot,
@@ -1153,7 +1361,10 @@ export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placemen
  foldersBottomFirst({ folders: ['a', 'b'], uses: new Map([['a', ['b']]]) });
  ```
  */
-export function foldersBottomFirst({ folders, uses, }: {
+export function foldersBottomFirst({
+  folders,
+  uses,
+}: {
   readonly folders: readonly string[];
   readonly uses: ReadonlyMap<string, readonly string[]>;
 },): readonly string[] {
@@ -1164,8 +1375,8 @@ export function foldersBottomFirst({ folders, uses, }: {
   /**
    The folders the walk has finished, and the ones it is inside now.
    */
-  const done: Set<string> = new Set();
-  const inside: Set<string> = new Set();
+  const done = new Set<string>();
+  const inside = new Set<string>();
   /**
    Walks one folder's uses before the folder itself.
 

@@ -84,8 +84,14 @@ const repositoryRoot = resolve(
 const options = parseArgs({
   options: {
     'source-folder': { type: 'string', },
-    'crate-root': { type: 'string', default: crateRoot, },
-    'repository-root': { type: 'string', default: repositoryRoot, },
+    'crate-root': {
+      type: 'string',
+      default: crateRoot,
+    },
+    'repository-root': {
+      type: 'string',
+      default: repositoryRoot,
+    },
     'data': {
       type: 'string',
       default: join(
@@ -114,8 +120,15 @@ const options = parseArgs({
     },
     'lifts': { type: 'string', },
     'group': { type: 'string', },
-    'beside-the-crate': { type: 'string', multiple: true, default: [], },
-    'dry-run': { type: 'boolean', default: false, },
+    'beside-the-crate': {
+      type: 'string',
+      multiple: true,
+      default: [],
+    },
+    'dry-run': {
+      type: 'boolean',
+      default: false,
+    },
     'check-command': { type: 'string', },
     'message': { type: 'string', },
     'message-file': { type: 'string', },
@@ -136,7 +149,8 @@ try {
    The commit message, from its own word or from a file whose text holds backticks without a shell reading them.
    */
   const message: string | undefined = options.values['message-file'] === undefined
-    ? options.values.message
+    ? options.values
+      .message
     : (await readFile(
       options.values['message-file'],
       'utf8',
@@ -148,14 +162,18 @@ try {
     crateRoot: options.values['crate-root'],
     repositoryRoot: options.values['repository-root'],
     sourceFolder,
-    dataPath: options.values.data,
-    decidedPath: options.values.decided,
+    dataPath: options.values
+      .data,
+    decidedPath: options.values
+      .decided,
     targetTreeFilesPath: options.values['target-tree-files'],
     dryRun: options.values['dry-run'],
     checkCommand: options.values['check-command'],
     message,
-    liftsPath: options.values.lifts,
-    groupPath: options.values['group'],
+    liftsPath: options.values
+      .lifts,
+    groupPath: options.values
+      .group,
     besideTheCrate: options.values['beside-the-crate'],
   };
   /**
@@ -166,16 +184,20 @@ try {
     options: moveOptions,
     sourceRoot: (await readLayout({
       crateRoot: options.values['crate-root'],
-      dataPath: options.values.data,
-      liftsPath: options.values.lifts,
+      dataPath: options.values
+        .data,
+      liftsPath: options.values
+        .lifts,
     },)).sourceFolder,
   },);
   const report: MoveReport = await moveSourceFolder(moveOptions,);
   printReport({ report, },);
-  if (report.refused.length > 0) process.exitCode = 1;
+  if (report.refused
+    .length
+    > 0) process.exitCode = 1;
 }
 catch (error) {
-  if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
+  if ((error instanceof SourceFolderMoveRefusal) || (error instanceof PlacementDataError)) {
     console.error(`native-move-source-folder: ${error.message}`,);
     process.exitCode = 1;
   }
@@ -206,10 +228,18 @@ function printReport({ report, }: {
   for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
   for (const reported of report.reportedTargetFolders) console.log(`  REPORTED ${reported}`,);
   for (const wide of report.widened) console.log(`widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
-  console.log(`widened ${String(report.widening.lines,)} lines, ${String(report.widening.outsideTests,)} of them outside tests`,);
-  console.log(`widened fields: ${String(report.widening.fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
-  console.log(`placements: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`,);
-  if (report.levelTake !== undefined) console.log(`level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries of src/${report.sourceFolder.split('/')[0] ?? ''} move up with it`,);
+  console.log(`widened ${String(report.widening
+    .lines,)} lines, ${String(report.widening
+      .outsideTests,)} of them outside tests`,);
+  console.log(`widened fields: ${String(report.widening
+    .fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
+  console.log(`placements: ${String(report.placements
+    .length,)} placed, ${String(report.refused
+      .length,)} refused`,);
+  if (report.levelTake !== undefined) console.log(`level take: the source root's own level goes, and ${String(report.levelTake
+    .entries,)} entries of src/${report.sourceFolder
+      .split('/')[0]
+      ?? ''} move up with it`,);
   if (report.dryRun) {
     for (const split of report.splitIndexes) {
       console.log(`  index ${split.target} <- ${split.source} (one index for the target folder ${split.targetFolder})`,);
@@ -217,23 +247,55 @@ function printReport({ report, }: {
         if (line === '') continue;
         console.log(`    ${line}`,);
       }
-      console.log(`    re-exports: ${split.reexportedNames.length === 0 ? 'none' : split.reexportedNames.join(', ')}`,);
+      console.log(`    re-exports: ${split.reexportedNames
+        .length
+        === 0 ? 'none' : split.reexportedNames
+          .join(', ')}`,);
     }
     for (const path of report.removed) console.log(`  removed ${path}`,);
-    console.log(`target folders: ${report.targetFolders.join(', ')}`,);
+    console.log(`target folders: ${report.targetFolders
+      .join(', ')}`,);
     return;
   }
   for (const moved of report.moved) console.log(`renamed ${moved.from} -> ${moved.to}`,);
-  for (const written of report.rewritten) console.log(`rewrote ${written.path}: line ${written.lines.join(', ',)}`,);
-  if (report.formatted.length > 0) console.log(`formatted ${String(report.formatted.length,)} Rust files: ${report.formatted.join(', ')}`,);
+  for (const written of report.rewritten) console.log(`rewrote ${written.path}: line ${written.lines
+    .join(', ',)}`,);
+  if (report.formatted
+    .length
+    > 0) console.log(`formatted ${String(report.formatted
+      .length,)} Rust files: ${report.formatted
+        .join(', ')}`,);
   if (report.allowList !== undefined) {
-    console.log(`allow list ${report.allowList.path}: ${String(report.allowList.beforeLines,)} -> ${String(report.allowList.afterLines,)} lines`,);
-    for (const line of report.allowList.renamed) console.log(`  renamed ${line.from} -> ${line.to.join(' | ',)}`,);
-    for (const line of report.allowList.deleted) console.log(`  deleted ${line}`,);
-    for (const line of report.allowList.added) console.log(`  added ${line.line}: used by ${line.usedBy.join(', ')}, stood at ${line.stoodBefore.join(', ')}`,);
+    console.log(`allow list ${report.allowList
+      .path}: ${String(report.allowList
+        .beforeLines,)} -> ${String(report.allowList
+          .afterLines,)} lines`,);
+    for (const line of report.allowList
+      .renamed) console.log(`  renamed ${line.from} -> ${line.to
+        .join(' | ',)}`,);
+    for (const line of report.allowList
+      .deleted) console.log(`  deleted ${line}`,);
+    for (const line of report.allowList
+      .added) console.log(`  added ${line.line}: used by ${line.usedBy
+        .join(', ')}, stood at ${line.stoodBefore
+          .join(', ')}`,);
   }
-  if (report.itemList !== undefined) console.log(`published-name list ${report.itemList.path}: ${String(report.itemList.lines,)} lines, ${String(report.itemList.renamed,)} keys renamed`,);
-  for (const index of report.index) console.log(`index ${index.path}: block order ${index.blockOrder.join(', ')}; written order ${index.writtenOrder.join(', ')}; wrote the list: ${String(index.wroteList,)}; job sentence: ${index.jobSentence ?? 'none'}; uses row: ${index.usesRow?.join(', ') ?? 'none'}`,);
-  if (report.check !== undefined) console.log(`check '${report.check.command}' exited ${String(report.check.exitCode,)}`,);
-  if (report.commit !== undefined) console.log(`committed ${report.commit.hash} on top of ${report.startCommit ?? 'nothing'}: ${String(report.commit.paths.length,)} paths, message '${report.commit.message.split('\n',)[0]}'`,);
+  if (report.itemList !== undefined) console.log(`published-name list ${report.itemList
+    .path}: ${String(report.itemList
+      .lines,)} lines, ${String(report.itemList
+        .renamed,)} keys renamed`,);
+  for (const index of report.index) console.log(`index ${index.path}: block order ${index.blockOrder
+    .join(', ')}; written order ${index.writtenOrder
+      .join(', ')}; wrote the list: ${String(index.wroteList,)}; job sentence: ${index.jobSentence ?? 'none'}; uses row: ${index.usesRow
+        ?.join(', ')
+        ?? 'none'}`,);
+  if (report.check !== undefined) console.log(`check '${report.check
+    .command}' exited ${String(report.check
+      .exitCode,)}`,);
+  if (report.commit !== undefined) console.log(`committed ${report.commit
+    .hash} on top of ${report.startCommit ?? 'nothing'}: ${String(report.commit
+      .paths
+      .length,)} paths, message '${report.commit
+        .message
+        .split('\n',)[0]}'`,);
 }

@@ -78,10 +78,23 @@ const repositoryRoot = resolve(
  */
 const options = parseArgs({
   options: {
-    'file': { type: 'string', multiple: true, default: [], },
-    'every-file': { type: 'boolean', default: false, },
-    'crate-root': { type: 'string', default: crateRoot, },
-    'repository-root': { type: 'string', default: repositoryRoot, },
+    'file': {
+      type: 'string',
+      multiple: true,
+      default: [],
+    },
+    'every-file': {
+      type: 'boolean',
+      default: false,
+    },
+    'crate-root': {
+      type: 'string',
+      default: crateRoot,
+    },
+    'repository-root': {
+      type: 'string',
+      default: repositoryRoot,
+    },
     'data': {
       type: 'string',
       default: join(
@@ -110,8 +123,15 @@ const options = parseArgs({
     },
     'lifts': { type: 'string', },
     'group': { type: 'string', },
-    'beside-the-crate': { type: 'string', multiple: true, default: [], },
-    'dry-run': { type: 'boolean', default: false, },
+    'beside-the-crate': {
+      type: 'string',
+      multiple: true,
+      default: [],
+    },
+    'dry-run': {
+      type: 'boolean',
+      default: false,
+    },
     'check-command': { type: 'string', },
     'message': { type: 'string', },
     'message-file': { type: 'string', },
@@ -122,13 +142,14 @@ const options = parseArgs({
 /**
  The files a run names, or none when it names every file whose row sends it elsewhere.
  */
-const named: readonly string[] = options.values.file;
+const named: readonly string[] = options.values
+  .file;
 
-if (named.length === 0 && !options.values['every-file']) {
+if ((named.length === 0) && (!options.values['every-file'])) {
   console.error('native-move-source-file: --file <path under src/> or --every-file is owed',);
   process.exit(1,);
 }
-if (named.length > 0 && options.values['every-file']) {
+if ((named.length > 0) && options.values['every-file']) {
   console.error('native-move-source-file: --file and --every-file name two different moves, so a run gives one of them',);
   process.exit(1,);
 }
@@ -151,7 +172,8 @@ try {
    The commit message, from its own word or from a file whose text holds backticks without a shell reading them.
    */
   const message: string | undefined = options.values['message-file'] === undefined
-    ? options.values.message
+    ? options.values
+      .message
     : (await readFile(
       options.values['message-file'],
       'utf8',
@@ -162,14 +184,18 @@ try {
   const moveOptions: Omit<MoveOptions, 'sourceFolder' | 'files'> = {
     crateRoot: options.values['crate-root'],
     repositoryRoot: options.values['repository-root'],
-    dataPath: options.values.data,
-    decidedPath: options.values.decided,
+    dataPath: options.values
+      .data,
+    decidedPath: options.values
+      .decided,
     targetTreeFilesPath: options.values['target-tree-files'],
     dryRun: options.values['dry-run'],
     checkCommand: options.values['check-command'],
     message,
-    liftsPath: options.values.lifts,
-    groupPath: options.values.group,
+    liftsPath: options.values
+      .lifts,
+    groupPath: options.values
+      .group,
     besideTheCrate: options.values['beside-the-crate'],
   };
   /**
@@ -177,20 +203,28 @@ try {
    */
   const layout = await readLayout({
     crateRoot: options.values['crate-root'],
-    dataPath: options.values.data,
-    liftsPath: options.values.lifts,
+    dataPath: options.values
+      .data,
+    liftsPath: options.values
+      .lifts,
   },);
   /**
    The folders this run moves: the one folder its files stand in, and every folder under the source root whose files a
    sweep reads.
    */
   const folders: readonly string[] = namedFolder === undefined
-    ? await foldersThatHoldRust({ root: options.values['crate-root'], sourceRoot: layout.sourceFolder, },)
+    ? await foldersThatHoldRust({
+      root: options.values['crate-root'],
+      sourceRoot: layout.sourceFolder,
+    },)
     : [namedFolder,];
   /**
    Every folder this run moved something out of, in the order it moved them.
    */
-  const moved: { readonly folder: string; readonly report: MoveReport; }[] = [];
+  const moved: {
+    readonly folder: string;
+    readonly report: MoveReport
+  }[] = [];
   /**
    Every folder a sweep read and moved nothing out of, which is a folder whose files all stand where their rows send them.
    */
@@ -226,11 +260,14 @@ try {
     dryRun: options.values['dry-run'],
   },);
   if (moved.some(function refused(report): boolean {
-    return report.report.refused.length > 0;
+    return report.report
+      .refused
+      .length
+      > 0;
   },)) process.exitCode = 1;
 }
 catch (error) {
-  if (error instanceof SourceFolderMoveRefusal || error instanceof PlacementDataError) {
+  if ((error instanceof SourceFolderMoveRefusal) || (error instanceof PlacementDataError)) {
     console.error(`native-move-source-file: ${error.message}`,);
     process.exitCode = 1;
   }
@@ -252,14 +289,17 @@ catch (error) {
  await foldersThatHoldRust({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native' });
  ```
  */
-async function foldersThatHoldRust({ root, sourceRoot, }: {
+async function foldersThatHoldRust({
+  root,
+  sourceRoot,
+}: {
   readonly root: string;
   readonly sourceRoot: string;
 },): Promise<readonly string[]> {
   /**
    The folders of the source root that hold a Rust file, read from the tree a move left.
    */
-  const folders: Set<string> = new Set();
+  const folders = new Set<string>();
   for (const path of await sourceTreeFiles({ root: join(
     root,
     'src',
@@ -273,7 +313,7 @@ async function foldersThatHoldRust({ root, sourceRoot, }: {
       ),
       dirname(path,),
     );
-    if (folder === sourceRoot || folder === '') continue;
+    if ((folder === sourceRoot) || (folder === '')) continue;
     folders.add(folder,);
   }
   return [...folders,].toSorted();
@@ -289,8 +329,15 @@ async function foldersThatHoldRust({ root, sourceRoot, }: {
  printReport({ moved, nothingToMove, dryRun: true });
  ```
  */
-function printReport({ moved, nothingToMove, dryRun, }: {
-  readonly moved: readonly { readonly folder: string; readonly report: MoveReport; }[];
+function printReport({
+  moved,
+  nothingToMove,
+  dryRun,
+}: {
+  readonly moved: readonly {
+    readonly folder: string;
+    readonly report: MoveReport
+  }[];
   readonly nothingToMove: readonly string[];
   readonly dryRun: boolean;
 },): void {
@@ -302,24 +349,50 @@ function printReport({ moved, nothingToMove, dryRun, }: {
   }
   for (const attempt of moved) {
     const report: MoveReport = attempt.report;
-    console.log(`${dryRun ? 'would move' : 'moved'} ${String(report.placements.length,)} files out of src/${attempt.folder}`,);
+    console.log(`${dryRun ? 'would move' : 'moved'} ${String(report.placements
+      .length,)} files out of src/${attempt.folder}`,);
     for (const placement of report.placements) console.log(`  ${placement.target} <- ${placement.source} (${placement.rule})`,);
     for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
     if (dryRun) {
       for (const wide of report.widened) console.log(`  widened ${wide.file}:${String(wide.line,)} ${wide.item} to pub(crate): used by ${wide.usedBy} in ${wide.folder}`,);
-      console.log(`  widened ${String(report.widening.lines,)} lines, ${String(report.widening.outsideTests,)} of them outside tests`,);
-      console.log(`  widened fields: ${String(report.widening.fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
-      console.log(`  target folders: ${report.targetFolders.join(', ')}`,);
+      console.log(`  widened ${String(report.widening
+        .lines,)} lines, ${String(report.widening
+          .outsideTests,)} of them outside tests`,);
+      console.log(`  widened fields: ${String(report.widening
+        .fields,)} (an upper bound: a field's users are reached through the value of its type, not by a path)`,);
+      console.log(`  target folders: ${report.targetFolders
+        .join(', ')}`,);
       continue;
     }
     for (const path of report.moved) console.log(`renamed ${path.from} -> ${path.to}`,);
-    for (const written of report.rewritten) console.log(`rewrote ${written.path}: line ${written.lines.join(', ',)}`,);
-    if (report.formatted.length > 0) console.log(`formatted ${String(report.formatted.length,)} Rust files: ${report.formatted.join(', ')}`,);
-    for (const index of report.index) console.log(`index ${index.path}: written order ${index.writtenOrder.join(', ')}; job sentence: ${index.jobSentence ?? 'none'}; uses row: ${index.usesRow?.join(', ') ?? 'none'}`,);
-    if (report.allowList !== undefined) console.log(`allow list ${report.allowList.path}: ${String(report.allowList.beforeLines,)} -> ${String(report.allowList.afterLines,)} lines`,);
-    if (report.itemList !== undefined) console.log(`published-name list ${report.itemList.path}: ${String(report.itemList.lines,)} lines, ${String(report.itemList.renamed,)} keys renamed`,);
-    if (report.check !== undefined) console.log(`check '${report.check.command}' exited ${String(report.check.exitCode,)}`,);
-    if (report.commit !== undefined) console.log(`committed ${report.commit.hash} on top of ${report.startCommit ?? 'nothing'}: ${String(report.commit.paths.length,)} paths, message '${report.commit.message.split('\n',)[0]}'`,);
+    for (const written of report.rewritten) console.log(`rewrote ${written.path}: line ${written.lines
+      .join(', ',)}`,);
+    if (report.formatted
+      .length
+      > 0) console.log(`formatted ${String(report.formatted
+        .length,)} Rust files: ${report.formatted
+          .join(', ')}`,);
+    for (const index of report.index) console.log(`index ${index.path}: written order ${index.writtenOrder
+      .join(', ')}; job sentence: ${index.jobSentence ?? 'none'}; uses row: ${index.usesRow
+        ?.join(', ')
+        ?? 'none'}`,);
+    if (report.allowList !== undefined) console.log(`allow list ${report.allowList
+      .path}: ${String(report.allowList
+        .beforeLines,)} -> ${String(report.allowList
+          .afterLines,)} lines`,);
+    if (report.itemList !== undefined) console.log(`published-name list ${report.itemList
+      .path}: ${String(report.itemList
+        .lines,)} lines, ${String(report.itemList
+          .renamed,)} keys renamed`,);
+    if (report.check !== undefined) console.log(`check '${report.check
+      .command}' exited ${String(report.check
+        .exitCode,)}`,);
+    if (report.commit !== undefined) console.log(`committed ${report.commit
+      .hash} on top of ${report.startCommit ?? 'nothing'}: ${String(report.commit
+        .paths
+        .length,)} paths, message '${report.commit
+          .message
+          .split('\n',)[0]}'`,);
   }
   for (const folder of nothingToMove) console.log(`already at its target: src/${folder}`,);
 }
