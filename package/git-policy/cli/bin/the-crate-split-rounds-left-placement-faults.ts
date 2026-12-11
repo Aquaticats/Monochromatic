@@ -182,7 +182,8 @@ export function faultsOf({
       folder: row.folder,
       file: row.file,
     },);
-    if ((!standsAtTheOldEnd) && (!ends.places.has(place,)))
+    if ((!standsAtTheOldEnd) && (!ends.places
+      .has(place,)))
       rowsAtNeitherEnd.push({
         kind,
         key,
@@ -204,7 +205,8 @@ export function faultsOf({
       kind: 'planning',
       key,
       row,
-      standsAtTheOldEnd: ends.modules.has(key,),
+      standsAtTheOldEnd: ends.modules
+        .has(key,),
     },);
   }
   for (const [key, row] of data.decided) {
@@ -212,23 +214,32 @@ export function faultsOf({
       kind: 'decided',
       key,
       row,
-      standsAtTheOldEnd: ends.paths.has(key,),
+      standsAtTheOldEnd: ends.paths
+        .has(key,),
+    },);
+  }
+  /**
+   The places two rows name, each with the key of both rows, in the order the place sorts.
+   */
+  const placesTwoRowsName: PlaceTwoRowsName[] = [];
+  for (const [place, keys] of byPlace) {
+    /**
+     The second key of that place, which only two rows naming it give it.
+     */
+    const [, second,] = keys;
+    if (second !== undefined) placesTwoRowsName.push({
+      place,
+      rows: keys,
     },);
   }
   return {
     rowsAtNeitherEnd,
-    placesTwoRowsName: [...byPlace,]
-      .filter(function shared(one) {
-        return one[1].length > 1;
-      },)
-      .map(function named(one) {
-        return {
-          place: one[0],
-          rows: one[1],
-        };
-      },)
-      .toSorted(function byPlace(left, right) {
-        return left.place.localeCompare(right.place,);
-      },),
+    placesTwoRowsName: placesTwoRowsName.toSorted(function byThePlace(
+      left,
+      right,
+    ): number {
+      return left.place
+        .localeCompare(right.place,);
+    },),
   };
 }
