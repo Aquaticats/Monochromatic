@@ -73,6 +73,11 @@ import {
   addTestSteps,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { buildWrapperTests, } from './fixture.build-the-wrapper-tests-in-the-guest.ts';
+import {
+  addPool,
+  batchPool,
+  removeGuestPool,
+} from './fixture.remove-the-guests-own-pool.ts';
 import { batchTestSteps, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 
 //region Constants
@@ -1529,9 +1534,9 @@ function runThenDestroy(checked: Options, ordered: readonly ((checkedStep: Optio
 /**
  The step 10 arm's fixture root, above the checkout dataset's mountpoint.
  */
-const STEP10_FIXTURE_ROOT = '/home/zfs-step-10-fixture';
+const STEP10_FIXTURE_ROOT = addPool.root;
 /** The step 10 pool, a 1 GiB image with the design's two sibling datasets. */
-const STEP10_POOL = 'zfsstep10';
+const STEP10_POOL = addPool.pool;
 /** The dataset the add route needs at the checkout's path. */
 const STEP10_CHECKOUT = `${STEP10_POOL}/ROOT/home/monochromatic-git-checkout`;
 /** The sibling container the route makes its clones in. */
@@ -1880,8 +1885,7 @@ function step10Teardown(options: Options): void {
     'set -eu',
     `export ${STEP10_OPENZFS}`,
     `grep --fixed-strings " ${STEP10_CHECKOUT_PATH}/" /proc/self/mountinfo | cut --delimiter=' ' --fields=5 | sed 's/\\\\040/ /g' | while read -r mount_point; do umount "$mount_point" 2>/dev/null || true; done`,
-    `zpool destroy -f ${STEP10_POOL} 2>/dev/null || true`,
-    `rm --recursive --force ${STEP10_FIXTURE_ROOT}`,
+    ...removeGuestPool(addPool,),
     '{ echo "pools after the step 10 arms:"',
     'zpool list -H -o name || true',
     'echo "datasets after the step 10 arms:"',
@@ -2204,9 +2208,9 @@ function step7Record(options: Options): void {
  The step 16 arm's fixture root.
  Its datasets are legacy mountpoints, so nothing in this arm is mounted and the arm needs no mount table.
  */
-const STEP16_FIXTURE_ROOT = '/home/zfs-step-16-batch-fixture';
+const STEP16_FIXTURE_ROOT = batchPool.root;
 /** The step 16 pool, a 1 GiB encrypted image like the measurements' fixture. */
-const STEP16_POOL = 'zfsstep16';
+const STEP16_POOL = batchPool.pool;
 /** The checkout dataset whose base snapshot every arm's clone is made from. */
 const STEP16_CHECKOUT = `${STEP16_POOL}/checkout`;
 /** The unmounted parent every arm's clone is made under. */
@@ -2275,8 +2279,7 @@ function step16Teardown(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP4_OPENZFS}`,
-    `zpool destroy -f ${STEP16_POOL} 2>/dev/null || true`,
-    `rm --recursive --force ${STEP16_FIXTURE_ROOT}`,
+    ...removeGuestPool(batchPool,),
     '{ echo "pools after the step 16 arms:"',
     'zpool list -H -o name || true',
     'echo "datasets after the step 16 arms:"',
