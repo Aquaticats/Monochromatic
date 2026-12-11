@@ -691,7 +691,8 @@ a cross toolchain.
 
 ## The fixture variables
 
-Every live test reads five variables and the release tree's path.
+The guest tests use these fixture variables.
+Check the running module and its matching release tree before choosing the release for a custom guest.
 
 - `MONOCHROMATIC_ZFS_FIXTURE_GUEST`:
   the guest's hostname.
@@ -719,6 +720,12 @@ Every live test reads five variables and the release tree's path.
   `/root/zfs-2.4.4`,
   the unpacked release whose
   headers carry the request numbers.
+- `MONOCHROMATIC_ZFS_FIXTURE_MODULE_RELEASE` selects the expected module.
+  The default is `2.4.4-1`.
+  For a guest with the `2.4.5-1` module and matching source,
+  set this variable to `2.4.5-1` and `MONOCHROMATIC_ZFS_FIXTURE_SOURCE` to the unpacked `2.4.5` tree.
+  The device tests compare the kernel version file and source metadata before changing a pool.
+  User-space tools alone cannot identify the running module.
 
 The live tests are `#[ignore]`d with a reason naming this recipe,
 so a gate run on
@@ -1119,6 +1126,64 @@ handler binary,
 and they send no request:
 the product half belongs to the step that makes the handler's first request.
 
+## The wrapper's add and snapshot tests in a prepared guest
+
+Choose the disposable guest by `--name` and select its backend for every step.
+The wrapper's [build command](../../../git-policy/cli/e2e/adoption-guest-arms/crate-build.ts)
+packages the dependencies found in the manifests and builds inside the guest.
+The transport can end before a release build finishes.
+The compiler runs detached and the driver waits for its result.
+The build and the Nextest invocation both select `--release --locked --features test-only-switches`.
+Without the test switches an interrupted add could run to completion.
+
+### The add tests
+
+For a prepared OVHcloud guest run these steps in order.
+Keep the same log directory.
+
+1.  `zfs-add-pool` creates an encrypted checkout under `/home/zfs-step-10-fixture` and the clone container.
+2.  `zfs-add-arm` builds the `native_binary` test and runs the checkout suite.
+    It requires each live test's own `PASS` row.
+    The reboot,
+    power-cut and delegated cases must report `UNRUN` in this invocation.
+3.  `zfs-add-arm-account` hands the checkout to the delegated account.
+    This step needs that test's own pass row and refuses `UNRUN`.
+4.  `zfs-add-teardown` removes the fixture.
+    Run it even if an arm fails.
+    `zfs-add-record` collects the build,
+    suite,
+    teardown and version logs.
+    The separate account invocation writes `step10-account.log`.
+
+The [guest run](../../../git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
+records which checks reached a real device.
+The combined `zfs-add` step also requires a guest that can be power-cycled.
+
+### Which pools these commands can remove
+
+Both setup and cleanup inspect the existing pool before changing its files.
+For `zfsstep10` the only device must be `/home/zfs-step-10-fixture/pool.img`.
+For `zfsstep16` it must be `/home/zfs-step-16-batch-fixture/pool.img`.
+A symbolic link at the fixture directory,
+key or image stops the command.
+A missing pool with files still present could be an exported pool.
+The command keeps those files.
+Use `zpool status -P` and inspect the paths before reusing the guest.
+
+Removal requires a successful `zpool destroy` and a new listing without that pool.
+The guest removes the two named files and only empty directories.
+If the device cannot be identified or a mount is still busy,
+inspect the guest before retrying.
+The command leaves other pools imported.
+
+Codex checked these rules at 2026-12-11T17:50:32-05:00.
+The old cleanup tried to destroy a different device and removed files after a failed destroy in disposable controls.
+The [cleanup check](removing-only-the-guests-own-pool.check.ts) exercises both recipes.
+In a real guest both setup and teardown refused a `zfsstep10` made on another file.
+The pool identifiers and file digests still matched.
+A fresh checkout then mounted and its teardown left the snapshot and account pools in place.
+This record is unapproved.
+
 ## The step 16 arm: the snapshot batch over a real clone
 
 `zfs-batch-*` runs step 16's guest arms of the snapshot batch
@@ -1127,10 +1192,9 @@ step 16,
 "VM measurements",
 items 14,
 17 and 18 repeated through the binding).
-The piece under test is
-`package/git-policy/cli/src/native/worktree_clone_snapshot_batch`,
-which
-step 16's wiring will call and no command calls yet.
+The snapshot tests exercise the removal code with a held snapshot and a real kernel reply.
+The wrapper's module is `taking_snapshots_for_the_zfs_clone_route`
+in `removing_a_worktree_clone_and_settling_what_it_leaves`.
 
 - `zfs-batch-pool` makes `zfsstep16`:
   a 1 GiB encrypted image like the measurements' fixture,
@@ -1141,14 +1205,13 @@ step 16's wiring will call and no command calls yet.
   Both datasets are `mountpoint=legacy -o canmount=off`,
   so the arm mounts
   nothing and its teardown has no mount to take down.
-- `zfs-batch-arm` pushes the wrapper's packages,
-  builds the crate's tests inside the
-  guest,
-  and runs
-  `worktree_clone_snapshot_batch::snapshot_batch_arm_tests`
-  one test at a time.
-  It fails on a `SKIP worktree_clone_snapshot_batch::` line and requires the
-  `MEASUREMENT snapshot-batch requests=` line the split arm prints.
+- `zfs-batch-arm` creates this pool,
+  compiles the library tests and runs `snapshot_batch_arm_tests`.
+  The command requires every named pass row and both the split and held-snapshot measurements.
+  A guard that prints `SKIP` and returns is a failure.
+  The command also performs teardown and collects the logs.
+  The individual pool,
+  teardown and record commands are for inspecting a fixture separately.
 - `zfs-batch-teardown` destroys the pool and records what is left,
   and
   `zfs-batch-record` writes the versions and pulls the logs.

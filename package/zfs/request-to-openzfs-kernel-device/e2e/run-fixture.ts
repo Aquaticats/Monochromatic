@@ -73,6 +73,11 @@ import {
   addTestSteps,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { buildWrapperTests, } from './fixture.build-the-wrapper-tests-in-the-guest.ts';
+import {
+  addPool,
+  batchPool,
+  removeGuestPool,
+} from './fixture.remove-the-guests-own-pool.ts';
 import { batchTestSteps, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 
 //region Constants
@@ -1529,9 +1534,9 @@ function runThenDestroy(checked: Options, ordered: readonly ((checkedStep: Optio
 /**
  The step 10 arm's fixture root, above the checkout dataset's mountpoint.
  */
-const STEP10_FIXTURE_ROOT = '/home/zfs-step-10-fixture';
+const STEP10_FIXTURE_ROOT = addPool.root;
 /** The step 10 pool, a 1 GiB image with the design's two sibling datasets. */
-const STEP10_POOL = 'zfsstep10';
+const STEP10_POOL = addPool.pool;
 /** The dataset the add route needs at the checkout's path. */
 const STEP10_CHECKOUT = `${STEP10_POOL}/ROOT/home/monochromatic-git-checkout`;
 /** The sibling container the route makes its clones in. */
@@ -1588,13 +1593,10 @@ function step10Pool(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP10_OPENZFS}`,
+    ...removeGuestPool(addPool,),
+    ...STEP10_LOAD_THE_MODULE,
     `mkdir --parents ${STEP10_FIXTURE_ROOT}`,
     `chmod 0755 ${STEP10_FIXTURE_ROOT}`,
-    // A pool left by an earlier run is torn down first, by whichever module holds it, because a module in use cannot be
-    // removed; only then is the recipe's own module the loaded one.
-    `if zpool list -H -o name | grep --quiet "^${STEP10_POOL}$"; then zpool destroy -f ${STEP10_POOL}; fi`,
-    ...STEP10_LOAD_THE_MODULE,
-    `rm --force ${STEP10_FIXTURE_ROOT}/pool.img ${STEP10_FIXTURE_ROOT}/raw-key`,
     `truncate --size 1G ${STEP10_FIXTURE_ROOT}/pool.img`,
     `head --bytes 32 /dev/urandom > ${STEP10_FIXTURE_ROOT}/raw-key`,
     // The fixture's own two files are flushed: T28's cut loses what a file left unflushed, and the pool's key and image
@@ -1879,9 +1881,7 @@ function step10Teardown(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP10_OPENZFS}`,
-    `grep --fixed-strings " ${STEP10_CHECKOUT_PATH}/" /proc/self/mountinfo | cut --delimiter=' ' --fields=5 | sed 's/\\\\040/ /g' | while read -r mount_point; do umount "$mount_point" 2>/dev/null || true; done`,
-    `zpool destroy -f ${STEP10_POOL} 2>/dev/null || true`,
-    `rm --recursive --force ${STEP10_FIXTURE_ROOT}`,
+    ...removeGuestPool(addPool,),
     '{ echo "pools after the step 10 arms:"',
     'zpool list -H -o name || true',
     'echo "datasets after the step 10 arms:"',
@@ -2204,9 +2204,9 @@ function step7Record(options: Options): void {
  The step 16 arm's fixture root.
  Its datasets are legacy mountpoints, so nothing in this arm is mounted and the arm needs no mount table.
  */
-const STEP16_FIXTURE_ROOT = '/home/zfs-step-16-batch-fixture';
+const STEP16_FIXTURE_ROOT = batchPool.root;
 /** The step 16 pool, a 1 GiB encrypted image like the measurements' fixture. */
-const STEP16_POOL = 'zfsstep16';
+const STEP16_POOL = batchPool.pool;
 /** The checkout dataset whose base snapshot every arm's clone is made from. */
 const STEP16_CHECKOUT = `${STEP16_POOL}/checkout`;
 /** The unmounted parent every arm's clone is made under. */
@@ -2228,10 +2228,9 @@ function step16Pool(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP4_OPENZFS}`,
+    ...removeGuestPool(batchPool,),
     `mkdir --parents ${STEP16_FIXTURE_ROOT}`,
     `chmod 0755 ${STEP16_FIXTURE_ROOT}`,
-    `if zpool list -H -o name | grep --quiet "^${STEP16_POOL}$"; then zpool destroy -f ${STEP16_POOL}; fi`,
-    `rm --force ${STEP16_FIXTURE_ROOT}/pool.img ${STEP16_FIXTURE_ROOT}/raw-key`,
     `truncate --size 1G ${STEP16_FIXTURE_ROOT}/pool.img`,
     `head --bytes 32 /dev/urandom > ${STEP16_FIXTURE_ROOT}/raw-key`,
     `zpool create -o cachefile=none -O mountpoint=none -O encryption=aes-256-gcm -O keyformat=raw -O keylocation=file://${STEP16_FIXTURE_ROOT}/raw-key -O recordsize=32K -O compression=zstd-3 ${STEP16_POOL} ${STEP16_FIXTURE_ROOT}/pool.img`,
@@ -2275,8 +2274,7 @@ function step16Teardown(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP4_OPENZFS}`,
-    `zpool destroy -f ${STEP16_POOL} 2>/dev/null || true`,
-    `rm --recursive --force ${STEP16_FIXTURE_ROOT}`,
+    ...removeGuestPool(batchPool,),
     '{ echo "pools after the step 16 arms:"',
     'zpool list -H -o name || true',
     'echo "datasets after the step 16 arms:"',
@@ -2339,13 +2337,19 @@ async function step16(options: Options): Promise<void> {
   try {
     step16Teardown(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: destroying the pool failed: ${thrown}`);
+    console.error(
+      `Could not remove the snapshot test pool ${STEP16_POOL} on ${options.name}. Inspect the pool and files before retrying.`,
+      thrown,
+    );
     failure ??= thrown;
   }
   try {
     step16Record(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: recording failed: ${thrown}`);
+    console.error(
+      `Could not collect all the snapshot test logs from ${options.name}. Check ${options.logDir} for the logs already saved.`,
+      thrown,
+    );
     failure ??= thrown;
   }
   if (failure !== null)
@@ -2409,53 +2413,38 @@ const step16Steps: Record<string, (checked: Options) => void> = {
   'zfs-batch-record': step16Record,
 };
 /**
- The steps that wait for the wrapper build must finish before the driver reports success.
+ Select every step through the same list.
+ The wrapper builds are asynchronous, so the caller must wait for the selected step before reporting success.
+ A Map also keeps inherited names such as constructor out of the command line.
  */
-const buildingSteps: ReadonlyMap<string, (checked: Options) => Promise<void>> = new Map([
-  [
-    'zfs-batch-arm',
-    step16,
-  ],
-  [
-    'zfs-add-arm',
-    step10Arms,
-  ],
-  [
-    'zfs-add',
-    step10,
-  ],
-]);
-/**
- Refuse a restart on a backend that cannot perform it before running any part of a combined step.
- */
-const buildAndRun = buildingSteps.get(chosen.step,);
+const commands: ReadonlyMap<string, ((checked: Options) => void) | ((checked: Options) => Promise<void>)> = new Map(Object.entries({
+  ...steps,
+  ...step4Steps,
+  ...gateSteps,
+  ...step7Steps,
+  ...step16Steps,
+  'zfs-add': step10,
+  'zfs-add-arm': step10Arms,
+  'zfs-batch-arm': step16,
+},),);
+
 refuseAStepThatNeedsAPowerCycle({
   backend: chosen.backend,
   step: chosen.step,
 },);
-if (buildAndRun !== undefined)
-  await buildAndRun(chosen,);
-else {
+
+/**
+ A refused step can neither dispatch a build nor touch the guest.
+ */
+const step = commands.get(chosen.step,);
+if (step === undefined) {
   /**
-   The remaining steps finish synchronously.
+   Keep the usage message in sync with the dispatch table.
    */
-  const step = steps[chosen.step] ?? step4Steps[chosen.step] ?? gateSteps[chosen.step] ?? step7Steps[chosen.step] ?? step16Steps[chosen.step];
-  if (step === undefined) {
-    /**
-     Include the build steps in the same help as the other steps.
-     */
-    const names = [
-      ...Object.keys(steps,),
-      ...Object.keys(step4Steps,),
-      ...Object.keys(gateSteps,),
-      ...Object.keys(step7Steps,),
-      ...Object.keys(step16Steps,),
-      ...buildingSteps.keys(),
-    ];
-    throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
-  }
-  step(chosen,);
+  const names = [...commands.keys(),];
+  throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
 }
+await step(chosen,);
 console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
 
 //endregion Entry point
