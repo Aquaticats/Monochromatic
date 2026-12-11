@@ -265,7 +265,11 @@ pub fn sweep_and_cap(
             "profile directories with a running or queued build, retried by the next run: {busy}"
         ),
     ];
-    lines.extend(notes.into_iter().take(40));
+    lines.extend(
+        crate::lean_run_report::unique_notes(notes)
+            .into_iter()
+            .take(40),
+    );
     return UnitsPass {
         lines,
         judged,
@@ -350,6 +354,8 @@ pub fn run_records(
 /// volumes (Recommended)":
 /// as the user,
 /// never as root.
+/// The deadline reaches the listing of named tags and the removal loop,
+/// so no `podman rmi` starts after the run's bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,6 +378,7 @@ pub fn run_podman(
         GRACE_SECONDS,
         crate::lean_clock::pass_now(),
         dry_run,
+        deadline,
         &mut log,
     );
     let verb: &str = if dry_run { "would remove" } else { "removed" };
@@ -414,6 +421,19 @@ pub fn run_podman(
             outcome.kept_volumes.len()
         );
         lines.push(format!("  what this pass did judge: {judged}"));
+    }
+    // What: a loop the run's deadline stopped says so, after what it did judge.
+    // Why: what was not reached waits for the next run, which judges it again from Podman's own lists, and a summary that
+    // printed only the counts read as a finished mechanism.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (outcome.cut) lines.push("  the run's deadline passed while removing images and volumes; what was not reached waits for the next run");
+    // ```
+    if outcome.cut {
+        lines.push(String::from(
+            "  the run's deadline passed while removing images and volumes; what was not reached waits for the next run",
+        ));
     }
     for failure in &outcome.failures {
         lines.push(format!("  podman failure: {failure}"));

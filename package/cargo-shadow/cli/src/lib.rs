@@ -560,6 +560,10 @@ pub mod lean_mounts;
 /// The non-blocking take of a Cargo profile directory's build locks.
 pub mod lean_lock_probe;
 
+/// The tests of the non-blocking take of a profile directory's build locks.
+#[cfg(test)]
+mod lean_lock_probe_tests;
+
 /// The scan of `/proc` for processes using a path.
 pub mod lean_proc_scan;
 
@@ -574,6 +578,10 @@ pub mod lean_guard;
 
 /// The reader of a profile directory's units.
 pub mod lean_unit_reader;
+
+/// The tests of the reader of a profile directory's units.
+#[cfg(test)]
+mod lean_unit_reader_tests;
 
 /// The removal of units under the shared protocol.
 pub mod lean_unit_removal;

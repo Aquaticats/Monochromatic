@@ -104,3 +104,81 @@ fn a_registered_worktree_that_is_not_confirmed_gone_stays_in_the_list() {
         "the control the answer is read against: the checkouts that are there are listed: {listed:?}"
     );
 }
+
+/// What:
+/// `fn a_pipe_where_a_checkout_records_its_git_directory_holds_nothing()` is the control that the three records of a checkout are
+/// opened by the rule that never waits.
+/// Why:
+/// This runs at the very start of a lean pass,
+/// before any deadline exists,
+/// so a pipe at one of these names held the whole run forever;
+/// a name that cannot be read that way answers what an absent one answers,
+/// which is no checkout at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pipe where a checkout records its git directory holds nothing', () => { ... });
+/// ```
+#[test]
+fn a_pipe_where_a_checkout_records_its_git_directory_holds_nothing() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let (main, live, _gone) = repository(root.path());
+    // The control the red answer is read against: the records are there and are read.
+    assert_eq!(list_checkouts(&main), vec![live.clone(), main.clone()]);
+    let record: PathBuf = live.join(".git");
+    fs::remove_file(&record).expect("the regular git record the fixture wrote");
+    crate::lean_test_support::make_pipe(&record);
+    let judged_live: PathBuf = live.clone();
+    let listed: Vec<PathBuf> = crate::lean_test_support::within(move || {
+        return list_checkouts(&judged_live);
+    });
+    assert!(
+        !listed.contains(&live),
+        "a pipe where a checkout records its git directory names no checkout: {listed:?}"
+    );
+    assert!(record.exists(), "what could not be read is left untouched");
+}
+
+/// What:
+/// `fn a_pipe_at_the_shared_git_directory_record_holds_nothing()` is the same control one level down.
+/// Why:
+/// The worktree's record names a directory whose `commondir` is read next,
+/// and a pipe there held the run just as well;
+/// the answer is the empty list,
+/// because the repository's common directory is not known.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pipe at the shared git directory record holds nothing', () => { ... });
+/// ```
+#[test]
+fn a_pipe_at_the_shared_git_directory_record_holds_nothing() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let (main, live, _gone) = repository(root.path());
+    let shared: PathBuf = main
+        .join(".git")
+        .join("worktrees")
+        .join("live")
+        .join("commondir");
+    fs::remove_file(&shared).expect("the regular commondir record the fixture wrote");
+    crate::lean_test_support::make_pipe(&shared);
+    let judged_live: PathBuf = live.clone();
+    let common: Option<PathBuf> = crate::lean_test_support::within(move || {
+        return common_git_directory(&judged_live);
+    });
+    assert_eq!(
+        common, None,
+        "a pipe at the shared git directory record names no directory"
+    );
+    assert!(shared.exists(), "what could not be read is left untouched");
+}

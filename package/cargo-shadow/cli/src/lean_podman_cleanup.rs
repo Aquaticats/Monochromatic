@@ -18,6 +18,8 @@
 //! The newest image of each repository is kept as the repository's current one.
 //! Podman is asked to remove plainly (never with `--force`),
 //! so Podman itself refuses an image a container started in the meantime.
+//! The removal loop stops at the run's deadline before it starts another removal,
+//! so the mechanism is bounded by the run like every other one.
 //! Each judged image is asked for by every tag it carries,
 //! because Podman refuses an image with more than one tag by id;
 //! a refusal that says the image is not known counts it as gone,
@@ -34,6 +36,9 @@
 //! the five questions the judgement asks (`image_checks.rs`),
 //! and the two judgements (`judgement.rs`).
 
+/// The run's deadline,
+/// which the removal loop obeys like every other mechanism.
+use crate::lean_identity::Deadline;
 /// The streaming log line.
 use crate::lean_run_report::emit;
 /// The writer of a time a person reads.
@@ -103,14 +108,24 @@ pub fn image_references(
 }
 
 /// What:
-/// `pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_seconds: i64, now: i64, dry_run: bool, log: &mut Vec<String>) -> PodmanOutcome`
-/// removes what the judgements allow.
+/// `pub fn clean_podman(api: &dyn PodmanApi, references: &HashSet<String>, grace_seconds: i64, now: i64, dry_run: bool, deadline: &Deadline, log: &mut Vec<String>) -> PodmanOutcome`
+/// removes what the judgements allow,
+/// and stops starting removals once the run's deadline has passed.
 /// Why:
 /// Every removed id has a log line with the proof it was judged on.
+/// One deadline covers the whole run,
+/// and a removal started after it is a call the run never promised to make:
+/// each `podman rmi` has its own limit of minutes,
+/// so a loop that never looks at the deadline runs for the image count times that limit.
+/// A removal already begun is allowed to finish,
+/// because Podman is asked plainly and a call cut in the middle leaves its own storage part done;
+/// the loop checks before each one,
+/// reports that it was cut,
+/// and the next run judges the rest again from Podman's own lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function cleanPodman(api: PodmanApi, refs: Set<string>, graceSeconds: number, now: number, dryRun: boolean, log: string[]): PodmanOutcome
+/// export function cleanPodman(api: PodmanApi, refs: Set<string>, graceSeconds: number, now: number, dryRun: boolean, deadline: Deadline, log: string[]): PodmanOutcome
 /// ```
 pub fn clean_podman(
     api: &dyn PodmanApi,
@@ -118,6 +133,7 @@ pub fn clean_podman(
     grace_seconds: i64,
     now: i64,
     dry_run: bool,
+    deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> PodmanOutcome {
     let mut outcome: PodmanOutcome = PodmanOutcome::default();
@@ -132,6 +148,18 @@ pub fn clean_podman(
                 containers.len()
             );
             for id in remove {
+                // What: `deadline.passed()` stops the loop before another removal is started.
+                // Why: a removal already begun is allowed to finish, so the check is here and not inside the call: a `podman rmi` cut
+                // in the middle leaves Podman's own storage part done, and the next run judges the rest from Podman's lists.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (deadline.passed()) { outcome.cut = true; break; }
+                // ```
+                if deadline.passed() {
+                    outcome.cut = true;
+                    break;
+                }
                 let mut rows: Vec<&Image> = Vec::new();
                 for row in &images {
                     if row.id == id {
@@ -270,6 +298,10 @@ pub fn clean_podman(
             let (remove, keep) = judge_volumes(&volumes, references, grace_seconds, now);
             outcome.kept_volumes = keep;
             for name in remove {
+                if deadline.passed() {
+                    outcome.cut = true;
+                    break;
+                }
                 let created: i64 = created_of(&volumes, &name);
                 // What: the volume's creation time as a person reads it, and the words that say creation and not last use is what
                 // was read.

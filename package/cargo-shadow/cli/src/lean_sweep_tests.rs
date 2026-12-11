@@ -27,6 +27,19 @@ use rustix::fs::{
 };
 
 use crate::lean_identity::Deadline;
+use crate::lean_policy::IN_TREE_PROFILE_CAP_BYTES;
+use crate::lean_removal::{
+    Item,
+    claim_into_trash,
+    item_of,
+};
+/// The place a listed profile directory sits,
+/// which decides whether the age rule reaches it.
+use crate::lean_run::unit_profile_listing::ProfilePlace;
+use crate::lean_run_steps::{
+    UnitsPass,
+    sweep_and_cap,
+};
 use crate::lean_sweep_plan::OlderCompilerSweep;
 use crate::lean_test_support::{
     BUILD_LOCK,
@@ -37,8 +50,10 @@ use crate::lean_test_support::{
     add_new_unit,
     add_old_unit,
     copy_a_program,
+    make_pipe,
     make_profile,
     real_environment,
+    within,
 };
 use crate::lean_unit_removal::{
     ProfileOutcome,
@@ -419,42 +434,95 @@ fn each_removal_logs_the_lock_and_process_proof() {
     assert!(line.contains("/proc scan:"), "{line}");
 }
 
+/// A tree claimed into a profile directory's trash the way a stopped pass leaves one,
+/// and where it now is.
+fn claimed_leftover(
+    root: &Path,
+    profile: &Path,
+    name: &str,
+) -> PathBuf {
+    let tree: PathBuf = root.join(name);
+    fs::create_dir_all(tree.join("unit")).expect("a unit of the tree");
+    fs::write(tree.join("unit").join("file"), b"claimed earlier").expect("file");
+    let item: Item = item_of(&tree).expect("identity");
+    return claim_into_trash(&item, &profile.join(".cargo-shadow-trash"), 1).expect("claim");
+}
+
+/// What:
+/// `fn spare_time() -> Deadline` is a deadline no fixture of these tests comes near.
+/// Why:
+/// Every removal and sweep takes the run's deadline,
+/// and the cases that are not about it want one the loops never meet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const spareTime = (): Deadline => deadlineAfter(60_000);
+/// ```
+fn spare_time() -> Deadline {
+    return Deadline::after(std::time::Duration::from_secs(60));
+}
+
 #[test]
 fn what_an_earlier_stopped_run_left_in_the_trash_is_deleted_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
-    let leftover: PathBuf = profile
-        .join(".cargo-shadow-trash")
-        .join("1234-1712345678901234567-1-unit");
-    fs::create_dir_all(&leftover).expect("a claimed unit that was never deleted");
-    fs::write(leftover.join("file"), b"claimed earlier").expect("file");
+    let leftover: PathBuf = claimed_leftover(root.path(), &profile, "unit-claimed-earlier");
     sweep(&profile);
     assert!(!leftover.exists());
 }
 
+/// A profile directory with nothing left to sweep still finishes what a stopped pass claimed there:
+/// the trash of a profile the sweep has no reason to judge must not keep a dead entry forever.
 #[test]
-fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
+fn a_stopped_passs_claim_is_finished_in_a_profile_with_nothing_else_to_remove() {
+    let root = scratch();
+    let profile: PathBuf = make_profile(root.path(), "debug");
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
+    let leftover: PathBuf = claimed_leftover(root.path(), &profile, "unit-claimed-earlier");
+    let outcome: ProfileOutcome = sweep(&profile);
+    assert!(outcome.refusals.is_empty(), "{outcome:?}");
+    assert!(
+        !leftover.exists(),
+        "the next pass finishes the claim it did not make: {outcome:?}"
+    );
+    assert!(
+        !profile.join(".cargo-shadow-trash").exists(),
+        "the emptied trash goes too"
+    );
+}
+
+#[test]
+fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_that_records_no_judgement() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
     let trash: PathBuf = profile.join(".cargo-shadow-trash");
-    // One entry a claim wrote (`<pid>-<nanoseconds>-<serial>-<name>`, `trash_name`) and the names this tool never writes.
-    let claimed: PathBuf = trash.join("4242-1712345678901234567-1-some-unit");
+    // One entry a claim wrote, with the identity it was judged at in its name, and the names this tool never writes.
+    let claimed: PathBuf = claimed_leftover(root.path(), &profile, "some-unit");
     fs::create_dir_all(claimed.join("inner")).expect("a claimed unit that was never deleted");
-    // What: the names this tool never writes are a note named by a date, and a tool's name whose second run of digits is a date.
+    // What: the names that record no judgement are a note named by a date, a tool's name whose second run of digits is a date, and
+    // a name of the older claim shape that carries no device and inode.
     // Why: a name of three runs of digits and a rest was taken for a claim's, so `2026-11-28-notes` was deleted and reported as a
-    // finished claim; `a-person-put-this-here` was rejected by any digit test, so it could not fail for a looser rule
-    // (Low 3 of the alpha.22 read).
+    // finished claim; and a directory somebody made can be named anything at all, so only a name that records the identity an entry
+    // was judged at may be deleted (Low 3 of the alpha.22 read).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const foreign = [join(trash, '2026-11-28-notes'), join(trash, '1700000000-20261128-7-meeting')];
+    // const foreign = [join(trash, '2026-11-28-notes'), join(trash, '1700000000-20261128-7-meeting'), join(trash, '4242-1712345678901234567-1-some-unit')];
     // ```
     let foreign: PathBuf = trash.join("2026-11-28-notes");
     let foreign_tool: PathBuf = trash.join("1700000000-20261128-7-meeting");
+    let older_claim: PathBuf = trash.join("4242-1712345678901234567-1-some-unit");
     fs::create_dir_all(&foreign).expect("a directory nothing claimed");
     fs::create_dir_all(&foreign_tool).expect("a directory another tool names");
-    let sweep = crate::lean_removal::empty_trash(&trash);
-    // What: the claimed entry is deleted and named, and the foreign one is left and named with the reason.
+    fs::create_dir_all(&older_claim).expect("a name of the older claim shape");
+    let sweep = crate::lean_removal::empty_trash(&trash, &spare_time());
+    // What: the claimed entry is deleted and named, and the entries that record no judgement are left and named with the reason.
     // Why: the sweep used to delete every entry of the trash and print a line only when it widened a directory's mode, so an entry a
     // person had been told would stay for them went silently (Low 9 of the alpha.21 read).
     //
@@ -468,14 +536,14 @@ fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
         }),
         "{sweep:?}"
     );
-    for left in [&foreign, &foreign_tool] {
+    for left in [&foreign, &foreign_tool, &older_claim] {
         assert!(
             sweep.left.iter().any(|line| {
                 return line.contains(&left.display().to_string());
             }),
             "{left:?} is not among the entries left: {sweep:?}"
         );
-        assert!(left.exists(), "the entry this tool never wrote stays");
+        assert!(left.exists(), "the entry that records no judgement stays");
     }
     assert!(!claimed.exists(), "the claimed entry went");
 }
@@ -484,10 +552,8 @@ fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
 fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
-    let leftover: PathBuf = profile
-        .join(".cargo-shadow-trash")
-        .join("1234-1712345678901234567-1-unit");
-    let closed: PathBuf = leftover.join("build").join("closed");
+    let claimed: PathBuf = claimed_leftover(root.path(), &profile, "unit-claimed-earlier");
+    let closed: PathBuf = claimed.join("build").join("closed");
     fs::create_dir_all(closed.join("inner")).expect("a claimed unit that was never deleted");
     fs::write(closed.join("inner").join("file"), b"claimed earlier").expect("file");
     fs::write(closed.join("file"), b"claimed earlier").expect("file");
@@ -507,7 +573,7 @@ fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sw
     );
     assert!(outcome.refusals.is_empty(), "{outcome:?}");
     assert!(
-        !leftover.exists(),
+        !claimed.exists(),
         "the sweep finished what the stopped run could not"
     );
     let line: &String = log
@@ -517,7 +583,7 @@ fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sw
                 && line.contains("mode changed on 2 directories");
         })
         .unwrap_or_else(|| panic!("no line names the changed modes: {log:#?}"));
-    assert!(line.contains(&leftover.display().to_string()), "{line}");
+    assert!(line.contains(&claimed.display().to_string()), "{line}");
 }
 
 /// Low 3 of the alpha.22 read:
@@ -530,8 +596,7 @@ fn the_units_pass_names_what_the_sweep_deleted_and_what_it_left() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
     let trash: PathBuf = profile.join(".cargo-shadow-trash");
-    let claimed: PathBuf = trash.join("4242-1712345678901234567-1-unit");
-    fs::create_dir_all(&claimed).expect("a claimed unit that was never deleted");
+    let claimed: PathBuf = claimed_leftover(root.path(), &profile, "unit-claimed-earlier");
     let foreign: PathBuf = trash.join("2026-11-28-notes");
     fs::create_dir_all(&foreign).expect("a note a person left");
     let (_outcome, log) = sweep_reporting(&profile);
@@ -591,4 +656,205 @@ fn the_units_pass_skips_a_profile_directory_with_no_lock_file() {
         }),
         "nothing under a directory it could not lock was removed"
     );
+}
+
+/// What:
+/// `fn a_pipe_at_a_fingerprint_json_is_reported_and_holds_nothing()` is the control that a build tree's fingerprint file is opened
+/// by the rule that never waits.
+/// Why:
+/// A build tree is a directory other commands write,
+/// so a pipe at the name Cargo writes holds a plain open until a writer arrives,
+/// and the run's deadline is an instant checked between items and cannot cut a syscall.
+/// The unit is left untouched and named,
+/// and the rest of the profile directory is still swept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pipe at a fingerprint json is reported and holds nothing', () => { ... });
+/// ```
+#[test]
+fn a_pipe_at_a_fingerprint_json_is_reported_and_holds_nothing() {
+    let root = scratch();
+    let profile: PathBuf = make_profile(root.path(), "debug");
+    let stale: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        OLD_COMPILER,
+        NOW - 10 * DAY,
+    );
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
+    let pipe_holder: PathBuf = profile.join(".fingerprint").join("gamma-00000000000000cc");
+    fs::create_dir_all(&pipe_holder).expect("fingerprint directory");
+    make_pipe(&pipe_holder.join("lib-gamma.json"));
+    let judged_profile: PathBuf = profile.clone();
+    let outcome: ProfileOutcome = within(move || {
+        return sweep(&judged_profile);
+    });
+    let named: bool = outcome.refusals.iter().any(|reason| {
+        return reason.starts_with(
+            "gamma-00000000000000cc is a fingerprint directory this reader could not read",
+        );
+    });
+    assert!(
+        named,
+        "the pass names the fingerprint it could not read: {outcome:?}"
+    );
+    for path in &stale {
+        assert!(
+            !path.exists(),
+            "the rest of the profile directory is still swept: {}",
+            path.display()
+        );
+    }
+    assert!(
+        pipe_holder.exists(),
+        "what could not be read is left untouched"
+    );
+}
+
+/// What:
+/// `fn a_pipe_at_a_build_lock_is_skipped_and_removes_nothing()` is the control that the probe of a profile directory's build locks
+/// never waits.
+/// Why:
+/// A profile directory is recognised by a lock name existing,
+/// which a pipe satisfies,
+/// so a pipe named `.cargo-build-lock` held the open until a writer arrived and the run outlived its own deadline.
+/// The profile directory is skipped with a reason that names the pipe,
+/// and nothing in it is removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pipe at a build lock is skipped and removes nothing', () => { ... });
+/// ```
+#[test]
+fn a_pipe_at_a_build_lock_is_skipped_and_removes_nothing() {
+    let root = scratch();
+    let profile: PathBuf = make_profile(root.path(), "debug");
+    let stale: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        OLD_COMPILER,
+        NOW - 10 * DAY,
+    );
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
+    let lock: PathBuf = profile.join(BUILD_LOCK);
+    fs::remove_file(&lock).expect("the regular lock file the fixture wrote");
+    make_pipe(&lock);
+    let judged_profile: PathBuf = profile.clone();
+    let outcome: ProfileOutcome = within(move || {
+        return sweep(&judged_profile);
+    });
+    let named: bool = outcome.skipped.as_deref().is_some_and(|reason| {
+        return reason.contains("cannot be locked here") && reason.contains("not a regular file");
+    });
+    assert!(
+        named,
+        "the pass says why it skipped the profile directory: {outcome:?}"
+    );
+    for path in &stale {
+        assert!(
+            path.exists(),
+            "nothing is removed from a profile directory whose lock was not taken: {}",
+            path.display()
+        );
+    }
+}
+
+/// What:
+/// `fn a_pass_with_no_time_left_reads_nothing_and_removes_nothing()` is the control that the deadline reaches the read of a profile
+/// directory and not only the space between two of them.
+/// Why:
+/// A read that starts with less time left than its own cost runs past the run's bound,
+/// and a list a walk did not finish is not the list of what the directory holds,
+/// so it is reported as a skip rather than judged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pass with no time left reads nothing and removes nothing', () => { ... });
+/// ```
+#[test]
+fn a_pass_with_no_time_left_reads_nothing_and_removes_nothing() {
+    let root = scratch();
+    let (profile, stale, _current) = stale_and_current(root.path());
+    let mut log: Vec<String> = Vec::new();
+    let outcome: ProfileOutcome = apply_removals(
+        &profile,
+        &OlderCompilerSweep {
+            grace_seconds: GRACE,
+        },
+        &real_environment(),
+        NOW,
+        false,
+        &Deadline::after(std::time::Duration::ZERO),
+        &mut log,
+    );
+    let named: bool = outcome.skipped.as_deref().is_some_and(|reason| {
+        return reason.starts_with("the deadline passed while reading the profile directory");
+    });
+    assert!(
+        named,
+        "the pass says it did not read the profile directory: {outcome:?}"
+    );
+    for path in &stale {
+        assert!(
+            path.exists(),
+            "nothing is removed from a profile directory the pass did not read: {}",
+            path.display()
+        );
+    }
+}
+
+/// What:
+/// `fn a_folder_both_mechanisms_leave_alone_is_named_once()` is the control that a folder the two mechanisms of the units pass both
+/// leave alone is named once.
+/// Why:
+/// The mechanisms read the same profile directories,
+/// so the same skip or the same refusal is written by each and a report that prints them all says everything twice;
+/// the installed service's own pass logged 48 'left alone ... unknown layout' lines where 24 folders were meant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a folder both mechanisms leave alone is named once', () => { ... });
+/// ```
+#[test]
+fn a_folder_both_mechanisms_leave_alone_is_named_once() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let profile: PathBuf = root.path().join("strange");
+    fs::create_dir_all(&profile).expect("directory");
+    fs::write(profile.join(BUILD_LOCK), b"").expect("lock");
+    let pass: UnitsPass = sweep_and_cap(
+        &[(
+            profile.clone(),
+            IN_TREE_PROFILE_CAP_BYTES,
+            ProfilePlace::Shared,
+        )],
+        None,
+        None,
+        false,
+        &spare_time(),
+        &real_environment(),
+    );
+    let named: usize = pass
+        .lines
+        .iter()
+        .filter(|line| {
+            return line.contains("left alone") && line.contains(&profile.display().to_string());
+        })
+        .count();
+    assert_eq!(named, 1, "one folder, one line: {:#?}", pass.lines);
 }

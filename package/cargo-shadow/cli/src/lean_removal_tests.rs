@@ -19,6 +19,7 @@ use std::{
 
 use rustix::process::geteuid;
 
+use crate::lean_identity::Deadline;
 /// What:
 /// `TheAnswerAProcessIsGiven` and its install are how a build of the tests says what the kernel answers about a folder,
 /// and `AsTheKernelAnswers` is the answer that asks the kernel itself.
@@ -33,11 +34,14 @@ use crate::lean_removal::{
     Deleted,
     Item,
     Refusal,
+    TrashSweep,
     claim_into_trash,
     delete_claimed,
     delete_claimed_as,
     delete_within,
+    empty_trash,
     item_of,
+    judged_identity_of_trash_name,
     modes_named,
     widened_mode,
 };
@@ -581,4 +585,150 @@ fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
         rustix::mount::UnmountFlags::empty(),
     )
     .expect("the bind mount is taken away again");
+}
+
+/// What:
+/// `fn judged_tree_in_the_trash(root: &Path, trash: &Path, name: &str) -> PathBuf` is a tree claimed into a trash directory the
+/// way the tools claim one,
+/// holding a file of one file-system block.
+/// Why:
+/// The sweep's cases are about what a claim leaves behind,
+/// so their fixtures are claims and not directories somebody named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function judgedTreeInTheTrash(root: string, trash: string, name: string): string
+/// ```
+fn judged_tree_in_the_trash(
+    root: &Path,
+    trash: &Path,
+    name: &str,
+) -> PathBuf {
+    let path: PathBuf = root.join(name);
+    fs::create_dir_all(&path).expect("directory");
+    fs::write(path.join("file"), vec![4_u8; 4096]).expect("file");
+    let item: Item = item_of(&path).expect("identity");
+    return claim_into_trash(&item, trash, 1).expect("claim");
+}
+/// What:
+/// `fn spare_time() -> Deadline` is a deadline no fixture of these tests comes near.
+/// Why:
+/// Every removal and sweep takes the run's deadline,
+/// and the cases that are not about it want one the loops never meet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const spareTime = (): Deadline => deadlineAfter(60_000);
+/// ```
+fn spare_time() -> Deadline {
+    return Deadline::after(std::time::Duration::from_secs(60));
+}
+
+/// The state a refusal leaves behind is never swept away by the next pass:
+/// a claimed entry that another owner swapped for a directory of their own is left in the trash by the check before the unlink,
+/// and the sweep that finishes stopped claims must not delete what that check refused.
+#[test]
+fn a_trash_entry_the_identity_check_refused_is_left_by_the_next_passs_sweep() {
+    let root = scratch();
+    let trash: PathBuf = root.path().join("trash");
+    let path: PathBuf = root.path().join("tree");
+    fs::create_dir_all(&path).expect("directory");
+    fs::write(
+        path.join("judged-file"),
+        b"a build artifact that was judged",
+    )
+    .expect("judged file");
+    let item: Item = item_of(&path).expect("identity");
+    let claimed: PathBuf = claim_into_trash(&item, &trash, 1).expect("claim");
+    fs::remove_dir_all(&claimed).expect("another owner removes the claimed entry");
+    fs::create_dir_all(&claimed).expect("and a different entry takes the name");
+    fs::write(claimed.join("precious"), b"user data that was never judged").expect("data");
+    let refused = delete_claimed(&claimed, item.identity, length_bytes);
+    assert!(
+        matches!(refused, Err(Refusal::Changed { .. })),
+        "{refused:?}"
+    );
+    let sweep: TrashSweep = empty_trash(&trash, &spare_time());
+    assert!(
+        claimed.join("precious").exists(),
+        "what the check refused is not deleted later without being checked again: {sweep:?}"
+    );
+    assert!(sweep.bytes == 0, "nothing was freed: {sweep:?}");
+    let named: bool = sweep.failures.iter().any(|reason| {
+        return reason.contains(&claimed.display().to_string())
+            && reason.contains("is not the entry that was judged");
+    });
+    assert!(named, "the sweep names the entry it left: {sweep:?}");
+}
+
+/// An entry in a trash directory whose name records no identity was never claimed by these tools,
+/// so the sweep leaves it however old it is and says so.
+#[test]
+fn a_trash_entry_whose_name_records_no_judgement_is_left() {
+    let root = scratch();
+    let trash: PathBuf = root.path().join("trash");
+    let stranger: PathBuf = trash.join("somebodys-directory");
+    fs::create_dir_all(&stranger).expect("a directory this tool did not claim");
+    fs::write(
+        stranger.join("precious"),
+        b"user data that was never judged",
+    )
+    .expect("data");
+    let sweep: TrashSweep = empty_trash(&trash, &spare_time());
+    assert!(stranger.join("precious").exists(), "{sweep:?}");
+    let named: bool = sweep
+        .left
+        .iter()
+        .any(|line| return line.contains(&stranger.display().to_string()));
+    assert!(named, "the sweep names the entry it left: {sweep:?}");
+}
+
+/// A claim's name is read back as the identity it was judged at,
+/// and a name from anything else is not a claim.
+#[test]
+fn a_claims_name_carries_the_identity_it_was_judged_at() {
+    let root = scratch();
+    let trash: PathBuf = root.path().join("trash");
+    let path: PathBuf = root.path().join("tree");
+    fs::create_dir_all(&path).expect("directory");
+    let item: Item = item_of(&path).expect("identity");
+    let claimed: PathBuf = claim_into_trash(&item, &trash, 7).expect("claim");
+    assert_eq!(judged_identity_of_trash_name(&claimed), Some(item.identity));
+    for not_a_claim in [
+        "1-2-3-tree",
+        "somebodys-directory",
+        "1-2-3-zz-1-tree",
+        "1-2-3-4-5-",
+    ] {
+        assert_eq!(
+            judged_identity_of_trash_name(&trash.join(not_a_claim)),
+            None,
+            "{not_a_claim}"
+        );
+    }
+}
+
+/// A sweep with no time left deletes nothing and says it was cut:
+/// the trash a killed pass filled may hold thousands of entries,
+/// and nothing else bounds the loop.
+#[test]
+fn a_trash_sweep_with_no_time_left_deletes_nothing_and_says_it_was_cut() {
+    let root = scratch();
+    let trash: PathBuf = root.path().join("trash");
+    let claimed: PathBuf = judged_tree_in_the_trash(root.path(), &trash, "one");
+    let cut: TrashSweep = empty_trash(&trash, &Deadline::after(std::time::Duration::ZERO));
+    assert!(cut.cut, "{cut:?}");
+    assert_eq!(cut.bytes, 0, "{cut:?}");
+    assert!(
+        claimed.exists(),
+        "the claimed entry stays for the next pass"
+    );
+    let finished: TrashSweep = empty_trash(&trash, &spare_time());
+    assert!(!finished.cut, "{finished:?}");
+    assert!(finished.failures.is_empty(), "{finished:?}");
+    // What: the fixture's file is one block here and not eight, because the build folder this suite runs in is on a file system that
+    // compresses a file of one repeated byte, so the bytes a deletion reports are the blocks it really took.
+    // Why: the number that matters is that the entry's own bytes were counted at all, never a size the file system chose to store.
+    assert!(finished.bytes > 0, "{finished:?}");
+    assert!(!claimed.exists());
 }

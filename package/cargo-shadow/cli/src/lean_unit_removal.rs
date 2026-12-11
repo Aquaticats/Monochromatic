@@ -4,6 +4,7 @@
 //! Why:
 //! The protocol is the plan's shared one (`doc/planning/lean-build-dirs.md`,
 //! section "Options"):
+//! finish what an earlier pass claimed into this profile directory's trash,
 //! classify,
 //! take the profile's build locks without waiting,
 //! classify again under them,
@@ -72,8 +73,14 @@ use crate::lean_sizes::add_tree_bytes;
 /// Imports the names this file uses from `crate::lean_unit_reader`.
 use crate::lean_unit_reader::{
     ProfileRead,
+    ProfileUnits,
     read_profile,
 };
+
+/// What a profile outcome says when the deadline stopped the read of its directory:
+/// no list of a walk that did not finish is a list of what the directory holds.
+pub const CUT_READ: &str =
+    "the deadline passed while reading the profile directory, so nothing in it was judged";
 
 /// What happened to one profile directory.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -132,6 +139,32 @@ fn bytes_of_removals(
 }
 
 /// What:
+/// `fn note_unreadable(units: &ProfileUnits, outcome: &mut ProfileOutcome)` names every fingerprint directory the reader could
+/// not read.
+/// Why:
+/// The owner allowed this reader its parsing of Cargo's internal files on the condition that a directory it does not recognise
+/// is left untouched and reported,
+/// and a fingerprint whose compiler cannot be read is that case:
+/// the unit is left alone,
+/// and a person is told which fingerprint it was,
+/// because a profile directory of unreadable fingerprints otherwise looked like one with nothing to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteUnreadable(units: ProfileUnits, outcome: ProfileOutcome): void
+/// ```
+fn note_unreadable(
+    units: &ProfileUnits,
+    outcome: &mut ProfileOutcome,
+) {
+    for label in &units.unreadable {
+        outcome.refusals.push(format!(
+            "{label} is a fingerprint directory this reader could not read, so its unit is left untouched"
+        ));
+    }
+}
+
+/// What:
 /// `pub fn apply_removals(profile: &Path, planner: &dyn Planner, environment: &GuardEnvironment, now: i64, dry_run: bool, deadline: &Deadline, log: &mut Vec<String>) -> ProfileOutcome`
 /// runs the shared protocol on one profile directory.
 /// Why:
@@ -155,10 +188,25 @@ pub fn apply_removals(
         profile: profile.to_path_buf(),
         ..ProfileOutcome::default()
     };
-    let first: Removals = match read_profile(profile) {
-        ProfileRead::Known(units) => planner.plan(&units, now),
+    let first: Removals = match read_profile(profile, deadline) {
+        ProfileRead::Known(units) => {
+            note_unreadable(&units, &mut outcome);
+            planner.plan(&units, now)
+        }
         ProfileRead::Unknown(reason) => {
             outcome.skipped = Some(format!("unknown layout: {reason}"));
+            return outcome;
+        }
+        // What: a read the deadline stopped is a skip, never a `Known` with fewer units.
+        // Why: a partial list would look like a profile directory with nothing to do, which is the one shape that could make a size
+        // cap judge a removal from part of a unit's paths.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'cut': outcome.skipped = CUT_READ; return outcome;
+        // ```
+        ProfileRead::Cut => {
+            outcome.skipped = Some(String::from(CUT_READ));
             return outcome;
         }
     };
@@ -167,7 +215,23 @@ pub fn apply_removals(
     for line in &first.kept_notes {
         emit(log, line.clone());
     }
+    // What: the trash of an earlier pass is finished before the decision on this pass's own work.
+    // Why: a claim a killed pass left in a quiet profile directory was never finished and its disk was never freed,
+    // because the pass returned before it swept the trash whenever it had nothing to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trash = join(profile, TRASH_DIRECTORY_NAME);
+    // if (!dryRun) { const sweep = emptyTrash(trash, deadline); emitSweep(sweep, trash, log); outcome.refusals.push(...sweep.failures); }
+    // ```
+    let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
+    if !dry_run {
+        let sweep = empty_trash(&trash, deadline);
+        crate::lean_removal::emit_sweep(&sweep, &trash, log);
+        outcome.refusals.extend(sweep.failures);
+    }
     if first.units.is_empty() && first.incremental.is_empty() {
+        let _ = std::fs::remove_dir(&trash);
         return outcome;
     }
     if dry_run {
@@ -198,26 +262,19 @@ pub fn apply_removals(
         }
     };
     // Classified again under the locks: what was judged before them may have changed.
-    let second: Removals = match read_profile(profile) {
+    let second: Removals = match read_profile(profile, deadline) {
         ProfileRead::Known(units) => planner.plan(&units, now),
         ProfileRead::Unknown(reason) => {
             outcome.skipped = Some(format!("unknown layout under the locks: {reason}"));
             return outcome;
         }
+        ProfileRead::Cut => {
+            outcome.skipped = Some(String::from(CUT_READ));
+            return outcome;
+        }
     };
     outcome.without_a_use_file = second.without_a_use_file;
     outcome.withheld = second.withheld;
-    let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
-    let sweep = empty_trash(&trash);
-    // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
-    // Why: the lines are written once, in `lean_removal::emit_sweep`, so no one of the three passes goes silent.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitSweep(sweep, trash, log);
-    // ```
-    crate::lean_removal::emit_sweep(&sweep, &trash, log);
-    outcome.refusals.extend(sweep.failures);
     let claimed: Vec<Claimed> = claim_all(&guarded, &second, &trash, &mut outcome, log);
     drop(guarded);
     for entry in claimed {

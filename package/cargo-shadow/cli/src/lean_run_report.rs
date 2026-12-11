@@ -159,3 +159,30 @@ pub fn emit(
     log_line(&line);
     log.push(line);
 }
+
+/// What:
+/// `pub fn unique_notes(notes: Vec<String>) -> Vec<String>` is the notes in the order they were written,
+/// with a note that repeats an earlier one dropped.
+/// Why:
+/// The mechanisms of one pass read the same folders,
+/// so the same skip or the same refusal is written once by each and a report that prints all of them says everything twice:
+/// the installed service's pass of 2026-11-12T08:58:06-05:00 logged 48 lines of `left alone ... unknown layout` where 24 folders
+/// were meant,
+/// and the report is what a person reads to find out what the cleaner did.
+/// Two notes are the same only when the whole line is,
+/// so a distinct reason for the same folder still appears.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const uniqueNotes = (notes: string[]): string[] => { const seen = new Set<string>(); return notes.filter((note) => !seen.has(note) && (seen.add(note), true)); };
+/// ```
+pub fn unique_notes(notes: Vec<String>) -> Vec<String> {
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut unique: Vec<String> = Vec::with_capacity(notes.len());
+    for note in notes {
+        if seen.insert(note.clone()) {
+            unique.push(note);
+        }
+    }
+    return unique;
+}

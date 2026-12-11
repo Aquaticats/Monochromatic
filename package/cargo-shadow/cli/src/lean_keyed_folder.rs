@@ -39,8 +39,11 @@ use std::{
 };
 
 /// Named reads of paths and text:
-/// a ledger is read the way every other name here is.
-use crate::lean_text::read_small_text;
+/// a ledger and the person's Cargo configuration are read the way every other name here is.
+use crate::lean_text::{
+    read_regular_text,
+    read_small_text,
+};
 /// The digest that keys a workspace.
 use sha2::{
     Digest,
@@ -103,6 +106,8 @@ pub fn base_of_template(template: &str) -> Option<PathBuf> {
 /// and returns its base.
 /// Why:
 /// The base is where the user already keeps build folders.
+/// The configuration is a file a person writes and a tool may have left a pipe at,
+/// so it is opened by the rule that never waits and a name that cannot be read that way is no base at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,7 +115,7 @@ pub fn base_of_template(template: &str) -> Option<PathBuf> {
 /// ```
 pub fn configured_base(cargo_home: &Path) -> Option<PathBuf> {
     for name in ["config.toml", "config"] {
-        let Ok(text) = fs::read_to_string(cargo_home.join(name)) else {
+        let Ok(text) = read_regular_text(&cargo_home.join(name)) else {
             continue;
         };
         let Ok(document) = text.parse::<DocumentMut>() else {
