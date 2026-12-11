@@ -278,7 +278,7 @@ reports no finding on the three Rust files this round touched,
 and none on this report.
 The guide `doc/how-to-write-this-packages-code-and-tests.md` still carries the findings it had before the round
 (51 `markdown/semantic-line-breaks-at-no-boundary` warnings at 2026-12-10T19:55:00-05:00),
-and the round's added lines (2366 to 2376) are none of them.
+and none of the lines the round added is one of them.
 It still reports one finding outside the round's files,
 `src/lib.rs is the index of its folder ... but it holds an extern crate line`,
 which is on the tree before the round.
@@ -317,3 +317,8 @@ git-policy rented machine: nothing of the prefix 'bt-' is left standing: 1 ended
 Then `mise exec -- mvm list --backend ovh` answered `no VMs found`.
 The logs are `native-rented-destroy-2026-12-10T19-51-28-05-00.log`
 and `mvm-list-after-teardown-2026-12-10T19-52-00-05-00.log`.
+
+Two commits after the measured run changed this record and the guide's example only,
+and no Rust line.
+So the machine's checks and the green run above stand for the branch's final tree,
+and the linter on this machine checked the later Markdown.
