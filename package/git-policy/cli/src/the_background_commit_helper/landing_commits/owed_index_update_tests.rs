@@ -133,6 +133,9 @@ fn record_carried_into(
         directory_of(standing_git_dir).join(written.file_name().expect("the record's own name"));
     std::fs::rename(written.as_path(), path.as_path())
         .expect("the checkout moved with its records");
+    // The place the record names is the one the checkout left, so nothing of it stands any more. A control that needs
+    //  something to stand there again makes it after this.
+    let _gone: std::io::Result<()> = std::fs::remove_dir_all(owed.repository.as_path());
     return path;
 }
 
@@ -227,14 +230,12 @@ fn a_delivered_record_whose_index_file_is_gone_is_settled() {
 fn a_record_whose_index_file_stands_is_left() {
     let world: World = world("owed-delivered-index-stands");
     let elsewhere: PathBuf = world.root.join("another-index-holder");
-    std::fs::create_dir_all(elsewhere.join(".git")).expect("the place the index stands in");
-    std::fs::write(
-        elsewhere.join(".git").join("index"),
-        b"an index a command wrote",
-    )
-    .expect("the index file the record names");
     let owed: Owed = record_of(elsewhere.as_path(), world.head.as_str());
     let path: PathBuf = record_carried_into(world.git_dir.as_path(), &owed);
+    std::fs::create_dir_all(owed.index.parent().expect("the index stands in a folder"))
+        .expect("the place the index stands in");
+    std::fs::write(owed.index.as_path(), b"an index a command wrote")
+        .expect("the index file the record names");
     let settled: Vec<DeliveredRecord> =
         settle_delivered_orphaned_records(&context_of(&world), world.git_dir.as_path());
     assert!(
@@ -344,10 +345,11 @@ fn a_record_that_names_no_branch_is_left() {
 fn a_record_whose_index_place_may_return_is_left() {
     let world: World = world("owed-delivered-place-may-return");
     let mount_point: PathBuf = world.root.join("a-drive-nothing-mounts");
-    std::fs::create_dir_all(mount_point.as_path())
-        .expect("the empty directory a mount point looks like");
     let owed: Owed = record_of(mount_point.as_path(), world.head.as_str());
     let path: PathBuf = record_carried_into(world.git_dir.as_path(), &owed);
+    // A mount point whose drive is not mounted: the directory answers and holds nothing.
+    std::fs::create_dir_all(mount_point.as_path())
+        .expect("the empty directory a mount point looks like");
     let settled: Vec<DeliveredRecord> =
         settle_delivered_orphaned_records(&context_of(&world), world.git_dir.as_path());
     assert!(
@@ -470,7 +472,7 @@ fn a_linked_worktrees_own_configuration_decides() {
     std::fs::create_dir_all(linked.as_path()).expect("the linked worktree's Git directory");
     std::fs::write(
         linked.join("gitdir"),
-        format!("{}/.git\n", topic.display()).as_bytes(),
+        format!("gitdir: {}/.git\n", topic.display()).as_bytes(),
     )
     .expect("the back-pointer a linked worktree keeps");
     std::fs::write(
