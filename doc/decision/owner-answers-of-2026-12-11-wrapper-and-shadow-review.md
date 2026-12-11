@@ -58,6 +58,16 @@ check catalog specifiers and warn on `pkg`,
 and `patch-commit`.
 `pipeline` remains in `INSTALL_CLASS_VERBS` as merged in `44cb90bb7f`.
 
+Note `2026-12-11T11:56:25-05:00`:
+the round that implemented this put the three in a new `MANIFEST_EDITING_VERBS` beside `INSTALL_CLASS_VERBS`,
+because that constant is documented as the verbs that resolve or change dependencies,
+which these three do not;
+`src/verb.rs` and `package/pnpm-shadow/cli/README.md` carry the lists.
+That round also added pnpm's own alias `ss` for `set-script`,
+as every list in that file carries the aliases `pnpm --help` names.
+The alias is the round's pick and not the owner's,
+and the owner's veto of it stands open.
+
 ## `mpm-shadow` asset-less latest GitHub releases (issue 6935)
 
 The owner chose (`2026-12-11T11:27:44-05:00`):

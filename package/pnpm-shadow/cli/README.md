@@ -4,6 +4,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Shadows `pnpm`.
 Before a pnpm command that resolves or changes dependencies,
+or that writes a `package.json`,
 it checks the `package.json` files of the pnpm workspace that contains the current directory,
 warns on standard error about every dependency version that is not `catalog:`,
 `catalog:<name>` or `workspace:*`,
@@ -55,11 +56,12 @@ which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc
 ## When it warns
 
 The user's rule is that the warning appears only where it makes sense:
-when pnpm is about to resolve or change dependencies from `package.json`.
+when pnpm is about to resolve or change dependencies from `package.json`,
+or to write one.
 The command word is the first word that is not an option or an option's value,
 looking through one `recursive` word.
 These commands warn
-(read from `pnpm --help` of pnpm 12.28.0,
+(read from `pnpm --help` of pnpm 12.29.0,
 aliases included):
 `add`,
 `install` (`i`),
@@ -79,6 +81,19 @@ aliases included):
 `install-clean`),
 and `pipeline`,
 whose first step is a frozen install.
+
+These three write a `package.json` without resolving the versions it names,
+so the warning comes at the moment of the edit,
+before a commit exists for the catalog policy to refuse
+(the owner chose them on `2026-12-11T11:27:44-05:00`,
+`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`):
+`pkg`,
+`set-script` (`ss`),
+and `patch-commit`,
+which records the patch it generated in the manifest.
+A command that writes a manifest and is not named there stays without a scan,
+`patch-remove` and `version` among them,
+until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
 
 - Any other command,
   such as `run`,

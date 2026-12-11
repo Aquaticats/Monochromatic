@@ -236,6 +236,42 @@ fn only_commands_that_resolve_or_change_dependencies_warn() {
 }
 
 #[test]
+fn commands_that_edit_a_manifest_warn_and_read_only_commands_stay_silent() {
+    let world = make_world();
+    write_workspace(&world, LITERAL);
+    let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
+
+    let warns: [&[&str]; 6] = [
+        &["pkg", "set", "dependencies.zod", "catalog:"],
+        &["set-script", "build", "tsdown"],
+        &["patch-commit", "patches/left-pad.patch"],
+        &["-r", "pkg", "delete", "scripts.build"],
+        &["--filter", "app", "set-script", "test", "vitest"],
+        &["-C", ".", "patch-commit", "patches/left-pad.patch"],
+    ];
+    for command_line in warns {
+        let output = run_shadow(&world, &path, command_line, 0);
+
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("left-pad"),
+            "{command_line:?} must warn"
+        );
+    }
+
+    let silent: [&[&str]; 4] = [
+        &["list"],
+        &["why", "left-pad"],
+        &["view", "left-pad"],
+        &["--filter", "app", "list"],
+    ];
+    for command_line in silent {
+        let output = run_shadow(&world, &path, command_line, 0);
+
+        assert!(output.stderr.is_empty(), "{command_line:?} must not scan");
+    }
+}
+
+#[test]
 fn a_signal_that_kills_pnpm_reaches_the_caller_as_that_signal() {
     let world = make_world();
     write_workspace(&world, CLEAN);

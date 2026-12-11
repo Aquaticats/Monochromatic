@@ -32,7 +32,7 @@ use std::ffi::OsString;
 /// `Vec<&str>`) because the list never grows at
 /// run time.
 /// Why:
-/// Read from `pnpm --help` of pnpm 12.28.0:
+/// Read from `pnpm --help` of pnpm 12.29.0:
 /// `add`,
 /// `install` (`i`),
 /// `install-test` (`it`),
@@ -90,6 +90,32 @@ pub const INSTALL_CLASS_VERBS: [&str; 24] = [
     "pipeline",
 ];
 
+/// What:
+/// `pub const MANIFEST_EDITING_VERBS: [&str; 4] = [...]` is the fixed list of pnpm commands,
+/// with their aliases,
+/// that write the `package.json` of the project they run in without resolving the versions it names.
+/// A fixed-size array (sibling:
+/// `Vec<&str>`) because the list never grows at run time.
+/// Why:
+/// Read from `pnpm --help` of pnpm 12.29.0:
+/// `pkg` ("Manages your package.json"),
+/// `set-script` (`ss`),
+/// and `patch-commit`,
+/// which records the patch it generated in the manifest.
+/// The owner chose these three (issue 6758 follow-up,
+/// `doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`):
+/// a manifest changes before the commit the catalog policy would refuse,
+/// so the warning is worth its scan at the moment of the edit,
+/// as it is at the moment of an install.
+/// A command that writes a manifest and is not on this list stays out until the owner names it,
+/// because each one is a change of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const MANIFEST_EDITING_VERBS = ['pkg', 'set-script', 'ss', 'patch-commit'] as const;
+/// ```
+pub const MANIFEST_EDITING_VERBS: [&str; 4] = ["pkg", "set-script", "ss", "patch-commit"];
+
 /// The commands that run another command over every project:
 /// `pnpm recursive install` is an install,
 /// so the word after
@@ -101,7 +127,7 @@ pub const RECURSIVE_VERBS: [&str; 3] = ["recursive", "multi", "m"];
 /// Why:
 /// The verb is the first word that is not an option,
 /// so the value of `--dir x` or `--filter y` must not be mistaken for it.
-/// Read from `pnpm --help` of pnpm 12.28.0;
+/// Read from `pnpm --help` of pnpm 12.29.0;
 /// an option written `--name=value` is one word and needs no entry.
 /// A new pnpm
 /// option that takes a value must be added here (the same rule `mpm-shadow` keeps for mpm).
@@ -201,9 +227,27 @@ pub fn find_verb(arguments: &[OsString]) -> Option<String> {
 }
 
 /// What:
+/// `pub fn is_checked_verb(verb: &str) -> bool` says whether a command word earns the manifest scan and its warning.
+/// Why:
+/// Two lists answer it:
+/// the install-class verbs and the manifest-editing verbs.
+/// Every caller asks the one question,
+/// so the question is asked of one function that both lists cannot drift out of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isCheckedVerb(verb: string): boolean {
+///   return INSTALL_CLASS_VERBS.includes(verb) || MANIFEST_EDITING_VERBS.includes(verb);
+/// }
+/// ```
+pub fn is_checked_verb(verb: &str) -> bool {
+    return INSTALL_CLASS_VERBS.contains(&verb) || MANIFEST_EDITING_VERBS.contains(&verb);
+}
+
+/// What:
 /// `pub fn warning_makes_sense(arguments: &[OsString]) -> bool` says whether the manifest warning belongs to this run.
 /// Why:
-/// True only for an install-class verb with no help or version word in front of `--`:
+/// True only for a checked verb (`is_checked_verb`) with no help or version word in front of `--`:
 /// `pnpm install --help` and
 /// `pnpm add -h` install nothing,
 /// so a warning there would not make sense.
@@ -216,7 +260,7 @@ pub fn find_verb(arguments: &[OsString]) -> Option<String> {
 /// export function warningMakesSense(args: string[]): boolean {
 ///   if (wordsBeforeDoubleDash(args).some((w) => HELP_OR_VERSION_WORDS.includes(w))) return false;
 ///   const verb = findVerb(args);
-///   return verb !== undefined && INSTALL_CLASS_VERBS.includes(verb);
+///   return verb !== undefined && isCheckedVerb(verb);
 /// }
 /// ```
 pub fn warning_makes_sense(arguments: &[OsString]) -> bool {
@@ -229,5 +273,5 @@ pub fn warning_makes_sense(arguments: &[OsString]) -> bool {
         Some(found) => found,
         None => return false,
     };
-    return INSTALL_CLASS_VERBS.contains(&verb.as_str());
+    return is_checked_verb(&verb);
 }
