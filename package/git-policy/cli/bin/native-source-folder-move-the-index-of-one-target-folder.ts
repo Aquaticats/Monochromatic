@@ -217,7 +217,7 @@ export async function theIndexOfOneTargetFolder({
        Every index this merge replaces, read as one index for the one target folder it lands in: an index that already
        stands is replaced by the merge, and an index this move carries is replaced by the folder's one index.
        */
-    const replacing: readonly FilePlacement[] = standing === null ? otherIndexes : [
+    const replacing: readonly FilePlacement[] = standing === NO_FILE_AT_THE_PATH ? otherIndexes : [
       indexMoved,
       ...otherIndexes,
     ];
