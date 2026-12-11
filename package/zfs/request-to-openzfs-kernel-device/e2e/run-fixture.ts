@@ -2337,13 +2337,19 @@ async function step16(options: Options): Promise<void> {
   try {
     step16Teardown(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: destroying the pool failed: ${thrown}`);
+    console.error(
+      `Could not remove the snapshot test pool ${STEP16_POOL} on ${options.name}. Inspect the pool and files before retrying.`,
+      thrown,
+    );
     failure ??= thrown;
   }
   try {
     step16Record(options);
   } catch (thrown) {
-    console.error(`zfs step 16 arm: recording failed: ${thrown}`);
+    console.error(
+      `Could not collect all the snapshot test logs from ${options.name}. Check ${options.logDir} for the logs already saved.`,
+      thrown,
+    );
     failure ??= thrown;
   }
   if (failure !== null)
