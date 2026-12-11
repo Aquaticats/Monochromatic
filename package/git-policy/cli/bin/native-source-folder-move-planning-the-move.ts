@@ -29,6 +29,7 @@ import {
 } from './native-source-folder-move-refusing-a-taken-target.ts';
 import { planAllowList, } from './native-source-folder-move-planning-the-allow-list.ts';
 import {
+  NO_ROW_NAMED_A_RENAMED_MODULE,
   planItemList,
   rewrittenItemRows,
 } from './native-source-folder-move-the-published-name-list.ts';
@@ -267,10 +268,10 @@ export async function planMove(plan: PlanMoveOptions,): Promise<WritePlan> {
    `<module>::<item>` would otherwise name a module the tree no longer holds, which the next folder's reading refuses.
    */
   const itemRows = await rewrittenItemRows({
-    options,
+    dataPath: options.dataPath,
     placements,
   },);
-  if (itemRows !== undefined) texts.set(
+  if (itemRows !== NO_ROW_NAMED_A_RENAMED_MODULE) texts.set(
     relative(
       crateRoot,
       options.dataPath,
