@@ -83,7 +83,7 @@ The [encrypted sweep record](zfs-sweep-item-5-encrypted-clone-lineage-2026-12-11
 states which configuration and repository the diagnostic requires.
 After key load and remount the live gate published both readiness entries,
 the sweep finished and the key and checkout mount checks passed.
-The unconfigured case remained blocked.
+With the key unloaded the unconfigured run stopped at layout discovery.
 The setup used an empty clone container.
 No live checkout was switched or rebooted.
 
@@ -106,3 +106,120 @@ The arm's hostname guard,
 its output markers and its Nextest summary must all agree before a pass is counted.
 This is a test build.
 It was never installed on the workstation.
+
+## Live checks recorded at 2026-12-11T17:39:40-05:00
+
+Codex used a new file-backed pool for each fixture.
+The archive at `a0a6e7ba99` covered the sweep,
+the holder scan,
+unmount,
+add and forced removal.
+The other runs used the rebuilt test programs named here.
+A test which prints `UNRUN` is not a measurement.
+
+### The sweep, readers and unmount
+
+- Both sweep cases passed.
+  With the encryption key unloaded the sweep reported `step=checkout-propagation`.
+  It stopped at 4097 children against the bound of 4096.
+  Replacement and swap of a stale slot were refused.
+- The holder scan passed with 15 `SCAN` lines.
+  An unreadable link left `clear=false`.
+  All 20 scans during process churn retained the holder.
+  A pinned detached mount disappeared from the listing while the destroy request still failed.
+- All four unmount cases passed.
+  The busy mount was reattached and then unmounted.
+  The test reopened a handle and finished after interruption at staging,
+  between unmounts and after a bind over the slot.
+
+### Adds and grants
+
+The dirty checkout was restored to the requested commit.
+The ordinary add verified the clone and refused the second add.
+The full-pool case and the cases interrupted at each phase passed.
+So did the tests withholding individual permissions.
+The add runs across the two selections reported ten passes,
+including three cases which printed `UNRUN`.
+The account arm ran separately and passed.
+No orderly reboot or power cut of a guest was tested here.
+The binding's `e2e/guest-backend.ts` excludes these steps from its OVHcloud driver.
+
+The first account run expected the same failure on every kernel when the caller asked to deny group changes.
+In the Ubuntu guest `unshare` reported
+`cannot open /proc/self/setgroups: Permission denied`.
+In the CachyOS kernel guest the read returned `deny`.
+The control at `874576161c` measures that operation independently of the wrapper,
+then requires the add to match the measured outcome.
+The account run passed on both.
+The green result still requires a real clone and a read of the inherited mountpoint.
+
+### Removal, retry and cancellation
+
+The four forced-removal cases passed.
+They included the clone with a second dependent on its origin and a staged unmount finished by the handler.
+The last receipt read `done` and the staging mount was gone.
+The guest cases for destruction,
+completion,
+finishing a pending plan and cancellation passed.
+Cancelling twice reported the previous cancellation without issuing another request.
+
+The two bookmark cases reached the refusal for a forced invocation without a caller.
+At `7860a4e2e0` the tests provide the caller through the same interface as a real forced removal.
+Its test implementation ends no process.
+Both cases passed on rerun.
+A resume with zero or one force kept the plan and sent no request.
+With two forces it rewrote the plan,
+reported the lost bookmark and sent one request.
+
+The [snapshot investigation](../../../../doc/troubleshooting/openzfs-2-4-5-destroys-a-prefix-of-a-refused-snapshot-batch.md)
+records the observed deletion of a prefix on this kernel.
+The same 28 tests passed on this module and Ubuntu's test module `2.4.4-1`.
+Each saw the refusal on the held snapshot.
+The wrapper recorded `unknown` for the unreported names and checked the saved state after reopening it.
+The split test sent six names in three requests.
+
+### Doctor's reach and cleanup
+
+The original guest cleanup destroyed a second disposable pool during this run.
+The old checks also looked under the crate's own target folder,
+read a hostname program missing from the guest and ran without a process root for the namespace scan.
+The new fixtures use Cargo's built program,
+the kernel's hostname and the scan root that the installed command uses.
+Cleanup checks the guest,
+pool name and complete file device listing before unmounting anything.
+It refused the wrong guest and the wrong backing file.
+
+A rerun still met a stale staging bind,
+then a slot record in a shared store despite a fresh home.
+The driver at `f87cf1a276` supplies a private mount namespace,
+a fresh home and a separate store.
+Codex ran the driver's setup again with a second pool mounted.
+The three binary tests and both library tests passed.
+All 25 required messages in `e2e/doctor-zfs-route-guest.ts` appeared.
+The other pool's identifier,
+dataset identifier,
+mounted path and file digest matched the values recorded before the run.
+The store outside the namespace kept its earlier entry.
+
+### Binding versions and cleanup
+
+The old pinned check failed 20 cases on the newer kernel module.
+The binding now checks the selected module and its matching source before touching a pool.
+On this guest the explicit release was `2.4.5-1` and the source was `/root/zfs-2.4.5`.
+Both negative controls failed as required,
+one with the wrong source and one with the implicit `2.4.4-1` module expectation.
+
+With matching inputs the root run passed 253 tests and the account run passed the other nine.
+The selections included 23 live root cases and nine live account cases.
+They emitted 17 and four measurements respectively.
+The standard Ubuntu run with kernel `6.8.0-136-generic` and module `2.4.4-1` gave the same counts.
+Neither run admitted a live check which returned early.
+
+Codex verified both remaining pool file names before destroying either.
+The second pool still passed the identity and mount checks after the doctor pool was destroyed.
+The nested guest reported zero pools and zero datasets at 2026-12-11T22:36:20+00:00.
+Both transient services stopped.
+The outer machine was deleted and a fresh provider listing for its prefix was empty.
+This evidence covers disposable fixtures.
+The workstation's checkout,
+keys and boot configuration stayed in place.
