@@ -11381,7 +11381,8 @@ and a copy that ended always leaves its record.
   and names the two ways forward.
   The forced path keeps its refusals and its order;
   the page is now `package/git-policy/cli/doc/the-order-an-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07T14-01-08-05-00.md`.
-  Named, not held:
+  Named,
+  not held:
   no guest arm types an ordinary removal whose clone another namespace holds,
   so that scene is shown only by controls with stated seams;
   the wrapper prints no holder the scan named on this path
