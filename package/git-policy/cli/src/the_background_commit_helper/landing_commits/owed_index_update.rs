@@ -55,8 +55,20 @@ use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::SETTLED_EXTENSION;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::directory_of;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::encode;
+/// Ask about the directory entry itself, including when it is a link.
+use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::index_entry_is_absent;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_and_unreadable_read_only;
+/// Read a bounded plain file with its original path bytes.
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::small_file_bytes;
+/// Check the return link with the same reader as repository discovery.
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_git_entry_and_head::dot_git_target;
+/// Preserve a path the checkout spells with bytes outside UTF-8.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+/// Accept the full object names supported by the commit service.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_object_name;
+/// Restrict the proof to the branch namespace Git uses for a local landing.
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::HEADS_PREFIX;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 /// The one reading of the real Git this module starts is the branch question a settlement asks.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
@@ -166,10 +178,32 @@ pub fn settle(
     git_dir: &Path,
     seq: u64,
 ) {
+    // Ordinary landings can have paid this update already.
+    let _changed = mark_settled(git_dir, seq);
+}
+
+/// What:
+///  Say whether this call changed the owed name to the settled name.
+/// Why:
+///  Only that rename ends an obligation. A leftover settled file is safe to remove on the next scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!renameOwed(gitDir, seq)) return false;
+/// removeIfPossible(settledPathOf(gitDir, seq)); return true;
+/// ```
+fn mark_settled(
+    git_dir: &Path,
+    seq: u64,
+) -> bool {
     let settled: PathBuf = settled_path_of(git_dir, seq);
-    if std::fs::rename(path_of(git_dir, seq), settled.as_path()).is_ok() {
-        let _removed: std::io::Result<()> = std::fs::remove_file(settled.as_path());
+    // Report no change if the active name could not be moved.
+    if std::fs::rename(path_of(git_dir, seq), settled.as_path()).is_err() {
+        return false;
     }
+    // A restart can finish this cleanup after a successful rename.
+    let _removed: std::io::Result<()> = std::fs::remove_file(settled.as_path());
+    return true;
 }
 
 /// Removes the record of one batch,
@@ -188,15 +222,6 @@ pub fn remove(
 /// The name a Git directory has when the worktree it belongs to holds it,
 /// which is the plain layout Git finds by itself.
 const THE_NAME_A_GIT_DIRECTORY_HAS_IN_ITS_WORKTREE: &str = ".git";
-
-/// The eight bytes a linked worktree's back-pointer opens with
-/// (`gitdir: `,
-/// Git 2.56.1 `setup.c:1045`,
-/// `read_gitfile_raw`).
-const THE_OPENING_A_LINKED_WORKTREES_BACK_POINTER_HAS: &str = "gitdir: ";
-
-/// The one answer `git merge-base --is-ancestor` gives for "no".
-const NOT_AN_ANCESTOR: Option<i32> = Some(1);
 
 /// One owed index record the commit service settled,
 /// with what the line about it names.
@@ -238,8 +263,10 @@ pub(crate) struct DeliveredRecord {
 ///  and the configuration stands at the worktree's top level.
 ///  A Git directory Git made for a worktree of its own is named `.git` and stands in that worktree,
 ///  and a linked worktree's Git directory stands under the common directory's `worktrees`
-///  with a back-pointer beside it that names the worktree's own `.git` file (`gitdir: <path>`).
-///  Nothing is guessed from a name that does not say it:
+///  with a file named `gitdir` holding a path to the worktree's own `.git` file.
+///  The checkout's file carries the `gitdir: ` prefix. Both files must agree.
+///  Without that check a moved checkout could supply another worktree's settings.
+///  In particular,
 ///  a Git directory made with `git init --separate-git-dir`,
 ///  and one whose back-pointer names something that is not a `.git` entry,
 ///  answer nothing,
@@ -247,7 +274,7 @@ pub(crate) struct DeliveredRecord {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// worktreeOf(gitDir) // dirname(gitDir) for `.../.git`, else the parent of the path the `gitdir:` back-pointer names
+/// worktreeOf(gitDir) // dirname(gitDir) for the main checkout, otherwise follow and verify both links
 /// ```
 pub(crate) fn worktree_of_the_git_directory(git_dir: &Path) -> Option<PathBuf> {
     if git_dir.file_name()
@@ -257,19 +284,33 @@ pub(crate) fn worktree_of_the_git_directory(git_dir: &Path) -> Option<PathBuf> {
     {
         return git_dir.parent().map(Path::to_path_buf);
     }
-    let pointer: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(git_dir.join("gitdir").as_path()).ok()?;
-    let named: &str = pointer
-        .strip_prefix(THE_OPENING_A_LINKED_WORKTREES_BACK_POINTER_HAS)?
-        .trim_end_matches(|character: char| return character == '\r' || character == '\n');
-    let entry: &Path = Path::new(named);
-    if entry.file_name()
-        != Some(std::ffi::OsStr::new(
-            THE_NAME_A_GIT_DIRECTORY_HAS_IN_ITS_WORKTREE,
-        ))
-    {
+    // What:
+    //  A Vec<u8> owns the bytes returned by the read. A borrowed &[u8] needs a living owner
+    //  and a fixed [u8; N] would need the length in advance. The question mark returns None on failure.
+    // Why:
+    //  The link can hold an arbitrary path. A missing or refused file gives no permission to settle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pointer = smallFileBytes(join(gitDir, 'gitdir')); if (!pointer) return undefined;
+    // ```
+    let pointer: Vec<u8> = small_file_bytes(git_dir.join("gitdir").as_path())?;
+    // Borrow just the file name bytes, excluding Git's terminating line feed.
+    let named = pointer.strip_suffix(b"\n").unwrap_or(pointer.as_slice());
+    // An absolute path replaces the base. A relative one starts at the registration.
+    let entry = git_dir.join(os_from_path_bytes(named));
+    if !entry.ends_with(THE_NAME_A_GIT_DIRECTORY_HAS_IN_ITS_WORKTREE) {
         return None;
     }
-    return entry.parent().map(Path::to_path_buf);
+    // Resolve relative components before reading the checkout's settings.
+    let worktree = std::fs::canonicalize(entry.parent()?).ok()?;
+    // Require a plain .git file and its own link back to this registration.
+    let (target, linked) = dot_git_target(worktree.as_path())??;
+    if !linked || std::fs::canonicalize(target).ok()? != std::fs::canonicalize(git_dir).ok()? {
+        return None;
+    }
+    // Keep the verified checkout for the settings read and the log.
+    return Some(worktree);
 }
 
 /// What:
@@ -305,7 +346,7 @@ fn the_place_still_answers_or_is_proven_gone(index: &Path) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// revParse(worktree, gitDir, `${reference}^{commit}`) // the commit, or undefined
+/// showRef(worktree, gitDir, ['--verify', '--hash', '--', reference])
 /// ```
 fn commit_of_reference(
     context: &GitContext,
@@ -313,8 +354,11 @@ fn commit_of_reference(
     git_dir: &Path,
     reference: &str,
 ) -> Option<String> {
-    let wanted: String = format!("{reference}^{{commit}}");
-    let arguments: [&str; 4] = ["rev-parse", "--verify", "--quiet", wanted.as_str()];
+    // Exact lookup rejects revision expressions, short names and a same-named tag.
+    if !reference.starts_with(HEADS_PREFIX) {
+        return None;
+    }
+    let arguments = ["show-ref", "--verify", "--hash", "--", reference];
     let answered: GitOutput = run_git(
         context,
         &GitRequest::new(worktree, &arguments)
@@ -324,10 +368,13 @@ fn commit_of_reference(
     if !answered.succeeded() {
         return None;
     }
-    let named: String = String::from_utf8_lossy(answered.stdout.as_slice())
-        .trim()
-        .to_string();
-    return if named.is_empty() { None } else { Some(named) };
+    // Keep a single full object name, even if the branch moves before the ancestry check.
+    let named = String::from_utf8(answered.stdout).ok()?;
+    let tip = named.trim();
+    if !is_object_name(tip) {
+        return None;
+    }
+    return Some(tip.to_owned());
 }
 
 /// What:
@@ -340,16 +387,23 @@ fn commit_of_reference(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// isAncestor(worktree, gitDir, landed, reference) // true only for status 0
+/// isAncestor(worktree, gitDir, landed, tip) // true only for status 0
 /// ```
 fn the_branch_holds_the_landing(
     context: &GitContext,
     worktree: &Path,
     git_dir: &Path,
     landed: &str,
-    reference: &str,
+    tip: &str,
 ) -> bool {
-    let arguments: [&str; 4] = ["merge-base", "--is-ancestor", landed, reference];
+    // A replacement object can change a commit's apparent parents without delivering the landing.
+    let arguments = [
+        "--no-replace-objects",
+        "merge-base",
+        "--is-ancestor",
+        landed,
+        tip,
+    ];
     let Ok(answered) = run_git(
         context,
         &GitRequest::new(worktree, &arguments)
@@ -357,7 +411,7 @@ fn the_branch_holds_the_landing(
     ) else {
         return false;
     };
-    return answered.code != NOT_AN_ANCESTOR && answered.succeeded();
+    return answered.succeeded();
 }
 
 /// What:
@@ -382,22 +436,24 @@ fn delivered(
     git_dir: &Path,
     owed: &Owed,
 ) -> bool {
-    if owed.reference.is_empty() || owed.index.exists() {
+    if !index_entry_is_absent(owed.index.as_path()) || !is_object_name(owed.new.as_str()) {
         return false;
     }
     if !the_place_still_answers_or_is_proven_gone(owed.index.as_path()) {
         return false;
     }
-    if commit_of_reference(context, worktree, git_dir, owed.reference.as_str()).is_none() {
+    // Read the actual branch once. The landing must be a full name in that repository's format.
+    let Some(tip) = commit_of_reference(context, worktree, git_dir, owed.reference.as_str()) else {
         return false;
-    }
-    return the_branch_holds_the_landing(
-        context,
-        worktree,
-        git_dir,
-        owed.new.as_str(),
-        owed.reference.as_str(),
-    );
+    };
+    return owed.new.len() == tip.len()
+        && the_branch_holds_the_landing(
+            context,
+            worktree,
+            git_dir,
+            owed.new.as_str(),
+            tip.as_str(),
+        );
 }
 
 /// What:
@@ -460,15 +516,18 @@ pub(crate) fn settle_delivered_orphaned_records(
         if !delivered(context, worktree.as_path(), git_dir, &owed) {
             continue;
         }
+        // An index can appear while Git reads the branch. Leave its update to the ordinary repair.
+        if !index_entry_is_absent(owed.index.as_path()) || !mark_settled(git_dir, owed.seq) {
+            continue;
+        }
         settled.push(DeliveredRecord {
             repository: worktree.clone(),
             seq: owed.seq,
-            reference: owed.reference.clone(),
-            landed: owed.new.clone(),
-            index: owed.index.clone(),
+            reference: owed.reference,
+            landed: owed.new,
+            index: owed.index,
             record: path_of(git_dir, owed.seq),
         });
-        settle(git_dir, owed.seq);
     }
     return settled;
 }

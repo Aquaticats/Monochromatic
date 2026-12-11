@@ -39,6 +39,7 @@
 /// read without removing the remains of a settled obligation and without writing a log line.
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::{
     Owed,
+    index_entry_is_absent,
     path_of,
     records_and_unreadable_read_only,
 };
@@ -92,7 +93,7 @@ fn standing_of(
 and this worktree's commit service settles the record once that index is installed",
         );
     }
-    if !owed.index.exists() {
+    if index_entry_is_absent(owed.index.as_path()) {
         return format!(
             "the index it names, {}, is not there any more, so nothing can install the update it owes; the commit service settles the record once the branch holds the landing it names, unless the repository's `keepOrphanedOwedIndexRecords` keeps it, and until then the record is kept as it is",
             owed.index.display()
